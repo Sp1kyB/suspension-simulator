@@ -612,6 +612,8 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
               volumeTokens={forkSetup.volumeTokens}
               lscClicksOut={forkSetup.lscClicksOut}
               hscClicksOut={forkSetup.hscClicksOut}
+              lsrClicksOut={forkSetup.lsrClicksOut}
+              hsrClicksOut={forkSetup.hsrClicksOut}
               cutaway={showForkCutaway}
             />
           </group>

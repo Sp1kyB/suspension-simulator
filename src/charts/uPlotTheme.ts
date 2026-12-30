@@ -21,7 +21,7 @@ export const CHART_COLORS = {
   damper: '#38bdf8',
   hbo: '#f43f5e',
   hboFill: 'rgba(244, 63, 94, 0.16)',
-  ghost: 'rgba(203, 213, 225, 0.50)',
+  ghost: 'rgba(253, 224, 189, 0.85)',
   sagLine: '#f59e0b',
   bottomOutLine: '#ef4444',
   dotCore: '#f8fafc',
@@ -154,45 +154,39 @@ export function drawOperatingDot(
 
   ctx.save();
 
-  if (options.isGhost) {
-    ctx.beginPath();
-    ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(203, 213, 225, 0.25)';
-    ctx.fill();
-    ctx.lineWidth = 1.5;
-    ctx.strokeStyle = CHART_COLORS.ghost;
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
-
   if (outOfRange) {
-    // Glowing amber edge-clamp ring + compact "OOR" indicator pill
+    // Edge-clamp ring + compact "OOR" pill: amber for the live dot, ghost-toned for Baseline A
+    const accent = options.isGhost ? CHART_COLORS.ghost : CHART_COLORS.outOfRange;
     ctx.beginPath();
     ctx.arc(px, py, r + 3, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(249, 115, 22, 0.25)';
+    ctx.fillStyle = options.isGhost ? 'rgba(253, 224, 189, 0.18)' : 'rgba(249, 115, 22, 0.25)';
     ctx.fill();
 
     ctx.beginPath();
     ctx.arc(px, py, r, 0, Math.PI * 2);
-    ctx.fillStyle = CHART_COLORS.outOfRange;
+    ctx.fillStyle = accent;
     ctx.fill();
     ctx.lineWidth = 1.5;
     ctx.strokeStyle = CHART_COLORS.dotStroke;
     ctx.stroke();
 
-    const pillW = 30;
+    const pillW = options.isGhost ? 40 : 30;
     const pillH = 14;
     const pillX = Math.max(
       box.left + 2,
       Math.min(box.left + box.width - pillW - 2, px - pillW * 0.5),
     );
+    // The ghost pill sits one row further from the dot so both stay readable when they coincide
+    const lift = options.isGhost ? pillH + 2 : 0;
     const pillY = Math.max(
       box.top + 2,
-      Math.min(box.top + box.height - pillH - 2, py < box.top + 22 ? py + 9 : py - pillH - 9),
+      Math.min(
+        box.top + box.height - pillH - 2,
+        py < box.top + 40 ? py + 9 + lift : py - pillH - 9 - lift,
+      ),
     );
-    ctx.fillStyle = 'rgba(124, 45, 18, 0.92)';
-    ctx.strokeStyle = CHART_COLORS.outOfRange;
+    ctx.fillStyle = options.isGhost ? CHART_COLORS.badgeBg : 'rgba(124, 45, 18, 0.92)';
+    ctx.strokeStyle = accent;
     ctx.lineWidth = 1;
     ctx.fillRect(pillX, pillY, pillW, pillH);
     ctx.strokeRect(pillX, pillY, pillW, pillH);
@@ -200,7 +194,19 @@ export function drawOperatingDot(
     ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('OOR', pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+    ctx.fillText(options.isGhost ? 'A OOR' : 'OOR', pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5);
+    ctx.restore();
+    return;
+  }
+
+  if (options.isGhost) {
+    ctx.beginPath();
+    ctx.arc(px, py, r, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(253, 224, 189, 0.25)';
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = CHART_COLORS.ghost;
+    ctx.stroke();
     ctx.restore();
     return;
   }
@@ -241,4 +247,68 @@ export function createBaseAxis(overrides: Partial<uPlot.Axis> = {}): uPlot.Axis 
     },
     ...overrides,
   };
+}
+
+/**
+ * Mark where plotted curves leave the locked Y domain (ADR-P6): an amber bar along the crossed edge
+ * over the affected x range, labelled with the limit. Call from a uPlot `draw` hook.
+ */
+export function drawCurveOutOfRange(
+  u: uPlot,
+  seriesIndices: readonly number[],
+  yMin: number,
+  yMax: number,
+): void {
+  const xs = u.data?.[0];
+  if (!xs) {
+    return;
+  }
+  const ctx = u.ctx;
+  const pxRatio = uPlot.pxRatio || 1;
+  const { left, top, width, height } = u.bbox;
+  const barH = 3 * pxRatio;
+
+  for (const isTop of [true, false]) {
+    let lo = Infinity;
+    let hi = -Infinity;
+    for (const s of seriesIndices) {
+      const ys = u.data[s];
+      if (!ys) continue;
+      for (let i = 0; i < xs.length; i++) {
+        const y = ys[i];
+        if (y == null || !(isTop ? y > yMax : y < yMin)) continue;
+        const x = xs[i]!;
+        if (x < lo) lo = x;
+        if (x > hi) hi = x;
+      }
+    }
+    if (hi < lo) continue;
+
+    // At least 8 px wide, so a single out-of-range sample at the end of stroke is still visible
+    const minW = 8 * pxRatio;
+    let x0 = u.valToPos(lo, 'x', true);
+    let x1 = u.valToPos(hi, 'x', true);
+    if (x1 - x0 < minW) {
+      x0 -= (minW - (x1 - x0)) / 2;
+      x1 = x0 + minW;
+    }
+    x0 = Math.max(left, Math.min(left + width - minW, x0));
+    x1 = Math.min(left + width, Math.max(x1, x0 + minW));
+
+    const limit = (isTop ? yMax : yMin) / 1000;
+    const alignRight = x0 + (x1 - x0) / 2 > left + width / 2;
+    ctx.save();
+    ctx.fillStyle = CHART_COLORS.outOfRange;
+    ctx.fillRect(x0, isTop ? top : top + height - barH, x1 - x0, barH);
+    ctx.font = `700 ${Math.round(9 * pxRatio)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    ctx.textAlign = alignRight ? 'right' : 'left';
+    ctx.textBaseline = isTop ? 'top' : 'bottom';
+    ctx.fillText(
+      `OOR ${isTop ? '>' : '<'}${limit} kN`,
+      alignRight ? x1 : x0,
+      // Second row: the first holds the SAG / HBO / COMP captions
+      isTop ? top + 15 * pxRatio : top + height - 15 * pxRatio,
+    );
+    ctx.restore();
+  }
 }

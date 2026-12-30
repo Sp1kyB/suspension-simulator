@@ -13,6 +13,7 @@ import {
   CHART_COLORS,
   CHART_DOMAINS,
   createBaseAxis,
+  drawCurveOutOfRange,
   drawOperatingDot,
   getPlotBoxCss,
   syncOverlayCanvasSize,
@@ -112,6 +113,7 @@ export const DamperDynoChart = React.memo(function DamperDynoChart() {
         : [],
       hooks: {
         draw: [
+          (u) => drawCurveOutOfRange(u, isCoilRc2t ? [1, 2, 3] : [1, 2], domain.damperY[0], domain.damperY[1]),
           (u) => {
             const ctx = u.ctx;
             const pxRatio = uPlot.pxRatio || 1;

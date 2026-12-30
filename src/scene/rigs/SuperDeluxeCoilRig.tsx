@@ -20,13 +20,19 @@ export interface SuperDeluxeCoilRigProps {
   readonly rotation?: readonly [number, number, number];
 }
 
-const HELIX_TURNS = 7.5;
+// Turns and wire sized so adjacent coils never overlap at full stroke plus maximum preload
+const HELIX_TURNS = 5.5;
 const AXIAL_SEGS = 140;
 const RADIAL_SEGS = 10;
 const COIL_MEAN_RADIUS_M = 0.0255;
 const COIL_TOP_BASE_Y_M = -0.056;
 const COIL_BOT_BASE_Y_M = -0.194;
 const PRELOAD_PITCH_M = 0.001; // 1.0 mm per turn
+const BODY_TOP_Y_M = -0.036;
+const BODY_BOTTOM_Y_M = -0.126;
+/** Bumper seat on the retainer cup at zero stroke; with BUMPER_LEN_M it meets the body at 54 mm. */
+const BUMPER_SEAT_Y_M = -0.196;
+const BUMPER_LEN_M = 0.016;
 
 function buildHelixGeometry(): {
   geometry: THREE.BufferGeometry;
@@ -154,6 +160,7 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
   ) {
     const lowerShaftGroupRef = useRef<THREE.Group | null>(null);
     const preloadCollarRef = useRef<THREE.Mesh | null>(null);
+    const bumperRef = useRef<THREE.Mesh | null>(null);
     const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
     const lastStrokeRef = useRef(Number.NaN);
     const lastPreloadRef = useRef(Number.NaN);
@@ -161,9 +168,9 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
     const lastBottomOutRef = useRef(false);
 
     const coilWireRadius = clampNumber(
-      0.0054 + ((coilRate_lbIn - 300) / 350) * 0.001,
-      0.0052,
-      0.0066,
+      0.0045 + ((coilRate_lbIn - 300) / 350) * 0.001,
+      0.0045,
+      0.0055,
     );
     const preloadOffset_m = clampNumber(coilPreloadTurns, 0, 6) * PRELOAD_PITCH_M;
 
@@ -186,11 +193,16 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
       const bridge = new THREE.BoxGeometry(0.04, 0.02, 0.024);
       const piggyback = new THREE.CylinderGeometry(0.0145, 0.0145, 0.088, 24);
       const hboKnob = new THREE.CylinderGeometry(0.0156, 0.0156, 0.014, 10);
-      const threadedBody = new THREE.CylinderGeometry(0.0188, 0.0188, 0.104, 24);
+      const threadedBody = new THREE.CylinderGeometry(
+        0.0188,
+        0.0188,
+        BODY_TOP_Y_M - BODY_BOTTOM_Y_M,
+        24,
+      );
       const preloadCollar = new THREE.CylinderGeometry(0.032, 0.032, 0.011, 18);
       const shaft = new THREE.CylinderGeometry(0.00635, 0.00635, 0.115, 18); // 12.7 mm shaft
       const retainerCup = new THREE.CylinderGeometry(0.0325, 0.024, 0.012, 24);
-      const bumper = new THREE.CylinderGeometry(0.016, 0.0185, 0.02, 20);
+      const bumper = new THREE.CylinderGeometry(0.016, 0.0185, BUMPER_LEN_M, 20);
       const dial = new THREE.CylinderGeometry(0.0085, 0.0085, 0.009, 14);
       const dialTab = new THREE.BoxGeometry(0.014, 0.003, 0.003);
 
@@ -288,6 +300,13 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
           const clampedStroke = clampNumber(stroke_m, -0.008, SHOCK_230X65_DIM.maxStroke_m + 0.004);
           if (lowerShaftGroupRef.current) {
             lowerShaftGroupRef.current.position.y = clampedStroke;
+          }
+          if (bumperRef.current) {
+            // The bumper crushes against the body instead of passing into it
+            const room_m = BODY_BOTTOM_Y_M - (BUMPER_SEAT_Y_M + clampedStroke);
+            const squash = clampNumber(room_m / BUMPER_LEN_M, 0.05, 1);
+            bumperRef.current.scale.y = squash;
+            bumperRef.current.position.y = BUMPER_SEAT_Y_M + (squash * BUMPER_LEN_M) / 2;
           }
 
           if (
@@ -401,7 +420,8 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
           <mesh
             geometry={geometries.threadedBody}
             material={materials.steelDark}
-            position={[0, -0.088, 0]}
+            name="rc2t-damper-body"
+            position={[0, (BODY_TOP_Y_M + BODY_BOTTOM_Y_M) / 2, 0]}
           />
           <mesh
             ref={preloadCollarRef}
@@ -422,9 +442,11 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
             position={[0, -0.168, 0]}
           />
           <mesh
+            ref={bumperRef}
+            name="rc2t-bumper"
             geometry={geometries.bumper}
             material={materials.bottomOut}
-            position={[0, -0.184, 0]}
+            position={[0, BUMPER_SEAT_Y_M + BUMPER_LEN_M / 2, 0]}
           />
           <mesh
             geometry={geometries.retainerCup}

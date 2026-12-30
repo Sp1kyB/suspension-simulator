@@ -39,6 +39,8 @@ export interface MutableShaftForceBreakdown {
   damper_N: number;
   hbo_N: number;
   friction_N: number;
+  /** Velocity-independent part of `endStop_N`, for the spring-force telemetry channel. */
+  endStopElastic_N: number;
 }
 
 export interface ExtendedSuspensionShaftPort extends SuspensionShaftPort {
@@ -71,6 +73,7 @@ export function createMutableShaftForceBreakdown(): MutableShaftForceBreakdown {
     damper_N: 0,
     hbo_N: 0,
     friction_N: 0,
+    endStopElastic_N: 0,
   };
 }
 
@@ -185,6 +188,9 @@ export function createSuspensionShaftPort(
 
     out.spring_N = spring_N;
     out.endStop_N = endStop_N;
+    // Bumper damping only ever adds to the elastic force, so a zero total has a zero elastic part
+    out.endStopElastic_N =
+      endStop_N === 0 ? 0 : evaluateEndStopForce(stroke_m, 0, endStops, model.maxStroke_m);
     out.damper_N = damper_N;
     out.hbo_N = hbo_N;
     out.friction_N = friction_N;

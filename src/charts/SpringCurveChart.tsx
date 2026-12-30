@@ -12,6 +12,7 @@ import {
   CHART_COLORS,
   CHART_DOMAINS,
   createBaseAxis,
+  drawCurveOutOfRange,
   drawOperatingDot,
   syncOverlayCanvasSize,
 } from './uPlotTheme';
@@ -99,6 +100,7 @@ export const SpringCurveChart = React.memo(function SpringCurveChart() {
       ],
       hooks: {
         draw: [
+          (u) => drawCurveOutOfRange(u, [1, 2, 3], domain.springY[0], domain.springY[1]),
           (u) => {
             const ctx = u.ctx;
             const pxRatio = uPlot.pxRatio || 1;

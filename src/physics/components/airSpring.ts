@@ -14,7 +14,10 @@ import {
   PA_PER_PSI,
 } from '../constants/oemSpecs';
 
-/** Half-width of the cubic smoothstep transfer-port dimple blend [m] (±0.5 mm). */
+/**
+ * Half-width of the cubic smoothstep transfer-port dimple blend [m]. The blend spans
+ * [s_eq, s_eq + 2 * half-width], entirely on the sealed side of the port (ISS-059). [CALIBRATED ESTIMATE]
+ */
 export const DIMPLE_BLEND_HALF_WIDTH_M = 0.0005;
 
 const MIN_VOLUME_M3 = 1e-12;
@@ -31,6 +34,10 @@ interface GasCharge {
   readonly equalised: number;
   readonly pos: number;
   readonly neg: number;
+  /** Port-open minus sealed force at s_eq, added to the sealed branch and faded out by sag [N]. */
+  readonly portGap_N: number;
+  /** Constant force added to both branches; non-zero only for a sag inside the blend [N]. */
+  shift_N: number;
 }
 
 export interface AirSpringModel {
@@ -100,8 +107,10 @@ export function createAirSpringModel(
   // Clamping gas-law stroke below maxStroke_m prevents a zero-volume singularity
   const maxGasStroke_m = AIR_STROKE_CLAMP_FRACTION * maxStroke_m;
   const atmForce_N = ATMOSPHERIC_PRESSURE_PA * aEff_m2;
-  const blendLo_m = sEq_m - DIMPLE_BLEND_HALF_WIDTH_M;
-  const blendHi_m = sEq_m + DIMPLE_BLEND_HALF_WIDTH_M;
+  // One-sided: at s_eq both branches agree and the sealed one is stiffer above it, so blending only
+  // from s_eq upward keeps dF/ds > 0 across the port
+  const blendLo_m = sEq_m;
+  const blendHi_m = sEq_m + 2 * DIMPLE_BLEND_HALF_WIDTH_M;
 
   const posVolume = (s_m: number) => Math.max(MIN_VOLUME_M3, vPos0_m3 - aPos_m2 * s_m);
   const negVolume = (s_m: number) => Math.max(MIN_VOLUME_M3, vNeg0_m3 + aNeg_m2 * s_m);
@@ -118,32 +127,60 @@ export function createAirSpringModel(
     let equalised = pEqualAnchor_Pa * Math.pow(totalVolume(sA_m), gamma);
     let pos = pPosAnchor_Pa * Math.pow(posVolume(sA_m), gamma);
     let neg = pNegAnchor_Pa * Math.pow(negVolume(sA_m), gamma);
-    if (sA_m <= blendLo_m) {
+    let portGap_N = 0;
+    if (sA_m <= sEq_m) {
       // Anchored with the port open: both chambers seal at the common port pressure
       const pSeal_Pa = equalised * Math.pow(totalVolume(sEq_m), -gamma);
       pos = pSeal_Pa * Math.pow(posVolume(sEq_m), gamma);
       neg = pSeal_Pa * Math.pow(negVolume(sEq_m), gamma);
-    } else if (sA_m >= blendHi_m) {
+    } else {
       // Anchored sealed: extending past the port mixes both chambers at constant internal energy
       const pPos_Pa = pos * Math.pow(posVolume(sEq_m), -gamma);
       const pNeg_Pa = neg * Math.pow(negVolume(sEq_m), -gamma);
       const pMix_Pa =
         (pPos_Pa * posVolume(sEq_m) + pNeg_Pa * negVolume(sEq_m)) / totalVolume(sEq_m);
       equalised = pMix_Pa * Math.pow(totalVolume(sEq_m), gamma);
+      // A dynamic charge anchored at sag reaches the port colder on the sealed side, which would be a
+      // downward force step (tens of newtons). The sealed branch is raised to meet the port-open one
+      // at s_eq and eased back to its own law by sag. The easing slope is far below the gas
+      // stiffness, so top-out force, sag force and everything beyond sag are unchanged.
+      portGap_N =
+        pMix_Pa * aEff_m2 - (pPos_Pa * aPos_m2 - pNeg_Pa * aNeg_m2);
     }
-    return { gamma, equalised, pos, neg };
+    return { gamma, equalised, pos, neg, portGap_N, shift_N: 0 };
   }
 
   function equalisedForce(s_m: number, c: GasCharge): number {
-    return c.equalised * inversePower(totalVolume(s_m), c.gamma) * aEff_m2 - atmForce_N;
+    return (
+      c.equalised * inversePower(totalVolume(s_m), c.gamma) * aEff_m2 - atmForce_N + c.shift_N
+    );
   }
 
   function sealedForce(s_m: number, c: GasCharge): number {
     return (
       c.pos * inversePower(posVolume(s_m), c.gamma) * aPos_m2 -
       c.neg * inversePower(negVolume(s_m), c.gamma) * aNeg_m2 -
-      atmForce_N
+      atmForce_N +
+      c.shift_N +
+      portCorrection(s_m, c)
     );
+  }
+
+  /** `portGap_N` at s_eq, falling smoothly to zero at the anchor (static sag). */
+  function portCorrection(s_m: number, c: GasCharge): number {
+    if (c.portGap_N === 0 || s_m >= sA_m) return 0;
+    return c.portGap_N * (1 - smoothstep01((s_m - sEq_m) / (sA_m - sEq_m)));
+  }
+
+  /** Integral of `portCorrection` from blendHi_m to s_m [J]. */
+  function portCorrectionEnergy(s_m: number, c: GasCharge): number {
+    const end_m = Math.min(s_m, sA_m);
+    if (c.portGap_N === 0 || end_m <= blendHi_m) return 0;
+    const length_m = sA_m - sEq_m;
+    // Antiderivative of 1 - smoothstep(t)
+    const integral = (t: number) => t - t * t * t + 0.5 * t * t * t * t;
+    const from = integral((blendHi_m - sEq_m) / length_m);
+    return c.portGap_N * length_m * (integral((end_m - sEq_m) / length_m) - from);
   }
 
   /** Axial force [N] (+F resists compression); constant outside [0, maxGasStroke_m]. */
@@ -151,13 +188,23 @@ export function createAirSpringModel(
     const sG = clamp(stroke_m, 0, maxGasStroke_m);
     if (sG <= blendLo_m) return equalisedForce(sG, c);
     if (sG >= blendHi_m) return sealedForce(sG, c);
-    // Cubic smoothstep blend over s_eq ± 0.5 mm for C^1 stiffness continuity
+    // Cubic smoothstep blend over [s_eq, s_eq + 1 mm] for C^1 stiffness continuity
     const w = smoothstep01((sG - blendLo_m) / (2 * DIMPLE_BLEND_HALF_WIDTH_M));
     return equalisedForce(sG, c) * (1 - w) + sealedForce(sG, c) * w;
   }
 
   const staticCharge = createCharge(spec.gammaStatic);
-  const dynamicCharge = createCharge(spec.gammaDynamic);
+
+  /** A charge that reproduces the isothermal force at the anchor, even for a sag inside the blend. */
+  function createAnchoredCharge(gamma: number): GasCharge {
+    const charge = createCharge(gamma);
+    if (sA_m > blendLo_m && sA_m < blendHi_m) {
+      const error_N = forceFromCharge(sA_m, charge) - forceFromCharge(sA_m, staticCharge);
+      charge.shift_N -= error_N;
+    }
+    return charge;
+  }
+  const dynamicCharge = createAnchoredCharge(spec.gammaDynamic);
 
   function evaluateWithGamma(stroke_m: number, gamma: number): number {
     const charge =
@@ -165,7 +212,7 @@ export function createAirSpringModel(
         ? staticCharge
         : gamma === spec.gammaDynamic
           ? dynamicCharge
-          : createCharge(gamma);
+          : createAnchoredCharge(gamma);
     return forceFromCharge(stroke_m, charge);
   }
 
@@ -196,14 +243,15 @@ export function createAirSpringModel(
     let pe = forceFromCharge(sG, c) * (stroke_m - sG);
     const sOpen_m = Math.min(sG, blendLo_m);
     pe -= polytropicWork(c.equalised, c.gamma, totalVolume(0), totalVolume(sOpen_m));
-    pe -= atmForce_N * sOpen_m;
+    pe -= (atmForce_N - c.shift_N) * sOpen_m;
     if (sG > blendLo_m) {
       pe += blendEnergy(Math.min(sG, blendHi_m), c);
     }
     if (sG > blendHi_m) {
       pe -= polytropicWork(c.pos, c.gamma, posVolume(blendHi_m), posVolume(sG));
       pe -= polytropicWork(c.neg, c.gamma, negVolume(blendHi_m), negVolume(sG));
-      pe -= atmForce_N * (sG - blendHi_m);
+      pe -= (atmForce_N - c.shift_N) * (sG - blendHi_m);
+      pe += portCorrectionEnergy(sG, c);
     }
     return pe;
   }

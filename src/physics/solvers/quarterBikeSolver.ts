@@ -467,7 +467,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     out.sprungZ_m = zS;
     out.unsprungZ_m = zU;
     out.sprungAccG = aS / GRAVITY_MPS2;
-    out.springForce_N = this.forceScratch.spring_N + this.forceScratch.endStop_N;
+    out.springForce_N = this.forceScratch.spring_N + this.forceScratch.endStopElastic_N;
     out.dampingForce_N = this.forceScratch.damper_N;
     out.hboForce_N = this.forceScratch.hbo_N;
     out.tyreForce_N = fTyre;
@@ -513,7 +513,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     slab.sprungZ_m[idx] = zS;
     slab.unsprungZ_m[idx] = zU;
     slab.sprungAccG[idx] = aS / GRAVITY_MPS2;
-    slab.springForce_N[idx] = this.forceScratch.spring_N + this.forceScratch.endStop_N;
+    slab.springForce_N[idx] = this.forceScratch.spring_N + this.forceScratch.endStopElastic_N;
     slab.dampingForce_N[idx] = this.forceScratch.damper_N;
     slab.hboForce_N[idx] = this.forceScratch.hbo_N;
     slab.tyreForce_N[idx] = fTyre;

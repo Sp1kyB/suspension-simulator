@@ -134,7 +134,8 @@ Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ to prevent 
 - **Dynamic Charge Anchored at Static Sag:** The equations here describe gas settled at top-out. A run instead starts with gas settled at the isothermal static sag stroke $s_{\text{sag}}$, so each sealed chamber's polytropic constant is fixed there:
   $$P_j(s_g) = P_j^{\gamma=1}(s_{\text{sag}}) \left(\frac{V_j(s_{\text{sag}})}{V_j(s_g)}\right)^{\!\gamma_{\text{dyn}}}, \qquad j \in \{\text{pos}, \text{neg}\}$$
   Dynamic and static forces are then identical at $s_{\text{sag}}$: runs start in equilibrium and settle back to the displayed sag. Extending past the port mixes both chambers at constant internal energy, $P_{\text{mix}} = (P_{\text{pos}} V_{\text{pos}} + P_{\text{neg}} V_{\text{neg}}) / V_{\text{tot}}$ at $s_{\text{eq}}$. If $s_{\text{sag}} \le s_{\text{eq}}$, the common port pressure is anchored instead. The force remains a single-valued function of stroke; re-charging of the chambers on each port crossing is not modelled.
-- **Net Axial Air Force** (cubic `smoothstep` across $\pm 0.5\text{ mm}$ dimple width for $C^1$ continuity):
+- **Dynamic Port Continuity:** A sag-anchored dynamic charge reaches $s_{\text{eq}}$ with the sealed branch below the port-open branch (up to tens of newtons). With $\Delta F = F_{\text{open}}(s_{\text{eq}}) - F_{\text{sealed}}(s_{\text{eq}})$, the sealed branch gains $\Delta F \big(1 - \text{smoothstep}\frac{s - s_{\text{eq}}}{s_{\text{sag}} - s_{\text{eq}}}\big)$ for $s < s_{\text{sag}}$ `[CALIBRATED ESTIMATE]`. The branches meet at the port; top-out force, sag force and the law beyond sag are unchanged, and only the dynamic force between the port and sag is raised. If $s_{\text{sag}}$ lies inside the blend, the whole curve is shifted (under `1 N`) so the anchor force still equals the isothermal one.
+- **Net Axial Air Force** (smoothed by a one-sided cubic `smoothstep` over $[s_{\text{eq}},\, s_{\text{eq}} + 1\text{ mm}]$ `[CALIBRATED ESTIMATE]`, so $dF/ds > 0$ and stiffness is $C^1$):
   $$F_{\text{air}}(s) = P_{\text{pos}}(s_g)\,A_{\text{pos}} - P_{\text{neg}}(s_g)\,A_{\text{neg}} - P_{\text{atm}}\,A_{\text{eff}}$$
 
 *(Exact analytic air-spring potential energy tails are implemented for mechanical energy-decay diagnostics in Gate 1.)*
@@ -154,7 +155,8 @@ $$F_{\text{endstop}}(s, v_s) = F_{\text{bo}}(s, v_s) + F_{\text{to}}(s, v_s)$$
 
 ## 7. Damping, RC2T HBO & Friction Models
 
-### 7.1 $C^\infty$ Zero-Anchored Dual-Slope Damping
+### 7.1 Zero-Anchored Dual-Slope Damping
+The force is $C^\infty$ on each side of $v_s = 0$ and $C^0$ at $v_s = 0$, where compression and rebound slopes differ.
 
 Using smooth ramp $r_\delta(x) \triangleq \frac{1}{2}(x + \sqrt{x^2 + \delta^2})$ and zero-anchored knee $\tilde{h}_\delta(v, v_k) \triangleq r_\delta(v - v_k) - r_\delta(-v_k)$ ($\delta_v = 0.035\text{ m/s}$ fork, $0.015\text{ m/s}$ rear shock), $\tilde{h}_\delta(0, v_k) \equiv 0$ ensures zero origin jump ($F_{\text{damp}}(0^+) = F_{\text{damp}}(0^-) = 0$):
 
@@ -190,7 +192,7 @@ With tyre compression $\delta_t \triangleq z_r(t) - z_u(t)$, rate $\dot{\delta}_
 $$\delta_{\text{eff}}(\delta_t) = \epsilon_t \ln\!\left(1 + \exp\!\left(\frac{\delta_t}{\epsilon_t}\right)\right)$$
 $$F_{\text{tyre}}(\delta_t, \dot{\delta}_t) = \begin{cases} 0 & \text{if } \delta_t \le -4\epsilon_t \\ \max\!\Big(0,\; k_t \,\delta_{\text{eff}}(\delta_t) + c_t \,\sigma\!\left(\frac{\delta_t}{\epsilon_t}\right) \dot{\delta}_t \Big) & \text{otherwise} \end{cases}$$
 
-This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le 0$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives sustained braking dive and centrifugal cornering loads.
+This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives sustained braking dive and centrifugal cornering loads. A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
 
 ---
 

@@ -70,7 +70,7 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
     const opts: uPlot.Options = {
       width: initialW,
       height: initialH,
-      padding: [10, 12, 4, 4],
+      padding: [10, 22, 4, 4],
       legend: { show: false },
       cursor: { show: false },
       scales: {
@@ -157,9 +157,22 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
               ctx.lineTo(right, ySag);
               ctx.stroke();
               ctx.setLineDash([]);
-              ctx.fillStyle = CHART_COLORS.sagLine;
               ctx.textAlign = 'left';
-              ctx.fillText(`SAG ${sag.staticSagPct.toFixed(1)}%`, left + 4 * pxRatio, ySag - 3 * pxRatio);
+              const sagLabel = `SAG ${sag.staticSagPct.toFixed(1)}%`;
+              // Dark pill so the label stays legible where the travel trace runs through it
+              ctx.fillStyle = CHART_COLORS.badgeBg;
+              ctx.beginPath();
+              ctx.roundRect(
+                left + 2 * pxRatio,
+                ySag - 13 * pxRatio,
+                // 8.5 px monospace advances 0.6 em per character
+                (sagLabel.length * 5.1 + 6) * pxRatio,
+                12 * pxRatio,
+                6 * pxRatio,
+              );
+              ctx.fill();
+              ctx.fillStyle = CHART_COLORS.sagLine;
+              ctx.fillText(sagLabel, left + 5 * pxRatio, ySag - 3.5 * pxRatio);
             }
             ctx.restore();
           },

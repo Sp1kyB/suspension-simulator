@@ -107,6 +107,8 @@ export function SceneContent({
           volumeTokens={volumeTokens}
           lscClicksOut={lscClicksOut}
           hscClicksOut={hscClicksOut}
+          lsrClicksOut={lsrClicksOut}
+          hsrClicksOut={hsrClicksOut}
           cutaway={cutaway}
         />
       ) : platformId === 'floatX2' ? (

@@ -1,5 +1,6 @@
 /**
- * C^∞ Zero-Anchored Dual-Slope Hydraulic Damper with Cross-Talk & Fixed RC2T HSR (M2-04)
+ * Zero-Anchored Dual-Slope Hydraulic Damper with Cross-Talk & Fixed RC2T HSR (M2-04)
+ * F(v) is C^0 at v = 0 (compression and rebound slopes differ there) and C^∞ on each side.
  * Pure TypeScript module — zero DOM, React, or Three.js imports.
  * Source of Truth: implementation_plan.md §2.6A
  */

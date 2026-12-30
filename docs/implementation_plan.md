@@ -157,14 +157,14 @@ Given rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default
 ### 2.4 Unilateral Tyre Contact Mechanics
 
 Define tyre radial compression $\delta_t \triangleq z_r(t) - z_u(t)$ and compression rate $\dot{\delta}_t \triangleq \dot{z}_r(t) - \dot{z}_u(t)$. To guarantee:
-1. Genuine airborne zero-force flight ($F_{\text{tyre}} = 0$ whenever $\delta_t \le 0$),
+1. Genuine airborne zero-force flight ($F_{\text{tyre}} = 0$ whenever $\delta_t \le -4\epsilon_t = -1\text{ mm}$),
 2. Zero downward adhesive suction when the tyre rebounds off the ground faster than carcass expansion ($k_t \delta_t + c_t \dot{\delta}_t < 0$), and
 3. $C^1$-smooth contact onset for RK4 convergence,
 
 we use a softplus-gated non-adhesive Kelvin–Voigt contact law ($\epsilon_t = 0.25\text{ mm} = 2.5\times 10^{-4}\text{ m}$):
 $$\delta_{\text{eff}}(\delta_t) = \epsilon_t \ln\!\left(1 + \exp\!\left(\frac{\delta_t}{\epsilon_t}\right)\right)$$
 $$F_{\text{tyre}}(\delta_t, \dot{\delta}_t) = \begin{cases} 0 & \text{if } \delta_t \le -4\epsilon_t \\ \max\!\Big(0,\; k_t \,\delta_{\text{eff}}(\delta_t) + c_t \,\sigma\!\left(\frac{\delta_t}{\epsilon_t}\right) \dot{\delta}_t \Big) & \text{otherwise} \end{cases}$$
-where $\sigma(x) = (1 + e^{-x})^{-1}$ smoothly gates tyre damping in across the first sub-millimetre of tread touch.
+where $\sigma(x) = (1 + e^{-x})^{-1}$ smoothly gates tyre damping in across the first sub-millimetre of tread touch. For $-4\epsilon_t < \delta_t < -2\epsilon_t$ the bracketed force is multiplied by $\text{smoothstep}\big((\delta_t/\epsilon_t + 4)/2\big)$ `[CALIBRATED ESTIMATE]`, which removes the step the cutoff would otherwise leave (`0.4 N` at rest, about `15 N` at `5 m/s`).
 
 ### 2.5 Spring & Position-Dependent End-Stop Force Models
 
@@ -185,7 +185,8 @@ Clamp gas-law evaluation stroke to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max}
 - **Dynamic Charge Anchored at Static Sag:** The equations here describe gas settled at top-out. A run instead starts with gas settled at the isothermal static sag stroke $s_{\text{sag}}$, so each sealed chamber's polytropic constant is fixed there:
   $$P_j(s_g) = P_j^{\gamma=1}(s_{\text{sag}}) \left(\frac{V_j(s_{\text{sag}})}{V_j(s_g)}\right)^{\!\gamma_{\text{dyn}}}, \qquad j \in \{\text{pos}, \text{neg}\}$$
   Dynamic and static forces are then identical at $s_{\text{sag}}$: runs start in equilibrium and settle back to the displayed sag. Extending past the port mixes both chambers at constant internal energy, $P_{\text{mix}} = (P_{\text{pos}} V_{\text{pos}} + P_{\text{neg}} V_{\text{neg}}) / V_{\text{tot}}$ at $s_{\text{eq}}$. If $s_{\text{sag}} \le s_{\text{eq}}$, the common port pressure is anchored instead. The force remains a single-valued function of stroke; re-charging of the chambers on each port crossing is not modelled.
-- **Net Axial Gas Spring Force ($C^0$-exact across $s = s_{\text{eq}}$, smoothed over $\pm 0.5\text{ mm}$ dimple width via cubic `smoothstep` for $C^1$ stiffness continuity):**
+- **Dynamic Port Continuity:** A sag-anchored dynamic charge reaches $s_{\text{eq}}$ with the sealed branch below the port-open branch (up to tens of newtons). With $\Delta F = F_{\text{open}}(s_{\text{eq}}) - F_{\text{sealed}}(s_{\text{eq}})$, the sealed branch gains $\Delta F \big(1 - \text{smoothstep}\frac{s - s_{\text{eq}}}{s_{\text{sag}} - s_{\text{eq}}}\big)$ for $s < s_{\text{sag}}$ `[CALIBRATED ESTIMATE]`. The branches meet at the port; top-out force, sag force and the law beyond sag are unchanged, and only the dynamic force between the port and sag is raised. If $s_{\text{sag}}$ lies inside the blend, the whole curve is shifted (under `1 N`) so the anchor force still equals the isothermal one.
+- **Net Axial Gas Spring Force ($C^0$-exact across $s = s_{\text{eq}}$, smoothed by a one-sided cubic `smoothstep` over $[s_{\text{eq}},\, s_{\text{eq}} + 1\text{ mm}]$ `[CALIBRATED ESTIMATE]`, so $dF/ds > 0$ and stiffness is $C^1$):**
   $$F_{\text{air}}(s) = P_{\text{pos}}(s_g)\,A_{\text{pos}} - P_{\text{neg}}(s_g)\,A_{\text{neg}} - P_{\text{atm}}\,A_{\text{eff}}$$
 
 #### B. Linear Steel Coil Spring + Preload Collar (RockShox Super Deluxe Coil)
@@ -205,7 +206,9 @@ Its elastic force is at most `40 kN` at the `2 mm` envelope limit. At the defaul
 
 ### 2.6 Velocity-Sensitive Dual-Slope Damping, RC2T HBO & Friction
 
-#### A. $C^\infty$-Smooth Zero-Anchored Dual-Slope Compression & Rebound Curves
+#### A. Zero-Anchored Dual-Slope Compression & Rebound Curves
+$F_{\text{damp}}(v_s)$ is piecewise smooth: $C^\infty$ on each side of $v_s = 0$ and only $C^0$ at $v_s = 0$, where the compression and rebound slopes differ (the crisp transition is intended).
+
 Define the smooth ramp $r_\delta(x) \triangleq \frac{1}{2}\left(x + \sqrt{x^2 + \delta^2}\right)$ and zero-anchored knee function $\tilde{h}_\delta(v, v_k) \triangleq r_\delta(v - v_k) - r_\delta(-v_k)$ with knee blend width $\delta_v = 0.035\text{ m/s}$ (fork) and $\delta_v = 0.015\text{ m/s}$ (rear shock). Because $\tilde{h}_\delta(0, v_k) \equiv 0$ identically, $F_{\text{damp}}(0^+) = F_{\text{damp}}(0^-) = 0$ with zero origin jump, while $\partial\tilde{h}_\delta/\partial v$ transitions smoothly from $\approx 0$ to $1$ across $v = v_k$:
 
 - **Compression ($v_s \ge 0$):**
@@ -246,6 +249,8 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | `P_su0` | Upper Shock Eyelet on Rocker ($s=0$) | `(-27.5, +332.6)` | Rigidly attached to Rocker ($L_{\text{rf,su}} = 71.0958\text{ mm}$, exact $E_0 = 230.0000\text{ mm}$) |
 
 *(Implementation Rule: Derive invariant link lengths $L_{\text{cs}}, L_{\text{ss}}, L_{\text{rf,rss}}, L_{\text{rf,su}}$ and local seatstay axle projections $\text{AX\_U}, \text{AX\_N}$ directly via `Math.hypot` / dot-products from the unloaded primary coordinates at module init so pin-to-pin closure holds to IEEE-754 machine precision `< 1e-12 mm`.)*
+
+**Spring-force telemetry and 3D legibility (`[CALIBRATED ESTIMATE]` dimensions).** `springForce_N` is the spring plus the *elastic* end-stop force, so the operating dot lies on the zero-velocity curve; bumper hysteresis damping still acts in the solver but is not recorded in a channel. Procedural rig sizes chosen for clearance: coil `5.5` turns with `4.5–5.5 mm` wire radius; coil-shock bumper `16 mm` long, meeting the body at `54 mm` and crushing to fit; Fox 38 arch half-torus flattened to `0.8`, centred `252 mm` below the crown, `8 mm` tube radius.
 
 #### Closed-Form Circle–Circle Kinematics Solver (Zero Detachment):
 1. Parameterise the 1-DOF mechanism by rocker rotation $\Delta\theta_r \in [-1.02\text{ rad},\, 0]$ clockwise around `P_rf` (`s = 65.000 mm` reached at $\Delta\theta_r = -1.00715\text{ rad}$):
@@ -323,14 +328,16 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **Bottom-Out Bumper ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$)** | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `56 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `54 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` MCU durometer curve |
 | **Top-Out Bumper ($k_{\text{to}}, c_{\text{to}}$)** | $6.25\times 10^7\text{ N/m}^2$, $5.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | $6.25\times 10^7\text{ N/m}^2$, $5.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | $1.5\times 10^8\text{ N/m}^2$, $1.2\times 10^5\text{ N}\cdot\text{s/m}^2$ | $1.5\times 10^8\text{ N/m}^2$, $1.2\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` NBR/MCU top-out pad |
 
-#### Table C — Calibrated Damper Force-Velocity Envelope Constants (`[CALIBRATED ESTIMATE]` to Critical Damping $\zeta$ & Published Dyno Ratios)
+#### Table C — Calibrated Damper Force-Velocity Envelope Constants (`[CALIBRATED ESTIMATE]` to Published Dyno Ratios)
 
 | Damper Model | $c_{\text{LSC}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSC}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},c}$ (m/s) | $c_{\text{LSR}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSR}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},r}$ (m/s) | Cross-Talk $\kappa_{\text{ct}}$ |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.31$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=0.69$) | `240 → 400 → 700` ($v_k: 0.25 \to 0.50$) | `0.18` (20mm VVC) |
-| **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.35$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `460 → 920 → 1650` ($\zeta=0.72$) | `230 → 380 → 720` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
-| **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.31$ base, $1.0$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.68$) | `1600 → 2800 → 4800` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
-| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.34$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.70$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..48000`) |
+| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.47$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=1.03$) | `240 → 400 → 700` ($v_k: 0.25 \to 0.50$) | `0.18` (20mm VVC) |
+| **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.52$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `460 → 920 → 1650` ($\zeta=1.08$) | `230 → 380 → 720` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
+| **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.38$ base, $1.21$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.83$) | `1600 → 2800 → 4800` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
+| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.37$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.75$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..48000`) |
+
+**Stiffness basis for $\zeta$.** $\zeta = c_{\text{base}} (ds/dz_w)^2 / \big(2\sqrt{k_{\text{eq}} m_s}\big)$, with the low-speed base coefficient (`LSC` or `LSR`), $k_{\text{eq}}$ the **tangent isothermal wheel rate of the spring alone at static sag** and the stock `75 kg`, `29er` setup. $k_{\text{eq}}$ / $m_s$: Fox 38 `8.5 kN/m` / `32.8 kg`, Float X2 `7.0 kN/m` / `52.0 kg`, Super Deluxe `9.0 kN/m` / `52.0 kg`. These ratios are a description of the current coefficients. Earlier revisions quoted `0.31–0.35` compression and `0.68–0.72` rebound without a basis; those figures are not reproduced on this one (the fork in particular is near critical in rebound). The coefficients are unchanged.
 
 ---
 
@@ -354,7 +361,7 @@ suspension-simulator/
 │   │   ├── components/
 │   │   │   ├── airSpring.ts          # EVOL polytropic/isothermal dual-chamber + transfer dimple + tokens
 │   │   │   ├── coilSpring.ts         # Hooke's law + preload + 5-position velocity/position-sensitive HBO
-│   │   │   ├── damper.ts             # C1 dual-slope LSC/HSC/LSR/HSR + cross-talk + fixed RC2T HSR
+│   │   │   ├── damper.ts             # Dual-slope (C0 at v=0) LSC/HSC/LSR/HSR + cross-talk + fixed RC2T HSR
 │   │   │   ├── endStopsAndFriction.ts# MCU progressive bumpers + Stribeck seal & PTFE bushing friction
 │   │   │   └── tyreContact.ts        # Softplus-gated non-adhesive unilateral Kelvin-Voigt contact
 │   │   ├── kinematics/
@@ -560,7 +567,7 @@ flowchart TD
 - **`M2-01` `[Helium]` Encode Verified OEM Tables (`oemSpecs.ts`, `frameGeometry.ts`):** Transcribe Tables A, B, and C, rider-weight baseline auto-setup interpolators, and exact 4-bar Horst-link pivot coordinates.
 - **`M2-02` `[Carbon]` Implement Closed-Loop 4-Bar Horst-Link Solver & Kinematics Adapter (`horstLinkSolver.ts`, `kinematicsAdapter.ts`):** Implement analytical circle–circle solver, 512-node cubic-Hermite lookup table, `63.9°` fork virtual-work adapter, and `1:1` bench adapter.
 - **`M2-03` `[Carbon]` Implement Spring Modules (`airSpring.ts`, `coilSpring.ts`):** Implement EVOL transfer-port gas spring ($\gamma_{\text{static}}=1.0$, $\gamma_{\text{dyn}}=1.20$) and coil + 5-pos HBO.
-- **`M2-04` `[Carbon]` Implement Damper, Friction, Bumpers & Unilateral Tyre (`damper.ts`, `endStopsAndFriction.ts`, `tyreContact.ts`):** Implement $C^\infty$ zero-anchored dual-slope damper with cross-talk, fixed RC2T HSR, Stribeck/bushing friction, MCU quadratic bumpers, and softplus non-adhesive tyre contact.
+- **`M2-04` `[Carbon]` Implement Damper, Friction, Bumpers & Unilateral Tyre (`damper.ts`, `endStopsAndFriction.ts`, `tyreContact.ts`):** Implement zero-anchored dual-slope damper with cross-talk, fixed RC2T HSR, Stribeck/bushing friction, MCU quadratic bumpers, and softplus non-adhesive tyre contact.
 - **`M2-05` `[Neon]` Implement 5 Deterministic Trail Scenarios & KPI Calculator (`scenarios.ts`, `computeKpis.ts`):** Build *Braking Bumps*, *Square-Edge Hits*, *Big Drop*, *Berms / G-Outs*, and *Mixed Trail Run* with $g_{\text{ext}}(t)$ and contact-patch filter, plus hysteresis-debounced KPIs.
 - **`M2-06` `[Carbon]` Implement Static Sag Root-Finder, Substepped RK4 & Live Stepper (`src/physics/solvers/**`):** Build `1,000 Hz` / `4,000 Hz` adaptive substepped RK4 solver, 2-DOF Quarter-Bike integrator, and `dt_wall <= 50 ms` clamped Live Dyno/Drop stepper.
 - **`M2-07` `[Carbon]` Author Milestone 2 Headless Verification Suite (`stabilityAndConvergence.test.ts`, `goldenPhysicsFeel.test.ts`):** Lock all mathematical invariants before any UI work begins.

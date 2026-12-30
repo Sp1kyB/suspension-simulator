@@ -252,7 +252,7 @@ export class LiveSimulationStepper {
     out.sprungZ_m = 0; // Sprung mount clamped fixed
     out.unsprungZ_m = stroke_m;
     out.sprungAccG = 0;
-    out.springForce_N = this.forceScratch.spring_N + this.forceScratch.endStop_N;
+    out.springForce_N = this.forceScratch.spring_N + this.forceScratch.endStopElastic_N;
     out.dampingForce_N = this.forceScratch.damper_N;
     out.hboForce_N = this.forceScratch.hbo_N;
     out.tyreForce_N = 0;
