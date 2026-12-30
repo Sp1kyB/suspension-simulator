@@ -10,7 +10,7 @@ import type {
   TrailScenarioId,
   WheelSetupId,
 } from '../../types/contracts';
-import { getContactPatchLength_m } from '../constants/oemSpecs';
+import { WHEEL_SETUP_CHASSIS_PROFILES, getContactPatchLength_m } from '../constants/oemSpecs';
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
@@ -29,20 +29,45 @@ function smoothWindow(x: number, start: number, end: number, ramp: number): numb
   return rising * falling;
 }
 
-/** Asymmetric steep-onset square-edge bump: logistic rise + smooth cosine trailing ramp down. */
-function squareEdgeBump(
-  d: number,
-  onset_m: number,
-  height_m: number,
-  riseWidth_m = 0.045,
-  tailLength_m = 0.8,
-): number {
-  // Trailing decay starts shortly after the crest
-  const crestEnd = onset_m + 0.14;
+/** Rise width of a square edge as a fraction of the rigid-wheel roll-over length [CALIBRATED ESTIMATE] */
+export const SQUARE_EDGE_ROLLOVER_FRACTION = 0.75;
+/** Distance from edge to trailing ramp, in rise widths [CALIBRATED ESTIMATE] */
+export const SQUARE_EDGE_CREST_WIDTHS = 1.5;
+/** Length of the trailing cosine ramp behind a square edge [m]. */
+const SQUARE_EDGE_TAIL_M = 0.8;
+/** 29" rolling radius [m]; the course is shared by both ends and both wheel setups. */
+const ROLLOVER_WHEEL_RADIUS_M = WHEEL_SETUP_CHASSIS_PROFILES['29er'].frontWheelRadius_m;
+
+/**
+ * Rise width [m] of the axle path over a square edge. A rigid wheel touches an edge of height h at
+ * sqrt(2 * R * h) before its axle is above it, so taller edges are climbed over a longer distance.
+ */
+export function squareEdgeRiseWidth_m(height_m: number): number {
+  return SQUARE_EDGE_ROLLOVER_FRACTION * Math.sqrt(2 * ROLLOVER_WHEEL_RADIUS_M * height_m);
+}
+
+interface SquareEdge {
+  readonly onset_m: number;
+  readonly height_m: number;
+  readonly riseWidth_m: number;
+}
+
+function squareEdge(onset_m: number, height_m: number): SquareEdge {
+  return { onset_m, height_m, riseWidth_m: squareEdgeRiseWidth_m(height_m) };
+}
+
+const SQUARE_EDGE_HITS = [squareEdge(5.0, 0.055), squareEdge(9.5, 0.085), squareEdge(14.5, 0.115)];
+const MIXED_ROOT_HITS = [squareEdge(48.0, 0.055), squareEdge(53.25, 0.08), squareEdge(58.5, 0.105)];
+
+/** Asymmetric square-edge bump: wheel-radius-filtered logistic rise + cosine trailing ramp down. */
+function squareEdgeBump(d: number, edge: SquareEdge): number {
+  const { onset_m, height_m, riseWidth_m } = edge;
+  const tailLength_m = SQUARE_EDGE_TAIL_M;
+  const crestEnd = onset_m + SQUARE_EDGE_CREST_WIDTHS * riseWidth_m;
   if (d >= crestEnd + tailLength_m) {
     return 0;
   }
-  // Logistic rise centered slightly after onset for finite steep edge
+  // Logistic rise centred on the edge
   const x = (4.0 / riseWidth_m) * (d - onset_m);
   // More than 45 logistic widths before the edge the rise is < 3e-20: skip the exponential
   if (x < -45) {
@@ -106,9 +131,9 @@ export function evaluateRawTerrainElevation_m(
 
     case 'squareEdgeHits': {
       return (
-        squareEdgeBump(d_m, 5.0, 0.055, 0.045, 0.8) +
-        squareEdgeBump(d_m, 9.5, 0.085, 0.045, 0.8) +
-        squareEdgeBump(d_m, 14.5, 0.115, 0.045, 0.8)
+        squareEdgeBump(d_m, SQUARE_EDGE_HITS[0]!) +
+        squareEdgeBump(d_m, SQUARE_EDGE_HITS[1]!) +
+        squareEdgeBump(d_m, SQUARE_EDGE_HITS[2]!)
       );
     }
 
@@ -136,9 +161,9 @@ export function evaluateRawTerrainElevation_m(
       z += 0.18 * mixedBermEnvelope(d_m);
       return (
         z +
-        squareEdgeBump(d_m, 48.0, 0.055, 0.045, 0.8) +
-        squareEdgeBump(d_m, 53.25, 0.08, 0.045, 0.8) +
-        squareEdgeBump(d_m, 58.5, 0.105, 0.045, 0.8)
+        squareEdgeBump(d_m, MIXED_ROOT_HITS[0]!) +
+        squareEdgeBump(d_m, MIXED_ROOT_HITS[1]!) +
+        squareEdgeBump(d_m, MIXED_ROOT_HITS[2]!)
       );
     }
   }

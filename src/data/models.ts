@@ -145,7 +145,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       boreDiameter_mm: 40.64, // [VERIFIED OEM] 1.600" sleeve
       posArea_mm2: 1297.17, // [VERIFIED OEM]
       negArea_mm2: 845.0, // [CALIBRATED ESTIMATE] 29.7% sag @ 185 PSI
-      basePosVolume_cc: 114.0, // [CALIBRATED ESTIMATE]
+      basePosVolume_cc: 113.0, // [CALIBRATED ESTIMATE] 0 -> 3 tokens add > 35% force at 90% stroke
       initNegVolume_cc: 42.0, // [CALIBRATED ESTIMATE]
       dimpleEqStroke_mm: 2.5, // [CALIBRATED ESTIMATE]
       gammaStatic: 1.0,
@@ -162,7 +162,8 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         lsr: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 9, label: 'LSR' },
         hsr: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 4, label: 'HSR' },
         hbo: null,
-        lscEnvelope: { open_Ns_m: 1900, base_Ns_m: 3100, closed_Ns_m: 6200, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
+        // [CALIBRATED ESTIMATE] closed LSC = 10000 (critical damping) so closing it reduces berm dive
+        lscEnvelope: { open_Ns_m: 1900, base_Ns_m: 3100, closed_Ns_m: 10_000, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
         hscEnvelope: { open_Ns_m: 850, base_Ns_m: 1450, closed_Ns_m: 2800, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
         lsrEnvelope: { open_Ns_m: 3800, base_Ns_m: 6800, closed_Ns_m: 12500, kneeOpen_mps: 0.10, kneeClosed_mps: 0.22 },
         hsrEnvelope: { open_Ns_m: 1600, base_Ns_m: 2800, closed_Ns_m: 4800, kneeOpen_mps: 0.10, kneeClosed_mps: 0.22 },

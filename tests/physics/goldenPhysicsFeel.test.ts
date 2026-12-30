@@ -4,25 +4,41 @@ import {
   getDefaultTuningForPlatform,
 } from '../../src/physics/constants/oemSpecs';
 import { type ExtendedSuspensionShaftPort, createSuspensionShaftPort } from '../../src/physics/components';
-import { runTrailSimulation, solveStaticSag } from '../../src/physics/solvers';
-import type { AirSpringSpec, TelemetrySlab } from '../../src/types/contracts';
+import {
+  type TrailSimulationResult,
+  runTrailSimulation,
+  solveStaticSag,
+} from '../../src/physics/solvers';
+import type {
+  AirSpringSpec,
+  SuspensionTuningParams,
+  TelemetrySlab,
+  TrailScenarioId,
+} from '../../src/types/contracts';
+import { ALL_VARIANTS, CORNER_WHEEL_SETUPS } from '../helpers/dialCorners';
 
-function findPostLandingMinStroke(slab: TelemetrySlab, dropStartTime_s: number): number {
+const ALL_SETUPS = ALL_VARIANTS.flatMap(([platformId, variantId]) =>
+  CORNER_WHEEL_SETUPS.map((wheelSetup) => ({ platformId, variantId, wheelSetup })),
+);
+
+/** Time integral of stroke extended past static sag after the first landing compression [mm*s]. */
+function measurePogo_mms({ slab, staticSag }: TrailSimulationResult, dropStart_s: number): number {
   let peakIdx = 0;
-  let peakVal = -Infinity;
   for (let i = 0; i < slab.sampleCount; i++) {
-    if (slab.time_s[i]! >= dropStartTime_s && slab.stroke_m[i]! > peakVal) {
-      peakVal = slab.stroke_m[i]!;
-      peakIdx = i;
-    }
+    if (slab.time_s[i]! >= dropStart_s && slab.stroke_m[i]! > slab.stroke_m[peakIdx]!) peakIdx = i;
   }
-  let minAfter = Infinity;
+  let sum = 0;
   for (let i = peakIdx; i < slab.sampleCount; i++) {
-    if (slab.stroke_m[i]! < minAfter) {
-      minAfter = slab.stroke_m[i]!;
-    }
+    sum += Math.max(0, staticSag.staticSag_m - slab.stroke_m[i]!);
   }
-  return minAfter;
+  return (sum / slab.sampleRate_Hz) * 1000;
+}
+
+/** Peak compression damping force [N]. Rebound is excluded: HSC and LSC do not act on it. */
+function findPeakCompressionDamping(slab: TelemetrySlab): number {
+  let peak = 0;
+  for (const f of slab.dampingForce_N) if (f > peak) peak = f;
+  return peak;
 }
 
 function findPeakAbsDampingForce(slab: TelemetrySlab): number {
@@ -45,100 +61,95 @@ function findPeakEndStopForce(slab: TelemetrySlab, port: ExtendedSuspensionShaft
 }
 
 describe('Gate 1 — Golden Physics Feel Assertions', () => {
-  it('adding +3 volume tokens keeps static sag within < 0.5%, raises 90%-stroke force > 35%, and reduces Big Drop bottom-out', () => {
-    for (const platformId of ['fox38', 'floatX2'] as const) {
-      const model = SUSPENSION_MODELS[platformId];
-      const airSpec = model.spring as AirSpringSpec;
-      const base = getDefaultTuningForPlatform(platformId, 75);
+  // Table B stock counts are 2 (Fox 38) and 1 (Float X2). The gate holds from stock and from empty.
+  for (const platformId of ['fox38', 'floatX2'] as const) {
+    for (const baseline of ['stock', 'empty'] as const) {
+      it(`${platformId}: +3 tokens from ${baseline} at matched sag add > 35% force at 90% stroke, only at the end`, () => {
+        const model = SUSPENSION_MODELS[platformId];
+        const airSpec = model.spring as AirSpringSpec;
+        const lowTokens = baseline === 'stock' ? airSpec.defaultTokens : 0;
+        const lowTok = { ...getDefaultTuningForPlatform(platformId, 75), volumeTokens: lowTokens };
+        const highTokens = lowTokens + 3;
+        expect(highTokens).toBeLessThanOrEqual(airSpec.maxTokens);
+        const sagLow = solveStaticSag(lowTok);
 
-      const lowTokens = airSpec.defaultTokens;
-      const highTokens = airSpec.defaultTokens + 3;
-      expect(highTokens).toBeLessThanOrEqual(airSpec.maxTokens);
-
-      const lowTok = { ...base, volumeTokens: lowTokens };
-      const sagLow = solveStaticSag(lowTok);
-
-      // Match static sag by bisecting airPsi for the +3 token configuration
-      let loPsi = airSpec.minPsi;
-      let hiPsi = airSpec.maxPsi;
-      for (let i = 0; i < 25; i++) {
-        const midPsi = 0.5 * (loPsi + hiPsi);
-        const sagMid = solveStaticSag({ ...base, volumeTokens: highTokens, airPsi: midPsi });
-        if (sagMid.staticSagPct > sagLow.staticSagPct) {
-          loPsi = midPsi;
-        } else {
-          hiPsi = midPsi;
+        // Solve the pressure that restores sag, then round to the whole PSI a rider can dial in.
+        // The rounding makes the sag check a real one instead of repeating the solver's own target.
+        let loPsi = airSpec.minPsi;
+        let hiPsi = airSpec.maxPsi;
+        for (let i = 0; i < 25; i++) {
+          const midPsi = 0.5 * (loPsi + hiPsi);
+          const sagMid = solveStaticSag({ ...lowTok, volumeTokens: highTokens, airPsi: midPsi });
+          if (sagMid.staticSagPct > sagLow.staticSagPct) loPsi = midPsi;
+          else hiPsi = midPsi;
         }
-      }
-      const highTok = { ...base, volumeTokens: highTokens, airPsi: 0.5 * (loPsi + hiPsi) };
-      const sagHigh = solveStaticSag(highTok);
-      expect(Math.abs(sagLow.staticSagPct - sagHigh.staticSagPct)).toBeLessThan(0.5);
+        const highTok = { ...lowTok, volumeTokens: highTokens, airPsi: Math.round(loPsi) };
+        const sagHigh = solveStaticSag(highTok);
+        expect(Math.abs(sagLow.staticSagPct - sagHigh.staticSagPct)).toBeLessThan(0.5);
 
-      const s90 = 0.9 * model.maxStroke_m;
-      const portLow = createSuspensionShaftPort(lowTok, 'dynamic');
-      const portHigh = createSuspensionShaftPort(highTok, 'dynamic');
-      const f90Low = portLow.evaluateSpringOnly(s90, 'dynamic');
-      const f90High = portHigh.evaluateSpringOnly(s90, 'dynamic');
-      expect((f90High - f90Low) / f90Low).toBeGreaterThan(0.35);
+        const forceAt = (tuning: typeof lowTok, strokeFraction: number) =>
+          createSuspensionShaftPort(tuning, 'dynamic').evaluateSpringOnly(
+            strokeFraction * model.maxStroke_m,
+            'dynamic',
+          );
+        expect(forceAt(highTok, 0.9) / forceAt(lowTok, 0.9) - 1).toBeGreaterThan(0.35);
+        // Ramp ratio: tokens steepen mid-to-end stroke while the early stroke barely changes
+        const ramp = (tuning: typeof lowTok) => forceAt(tuning, 0.9) / forceAt(tuning, 0.5);
+        expect(ramp(highTok) / ramp(lowTok)).toBeGreaterThan(1.25);
+        expect(Math.abs(forceAt(highTok, 0.3) / forceAt(lowTok, 0.3) - 1)).toBeLessThan(0.05);
 
-      const runLow = runTrailSimulation(lowTok, { scenarioId: 'bigDrop', riderSpeed_mps: 7.5 });
-      const runHigh = runTrailSimulation(highTok, { scenarioId: 'bigDrop', riderSpeed_mps: 7.5 });
-      expect(runHigh.kpis.peakTravel_mm).toBeLessThan(runLow.kpis.peakTravel_mm);
+        const trail = { scenarioId: 'bigDrop', riderSpeed_mps: 7.5 } as const;
+        const runLow = runTrailSimulation(lowTok, trail);
+        const runHigh = runTrailSimulation(highTok, trail);
+        expect(runHigh.kpis.peakTravel_mm).toBeLessThan(runLow.kpis.peakTravel_mm);
+      });
     }
-  });
+  }
 
-  it('closing LSR increases Braking Bumps packing > +5% stroke; opening LSR produces Big Drop rebound overshoot (pogo)', () => {
-    const base = getDefaultTuningForPlatform('fox38', 75, 'gripX2');
-    const lsrSpec = SUSPENSION_MODELS.fox38.dampers.gripX2!.lsr;
+  for (const { platformId, variantId, wheelSetup } of ALL_SETUPS) {
+    const label = `${platformId}/${variantId} ${wheelSetup}`;
+    const base = { ...getDefaultTuningForPlatform(platformId, 75, variantId), wheelSetup };
+    const damper = SUSPENSION_MODELS[platformId].dampers[variantId]!;
+    const ride = (dials: Partial<SuspensionTuningParams>, scenarioId: TrailScenarioId) =>
+      runTrailSimulation({ ...base, ...dials }, { scenarioId, riderSpeed_mps: 7.5 });
 
-    const closedLsr = { ...base, lsrClicksOut: 0 };
-    const packBase = runTrailSimulation(base, { scenarioId: 'brakingBumps', riderSpeed_mps: 7.5 });
-    const packClosed = runTrailSimulation(closedLsr, {
-      scenarioId: 'brakingBumps',
-      riderSpeed_mps: 7.5,
-    });
-    expect(packClosed.kpis.packingDriftPct - packBase.kpis.packingDriftPct).toBeGreaterThan(5.0);
+    it(`${label}: closing LSR packs > +5% stroke on Braking Bumps; opening LSR alone adds Big Drop pogo`, () => {
+      const packing = (dials: Partial<SuspensionTuningParams>) =>
+        ride(dials, 'brakingBumps').kpis.packingDriftPct;
+      expect(packing({ lsrClicksOut: 0 }) - packing({})).toBeGreaterThan(5.0);
 
-    const openLsr = { ...base, lsrClicksOut: lsrSpec.maxClicksOut, hsrClicksOut: 8 };
-    const dropOpen = runTrailSimulation(openLsr, { scenarioId: 'bigDrop', riderSpeed_mps: 7.5 });
-    const minStrokeAfterLanding = findPostLandingMinStroke(dropOpen.slab, 5.0 / 7.5);
-    expect(minStrokeAfterLanding).toBeLessThan(dropOpen.staticSag.staticSag_m);
-  });
-
-  it('separates HSC (square-edge spike) from LSC (berms/g-outs mid-stroke support)', () => {
-    const base = getDefaultTuningForPlatform('fox38', 75, 'gripX2');
-    const damper = SUSPENSION_MODELS.fox38.dampers.gripX2!;
-
-    // HSC open vs closed on Square-Edge Hits vs Berms/G-Outs
-    const hscOpen = { ...base, hscClicksOut: damper.hsc.maxClicksOut };
-    const hscClosed = { ...base, hscClicksOut: 0 };
-
-    const sqOpen = runTrailSimulation(hscOpen, { scenarioId: 'squareEdgeHits', riderSpeed_mps: 7.5 });
-    const sqClosed = runTrailSimulation(hscClosed, {
-      scenarioId: 'squareEdgeHits',
-      riderSpeed_mps: 7.5,
-    });
-    const bermHscOpen = runTrailSimulation(hscOpen, { scenarioId: 'bermsGOuts', riderSpeed_mps: 7.5 });
-    const bermHscClosed = runTrailSimulation(hscClosed, {
-      scenarioId: 'bermsGOuts',
-      riderSpeed_mps: 7.5,
+      // Only LSR moves; HSR stays at its base click
+      const pogo = (dials: Partial<SuspensionTuningParams>) =>
+        measurePogo_mms(ride(dials, 'bigDrop'), 5.0 / 7.5);
+      const closed = pogo({ lsrClicksOut: 0 });
+      const stock = pogo({});
+      const open = pogo({ lsrClicksOut: damper.lsr.maxClicksOut });
+      expect(open).toBeGreaterThan(1.1 * stock);
+      expect(stock).toBeGreaterThan(1.1 * closed);
+      expect(open).toBeGreaterThan(1.5 * closed);
     });
 
-    const sqForceDelta = findPeakAbsDampingForce(sqClosed.slab) - findPeakAbsDampingForce(sqOpen.slab);
-    const bermForceDelta =
-      findPeakAbsDampingForce(bermHscClosed.slab) - findPeakAbsDampingForce(bermHscOpen.slab);
-    expect(sqForceDelta).toBeGreaterThan(2.5 * Math.max(1, bermForceDelta));
+    it(`${label}: separates HSC (square-edge spike) from LSC (berm support)`, () => {
+      const openHsc = { hscClicksOut: damper.hsc.maxClicksOut };
+      const closedHsc = { hscClicksOut: 0 };
+      const hscDelta = (scenarioId: TrailScenarioId, peak: (slab: TelemetrySlab) => number) =>
+        peak(ride(closedHsc, scenarioId).slab) - peak(ride(openHsc, scenarioId).slab);
+      // Whole-stroke peak, and the compression side alone: berm peaks are rebound forces, so the
+      // whole-stroke peak cannot see HSC leaking into low-speed compression
+      for (const peak of [findPeakAbsDampingForce, findPeakCompressionDamping]) {
+        expect(hscDelta('squareEdgeHits', peak)).toBeGreaterThan(
+          2.5 * Math.max(1, hscDelta('bermsGOuts', peak)),
+        );
+      }
 
-    // Closing LSC reduces peak mid-stroke dive on Berms/G-Outs
-    const lscOpen = { ...base, lscClicksOut: damper.lsc.maxClicksOut };
-    const lscClosed = { ...base, lscClicksOut: 0 };
-    const bermLscOpen = runTrailSimulation(lscOpen, { scenarioId: 'bermsGOuts', riderSpeed_mps: 7.5 });
-    const bermLscClosed = runTrailSimulation(lscClosed, {
-      scenarioId: 'bermsGOuts',
-      riderSpeed_mps: 7.5,
+      // Closing LSC reduces peak mid-stroke dive on Berms/G-Outs by a visible amount
+      const bermLscOpen = ride({ lscClicksOut: damper.lsc.maxClicksOut }, 'bermsGOuts');
+      const bermLscClosed = ride({ lscClicksOut: 0 }, 'bermsGOuts');
+      expect(bermLscOpen.kpis.peakTravelPct - bermLscClosed.kpis.peakTravelPct).toBeGreaterThan(
+        0.25,
+      );
     });
-    expect(bermLscClosed.kpis.peakTravel_mm).toBeLessThan(bermLscOpen.kpis.peakTravel_mm);
-  });
+  }
 
   it('RC2T 5-pos HBO (Pos 1 -> Pos 5) reduces Big Drop bottom-out without altering < 75% stroke force', () => {
     const base = getDefaultTuningForPlatform('superDeluxeCoil', 75, 'rc2t');
@@ -168,9 +179,10 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
       0.9 * findPeakEndStopForce(run1.slab, port1),
     );
 
-    // ... and at least halve bumper force on Square-Edge Hits, where shaft speed is high
-    const sq1 = runTrailSimulation(hbo1, { scenarioId: 'squareEdgeHits', riderSpeed_mps: 7.5 });
-    const sq5 = runTrailSimulation(hbo5, { scenarioId: 'squareEdgeHits', riderSpeed_mps: 7.5 });
+    // ... and at least halve bumper force on Square-Edge Hits at 15 m/s. The §2.3 edges do not
+    // bottom the stock coil out at 7.5 m/s, so only a fast run exercises the HBO there.
+    const sq1 = runTrailSimulation(hbo1, { scenarioId: 'squareEdgeHits', riderSpeed_mps: 15 });
+    const sq5 = runTrailSimulation(hbo5, { scenarioId: 'squareEdgeHits', riderSpeed_mps: 15 });
     expect(sq5.kpis.bottomOutCount).toBeLessThan(sq1.kpis.bottomOutCount);
     expect(findPeakEndStopForce(sq5.slab, port5)).toBeLessThan(
       0.5 * findPeakEndStopForce(sq1.slab, port1),

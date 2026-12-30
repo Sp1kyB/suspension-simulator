@@ -61,29 +61,35 @@ describe('M2-03: EVOL Air Spring', () => {
   });
 
   it('is C^0 and C^1 continuous across the transfer-port dimple s_eq', () => {
-    for (const [spec, maxStroke, psi, tok] of [
-      [fox38Air, fox38.maxStroke_m, 89, 2],
-      [floatX2Air, floatX2.maxStroke_m, 185, 1],
-    ] as const) {
-      const m = createAirSpringModel(spec, maxStroke, psi, tok);
-      const sEq = m.sEq_m;
-      const lo = sEq - DIMPLE_BLEND_HALF_WIDTH_M;
-      const hi = sEq + DIMPLE_BLEND_HALF_WIDTH_M;
-      const eps = 1e-6;
+    for (const { id, spring, maxStroke_m } of [fox38, floatX2]) {
+      const spec = spring as AirSpringSpec;
+      // Charged at top-out, and at a typical sag stroke where the two port states differ most
+      for (const anchor_m of [0, 0.2 * maxStroke_m]) {
+        const m = createAirSpringModel(
+          spec,
+          maxStroke_m,
+          spec.defaultPsi75kg,
+          spec.defaultTokens,
+          anchor_m,
+        );
+        const force = (s: number) => m.evaluate(s, 'dynamic');
+        const h = 1e-7;
+        const stiffness = (s: number) => (force(s + h) - force(s - h)) / (2 * h);
+        const lo = m.sEq_m - DIMPLE_BLEND_HALF_WIDTH_M;
+        const hi = m.sEq_m + DIMPLE_BLEND_HALF_WIDTH_M;
+        // Stiffness step that the blend has to spread out when the port seals
+        const step_N_m = stiffness(hi + 1e-4) - stiffness(lo - 1e-4);
+        expect(step_N_m, id).toBeGreaterThan(10_000);
 
-      // Sample densely across [lo - 0.1 mm, hi + 0.1 mm] and verify no jump in F or wild jump in dF/ds
-      let prevF = m.evaluate(lo - 0.0001, 'dynamic');
-      let prevSlope = (m.evaluate(lo - 0.0001 + eps, 'dynamic') - prevF) / eps;
-      const ds = 0.00002;
-      for (let s = lo - 0.0001 + ds; s <= hi + 0.0001; s += ds) {
-        const f = m.evaluate(s, 'dynamic');
-        const slope = (m.evaluate(s + eps, 'dynamic') - f) / eps;
-        expect(Number.isFinite(f)).toBe(true);
-        expect(Math.abs(f - prevF)).toBeLessThan(20);
-        // Smoothstep keeps tangent continuous at boundaries and bounded inside blend zone
-        expect(Math.abs(slope - prevSlope)).toBeLessThan(5e4);
-        prevF = f;
-        prevSlope = slope;
+        // Across any 2 um interval, force and stiffness may change only by a sliver of that step.
+        // An unsmoothed port has the whole step inside the interval centred on s_eq.
+        const d = 1e-6;
+        for (let i = -60; i <= 60; i++) {
+          const s = m.sEq_m + i * 1e-5;
+          const label = `${id} anchor ${anchor_m} at ${i * 10} um`;
+          expect(Math.abs(force(s + d) - force(s - d)), label).toBeLessThan(0.25);
+          expect(Math.abs(stiffness(s + d) - stiffness(s - d)), label).toBeLessThan(0.1 * step_N_m);
+        }
       }
     }
   });

@@ -18,6 +18,8 @@ import { ALL_VARIANTS, buildDialCorners } from '../helpers/dialCorners';
 const DROP_HEIGHT_M = 2.0;
 const T_IMPACT_S = Math.sqrt((2 * DROP_HEIGHT_M) / GRAVITY_MPS2);
 const TOTAL_SIM_S = 2.5;
+/** Allowed energy rise per 1 ms step [J]; clean floating-point noise is below 1e-8 J. */
+const MAX_ENERGY_RISE_J = 1e-6;
 
 /** Runs one 2.0 m flat drop and returns every Gate 1 criterion it breaks. */
 function findDropViolations(tuning: SuspensionTuningParams): string[] {
@@ -74,8 +76,8 @@ function findDropViolations(tuning: SuspensionTuningParams): string[] {
       `maxStroke=${(maxStroke_m * 1000).toFixed(3)} mm > ${(maxAllowed_m * 1000).toFixed(3)} mm`,
     );
   }
-  if (maxEnergyIncrease_J > 0.05) {
-    violations.push(`post-landing energy increased by ${maxEnergyIncrease_J.toFixed(4)} J`);
+  if (maxEnergyIncrease_J > MAX_ENERGY_RISE_J) {
+    violations.push(`post-landing energy increased by ${maxEnergyIncrease_J.toExponential(2)} J`);
   }
   return violations;
 }

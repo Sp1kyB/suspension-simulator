@@ -59,6 +59,8 @@ export class LiveSimulationStepper {
   private curves: StaticCurveData;
 
   private simTime_s = 0;
+  /** Shaker phase [rad] in [0, 2*pi), accumulated so a frequency change never jumps the stroke. */
+  private dynoPhase_rad = 0;
   private accumulator_s = 0;
   private sampleStepCounter = 0;
 
@@ -113,7 +115,7 @@ export class LiveSimulationStepper {
     if (mode === 'liveDrop') {
       this.triggerDrop(dropConfig.dropHeight_m);
     } else {
-      this.evaluateDynoAtTime(0);
+      this.evaluateDyno();
       this.pushTraceSample();
     }
   }
@@ -156,7 +158,7 @@ export class LiveSimulationStepper {
     this.curves = computeStaticCurves(tuning);
     if (this.mode === 'liveDyno') {
       // Show the new setup at the current instant, also while the session is paused
-      this.evaluateDynoAtTime(this.simTime_s);
+      this.evaluateDyno();
     }
   }
 
@@ -177,6 +179,7 @@ export class LiveSimulationStepper {
     this.simTime_s = 0;
     this.accumulator_s = 0;
     this.sampleStepCounter = 0;
+    this.dynoPhase_rad = 0;
     this.traceCount = 0;
 
     // z_u = h_drop, z_s = h_drop - deltaZw_topout, v_s = v_u = 0
@@ -205,7 +208,9 @@ export class LiveSimulationStepper {
         this.solver.writeTelemetrySample(this.latest);
       } else {
         this.simTime_s += BASE_PHYSICS_DT_S;
-        this.evaluateDynoAtTime(this.simTime_s);
+        this.dynoPhase_rad =
+          (this.dynoPhase_rad + this.dynoOmega_radps() * BASE_PHYSICS_DT_S) % (2 * Math.PI);
+        this.evaluateDyno();
       }
 
       this.accumulator_s = Math.max(0, this.accumulator_s - BASE_PHYSICS_DT_S);
@@ -221,25 +226,30 @@ export class LiveSimulationStepper {
     return ticks;
   }
 
-  private evaluateDynoAtTime(t_s: number): void {
+  private dynoOmega_radps(): number {
+    return 2 * Math.PI * clamp(this.dynoConfig.frequency_Hz, 0.5, 15.0);
+  }
+
+  /** Evaluate the shaker at the current accumulated phase. */
+  private evaluateDyno(): void {
     const model = SUSPENSION_MODELS[this.tuning.platformId];
     const maxStroke = model.maxStroke_m;
     const s0 = this.dynoConfig.midStrokeBiasFraction * maxStroke;
-    const omega = 2 * Math.PI * clamp(this.dynoConfig.frequency_Hz, 0.5, 15.0);
+    const omega = this.dynoOmega_radps();
     const amp = clamp(
       this.dynoConfig.amplitude_m,
       model.dynoAmplitudeRange_m[0],
       model.dynoAmplitudeRange_m[1],
     );
 
-    const rawStroke = s0 + amp * Math.sin(omega * t_s);
+    const rawStroke = s0 + amp * Math.sin(this.dynoPhase_rad);
     const stroke_m = clamp(rawStroke, 0.001 * maxStroke, 0.995 * maxStroke);
-    const shaftVel_mps = omega * amp * Math.cos(omega * t_s);
+    const shaftVel_mps = omega * amp * Math.cos(this.dynoPhase_rad);
 
     this.dynoShaftPort.evaluateInto(stroke_m, shaftVel_mps, 0, this.forceScratch);
 
     const out = this.latest;
-    out.time_s = t_s;
+    out.time_s = this.simTime_s;
     out.stroke_m = stroke_m;
     out.strokePct = (stroke_m / maxStroke) * 100;
     out.shaftVel_mps = shaftVel_mps;

@@ -227,7 +227,7 @@ Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0,
 | Scenario | Primary Tuning Target | Input Profile |
 | :--- | :--- | :--- |
 | **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$), $g_{\text{ext}}$ braking transfer (`+0.25 g` F / `-0.15 g` R) |
-| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 asymmetric steep-onset hits (`0.055`, `0.085`, `0.115 m`), logistic rise $\sigma = 0.045\text{ m}$ |
+| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 asymmetric steep-onset hits (`0.055`, `0.085`, `0.115 m`), wheel roll-over logistic rise $\sigma = 0.75\sqrt{2 R_w h}$ (`0.152–0.219 m`) |
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
 | **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses (`1.4 s` each) |
 | **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
@@ -267,9 +267,9 @@ Full source citations and rationale for every empirical constant are maintained 
 | Spring Range (Base @ 75kg) | `50–140 PSI` (`89`) | `50–140 PSI` (`89`) | `100–300 PSI` (`185`) | `300–650 lb/in` (`350`) | `[VERIFIED OEM]` |
 | Tokens / Preload (Stock) | `0–5 × 10 cc` (`2`) | `0–5 × 10 cc` (`2`) | `0–4 × 4.097 cc` (`1`) | `2.0–5.0 turns` (`2.0`) | `[VERIFIED OEM]` |
 | $A_{\text{pos}}$ / $A_{\text{neg}}$ (`mm²`) | `746.78 / 668.24` | `746.78 / 668.24` | `1297.17 / 845.00` | N/A | Fox 38 `[VERIFIED OEM]`; X2 $A_{\text{neg}}$ `[CALIBRATED ESTIMATE]` |
-| $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `182 / 40 cc` / `3.0 mm` | `182 / 40 cc` / `3.0 mm` | `114 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
+| $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `182 / 40 cc` / `3.0 mm` | `182 / 40 cc` / `3.0 mm` | `113 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
 | Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]` |
-| $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→6200` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→10000` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{LSR}}$ `[Open→Base→Closed]` | `480→880→1600` | `460→920→1650` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSR}}$ `[Open→Base→Closed]` | `240→400→700` | `230→380→720` | `1600→2800→4800` | **Fixed:** `2600` | `[CALIBRATED ESTIMATE]` (N·s/m) |

@@ -95,7 +95,7 @@ export function solveSagStroke_m(
 
   const residual = (s_m: number): number =>
     springForce_N(s_m) +
-    evaluateEndStopForce(s_m, 0, model.endStops) -
+    evaluateEndStopForce(s_m, 0, model.endStops, model.maxStroke_m) -
     kinematics.solveFromStroke(s_m, 0, false).motionRatio * sprungWeight_N;
 
   let lo = -0.005;

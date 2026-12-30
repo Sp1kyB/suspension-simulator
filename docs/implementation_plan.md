@@ -134,6 +134,7 @@ $$m_u \ddot{z}_u = -F_{w,\text{susp}}(s, v_s) + F_{\text{tyre}}\big(z_r(t) - z_u
 - **Live Drop Test (`h_drop` $\in [0.5, 2.0]\text{ m}$):** First solves unloaded top-out equilibrium $s_{\text{topout}} \le 0$ from $F_{\text{spring}}(s_{\text{topout}}) + F_{\text{to}}(s_{\text{topout}}, 0) = 0$ (with $\Delta z_{w,\text{topout}} = MR(0)\,s_{\text{topout}}$), then initializes airborne free-fall at $z_u(0) = h_{\text{drop}}$, $z_s(0) = h_{\text{drop}} - \Delta z_{w,\text{topout}}$, $\dot{z}_s(0) = \dot{z}_u(0) = 0$, $z_r(t) \equiv 0$. During free-fall ($z_u > 0$), unilateral tyre force $F_{\text{tyre}} = 0$ and internal suspension forces are in quiet unloaded equilibrium until touchdown at $t_{\text{impact}} = \sqrt{2 h_{\text{drop}} / g_0}$.
 - **Live Dyno Shaker (Direct 1:1 Kinematic Actuator):** Clamps sprung mount fixed ($z_s \equiv 0$) and drives shaft stroke kinematically around `40%` mid-stroke bias $s_0 = 0.40\,S_{\max}$ with user-adjustable frequency $f_{\text{shaker}} \in [0.5, 15.0]\text{ Hz}$ and amplitude $A_{\text{shaker}} \in [2.0, 35.0]\text{ mm}$ (fork) or $[1.0, 20.0]\text{ mm}$ (rear shock):
   $$s(t) = \text{clamp}\big(s_0 + A_{\text{shaker}} \sin(2\pi f_{\text{shaker}} t),\, 0.001\,S_{\max},\, 0.995\,S_{\max}\big), \qquad v_s(t) = 2\pi f_{\text{shaker}} A_{\text{shaker}} \cos(2\pi f_{\text{shaker}} t)$$
+  The code accumulates the phase tick by tick, $\varphi \leftarrow (\varphi + 2\pi f_{\text{shaker}} \Delta t) \bmod 2\pi$, and uses $\sin\varphi$, $\cos\varphi$. At constant frequency this equals the formula above; when the frequency slider moves, the stroke stays continuous and the shaft speed scales with $f_{\text{shaker}}$.
   Directly evaluates $F_{\text{shaft}}(s(t), v_s(t))$ to trace live hysteretic shock-dyno loops while dials are adjusted in real time.
 
 ### 2.3 Non-Visual Terrain Profiles $z_r(d)$ & External G-Load Channel $g_{\text{ext}}(t)$
@@ -143,7 +144,7 @@ Given rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default
 1. **Braking Bumps / Stutter Chatter (Tests LSR Packing & Small-Bump Traction):**
    - Series of 18 rectified half-sine washboard bumps (`wavelength` $\lambda_b = 0.55\text{ m}$, `height` $H_b = 0.042\text{ m}$) for $d \in [4, 14]\text{ m}$, paired with moderate braking weight-transfer G-load $g_{\text{ext}}(t) = +0.25\,\text{smoothstep}$ (front) / $-0.15$ (rear).
 2. **Square-Edge Rock / Root Hits (Tests HSC Spike Absorption vs. Harshness):**
-   - Three spaced asymmetric steep-onset obstacles at $d \in \{5.0, 9.5, 14.5\}\text{ m}$ with heights $\{0.055, 0.085, 0.115\}\text{ m}$ and $C^1$ logistic rise width $\sigma_{\text{edge}} = 0.045\text{ m}$ (generating shaft speeds of `2.0–4.2 m/s` fork / `0.8–1.6 m/s` shock), $g_{\text{ext}}(t) = 0$.
+   - Three spaced asymmetric steep-onset obstacles at $d \in \{5.0, 9.5, 14.5\}\text{ m}$ with heights $\{0.055, 0.085, 0.115\}\text{ m}$ and a $C^1$ logistic rise centred on the edge, $z = h / (1 + e^{-4(d - d_0)/\sigma})$, whose width follows the distance a rigid wheel needs to roll over an edge of height $h$: $\sigma_{\text{edge}}(h) = 0.75\sqrt{2 R_w h}$ with $R_w = 0.372\text{ m}$ (`0.152 / 0.189 / 0.219 m`; `SQUARE_EDGE_ROLLOVER_FRACTION = 0.75` `[CALIBRATED ESTIMATE]`). The `0.8 m` trailing ramp starts $1.5\,\sigma$ after the edge (`SQUARE_EDGE_CREST_WIDTHS` `[CALIBRATED ESTIMATE]`). Every hit generates shaft speeds of `2.0–4.2 m/s` fork / `0.8–1.6 m/s` shock on the default `75 kg` setups at `7.5 m/s`, $g_{\text{ext}}(t) = 0$. Mixed Enduro uses the same edge shape.
 3. **Big Drop / Flat Landing (Tests Tokens, Bottom-Out Elastomer, HBO & Rebound Pogo):**
    - Elevated takeoff platform $z_r = 1.35\text{ m}$ for $d \in [0, 5.0]\text{ m}$ dropping sharply to $z_r = 0\text{ m}$ for $d > 5.1\text{ m}$ (producing true unilateral airborne top-out followed by a `1.35 m` flat impact at $v_z \approx -5.15\text{ m/s}$), $g_{\text{ext}}(t) = 0$.
 4. **Berms / G-Outs (Tests Mid-Stroke Air/Coil Support & LSC Platform):**
@@ -268,7 +269,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
     - **`8,000 Hz`** if $s$ or $s + v_s\Delta t/4$ lies past a solid backstop ($s > S_{\max}$ or $s < -3\text{ mm}$);
     - **`4,000 Hz`** (`STIFF_SUBSTEPS = 4`) if the reachable interval touches $|\delta_t| < 0.004\text{ m}$ (`STIFF_TYRE_BAND_M`), $s < 0.04\,S_{\max}$ (`STIFF_STROKE_LOW_FRACTION`), $s > 0.78\,S_{\max}$ (`STIFF_STROKE_HIGH_FRACTION`) or $|v_s| < 0.015\text{ m/s}$ (`STIFF_SHAFT_VEL_BAND_MPS`);
     - **`1,000 Hz`** otherwise.
-  - Finite-value guard: assert `Number.isFinite` on all 4 state derivatives at each RK4 stage; clamp extreme hypothetical velocities to $|v_s| \le 25\text{ m/s}$.
+  - Finite-value guard: assert `Number.isFinite` on all 4 state derivatives at each RK4 stage and on every telemetry sample (throw, never substitute an earlier value); clamp extreme hypothetical velocities to $|v_s| \le 25\text{ m/s}$.
 
 - **Diagnostic KPI Definitions:**
   1. **Static Sag (`mm` & `%`):** Isothermal ($\gamma = 1.0$) root $s_{\text{sag}}$ of $F_{\text{spring}}(s_{\text{sag}}) + F_{\text{endstop}}(s_{\text{sag}}, 0) - MR(s_{\text{sag}})\,m_s g_0 = 0$; $\text{Sag}_{\%} = 100 \cdot s_{\text{sag}} / S_{\max}$.
@@ -311,7 +312,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **Token Volume $V_{\text{tok}}$** | `10.0 cc` (`234-44-189`) | `10.0 cc` (`234-44-189`) | `4.097 cc` (`0.25 in³`, `233-00-240`) | N/A | `[VERIFIED OEM]` Fox Parts Drawings |
 | **Air Bore $D_{\text{pos}}$ / $A_{\text{pos}}$** | `30.836 mm` / `746.78 mm²` | `30.836 mm` / `746.78 mm²` | `40.64 mm` / `1297.17 mm²` | N/A | `[VERIFIED OEM]` Fox `1.214"` & `1.600"` sleeves |
 | **Negative Area $A_{\text{neg}}$** | `668.24 mm²` (`10 mm` rod) | `668.24 mm²` (`10 mm` rod) | `845.00 mm²` (EVOL stepped) | N/A | Fox 38 `[VERIFIED OEM]`; X2 `[CALIBRATED ESTIMATE]` (29.7% sag @ 185 PSI) |
-| **Base Volumes $V_{\text{pos,base}} / V_{\text{neg},0}$** | `182.0 cc` / `40.0 cc` | `182.0 cc` / `40.0 cc` | `114.0 cc` / `42.0 cc` | N/A | `[CALIBRATED ESTIMATE]` (`19.3%` & `29.7%` sag @ 75kg) |
+| **Base Volumes $V_{\text{pos,base}} / V_{\text{neg},0}$** | `182.0 cc` / `40.0 cc` | `182.0 cc` / `40.0 cc` | `113.0 cc` / `42.0 cc` | N/A | `[CALIBRATED ESTIMATE]` (`19.3%` & `29.6%` sag @ 75kg; X2 `0 → 3` tokens `> 35%` ramp) |
 | **Dimple Port $s_{\text{eq}}$ & $\gamma_{\text{dyn}}$** | `3.0 mm`, $\gamma = 1.20$ | `3.0 mm`, $\gamma = 1.20$ | `2.5 mm`, $\gamma = 1.20$ | N/A | `[CALIBRATED ESTIMATE]` |
 | **HSC Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Fox & RockShox Guides |
 | **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! |
@@ -328,7 +329,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.31$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=0.69$) | `240 → 400 → 700` ($v_k: 0.25 \to 0.50$) | `0.18` (20mm VVC) |
 | **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.35$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `460 → 920 → 1650` ($\zeta=0.72$) | `230 → 380 → 720` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
-| **Fox Float X2** | `1900 → 3100 → 6200` ($\zeta=0.31$) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.68$) | `1600 → 2800 → 4800` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
+| **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.31$ base, $1.0$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.68$) | `1600 → 2800 → 4800` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
 | **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.34$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.70$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..48000`) |
 
 ---
@@ -568,12 +569,12 @@ flowchart TD
 > **VERIFICATION GATE 1 (Must Pass 100% Before Spawning Parallel Milestone 3 & 4 Sub-Agents):**
 > - **Command:** `npx vitest run tests/physics tests/kinematics`
 > - **Pass Criteria:**
->   1. *Extreme Stress Stability (Section 6 Risk 1):* All 4 models tested across every corner combination (`0%` and `100%` of PSI/coil, tokens/preload, LSC, HSC, LSR, HSR, HBO) on a `2.0 m` flat drop (`54–115 kg` rider) produce **`0` `NaN`/`Infinity` values**, bounded stroke $s \in [-5\text{ mm},\, S_{\max} + 2\text{ mm}]$, and strictly monotonic post-landing mechanical energy decay once $t > t_{\text{impact}} + 0.15\text{ s}$.
+>   1. *Extreme Stress Stability (Section 6 Risk 1):* All 4 models tested across every corner combination (`0%` and `100%` of PSI/coil, tokens/preload, LSC, HSC, LSR, HSR, HBO) on a `2.0 m` flat drop (`54–115 kg` rider) produce **`0` `NaN`/`Infinity` values**, bounded stroke $s \in [-5\text{ mm},\, S_{\max} + 2\text{ mm}]$, and strictly monotonic post-landing mechanical energy decay (rise `< 1e-6 J` per `1 ms`) once $t > t_{\text{impact}} + 0.15\text{ s}$.
 >   2. *Timestep Convergence (Section 6 Risk 1):* Peak stroke and RMS sprung acceleration at `1,000 Hz` (with `4,000 Hz` stiff substepping) differ by **`< 1.0%`** against a uniform `4,000 Hz` (`4×` finer base step) reference integration, and against `16–32 kHz` references across rider mass and speed.
 >   3. *Analytical Linkage Closure (Section 6 Risk 3b):* `0–100%` travel sweep (`1,000` points) asserts chainstay/seatstay/rocker pin-to-pin length drift **`< 1e-6 mm`**, exact shock eye-to-eye `230.000 mm → 165.000 mm`, and strictly decreasing $LR(s)$ from `2.80 ± 0.02` to `2.21 ± 0.02`.
 >   4. *Golden Physics Assertions (Section 6 Risk 3a):*
->      - Adding `+3` tokens on Fox 38 / Float X2 at matched static sag changes static sag by `< 0.5%` while increasing `90%`-stroke spring force by `> 35%` and reducing bottom-out depth on *Big Drop*.
->      - Closing LSR (`0 clicks out`) vs. baseline on *Braking Bumps* increases Packing Indicator $I_{\text{pack}}$ by `> +5% stroke`; opening LSR (`max clicks out`) on *Big Drop* produces post-landing rebound overshoot (`pogo`) above static sag.
+>      - Adding `+3` tokens on Fox 38 / Float X2, both from the stock count (`2` / `1`) and from empty (`0`), at static sag matched to the nearest whole PSI changes static sag by `< 0.5%` while increasing `90%`-stroke spring force by `> 35%` and reducing bottom-out depth on *Big Drop*.
+>      - Closing LSR (`0 clicks out`) vs. baseline on *Braking Bumps* increases Packing Indicator $I_{\text{pack}}$ by `> +5% stroke`; opening LSR (`max clicks out`) on *Big Drop* with HSR held at base produces more post-landing rebound overshoot (`pogo`) above static sag than base or closed LSR.
 >      - Closing HSC (`0 out`) vs. open increases peak shaft damping force on *Square-Edge Hits* by `> 2.5×` more than on low-speed *Berms / G-Outs*, whereas closing LSC primarily reduces peak mid-stroke dive on *Berms / G-Outs*.
 >      - Switching Super Deluxe Coil HBO from `Position 1` to `Position 5` on *Big Drop* reduces peak bottom-out bumper force / bottom-out count without altering mid-stroke (`< 75%` travel) force.
 

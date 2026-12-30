@@ -57,7 +57,7 @@ export function solveStaticSag(tuning: SuspensionTuningParams): StaticSagResult 
   const eqSprungZ_m = eqUnsprungZ_m - wheelSag_m;
   const eqShaftForce_N =
     shaftPort.evaluateSpringOnly(staticSag_m, 'static') +
-    evaluateEndStopForce(staticSag_m, 0, model.endStops);
+    evaluateEndStopForce(staticSag_m, 0, model.endStops, model.maxStroke_m);
 
   return {
     staticSag_m,
@@ -79,7 +79,8 @@ export function solveUnloadedTopOutStroke(tuning: SuspensionTuningParams): numbe
   const shaftPort = createSuspensionShaftPort(tuning, 'dynamic');
 
   const residual = (s_m: number): number =>
-    shaftPort.evaluateSpringOnly(s_m, 'dynamic') + evaluateEndStopForce(s_m, 0, model.endStops);
+    shaftPort.evaluateSpringOnly(s_m, 'dynamic') +
+    evaluateEndStopForce(s_m, 0, model.endStops, model.maxStroke_m);
 
   let lo = -0.015;
   // Springs push outward at s = 0, so the top-out root is at s <= 0. Searching above 0 could find a
@@ -122,7 +123,7 @@ export function computeStaticCurves(tuning: SuspensionTuningParams): StaticCurve
     const u = i / (STATIC_CURVE_SAMPLES - 1);
     const s_m = u * maxStroke_m;
     stroke_mm[i] = s_m * 1000;
-    const fEndStop = evaluateEndStopForce(s_m, 0, model.endStops);
+    const fEndStop = evaluateEndStopForce(s_m, 0, model.endStops, maxStroke_m);
     staticSpringForce_N[i] = shaftPort.evaluateSpringOnly(s_m, 'static') + fEndStop;
     dynamicSpringForce_N[i] = shaftPort.evaluateSpringOnly(s_m, 'dynamic') + fEndStop;
 

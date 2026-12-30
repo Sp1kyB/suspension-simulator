@@ -126,7 +126,6 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
   private terrainScratchTime_s = Number.NaN;
 
   private currentTime_s = 0;
-  private lastSprungAccG = 0;
   // Full-rate |a_s| statistics since the last setState (time-weighted, substeps vary in length)
   private accPeakAbsG = 0;
   private accSquareIntegral = 0;
@@ -183,7 +182,6 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.state[2] = zU_m;
     this.state[3] = vU_mps;
     this.currentTime_s = t_s;
-    this.lastSprungAccG = 0;
     this.accPeakAbsG = 0;
     this.accSquareIntegral = 0;
     this.accHasSample = false;
@@ -355,8 +353,6 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     for (let i = 0; i < 4; i++) {
       y[i] = y[i]! + h6 * (k1[i]! + 2 * k2[i]! + 2 * k3[i]! + k4[i]!);
     }
-
-    this.lastSprungAccG = k1[1]! / GRAVITY_MPS2;
   }
 
   /**
@@ -418,6 +414,22 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.currentTime_s = t_s + dt_s;
   }
 
+  /**
+   * Telemetry never hides an instability. Tyre deflection is checked too, because the non-adhesive
+   * tyre law returns 0 N for NaN input and would report a diverged wheel as airborne.
+   */
+  private assertFiniteSample(aS_mps2: number, tyreDefl_m: number, tyreDeflVel_mps: number): void {
+    if (
+      !Number.isFinite(aS_mps2) ||
+      !Number.isFinite(tyreDefl_m) ||
+      !Number.isFinite(tyreDeflVel_mps)
+    ) {
+      throw new Error(
+        `Non-finite telemetry in QuarterBikeSolver at t=${this.currentTime_s.toFixed(6)}s`,
+      );
+    }
+  }
+
   /** Populate a reusable TelemetrySampleCursor with the current state (zero allocation). */
   public writeTelemetrySample(out: TelemetrySampleCursor): void {
     const zS = this.state[0]!;
@@ -444,6 +456,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       kin.motionRatio,
     );
     const aS = fWheelSusp / this.sprungMass_kg - GRAVITY_MPS2 * (1 + gExt);
+    this.assertFiniteSample(aS, deltaT, vR - vU);
 
     out.time_s = this.currentTime_s;
     out.stroke_m = kin.stroke_m;
@@ -453,7 +466,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     out.terrainZ_m = zR;
     out.sprungZ_m = zS;
     out.unsprungZ_m = zU;
-    out.sprungAccG = Number.isFinite(aS) ? aS / GRAVITY_MPS2 : this.lastSprungAccG;
+    out.sprungAccG = aS / GRAVITY_MPS2;
     out.springForce_N = this.forceScratch.spring_N + this.forceScratch.endStop_N;
     out.dampingForce_N = this.forceScratch.damper_N;
     out.hboForce_N = this.forceScratch.hbo_N;
@@ -489,6 +502,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       kin.motionRatio,
     );
     const aS = fWheelSusp / this.sprungMass_kg - GRAVITY_MPS2 * (1 + gExt);
+    this.assertFiniteSample(aS, deltaT, vR - vU);
 
     slab.time_s[idx] = this.currentTime_s;
     slab.stroke_m[idx] = kin.stroke_m;
