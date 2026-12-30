@@ -7,6 +7,7 @@
  */
 
 import { getDefaultTuningForPlatform } from '../data/models';
+import type { FrameGeometrySpec } from '../physics/constants/frameGeometry';
 import {
   type MutableHorstLinkPivots,
   createHorstLinkLutSample,
@@ -595,9 +596,6 @@ export class PlaybackController {
     const lut = getHorstLinkLut(wheelSetup);
     const isFrontActive = (this.activeTuning?.platformId ?? 'fox38') === 'fox38';
 
-    this.bikePose.chassisHeave_m = this.currentSample.sprungZ_m;
-    this.bikePose.chassisPitch_rad = 0;
-
     let rockerAngle_rad: number;
 
     if (isFrontActive) {
@@ -624,6 +622,42 @@ export class PlaybackController {
     lut.evaluatePivotsInto(rockerAngle_rad, pivots);
     this.bikePose.rearRockerAngle_rad = rockerAngle_rad;
     this.bikePose.rearPivots_mm = pivots;
+    this.solveChassisPose(lut.geometry, pivots);
+  }
+
+  /**
+   * Closed-form rigid-chassis heave and pitch that put both tyres at the same ground clearance.
+   * The drawn tyres are rigid, so a loaded (deflected) tyre sits flush on the ground plane. In
+   * flight both wheels carry the active wheel's clearance: the 2-DOF model has no pitch dynamics.
+   */
+  private solveChassisPose(geom: FrameGeometrySpec, pivots: MutableHorstLinkPivots): void {
+    const { frontStroke_m } = this.bikePose;
+    const frontRadius_m = geom.frontWheelRadius_mm * 1e-3;
+    const bbHeight_m = geom.bbHeight_mm * 1e-3;
+
+    // Axles relative to the bottom bracket, which is the heave / pitch origin of the 3D rig
+    const frontX_m =
+      (geom.pAxle0.x + geom.wheelbase_mm) * 1e-3 - frontStroke_m * Math.cos(geom.hta_rad);
+    const frontY_m = frontRadius_m - bbHeight_m + frontStroke_m * Math.sin(geom.hta_rad);
+    const dx_m = frontX_m - pivots.axle.x * 1e-3;
+    const dy_m = frontY_m - pivots.axle.y * 1e-3;
+
+    // dx * sin(pitch) + dy * cos(pitch) = frontRadius - rearRadius
+    const radiusDiff_m = frontRadius_m - geom.rearWheelRadius_mm * 1e-3;
+    const pitch_rad = Math.asin(radiusDiff_m / Math.hypot(dx_m, dy_m)) - Math.atan2(dy_m, dx_m);
+
+    // The dyno clamps the chassis and drives the wheel, so its wheel height is not a ground clearance
+    const clearance_m =
+      this.mode === 'liveDyno'
+        ? 0
+        : Math.max(0, this.currentSample.unsprungZ_m - this.currentSample.terrainZ_m);
+
+    this.bikePose.chassisPitch_rad = pitch_rad;
+    this.bikePose.chassisHeave_m =
+      clearance_m +
+      frontRadius_m -
+      bbHeight_m -
+      (frontX_m * Math.sin(pitch_rad) + frontY_m * Math.cos(pitch_rad));
   }
 
   private syncFrameViewAndNotify(): void {

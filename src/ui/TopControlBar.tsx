@@ -93,9 +93,9 @@ export const TopControlBar = React.memo(function TopControlBar() {
   return (
     <header className="topbar">
       <div className="topbar__group">
-        <div className="topbar__brand">
+        <div className="topbar__brand" title="MTB Suspension Lab">
           <span className="topbar__brand-dot" />
-          <span>MTB Suspension Lab</span>
+          <span className="topbar__brand-name">MTB Suspension Lab</span>
         </div>
 
         <div className="segmented" role="tablist" aria-label="Suspension Component">
@@ -215,19 +215,22 @@ export const TopControlBar = React.memo(function TopControlBar() {
           </div>
         )}
 
-        {pinnedBaselineLabel ? (
-          <div className="baseline-pill" title={`Baseline A: ${pinnedBaselineLabel}`}>
-            <span className="baseline-pill__text">A: {pinnedBaselineLabel}</span>
-            <button
-              type="button"
-              className="baseline-pill__clear"
-              aria-label="Clear Baseline A"
-              onClick={clearBaseline}
-            >
-              ×
-            </button>
-          </div>
-        ) : null}
+        {/* Always mounted at a fixed width, so pinning never reflows or wraps the bar */}
+        <div className="baseline-slot">
+          {pinnedBaselineLabel ? (
+            <div className="baseline-pill" title={`Baseline A: ${pinnedBaselineLabel}`}>
+              <span className="baseline-pill__text">A: {pinnedBaselineLabel}</span>
+              <button
+                type="button"
+                className="baseline-pill__clear"
+                aria-label="Clear Baseline A"
+                onClick={clearBaseline}
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
+        </div>
 
         <button
           type="button"

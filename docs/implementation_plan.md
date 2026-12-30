@@ -474,7 +474,7 @@ export interface ChassisDynamicsSolver {
 }
 ```
 
-In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{ chassisHeave_m, chassisPitch_rad, frontStroke_m, rearRockerAngle_rad, rearPivots }`. In 2-DOF MVP, `chassisPitch_rad = 0` and the unselected suspension end holds its isothermal `staticSag` value; in 4-DOF, all four fields animate simultaneously without changing a single mesh or bone in the rig.
+In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{ chassisHeave_m, chassisPitch_rad, frontStroke_m, rearRockerAngle_rad, rearPivots }`. In 2-DOF MVP, the unselected suspension end holds its isothermal `staticSag` value and `chassisHeave_m` / `chassisPitch_rad` are solved in closed form from both axle positions so both tyres share the active wheel's ground clearance (zero in contact); in 4-DOF, all four fields animate simultaneously without changing a single mesh or bone in the rig.
 
 ---
 

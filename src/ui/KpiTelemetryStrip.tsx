@@ -158,27 +158,27 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
           <span className="kpi-card__value">
             {kpis ? `${kpis.peakTravelPct.toFixed(1)}%` : noValue}
           </span>
-          <span className="kpi-card__sub">{kpis ? `${kpis.peakTravel_mm.toFixed(1)} mm` : isTrail ? 'Run pending' : 'Trail Run only'}</span>
+          <span className="kpi-card__sub">{kpis ? `${kpis.peakTravel_mm.toFixed(1)} mm` : isTrail ? 'Run pending' : 'Trail only'}</span>
           {peakDelta && (
             <span className={`kpi-delta kpi-delta--${peakDelta.tone}`}>{peakDelta.text}</span>
           )}
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-card__label">Bottom-Outs</span>
+          <span className="kpi-card__label">Bottoms</span>
           <span className="kpi-card__value">{kpis ? kpis.bottomOutCount : noValue}</span>
-          <span className="kpi-card__sub">{isTrail ? '≥98% debounced' : 'Trail Run only'}</span>
+          <span className="kpi-card__sub">{isTrail ? '≥98% travel' : 'Trail only'}</span>
           {boDelta && (
             <span className={`kpi-delta kpi-delta--${boDelta.tone}`}>{boDelta.text}</span>
           )}
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-card__label">Packing Offset</span>
+          <span className="kpi-card__label">Packing</span>
           <span className="kpi-card__value">
             {kpis ? `${kpis.packingDriftPct >= 0 ? '+' : ''}${kpis.packingDriftPct.toFixed(1)}%` : noValue}
           </span>
-          <span className="kpi-card__sub">{isTrail ? 'vs. static sag' : 'Trail Run only'}</span>
+          <span className="kpi-card__sub">{isTrail ? 'vs. sag' : 'Trail only'}</span>
           {packDelta && (
             <span className={`kpi-delta kpi-delta--${packDelta.tone}`}>{packDelta.text}</span>
           )}
@@ -190,7 +190,7 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
             {kpis ? `${kpis.peakChassisAccG.toFixed(2)} g` : noValue}
           </span>
           <span className="kpi-card__sub">
-            {kpis ? `RMS ${kpis.rmsChassisAccG.toFixed(2)} g` : isTrail ? 'Peak / RMS' : 'Trail Run only'}
+            {kpis ? `RMS ${kpis.rmsChassisAccG.toFixed(2)} g` : isTrail ? 'Peak / RMS' : 'Trail only'}
           </span>
           {harshDelta && (
             <span className={`kpi-delta kpi-delta--${harshDelta.tone}`}>{harshDelta.text}</span>

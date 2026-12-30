@@ -59,6 +59,12 @@ body,
   min-height: 0;
 }
 
+.dashboard-col-left,
+.dashboard-col-mid,
+.dashboard-col-right {
+  min-width: 0;
+}
+
 .dashboard-col-left {
   display: grid;
   grid-template-rows: minmax(320px, 1fr) auto auto;
@@ -87,7 +93,7 @@ body,
 
 .topbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
@@ -301,6 +307,40 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
+}
+
+.baseline-slot {
+  flex: 0 0 200px;
+  display: flex;
+}
+
+/* The pinned setup wraps onto two lines instead of truncating */
+.baseline-slot .baseline-pill {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.baseline-slot .baseline-pill__text {
+  white-space: normal;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+/* Below 1500 px the one-row bar has no room for the wordmark */
+@media (max-width: 1499px) {
+  .topbar__brand-name {
+    display: none;
+  }
+
+  .topbar,
+  .topbar__group {
+    gap: 6px;
+  }
+
+  .topbar .segmented__btn {
+    padding-inline: 6px;
+  }
 }
 
 .baseline-pill__clear {
@@ -643,6 +683,8 @@ body,
 
 .kpi-strip__header {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
   align-items: center;
   justify-content: space-between;
   font-size: 10px;

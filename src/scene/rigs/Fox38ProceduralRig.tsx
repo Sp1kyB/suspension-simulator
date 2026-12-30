@@ -29,6 +29,11 @@ const BOTTOM_OUT_RING_Y_M = -0.222;
 const LOWER_LEG_TOP_Y_M = -0.228;
 const LOWER_LEG_LEN_M = FOX38_DIM.axleToCrown0_m + LOWER_LEG_TOP_Y_M - 0.005;
 
+/** Crown bridge: widest span runs along Z, the lateral axis the two stanchions sit on. */
+export function createCrownBridgeGeometry(): THREE.BoxGeometry {
+  return new THREE.BoxGeometry(0.048, 0.036, FOX38_DIM.stanchionHalfSpacing_m * 2 + 0.044);
+}
+
 export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
   function Fox38ProceduralRig(
     {
@@ -56,11 +61,7 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
         FOX38_DIM.steererLength_m,
         24,
       );
-      const crownBridge = new THREE.BoxGeometry(
-        FOX38_DIM.stanchionHalfSpacing_m * 2 + 0.044,
-        0.036,
-        0.048,
-      );
+      const crownBridge = createCrownBridgeGeometry();
       const crownBoss = new THREE.CylinderGeometry(0.025, 0.027, 0.044, 24);
       const stanchion = new THREE.CylinderGeometry(
         FOX38_DIM.stanchionRadius_m,
