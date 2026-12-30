@@ -254,8 +254,6 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
   private offFront_m = 0;
   private offRear_m = 0;
-  /** Ground elevation the static offsets were taken on [m]. */
-  private restTerrainZ_m = 0;
 
   // [z_b, theta_b, z_uf, z_ur, z_d, phi_d, v_b, omega_b, v_uf, v_ur, v_d, omega_d]
   private readonly state = new Float64Array(STATE_LENGTH);
@@ -447,7 +445,6 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     rearSag: StaticSagResult,
     initialTerrainZ_m = 0,
   ): void {
-    this.restTerrainZ_m = initialTerrainZ_m;
     this.offFront_m = initialTerrainZ_m + frontSag.eqSprungZ_m;
     this.offRear_m = initialTerrainZ_m + rearSag.eqSprungZ_m;
 
@@ -467,7 +464,6 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   public initializeForDrop(dropHeight_m: number, terrainZ_m = 0): void {
     const frontSag = solveStaticSag(this.frontTuning);
     const rearSag = solveStaticSag(this.rearTuning);
-    this.restTerrainZ_m = terrainZ_m;
     this.offFront_m = terrainZ_m + frontSag.eqSprungZ_m;
     this.offRear_m = terrainZ_m + rearSag.eqSprungZ_m;
 
@@ -503,16 +499,12 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
   /**
    * Hot-patch full-bike setup coefficients in-place (for Live Drop dial/shock changes)
-   * without resetting the motion. A rider mass or wheel change moves the static reference, so the
-   * frame states are re-expressed to leave both sprung mounts where they are.
+   * without resetting state vector y. Frame heave and pitch keep the static sag of the last
+   * initialization as their zero: only absolute positions enter the forces, so the bike still settles
+   * on the new sag, and neither the springs nor the rider's joints jump.
    */
   public patchSetup(setup: BikeSetupTuning): void {
     validateBikeSetup(setup);
-    const y = this.state;
-    const zSf = this.offFront_m + y[0]! + this.frontFrameLever_m * y[1]!;
-    const zSr = this.offRear_m + y[0]! + this.rearFrameLever_m * y[1]!;
-    const vSf = y[6]! + this.frontFrameLever_m * y[7]!;
-    const vSr = y[6]! + this.rearFrameLever_m * y[7]!;
     this.frontTuning = setup.front;
     this.rearTuning = setup.rear;
 
@@ -534,21 +526,6 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     );
     this.frontShaftPort.patchTuning(setup.front);
     this.rearShaftPort.patchTuning(setup.rear);
-
-    this.offFront_m = this.restTerrainZ_m + solveStaticSag(setup.front).eqSprungZ_m;
-    this.offRear_m = this.restTerrainZ_m + solveStaticSag(setup.rear).eqSprungZ_m;
-    const leverSpan_m = this.frontFrameLever_m - this.rearFrameLever_m;
-    const zB = y[0]!;
-    const thetaB = y[1]!;
-    y[1] = (zSf - this.offFront_m - (zSr - this.offRear_m)) / leverSpan_m;
-    y[0] = zSf - this.offFront_m - this.frontFrameLever_m * y[1];
-    y[7] = (vSf - vSr) / leverSpan_m;
-    y[6] = vSf - this.frontFrameLever_m * y[7];
-    if (this.riderEnabled) {
-      // The rider moves with the frame's new reference, so the joints do not jump
-      y[4] = y[4]! + y[0] - zB;
-      y[5] = y[5]! + y[1] - thetaB;
-    }
   }
 
   private sampleFrontTerrainAt(t_s: number): void {
