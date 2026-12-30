@@ -1,7 +1,7 @@
 /**
- * 6-DOF Coupled Full-Bike Dynamics Solver with Predictive Substepped RK4 (M6-02)
+ * 6-DOF Coupled Full-Bike Dynamics Solver with Sprung Rider & Predictive Substepped RK4 (M6-02, M6-03)
  * Pure TypeScript module — zero DOM, React, or Three.js imports.
- * Source of Truth: docs/plan/full-bike-rider-terrain.md §2, §3, §7, §9; half.mjs
+ * Source of Truth: docs/plan/full-bike-rider-terrain.md §2, §3, §4, §7, §9; half.mjs
  */
 
 import {
@@ -23,13 +23,20 @@ import {
 import {
   TOP_OUT_BACKSTOP_START_M,
   type ExtendedSuspensionShaftPort,
+  type RiderBodyParams,
+  computeRiderBodyParams,
+  computeUnloadedRiderPose,
+  createMutableRiderForces,
   createMutableShaftForceBreakdown,
   createSuspensionShaftPort,
+  evaluateRiderForcesInto,
+  evaluateRiderPotentialEnergy,
   evaluateTyreForce,
   evaluateTyrePotentialEnergy,
 } from '../components';
 import { getFrameGeometry } from '../constants/frameGeometry';
 import {
+  GLOBAL_CHASSIS_SPEC,
   GRAVITY_MPS2,
   MAX_SHAFT_SPEED_MPS,
   M_PER_MM,
@@ -69,6 +76,8 @@ const ACC_FRONT_IDX = 0;
 const ACC_REAR_IDX = 1;
 const ACC_FRAME_IDX = 2;
 const ACC_RIDER_IDX = 3;
+/** Front-fork shaft-speed core (~2x v_fric) where I_b = 0.9 kg*m^2 Stribeck slope requires 8 kHz substeps [m/s] [CALIBRATED ESTIMATE] */
+const STRIBECK_WALL_VEL_BAND_MPS = 0.006;
 
 /** Allocate a contiguous single-ArrayBuffer SoA ChassisSlab (7 Float32 channels). */
 export function allocateChassisSlab(
@@ -137,17 +146,30 @@ function selectEndSubstepTicks(
   evalScratch: Float64Array,
   maxStroke_m: number,
   dt_s: number,
+  useWallForStribeckCore: boolean,
 ): number {
   const s = evalScratch[0]!;
   const v = evalScratch[1]!;
   const shaftAcc_mps2 = evalScratch[2]!;
   const tyreDefl_m = evalScratch[3]!;
+  const velEnd_mps = v + shaftAcc_mps2 * dt_s;
+  const inReversalBand =
+    Math.max(v, velEnd_mps) > -STIFF_SHAFT_VEL_BAND_MPS &&
+    Math.min(v, velEnd_mps) < STIFF_SHAFT_VEL_BAND_MPS;
 
-  // Solid backstops: would the next stiff-tier substep reach one?
-  const stiffReach_m = (v * dt_s) / STIFF_SUBSTEPS;
+  // Solid backstops, plus tight front-fork Stribeck core when separated frame inertia (I_b = 0.9 kg*m^2)
+  // raises the tanh(v_s / v_fric) eigenvalue above the 4 kHz RK4 stability bound:
+  const stiffDt_s = dt_s / STIFF_SUBSTEPS;
+  const stiffReach_m = v * stiffDt_s;
+  const stiffVelEnd_mps = v + shaftAcc_mps2 * stiffDt_s;
+  const inStribeckWallCore =
+    useWallForStribeckCore &&
+    Math.max(v, stiffVelEnd_mps) > -STRIBECK_WALL_VEL_BAND_MPS &&
+    Math.min(v, stiffVelEnd_mps) < STRIBECK_WALL_VEL_BAND_MPS;
   if (
     Math.max(s, s + stiffReach_m) > maxStroke_m ||
-    Math.min(s, s + stiffReach_m) < TOP_OUT_BACKSTOP_START_M
+    Math.min(s, s + stiffReach_m) < TOP_OUT_BACKSTOP_START_M ||
+    inStribeckWallCore
   ) {
     return 1;
   }
@@ -155,14 +177,12 @@ function selectEndSubstepTicks(
   // Bumpers, HBO, tyre contact transition, shaft reversal: would the next base step reach one?
   const strokeEnd_m = s + v * dt_s;
   const tyreEnd_m = tyreDefl_m + evalScratch[4]! * dt_s;
-  const velEnd_mps = v + shaftAcc_mps2 * dt_s;
   if (
     Math.max(s, strokeEnd_m) > STIFF_STROKE_HIGH_FRACTION * maxStroke_m ||
     Math.min(s, strokeEnd_m) < STIFF_STROKE_LOW_FRACTION * maxStroke_m ||
     (Math.max(tyreDefl_m, tyreEnd_m) > -STIFF_TYRE_BAND_M &&
       Math.min(tyreDefl_m, tyreEnd_m) < STIFF_TYRE_BAND_M) ||
-    (Math.max(v, velEnd_mps) > -STIFF_SHAFT_VEL_BAND_MPS &&
-      Math.min(v, velEnd_mps) < STIFF_SHAFT_VEL_BAND_MPS)
+    inReversalBand
   ) {
     return WALL_SUBSTEPS / STIFF_SUBSTEPS;
   }
@@ -170,7 +190,7 @@ function selectEndSubstepTicks(
 }
 
 export interface FullBikeSolverOptions {
-  /** Enable sprung rider body on legs and arms (M6-02 defaults to false; M6-03 wires rider body). */
+  /** Enable sprung rider body on legs and arms (defaults to true in M6-03; false locks rider to frame). */
   readonly riderEnabled?: boolean;
   /** Pitch inertia dynamic index I_b / (M * |a_f * a_r|) when rider is locked (default 1.0). */
   readonly dynamicIndex?: number;
@@ -188,10 +208,12 @@ export interface FullBikeSolverOptions {
  *   y = [z_b, theta_b, z_uf, z_ur, z_d, phi_d, v_b, omega_b, v_uf, v_ur, v_d, omega_d]
  * where z_b, theta_b are frame heave [m] and pitch [rad] (+ nose-up) relative to static sag,
  * z_uf, z_ur are front and rear wheel vertical world elevations [m], and z_d, phi_d are rider
- * heave [m] and pitch [rad] (locked at 0 in M6-02).
+ * heave [m] and pitch [rad] relative to static sag (locked at 0 when riderEnabled is false).
  */
 export class FullBikeSolver implements ChassisDynamicsSolver {
   public readonly dof = 6 as const;
+  public readonly riderEnabled: boolean;
+  public riderBodyParams: RiderBodyParams | null = null;
   public wheelSetup: WheelSetupId;
   public frontMaxStroke_m: number;
   public rearMaxStroke_m: number;
@@ -224,7 +246,6 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
   private frontTuning: SuspensionTuningParams;
   private rearTuning: SuspensionTuningParams;
-  private readonly riderEnabled: boolean;
   private readonly dynamicIndex: number;
   private readonly disableRearDelay: boolean;
   private readonly disableAdaptiveSubstepping: boolean;
@@ -244,6 +265,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
   private readonly frontForceScratch = createMutableShaftForceBreakdown();
   private readonly rearForceScratch = createMutableShaftForceBreakdown();
+  private readonly riderForceScratch = createMutableRiderForces();
   private readonly frontKinScratch = createKinematicsScratch();
   private readonly rearKinScratch = createKinematicsScratch();
 
@@ -280,9 +302,6 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
   constructor(setup: BikeSetupTuning, options: FullBikeSolverOptions = {}) {
     validateBikeSetup(setup);
-    if (options.riderEnabled === true) {
-      throw new Error('Sprung rider body is not yet wired in M6-02 (scheduled for M6-03)');
-    }
     const dynamicIndex = options.dynamicIndex ?? 1.0;
     if (!(dynamicIndex > 0 && Number.isFinite(dynamicIndex))) {
       throw new Error(`Invalid dynamicIndex: ${String(dynamicIndex)}`);
@@ -291,7 +310,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.frontTuning = setup.front;
     this.rearTuning = setup.rear;
     this.wheelSetup = setup.front.wheelSetup;
-    this.riderEnabled = false;
+    this.riderEnabled = options.riderEnabled ?? true;
     this.dynamicIndex = dynamicIndex;
     this.disableRearDelay = options.disableRearDelay ?? false;
     this.disableAdaptiveSubstepping = options.disableAdaptiveSubstepping ?? false;
@@ -352,11 +371,21 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.frontCgLever_m = aF;
     this.rearCgLever_m = aR;
 
-    // Rider locked to frame (M6-02): m_b = M, I_b = dynamicIndex * M * |a_f * a_r|, l_i = a_i
-    this.frameMass_kg = M;
-    this.frameInertia_kgm2 = this.dynamicIndex * M * Math.abs(aF * aR);
-    this.frontFrameLever_m = aF;
-    this.rearFrameLever_m = aR;
+    if (this.riderEnabled) {
+      const rp = computeRiderBodyParams(M, xC, riderMass_kg, GLOBAL_CHASSIS_SPEC.gearMass_kg);
+      this.riderBodyParams = rp;
+      this.frameMass_kg = rp.mB_kg;
+      this.frameInertia_kgm2 = rp.iB_kgm2;
+      this.frontFrameLever_m = this.frontAxleX_m - rp.xB_m;
+      this.rearFrameLever_m = this.rearAxleX_m - rp.xB_m;
+    } else {
+      // Rider locked to frame (M6-02): m_b = M, I_b = dynamicIndex * M * |a_f * a_r|, l_i = a_i
+      this.riderBodyParams = null;
+      this.frameMass_kg = M;
+      this.frameInertia_kgm2 = this.dynamicIndex * M * Math.abs(aF * aR);
+      this.frontFrameLever_m = aF;
+      this.rearFrameLever_m = aR;
+    }
 
     this.frontKTyre_N_m = chassis.tyreStiffnessFront_N_m;
     this.frontCTyre_Ns_m = chassis.tyreDampingFront_Ns_m;
@@ -457,6 +486,11 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.state[1] = thetaB;
     this.state[2] = dropHeight_m;
     this.state[3] = dropHeight_m;
+    if (this.riderEnabled && this.riderBodyParams !== null) {
+      const riderPose = computeUnloadedRiderPose(this.riderBodyParams, zB, thetaB);
+      this.state[4] = riderPose.zD_m;
+      this.state[5] = riderPose.phiD_rad;
+    }
 
     this.currentTime_s = 0;
     this.snapshotValid = false;
@@ -604,21 +638,57 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     // External braking / cornering G-loads per end (plan §3)
     const fGf = this.frontSprungMass_kg * GRAVITY_MPS2 * this.frontTerrainScratch.externalG;
     const fGr = this.rearSprungMass_kg * GRAVITY_MPS2 * this.rearTerrainScratch.externalG;
+    const mG = this.frontCgLever_m * fGf + this.rearCgLever_m * fGr;
 
-    // Frame heave & pitch equations of motion (rider locked in M6-02)
-    const aB =
-      (fWheelF + fWheelR - this.frameMass_kg * GRAVITY_MPS2 - (fGf + fGr)) / this.frameMass_kg;
-    const alphaB =
-      (lF * fWheelF +
-        lR * fWheelR -
-        (this.frontCgLever_m * fGf + this.rearCgLever_m * fGr)) /
-      this.frameInertia_kgm2;
+    let aB: number;
+    let alphaB: number;
+    let aD = 0;
+    let alphaD = 0;
+
+    if (this.riderEnabled && this.riderBodyParams !== null) {
+      const rp = this.riderBodyParams;
+      evaluateRiderForcesInto(
+        rp,
+        zB,
+        thetaB,
+        vB,
+        omegaB,
+        y[4]!,
+        y[5]!,
+        y[10]!,
+        y[11]!,
+        this.riderForceScratch,
+      );
+      const fLeg = this.riderForceScratch.fLeg_N;
+      const fArm = this.riderForceScratch.fArm_N;
+      const gTotal = fGf + fGr;
+      const riderShare = rp.riderShare;
+
+      aB =
+        (fWheelF +
+          fWheelR -
+          fLeg -
+          fArm -
+          rp.mB_kg * GRAVITY_MPS2 -
+          gTotal * (1 - riderShare)) /
+        rp.mB_kg;
+      alphaB =
+        (lF * fWheelF + lR * fWheelR - rp.aLeg_m * fLeg - rp.aArm_m * fArm - mG) / rp.iB_kgm2;
+      aD = (fLeg + fArm - rp.mD_kg * GRAVITY_MPS2 - gTotal * riderShare) / rp.mD_kg;
+      alphaD = (rp.bLeg_m * fLeg + rp.bArm_m * fArm) / rp.iD_kgm2;
+    } else {
+      aB =
+        (fWheelF + fWheelR - this.frameMass_kg * GRAVITY_MPS2 - (fGf + fGr)) / this.frameMass_kg;
+      alphaB = (lF * fWheelF + lR * fWheelR - mG) / this.frameInertia_kgm2;
+    }
 
     if (
       !Number.isFinite(aB) ||
       !Number.isFinite(alphaB) ||
       !Number.isFinite(aUf) ||
-      !Number.isFinite(aUr)
+      !Number.isFinite(aUr) ||
+      !Number.isFinite(aD) ||
+      !Number.isFinite(alphaD)
     ) {
       throw new Error(`Non-finite acceleration in FullBikeSolver at t=${t_s.toFixed(6)}s`);
     }
@@ -627,8 +697,8 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     out[7] = alphaB;
     out[8] = aUf;
     out[9] = aUr;
-    out[10] = 0;
-    out[11] = 0;
+    out[10] = aD;
+    out[11] = alphaD;
 
     const aSf = aB + lF * alphaB;
     const aSr = aB + lR * alphaB;
@@ -763,8 +833,18 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
         const t = t_s + done * tick_s;
         this.evalDerivatives(this.state, t, this.k1);
         this.recordAccelerations(t);
-        const frontTicks = selectEndSubstepTicks(this.frontEvalScratch, this.frontMaxStroke_m, dt_s);
-        const rearTicks = selectEndSubstepTicks(this.rearEvalScratch, this.rearMaxStroke_m, dt_s);
+        const frontTicks = selectEndSubstepTicks(
+          this.frontEvalScratch,
+          this.frontMaxStroke_m,
+          dt_s,
+          this.riderEnabled,
+        );
+        const rearTicks = selectEndSubstepTicks(
+          this.rearEvalScratch,
+          this.rearMaxStroke_m,
+          dt_s,
+          false,
+        );
         const ticks = Math.min(frontTicks, rearTicks, WALL_SUBSTEPS - done);
         done += ticks;
         this.finishRk4Substep(t, ticks * tick_s, t_s + done * tick_s);
@@ -844,18 +924,56 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
     const fGf = this.frontSprungMass_kg * GRAVITY_MPS2 * this.frontTerrainScratch.externalG;
     const fGr = this.rearSprungMass_kg * GRAVITY_MPS2 * this.rearTerrainScratch.externalG;
+    const mG = this.frontCgLever_m * fGf + this.rearCgLever_m * fGr;
 
-    const aB =
-      (fWheelF + fWheelR - this.frameMass_kg * GRAVITY_MPS2 - (fGf + fGr)) / this.frameMass_kg;
-    const alphaB =
-      (lF * fWheelF +
-        lR * fWheelR -
-        (this.frontCgLever_m * fGf + this.rearCgLever_m * fGr)) /
-      this.frameInertia_kgm2;
+    let aB: number;
+    let alphaB: number;
+    let aD = 0;
+    let alphaD = 0;
+
+    if (this.riderEnabled && this.riderBodyParams !== null) {
+      const rp = this.riderBodyParams;
+      evaluateRiderForcesInto(
+        rp,
+        zB,
+        thetaB,
+        vB,
+        omegaB,
+        y[4]!,
+        y[5]!,
+        y[10]!,
+        y[11]!,
+        this.riderForceScratch,
+      );
+      const fLeg = this.riderForceScratch.fLeg_N;
+      const fArm = this.riderForceScratch.fArm_N;
+      const gTotal = fGf + fGr;
+      const riderShare = rp.riderShare;
+
+      aB =
+        (fWheelF +
+          fWheelR -
+          fLeg -
+          fArm -
+          rp.mB_kg * GRAVITY_MPS2 -
+          gTotal * (1 - riderShare)) /
+        rp.mB_kg;
+      alphaB =
+        (lF * fWheelF + lR * fWheelR - rp.aLeg_m * fLeg - rp.aArm_m * fArm - mG) / rp.iB_kgm2;
+      aD = (fLeg + fArm - rp.mD_kg * GRAVITY_MPS2 - gTotal * riderShare) / rp.mD_kg;
+      alphaD = (rp.bLeg_m * fLeg + rp.bArm_m * fArm) / rp.iD_kgm2;
+    } else {
+      aB =
+        (fWheelF + fWheelR - this.frameMass_kg * GRAVITY_MPS2 - (fGf + fGr)) / this.frameMass_kg;
+      alphaB = (lF * fWheelF + lR * fWheelR - mG) / this.frameInertia_kgm2;
+      aD = aB;
+    }
 
     if (
       !Number.isFinite(aB) ||
       !Number.isFinite(alphaB) ||
+      !Number.isFinite(aD) ||
+      !Number.isFinite(alphaD) ||
       !Number.isFinite(deltaTf) ||
       !Number.isFinite(deltaTDotF) ||
       !Number.isFinite(deltaTr) ||
@@ -874,7 +992,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.snapRearTyreForce_N = fTyreR;
     this.snapFrameAcc_mps2 = aB;
     this.snapFrameAlpha_radps2 = alphaB;
-    this.snapRiderAcc_mps2 = aB;
+    this.snapRiderAcc_mps2 = this.riderEnabled ? aD : aB;
     this.snapshotValid = true;
   }
 
@@ -994,16 +1112,28 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.frontKinematics.solveFromWheelCompressionInto(zUf - zSf, vUf - vSf, this.frontKinScratch);
     this.rearKinematics.solveFromWheelCompressionInto(zUr - zSr, vUr - vSr, this.rearKinScratch);
 
-    const ke =
+    let ke =
       0.5 * this.frameMass_kg * vB * vB +
       0.5 * this.frameInertia_kgm2 * omegaB * omegaB +
       0.5 * this.frontUnsprungMass_kg * vUf * vUf +
       0.5 * this.rearUnsprungMass_kg * vUr * vUr;
 
-    const peGrav =
+    let peGrav =
       this.frameMass_kg * GRAVITY_MPS2 * zB +
       this.frontUnsprungMass_kg * GRAVITY_MPS2 * zUf +
       this.rearUnsprungMass_kg * GRAVITY_MPS2 * zUr;
+
+    let peRider = 0;
+    if (this.riderEnabled && this.riderBodyParams !== null) {
+      const rp = this.riderBodyParams;
+      const zD = this.state[4]!;
+      const phiD = this.state[5]!;
+      const vD = this.state[10]!;
+      const omegaD = this.state[11]!;
+      ke += 0.5 * rp.mD_kg * vD * vD + 0.5 * rp.iD_kgm2 * omegaD * omegaD;
+      peGrav += rp.mD_kg * GRAVITY_MPS2 * zD;
+      peRider = evaluateRiderPotentialEnergy(rp, zB, thetaB, zD, phiD);
+    }
 
     const peSusp =
       this.frontShaftPort.evaluatePotentialEnergy(this.frontKinScratch.stroke_m, 'dynamic') +
@@ -1015,7 +1145,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
     // Suppress unused constant lint while documenting 6-DOF block split
     void DOF_COUNT;
-    return ke + peGrav + peSusp + peTyre;
+    return ke + peGrav + peRider + peSusp + peTyre;
   }
 }
 
@@ -1026,7 +1156,7 @@ export interface RunFullBikeTrailSimulationOptions {
   readonly disableAdaptiveSubstepping?: boolean;
   /** Output TelemetrySlab & ChassisSlab sample rate [Hz] (default 500 Hz). */
   readonly sampleRate_Hz?: number;
-  /** Enable sprung rider body on legs and arms (defaults to false in M6-02). */
+  /** Enable sprung rider body on legs and arms (defaults to true in M6-03; false locks rider to frame). */
   readonly riderEnabled?: boolean;
   /** Pitch inertia dynamic index I_b / (M * |a_f * a_r|) when rider is locked (default 1.0). */
   readonly dynamicIndex?: number;

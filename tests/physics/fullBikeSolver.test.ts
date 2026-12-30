@@ -120,7 +120,9 @@ describe('FullBikeSolver — Architecture, ChassisSlab & Contracts (M6-02)', () 
   });
 
   it('derives exact 29er and mullet axle offsets, wheelbase, sprung CG and inertia', () => {
-    const solver29 = new FullBikeSolver(createBikeSetup('floatX2', 75, '29er'));
+    const solver29 = new FullBikeSolver(createBikeSetup('floatX2', 75, '29er'), {
+      riderEnabled: false,
+    });
     expect(solver29.dof).toBe(6);
     expect(solver29.rearAxleX_m).toBeCloseTo(-0.44, 9);
     expect(solver29.frontAxleX_m).toBeCloseTo(0.826, 9);
@@ -134,7 +136,9 @@ describe('FullBikeSolver — Architecture, ChassisSlab & Contracts (M6-02)', () 
       11,
     );
 
-    const solverMx = new FullBikeSolver(createBikeSetup('superDeluxeCoil', 75, 'mullet'));
+    const solverMx = new FullBikeSolver(createBikeSetup('superDeluxeCoil', 75, 'mullet'), {
+      riderEnabled: false,
+    });
     const geomMx = getFrameGeometry('mullet');
     expect(solverMx.rearAxleX_m).toBeCloseTo(-0.435, 9);
     expect(solverMx.frontAxleX_m).toBeCloseTo(0.834, 9);
@@ -179,10 +183,14 @@ describe('FullBikeSolver — Architecture, ChassisSlab & Contracts (M6-02)', () 
 
   it('keeps rider states at 0 and sets riderAccG === frameAccG when rider is locked', () => {
     const setup = createBikeSetup('floatX2', 75, '29er');
-    const res = runFullBikeTrailSimulation(setup, {
-      scenarioId: 'mixedEnduro',
-      riderSpeed_mps: 7.5,
-    });
+    const res = runFullBikeTrailSimulation(
+      setup,
+      {
+        scenarioId: 'mixedEnduro',
+        riderSpeed_mps: 7.5,
+      },
+      { riderEnabled: false },
+    );
     for (let i = 0; i < res.chassis.sampleCount; i++) {
       expect(res.chassis.riderHeave_m[i]).toBe(0);
       expect(res.chassis.riderPitch_rad[i]).toBe(0);
@@ -298,6 +306,7 @@ describe('Gate 4 #1 — Matches QuarterBikeSolver within 0.1% of travel (rider l
     const setup = createBikeSetup('floatX2', 75, '29er');
     const trail = { scenarioId: 'mixedEnduro', riderSpeed_mps: 7.5 } as const;
     const full = runFullBikeTrailSimulation(setup, trail, {
+      riderEnabled: false,
       baseDt_s: 0.00025,
       disableAdaptiveSubstepping: true,
       disableRearDelay: true,
