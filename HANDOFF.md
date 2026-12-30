@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
+- **Completed:** `M3-03` (`f21c887`) — Built 3 fixed-axis `uPlot` charts (`SpringCurveChart`, `DamperDynoChart`, `TravelTraceChart`) + dark theme & imperative Canvas 2D operating-dot/playhead overlays with OOR edge clamp pills, RC2T HBO zone shading, Ghost A curves, Live Dyno hysteresis loop, and pointer scrubbing.
+- **Key Files:** `src/charts/{uPlotTheme.ts,SpringCurveChart.tsx,DamperDynoChart.tsx,TravelTraceChart.tsx,index.ts}`.
+- **Verification:** `npx tsc --noEmit` (0 errors) and `npm run build` (clean Vite bundle, 224.46 kB).
+- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched. Static `uPlot` instances skip `liveTrace` redraws on spring/damper charts; all 60 fps dot/hairline moves happen on the stacked `<canvas>` overlay with 0 React re-renders.
+- **Unblocked Next:** `M3-04` (context-aware tuning sidebar, `[29er | Mullet]` TopControlBar, transport/live bar, KPI delta strip & `≥1280×800` grid).
+
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
 - **Completed:** `M3-02` (`6be40bd`) — Implemented non-React `PlaybackController` singleton (play/pause/rate/scrub, O(1) SoA interpolation, cloned A/B ghost baselines, passive-end 3D pose) and low-frequency Zustand v5 store (`useSimConfigStore`) with `wheelSetup: '29er' | 'mullet'`, ADR-02 rig decoupling, and instant static sag.
 - **Key Files:** `src/telemetry/playbackController.ts`, `src/store/useSimConfigStore.ts`.
 - **Verification:** `npx tsc --noEmit` passed with 0 errors.
@@ -29,12 +36,6 @@
 - **Gotchas / Locked Decisions:** `src/types/**` untouched. `QuarterBikeSolver` initializes at `eqZ + terrainZ(0)` so `bigDrop` begins resting on the `1.35 m` platform; `patchTuning` mutates live coefficients in-place without resetting state `[z_s, v_s, z_u, v_u]`.
 - **Unblocked Next:** `M2-07` (Verification Gate 1: extreme stability, `4×` convergence, and golden physics feel tests).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
-- **Completed:** `M2-05` (`a3d9daf`) — Implemented all 5 deterministic trail scenarios (`brakingBumps`, `squareEdgeHits`, `bigDrop`, `bermsGOuts`, `mixedEnduro`) with 5-point Simpson contact-patch filter (`65 mm` 29er / `63 mm` mullet rear) and hysteresis-debounced KPI calculator.
-- **Key Files:** `src/physics/tracks/scenarios.ts`, `src/physics/kpi/computeKpis.ts`, `tests/physics/scenariosAndKpis.test.ts`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/scenariosAndKpis.test.ts` (4/4 tests passed).
-- **Gotchas / Locked Decisions:** `src/types/**` untouched. Zero-alloc `sampleTerrainInto` provided for RK4 inner loops; bottom-out counter arms below `90%` and triggers at `>= 98%` stroke.
-- **Unblocked Next:** `M2-06` (static sag root-finder, `1000/4000 Hz` adaptive RK4, 2-DOF quarter-bike solver & Live stepper).
 
 
 

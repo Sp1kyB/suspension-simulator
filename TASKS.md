@@ -31,7 +31,7 @@ Source Blueprint: [implementation_plan.md](./implementation_plan.md) §5 · Work
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `M3-01` | Dedicated ES-module physics Web Worker & coalesced transferable SoA RPC bridge (`P2A.1`) | `src/worker/physics.worker.ts`, `src/worker/workerClient.ts` | `npx tsc --noEmit` | Neon / Sonnet | `[x]` | Antigravity / `4ce1612` |
 | `M3-02` | Non-React `PlaybackController` singleton (play/scrub/A-B ghost across wheel setups) & low-frequency Zustand v5 config store (`wheelSetup`: `'29er' \| 'mullet'`) (`P2A.2`) | `src/telemetry/playbackController.ts`, `src/store/useSimConfigStore.ts` | `npx tsc --noEmit` | Neon / Sonnet | `[x]` | Antigravity / `6be40bd` |
-| `M3-03` | 3 fixed-axis `uPlot` charts + 60 fps imperative Canvas 2D operating-dot & cursor overlays (`P2C.1`) | `src/charts/**` | `npx tsc --noEmit && npm run build` | Neon / Sonnet | `[ ]` | — |
+| `M3-03` | 3 fixed-axis `uPlot` charts + 60 fps imperative Canvas 2D operating-dot & cursor overlays (`P2C.1`) | `src/charts/**` | `npx tsc --noEmit && npm run build` | Neon / Sonnet | `[x]` | Antigravity / `f21c887` |
 | `M3-04` | Context-aware tuning sidebar (Fox 38 GRIP2/X2 toggle, Air vs. Coil/RC2T HBO), `[29er \| Mullet]` TopControlBar selector, transport/live bar, KPI delta strip & `≥1280×800` grid (`P2C.2`) | `src/ui/**` | `npx tsc --noEmit && npm run build` | Helium / Sonnet | `[ ]` | — |
 
 ---
