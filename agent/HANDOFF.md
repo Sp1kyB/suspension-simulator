@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 (`54375c5`), cluster 1E. Weight field commits on blur, Baseline A is one trail snapshot with context, N/A for bench/live KPIs, scrub pauses playback.
+- **Verification:** Tests 117 passed (117); typecheck and build pass.
+- **Gotchas:** Baseline A ghost traces still draw across mismatched platform/scenario; only deltas are guarded.
+- **Next:** Cluster 1F (3D geometry, grounding, layout).
+
 ## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 (`249684d`), cluster 1D. One-in-flight worker queue with latest-wins, live pause keeps the session, crash recovery, hot loop 20-40% faster.
 - **Verification:** Tests 102 passed (102); typecheck and build pass.
@@ -24,10 +30,3 @@
 - **Verification:** Tests 55 passed (55); typecheck and build pass.
 - **Gotchas:** Test DOM shim now lives in tests/helpers/minimalDomShim.ts.
 - **Next:** Cluster 1B (end-stop, RK4 stability, HBO).
-
-## [2026-12-30] Agent: Antigravity (Gemini Helium) | Branch: `feat/sim-implementation`
-- **Completed:** `M5-03` (audit-pass, no code edits) — **Milestone 5 (`M5-01`–`M5-03`) & ALL TASKS (`M1-01`–`M5-03`) COMPLETE.** Final release sign-off, `package.json` scripts check, `1280×800–2560×1440` responsive CSS audit, full test suite, production bundle, and `< 4.0 ms` frame-budget smoke check all passed.
-- **Key Files:** Audited `package.json`, `src/ui/styles.css` (zero source/config changes; `src/types/**`, `src/data/models.ts` untouched).
-- **Verification:** `npm run typecheck` (0 errors); `npx vitest run` (7/7 files, 41/41 tests, 1.50 s); `npm run build` (635 modules, worker 46.52 kB, css 13.22 kB, index 1,310.40 kB / gzip 373.21 kB, 2.99 s).
-- **Frame Budget (600 frames @ 60 fps):** Trail Run tick `0.0012 ms`, Live Drop advance+tick `0.0677 ms`, Live Dyno advance+tick `0.0089 ms` (all well under `< 4.0 ms`; one-shot Trail Run compute `38.7 ms`). Note: minor non-blocking ultrawide sidebar expansion (`~624 px` @ `2560 px`) and standard Vite >500 kB chunk warning on Three.js/R3F bundle.
-- **Unblocked Next:** None — all tasks in `agent/TASKS.md` are `[x]`. Ready for PR / merge review and manual browser DevTools visual check.

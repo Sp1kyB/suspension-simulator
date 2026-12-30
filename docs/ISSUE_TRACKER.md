@@ -72,13 +72,13 @@
 | [`ISS-017`](#iss-017) | `P1` | 3D Geometry | Fox 38 crown bridge rotated `90°` perpendicular to stanchions | `IT-004` | `v1.0.1` | `[ ]` |
 | [`ISS-018`](#iss-018) | `P1` | 3D · Playback | Terrain height lifts Full Bike off static ground plane & out of frame (`IN CONTACT` hover) | `CL-027` | `v1.0.1` | `[ ]` |
 | [`ISS-019`](#iss-019) | `P1` | 3D · Playback | Full Bike pitch fixed at `0`; passive tyre hovers `18.8 mm` or sinks `28.9 mm` at sag | `CL-028` | `v1.0.1` | `[ ]` |
-| [`ISS-020`](#iss-020) | `P1` | Web UI · Input | Rider weight input clamps on every keystroke, breaking multi-digit typing | `IT-008`, `CL-018` | `v1.0.1` | `[ ]` |
-| [`ISS-021`](#iss-021) | `P1` | Web UI · Store | Pinning Baseline A in Live mode pairs live buffer with stale Trail KPIs | `CL-019` | `v1.0.1` | `[ ]` |
-| [`ISS-022`](#iss-022) | `P1` | Web UI · Telemetry | Live Dyno `1:1` shows `-1.0%` sag on Float X2 & keeps stale Trail KPI cards visible | `IT-010`, `CL-021` | `v1.0.1` | `[ ]` |
-| [`ISS-023`](#iss-023) | `P1` | Web UI · KPI | Baseline A deltas compare mismatched platform, scenario, and speed without flagging | `CL-022` | `v1.0.1` | `[ ]` |
+| [`ISS-020`](#iss-020) | `P1` | Web UI · Input | Rider weight input clamps on every keystroke, breaking multi-digit typing | `IT-008`, `CL-018` | `v1.0.1` | `[x]` |
+| [`ISS-021`](#iss-021) | `P1` | Web UI · Store | Pinning Baseline A in Live mode pairs live buffer with stale Trail KPIs | `CL-019` | `v1.0.1` | `[x]` |
+| [`ISS-022`](#iss-022) | `P1` | Web UI · Telemetry | Live Dyno `1:1` shows `-1.0%` sag on Float X2 & keeps stale Trail KPI cards visible | `IT-010`, `CL-021` | `v1.0.1` | `[x]` |
+| [`ISS-023`](#iss-023) | `P1` | Web UI · KPI | Baseline A deltas compare mismatched platform, scenario, and speed without flagging | `CL-022` | `v1.0.1` | `[x]` |
 | [`ISS-024`](#iss-024) | `P1` | Worker · Resilience | Unrecoverable Live mode freeze after worker error ("Drop Now" stops responding) | `CL-024` | `v1.0.1` | `[x]` |
 | [`ISS-025`](#iss-025) | `P1` | Web UI · Worker | Paused Live shaker stops worker; dial/model edits ignored & resume resets to `t=0` | `CL-025` | `v1.0.1` | `[x]` |
-| [`ISS-026`](#iss-026) | `P1` | Web UI · Transport | Timeline scrubber does not pause playback while dragging thumb | `CL-026` | `v1.0.1` | `[ ]` |
+| [`ISS-026`](#iss-026) | `P1` | Web UI · Transport | Timeline scrubber does not pause playback while dragging thumb | `CL-026` | `v1.0.1` | `[x]` |
 | [`ISS-027`](#iss-027) | `P1` | Testing · Gate 1 | Stability test checks only `8` correlated cases on `29er` (missed `ISS-002` crash) | `CL-014` | `v1.0.1` | `[ ]` |
 | [`ISS-028`](#iss-028) | `P1` | Testing · Gate 2 | Gate 2 test mocks `uPlot` & omits real App, 3D canvas, worker, store & rig invariants | `IT-015`, `CL-016` | `v1.0.1` | `[ ]` |
 | [`ISS-029`](#iss-029) | `P2` | Worker · Concurrency | In-flight `RUN_COMPLETE` overwrites `staticSag` after switching to Live mode | `IT-005` | `v1.0.2` | `[ ]` |
@@ -291,7 +291,7 @@
 
 ### ISS-020
 - **Title:** Rider weight input clamps on every keystroke, breaking multi-digit typing
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `54375c5`
 - **Sources / Evidence:** `IT-008` + `CL-018` (`FIX-10`) · Runtime, reproduced in both audits
 - **Affected Files:** `src/ui/TopControlBar.tsx:57-72,139-143`, `src/store/useSimConfigStore.ts:240`
 - **Problem & Details:** Every `onChange` immediately clamps to `[45, 120] kg` (`[99, 265] lb`), so typing `"80"` or `"90"` clamps the first digit (`"8"` or `"9"`) straight to `45.0 kg` before the second digit can be entered.
@@ -299,7 +299,7 @@
 
 ### ISS-021
 - **Title:** Pinning Baseline A in Live mode pairs live buffer with stale Trail KPIs
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `54375c5`
 - **Sources / Evidence:** `CL-019` (`FIX-10`) · Runtime, reproduced by lead
 - **Affected Files:** `src/store/useSimConfigStore.ts:450`, `src/telemetry/playbackController.ts:465-485`
 - **Problem & Details:** Clicking `Pin A` while in Live mode snapshots the `5 s` live ring buffer alongside the last Trail Run's KPIs. Returning to Trail Run displays a mismatched live-drop ghost trace while KPI deltas falsely read `0`.
@@ -307,7 +307,7 @@
 
 ### ISS-022
 - **Title:** Live Dyno `1:1` shows `-1.0%` sag on Float X2 & keeps stale Trail KPI cards visible
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `54375c5`
 - **Sources / Evidence:** `IT-010` + `CL-021` (`FIX-10`) · Runtime, reproduced in both audits
 - **Affected Files:** `src/store/useSimConfigStore.ts:309-332`, `src/ui/TopControlBar.tsx:168-176`
 - **Problem & Details:** Under `1:1` direct bench leverage, `185 PSI` breakaway force exceeds rear sprung weight, solving slightly into the top-out bumper (`-1.0% / -0.7 mm` on Float X2; `9.7%` on coil). Displaying raw bench sag without context looks broken, and the remaining KPI cards continue showing stale Trail Run metrics in Live mode.
@@ -315,7 +315,7 @@
 
 ### ISS-023
 - **Title:** Baseline A deltas compare mismatched platform, scenario, and speed without flagging
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `54375c5`
 - **Sources / Evidence:** `CL-022` (`FIX-10`) · Runtime, reproduced by lead
 - **Affected Files:** `src/ui/KpiTelemetryStrip.tsx:67-86`
 - **Problem & Details:** Pinning `Fox 38` and switching to `Float X2` renders meaningless cross-platform deltas (`+10.4% sag`, `+7.40 g`). Platform ID is saved on Baseline A but never validated, and scenario/speed metadata are not captured at all.
@@ -339,7 +339,7 @@
 
 ### ISS-026
 - **Title:** Timeline scrubber does not pause playback while dragging thumb
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `54375c5`
 - **Sources / Evidence:** `CL-026` (`FIX-10`) · Runtime, reproduced by lead
 - **Affected Files:** `src/ui/TransportAndLiveBar.tsx:60-66,83-89`
 - **Problem & Details:** Playback continues advancing while the user holds/drags the scrubber thumb (`9.63 → 9.97 → 10.27 → 10.61 s` while holding still), fighting manual inspection.
@@ -778,3 +778,4 @@
 | 2026-12-30 | Cluster 1B: resolved ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 (model: opus, commit `2ad1d66`). Predictive substepping, softer documented backstop, stiffer rear bumpers, recalibrated coil HBO; 768-corner energy/NaN tests. |
 | 2026-12-30 | Cluster 1C: resolved ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 (model: opus, commit `c1e4049`). Air charge anchored at static sag, full-rate peak/RMS g, spatial mixedEnduro, Table C base damping honoured. |
 | 2026-12-30 | Cluster 1D: resolved ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 (model: opus, commit `249684d`). One-in-flight worker queue with latest-wins, live pause keeps the session, crash recovery, hot loop 20-40% faster. |
+| 2026-12-30 | Cluster 1E: resolved ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 (model: sonnet, commit `54375c5`). Weight field commits on blur, Baseline A is one trail snapshot with context, N/A for bench/live KPIs, scrub pauses playback. |
