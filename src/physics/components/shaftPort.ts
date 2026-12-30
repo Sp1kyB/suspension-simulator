@@ -106,7 +106,7 @@ export function createSuspensionShaftPort(
       : coilSpringModel
         ? coilSpringModel.evaluatePotentialEnergy(stroke_m)
         : 0;
-    return springPe + evaluateEndStopPotentialEnergy(stroke_m, endStops);
+    return springPe + evaluateEndStopPotentialEnergy(stroke_m, endStops, model.maxStroke_m);
   }
 
   function evaluateInto(
@@ -120,7 +120,7 @@ export function createSuspensionShaftPort(
       : coilSpringModel
         ? coilSpringModel.evaluate(stroke_m)
         : 0;
-    const endStop_N = evaluateEndStopForce(stroke_m, shaftVel_mps, endStops);
+    const endStop_N = evaluateEndStopForce(stroke_m, shaftVel_mps, endStops, model.maxStroke_m);
     const damper_N = damperModel.evaluate(shaftVel_mps);
     const hbo_N = hboModel ? hboModel.evaluate(stroke_m, shaftVel_mps) : 0;
     const friction_N = evaluateFrictionForce(shaftVel_mps, normalLoad_N, endStops);

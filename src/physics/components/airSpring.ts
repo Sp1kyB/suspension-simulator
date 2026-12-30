@@ -202,7 +202,10 @@ export function createAirSpringModel(
   }
 
   function evaluatePotentialEnergy(stroke_m: number, gammaMode: AirGammaMode): number {
-    if (stroke_m <= 0) return 0;
+    if (stroke_m < 0) {
+      // evaluate(s) is constant F(0) for s < 0
+      return evaluate(0, gammaMode) * stroke_m;
+    }
     const target = clamp(stroke_m, 0, maxGasStroke_m);
     const steps = 64;
     const ds = target / steps;
@@ -210,7 +213,12 @@ export function createAirSpringModel(
     for (let i = 1; i < steps; i++) {
       sum += evaluate(i * ds, gammaMode);
     }
-    return sum * ds;
+    let pe = sum * ds;
+    if (stroke_m > maxGasStroke_m) {
+      // evaluate(s) is constant F(maxGasStroke_m) past the gas clamp
+      pe += evaluate(maxGasStroke_m, gammaMode) * (stroke_m - maxGasStroke_m);
+    }
+    return pe;
   }
 
   return {

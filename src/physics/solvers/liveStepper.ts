@@ -194,7 +194,7 @@ export class LiveSimulationStepper {
     let ticks = 0;
     const stepsPerSample = Math.round(1 / (OUTPUT_SAMPLE_RATE_HZ * BASE_PHYSICS_DT_S)); // 2
 
-    while (this.accumulator_s >= BASE_PHYSICS_DT_S) {
+    while (this.accumulator_s + 1e-12 >= BASE_PHYSICS_DT_S) {
       if (this.mode === 'liveDrop') {
         this.solver.stepRK4(this.simTime_s, BASE_PHYSICS_DT_S);
         this.simTime_s += BASE_PHYSICS_DT_S;
@@ -204,7 +204,7 @@ export class LiveSimulationStepper {
         this.evaluateDynoAtTime(this.simTime_s);
       }
 
-      this.accumulator_s -= BASE_PHYSICS_DT_S;
+      this.accumulator_s = Math.max(0, this.accumulator_s - BASE_PHYSICS_DT_S);
       this.sampleStepCounter += 1;
       ticks += 1;
 
