@@ -72,15 +72,15 @@ All versions are pinned to avoid React 19 / R3F v9 / Zustand v5 peer-dependency 
 
 ---
 
-## 4. Roadmap & Milestones (`13 / 18` Tasks Complete)
+## 4. Roadmap & Milestones (`18 / 18` Tasks Complete)
 
 | Milestone | Scope | Status | Tasks |
 | :--- | :--- | :--- | :--- |
 | **M1 — Foundation & Frozen Contracts** | Vite 6 / React 19 / TS 5.7 scaffold & frozen `src/types/**` contracts | **Done** (`2/2`) | `M1-01`–`M1-02` |
 | **M2 — Headless 2-DOF Physics & Gate 1** | OEM specs, 4-bar Horst-link solver, EVOL/coil/HBO/damper/tyre laws, 5 scenarios, KPIs, RK4 solver & **Gate 1** | **Done** (`7/7`) | `M2-01`–`M2-07` |
 | **M3 — Worker, Charts & Dashboard UI** | ES-module Web Worker, `PlaybackController`, Zustand v5 store, 3× `uPlot` + overlay charts & `≥1280×800` UI | **Done** (`4/4`) | `M3-01`–`M3-04` |
-| **M4 — Procedural 3D & Full-Bike Rig** | Isolated Fox 38 / Float X2 / Super Deluxe Coil rigs + articulated 4-bar Enduro bike & `useFrame` sync | **Next** (`0/2`) | `M4-01`–`M4-02` |
-| **M5 — Integration, Live Mode & Release** | End-to-end Trail/Live/A-B wiring, **Gate 2** (`0`-commit 300-frame profiler test), bundle & `< 4 ms` frame audit | **Pending** (`0/3`) | `M5-01`–`M5-03` |
+| **M4 — Procedural 3D & Full-Bike Rig** | Isolated Fox 38 / Float X2 / Super Deluxe Coil rigs + articulated 4-bar Enduro bike & `useFrame` sync | **Done** (`2/2`) | `M4-01`–`M4-02` |
+| **M5 — Integration, Live Mode & Release** | End-to-end Trail/Live/A-B wiring, **Gate 2** (`0`-commit 300-frame profiler test), bundle & `< 4 ms` frame audit | **Done** (`3/3`) | `M5-01`–`M5-03` |
 
 Live task statuses, commit hashes, and verification commands are tracked in [agent/TASKS.md](../agent/TASKS.md).
 

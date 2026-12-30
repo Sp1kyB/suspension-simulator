@@ -19,13 +19,13 @@ After `1.0.0`, the project transitions to standard SemVer (`MAJOR.MINOR.PATCH`).
 
 | Version | Status | Milestone | Tasks | Boundary Commit | Date |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `v0.1.0` | Released (pre-1.0) | Milestone 1 — Foundation & Contracts | `M1-01`–`M1-02` | `fd80d62` (`1724ab4`) | 2026-12-30 |
-| `v0.2.0` | Released (pre-1.0) | Milestone 2 — Physics Core & Gate 1 | `M2-01`–`M2-07` + Verification Gate 1 | `298656b` | 2026-12-30 |
-| `v0.3.0` | Current (`HEAD`) | Milestone 3 — Worker, State, Telemetry & UI | `M3-01`–`M3-04` | `fc01f18` | 2026-12-30 |
-| `v0.4.0` | Planned | Milestone 4 — Procedural 3D Rigs | `M4-*` | TBD | TBD |
-| `v0.5.0` / `v1.0.0` | Planned | Milestone 5 — Integration, Gate 2 & Release Sign-Off | `M5-*` + Verification Gate 2 | TBD | TBD |
+| `v0.1.0` | Released (pre-1.0) | Milestone 1 — Foundation & Contracts | `M1-01`–`M1-02` | `98dee6f` (PR #3) | 2026-12-30 |
+| `v0.2.0` | Released (pre-1.0) | Milestone 2 — Physics Core & Gate 1 | `M2-01`–`M2-07` + Verification Gate 1 | `ad9f66d` | 2026-12-30 |
+| `v0.3.0` | Released (pre-1.0) | Milestone 3 — Worker, State, Telemetry & UI | `M3-01`–`M3-04` | `8b38ef7` | 2026-12-30 |
+| `v0.4.0` | Released (pre-1.0) | Milestone 4 — Procedural 3D Rigs | `M4-01`–`M4-02` | `9a82da0` (`0e45e6f`, PR #6) | 2026-12-30 |
+| `v1.0.0` | Current (Full MVP Release) | Milestone 5 — Integration, Gate 2 & Release Sign-Off | `M5-01`–`M5-03` + Gates 2 & 3 | `d6c9003` (PR #7 merge on `main`) | 2026-12-30 |
 
-> **Note:** Milestone tags (`v0.1.0`, `v0.2.0`, `v0.3.0`, etc.) are tracked locally in Git and pushed to GitHub once commit history is finalized.
+> **Note:** All milestone releases (`v0.1.0`–`v0.4.0` pre-releases, and `v1.0.0` upon merge) are published as annotated Git tags **and** GitHub Releases.
 
 ## How to Bump Versions
 
@@ -46,12 +46,11 @@ After `1.0.0`, the project transitions to standard SemVer (`MAJOR.MINOR.PATCH`).
 Create annotated Git tags at the finalized milestone boundary commit:
 
 ```bash
-# Tag the current HEAD (or specify a boundary commit hash)
-git tag -a v0.3.0 -m "v0.3.0: Milestone 3 complete (M3-01–M3-04)"
+# Tag the finalized milestone boundary commit
+git tag -a v0.4.0 9a82da0 -m "v0.4.0 — Milestone 4: Procedural 3D Components & Articulated Full-Bike Rig"
 
-# Tag a historical milestone commit
-git tag -a v0.2.0 298656b -m "v0.2.0: Milestone 2 complete (M2-01–M2-07 + Gate 1)"
-git tag -a v0.1.0 fd80d62 -m "v0.1.0: Milestone 1 complete (M1-01–M1-02)"
+# Historical milestone tags (already pushed)
+# v0.3.0 -> 8b38ef7 | v0.2.0 -> ad9f66d | v0.1.0 -> 98dee6f
 
 # Push tags to GitHub
 git push origin --tags

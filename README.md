@@ -2,7 +2,7 @@
 
 > **A browser-based, deterministic physics simulator for mountain bike suspension dynamics—built with React 19, Three.js (`@react-three/fiber`), Web Workers, and HTML5 Canvas 2D (`uPlot`).**
 
-**Current Status:** `v0.3.0 — M1–M3 Complete, M4 3D Rigs Next`
+**Current Status:** `v1.0.0 — Full MVP Complete (M1–M5, Gates 1–3 Passed)`
 
 ---
 
@@ -10,7 +10,7 @@
 
 Mountain bike suspension tuning is deeply non-linear and coupled: adding volume tokens ramps up end-stroke progression without ruining small-bump compliance; closing low-speed rebound (LSR) causes **packing down** across stutter bumps; opening rebound too far causes **pogoing** after drops; and low- vs. high-speed compression (LSC vs. HSC) govern completely different shaft velocity regimes (berm G-outs vs. square-edge root hits).
 
-This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–4,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and an upcoming **procedural 3D component & articulated 4-bar bike viewport** targeted at a locked `60 fps`.
+This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–4,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and a **procedural 3D component & articulated 4-bar bike viewport** running at a locked `60 fps` with `0` React commits during playback.
 
 ---
 
@@ -54,7 +54,7 @@ mtb-suspension-simulator/
 │   ├── store/          # Low-frequency Zustand v5 UI configuration store
 │   ├── charts/         # Fixed-axis uPlot charts + 60 fps Canvas 2D operating-dot overlays
 │   ├── ui/             # Desktop engineering dashboard, tuning controls & KPI strip
-│   └── scene/          # (Upcoming M4) Procedural Three.js / R3F rigs & viewport
+│   └── scene/          # Procedural Three.js / R3F rigs, full-bike Enduro rig & viewport
 ├── tests/              # Headless Vitest physics, kinematics & stability suites
 ├── docs/               # Physics reference, roadmap, ADRs & archived specs
 └── agent/              # Multi-agent workflow, operating rules, task board & handoff log
@@ -76,7 +76,7 @@ npm run build    # Typecheck (tsc --noEmit) and build production bundle
 ## Documentation
 
 - [Physics System Reference](./docs/PHYSICS-SYSTEM.md) — Governing ODEs, RK4 stability, EVOL/coil/HBO laws, 4-bar kinematics, trail scenarios, KPIs, and OEM parameters.
-- [Development Plan & Architecture](./docs/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 roadmap (`13/18` tasks complete), and post-MVP extensions.
+- [Development Plan & Architecture](./docs/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 roadmap (`18/18` tasks complete), and post-MVP extensions.
 - [Agent-Assisted Development Guide](./agent/AGENT-DEVELOPMENT.md) — How programming with agents works in this repo, directory fences, handoff contract, and verification gates.
 - [Changelog](./CHANGELOG.md) — Release notes and version history.
 - [Versioning Policy](./docs/VERSIONING.md) — Semantic versioning rules and milestone tag conventions.
