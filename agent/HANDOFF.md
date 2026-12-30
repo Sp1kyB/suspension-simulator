@@ -4,7 +4,7 @@
 ## [2026-12-30] Agent: Claude remediation lead | Branch: `claude/project-thread-pquedg`
 - **Completed:** `v1.1.0` release prep: version bump, versioned changelog, audit findings moved to GitHub Issues (6 open, 69 closed).
 - **Gotchas:** `docs/ISSUE_TRACKER.md` is now only an index; file new issues on GitHub. CI runs have stayed queued, none completed.
-- **Next:** merge the release PR, tag `v1.1.0` on the merge commit.
+- **Next:** merge release PR #85. `v1.1.0` is tagged on the PR #9 merge, `afd7225`.
 
 ## [2026-12-30] Agent: Claude remediation lead | Branch: `fix/audit-remediation` (PR #9)
 - **Completed:** all Wave 1-3 issues except ISS-038 (75 kg only) and ISS-072 (LICENSE choice). 239 unit + 8 browser tests, lint, typecheck, build pass.

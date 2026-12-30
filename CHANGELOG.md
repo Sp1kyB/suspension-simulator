@@ -18,17 +18,44 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 
 ## [1.1.0] — 2026-12-30
 
-**Performance and polish (audit Wave 3).** The current release. With 1.0.1 and 1.0.2 it resolves 69 of the 75 audit findings, now tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit).
+**Audit remediation ([PR #9](https://github.com/Sp1kyB/suspension-simulator/pull/9)).** Tag `v1.1.0` belongs on its merge commit, `afd7225`; `package.json` reads `1.1.0` from the release commit that follows. Resolves 69 of the 75 audit findings, tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit).
 
 ### Added
+- Playwright smoke tests against the real app: `npm run test:e2e` ([ISS-028](https://github.com/Sp1kyB/suspension-simulator/issues/37)).
+- Full Gate 1 stability matrix of 1,536 drops across dial corners, rider masses, wheel setups and dampers ([ISS-027](https://github.com/Sp1kyB/suspension-simulator/issues/36)).
+- CI workflow for lint, typecheck, tests, build and browser smoke tests ([ISS-056](https://github.com/Sp1kyB/suspension-simulator/issues/65)).
+- Screen-reader labels, pressed states and visible keyboard focus ([ISS-044](https://github.com/Sp1kyB/suspension-simulator/issues/53)).
+- Fallback view when the 3D viewport fails, with playback still running ([ISS-043](https://github.com/Sp1kyB/suspension-simulator/issues/52)).
 - `npm run lint` and a Node `engines` requirement; an empty test run now fails ([ISS-072](https://github.com/Sp1kyB/suspension-simulator/issues/81), partial).
 - Fox 38 rebound dials, air token markers and Float X2 dial pointers ([ISS-045](https://github.com/Sp1kyB/suspension-simulator/issues/54), [ISS-046](https://github.com/Sp1kyB/suspension-simulator/issues/55)).
 - Out-of-range markers on the fixed chart axes ([ISS-065](https://github.com/Sp1kyB/suspension-simulator/issues/74)).
 
 ### Changed
+- End stops retuned and the hidden solid wall replaced with a softer documented backstop ([ISS-004](https://github.com/Sp1kyB/suspension-simulator/issues/13)).
+- Coil hydraulic bottom-out retuned so higher positions have a real effect ([ISS-013](https://github.com/Sp1kyB/suspension-simulator/issues/22)).
+- Air springs are anchored at static sag, and rest at the sag shown ([ISS-008](https://github.com/Sp1kyB/suspension-simulator/issues/17), [ISS-009](https://github.com/Sp1kyB/suspension-simulator/issues/18)).
+- Click adjusters pass through the documented base damping values ([ISS-012](https://github.com/Sp1kyB/suspension-simulator/issues/21)).
+- Mixed Enduro is defined by distance, so rider speed matters, and its undocumented ramp is gone ([ISS-011](https://github.com/Sp1kyB/suspension-simulator/issues/20), [ISS-037](https://github.com/Sp1kyB/suspension-simulator/issues/46)).
+- Peak and RMS g are measured at full solver rate, so readings are higher ([ISS-010](https://github.com/Sp1kyB/suspension-simulator/issues/19)).
+- Trail solves are 20-40% faster; the documented time is now the measured 20-50 ms ([ISS-015](https://github.com/Sp1kyB/suspension-simulator/issues/24)).
+- Square edges are rounded by wheel roll-over ([ISS-036](https://github.com/Sp1kyB/suspension-simulator/issues/45)).
+- Float X2 closed low-speed compression is firmer; fixed at 75 kg only ([ISS-038](https://github.com/Sp1kyB/suspension-simulator/issues/47), partial).
+- Vitest 5, which requires Node 22.12+ ([ISS-057](https://github.com/Sp1kyB/suspension-simulator/issues/66)).
 - The bundle is split into chunks under 500 kB ([ISS-069](https://github.com/Sp1kyB/suspension-simulator/issues/78)).
 
 ### Fixed
+- Crash (non-finite acceleration) on extreme Fox 38 drops; end stops adding energy; poor convergence at some masses and speeds ([ISS-002](https://github.com/Sp1kyB/suspension-simulator/issues/11), [ISS-003](https://github.com/Sp1kyB/suspension-simulator/issues/12), [ISS-014](https://github.com/Sp1kyB/suspension-simulator/issues/23)).
+- Charts going blank after switching model ([ISS-001](https://github.com/Sp1kyB/suspension-simulator/issues/10)).
+- Detached rear shock, and a bench rig stuck after leaving Live Dyno ([ISS-005](https://github.com/Sp1kyB/suspension-simulator/issues/14), [ISS-006](https://github.com/Sp1kyB/suspension-simulator/issues/15)).
+- KPIs stalling while dragging, Live mode freezing after errors or ignoring edits while paused, and allocation churn in the solver ([ISS-007](https://github.com/Sp1kyB/suspension-simulator/issues/16), [ISS-024](https://github.com/Sp1kyB/suspension-simulator/issues/33), [ISS-025](https://github.com/Sp1kyB/suspension-simulator/issues/34), [ISS-042](https://github.com/Sp1kyB/suspension-simulator/issues/51)).
+- Rider weight clamping while typing; Baseline A mixing or mismatching runs; misleading Live and bench readouts; scrubbing not pausing ([ISS-020](https://github.com/Sp1kyB/suspension-simulator/issues/29), [ISS-021](https://github.com/Sp1kyB/suspension-simulator/issues/30), [ISS-022](https://github.com/Sp1kyB/suspension-simulator/issues/31), [ISS-023](https://github.com/Sp1kyB/suspension-simulator/issues/32), [ISS-026](https://github.com/Sp1kyB/suspension-simulator/issues/35)).
+- Layout overflow at 1280x800 and 1440x900, Fox 38 crown orientation, bike grounding and pitch ([ISS-016](https://github.com/Sp1kyB/suspension-simulator/issues/25), [ISS-017](https://github.com/Sp1kyB/suspension-simulator/issues/26), [ISS-018](https://github.com/Sp1kyB/suspension-simulator/issues/27), [ISS-019](https://github.com/Sp1kyB/suspension-simulator/issues/28)).
+- Unsupported README claims and untagged calibration constants ([ISS-053](https://github.com/Sp1kyB/suspension-simulator/issues/62), [ISS-054](https://github.com/Sp1kyB/suspension-simulator/issues/63)).
+- Late trail results overwriting Live mode; frozen ghost dot; KPI colours; sag line not updating ([ISS-029](https://github.com/Sp1kyB/suspension-simulator/issues/38), [ISS-033](https://github.com/Sp1kyB/suspension-simulator/issues/42), [ISS-034](https://github.com/Sp1kyB/suspension-simulator/issues/43), [ISS-035](https://github.com/Sp1kyB/suspension-simulator/issues/44)).
+- Camera framing, and the passive end ignoring your setup ([ISS-030](https://github.com/Sp1kyB/suspension-simulator/issues/39), [ISS-031](https://github.com/Sp1kyB/suspension-simulator/issues/40), [ISS-047](https://github.com/Sp1kyB/suspension-simulator/issues/56)).
+- Shaker frequency jumps, silent substitution of invalid accelerations, and static sag ignoring maximum stroke ([ISS-032](https://github.com/Sp1kyB/suspension-simulator/issues/41), [ISS-039](https://github.com/Sp1kyB/suspension-simulator/issues/48), [ISS-058](https://github.com/Sp1kyB/suspension-simulator/issues/67)).
+- Tests that could not fail or were too loose ([ISS-048](https://github.com/Sp1kyB/suspension-simulator/issues/57), [ISS-049](https://github.com/Sp1kyB/suspension-simulator/issues/58), [ISS-050](https://github.com/Sp1kyB/suspension-simulator/issues/59), [ISS-051](https://github.com/Sp1kyB/suspension-simulator/issues/60), [ISS-052](https://github.com/Sp1kyB/suspension-simulator/issues/61)).
+- Stale documentation ([ISS-055](https://github.com/Sp1kyB/suspension-simulator/issues/64), [ISS-070](https://github.com/Sp1kyB/suspension-simulator/issues/79)).
 - Heavy memory traffic and redraws during live streaming ([ISS-040](https://github.com/Sp1kyB/suspension-simulator/issues/49), [ISS-041](https://github.com/Sp1kyB/suspension-simulator/issues/50)).
 - Small force steps in the air spring and tyre models ([ISS-059](https://github.com/Sp1kyB/suspension-simulator/issues/68), [ISS-061](https://github.com/Sp1kyB/suspension-simulator/issues/70)).
 - Coil and fork self-intersections, chart label polish and the wide-screen sidebar ([ISS-063](https://github.com/Sp1kyB/suspension-simulator/issues/72), [ISS-064](https://github.com/Sp1kyB/suspension-simulator/issues/73), [ISS-066](https://github.com/Sp1kyB/suspension-simulator/issues/75), [ISS-067](https://github.com/Sp1kyB/suspension-simulator/issues/76), [ISS-068](https://github.com/Sp1kyB/suspension-simulator/issues/77)).
@@ -43,88 +70,6 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 
 ### Verified
 - Typecheck, lint, 239 Vitest tests, build and 8 Playwright smoke tests (headless, software WebGL).
-
-### Commit-by-Commit Log
-
-| Short SHA | Type | Summary | Files Touched / Stats |
-| :--- | :--- | :--- | :--- |
-| `8adf8da` | `fix(WS-J)` | Resolve ISS-040, ISS-041, ISS-069 | 11 files (`+617/-139`) |
-| `e0ff963` | `docs(tracker)` | Mark ISS-040, ISS-041, ISS-069 resolved (8adf8da) | 2 files (`+13/-12`) |
-| `d2a2511` | `fix(WS-K)` | Resolve ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 | 21 files (`+829/-78`) |
-| `6c4ec0f` | `docs(tracker)` | Mark ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 resolved (d2a2511) | 2 files (`+33/-32`) |
-| `9ad3a71` | `chore(WS-K)` | Add lint script and engines, drop --passWithNoTests (ISS-072, LICENSE pending) | 4 files (`+1307/-64`) |
-| `9aeecbe` | `docs(tracker)` | Record ISS-072 partial fix and final handoff | 2 files (`+10/-8`) |
-| `afd7225` | `merge` | Merge pull request #9 from Sp1kyB/fix/audit-remediation | 83 files (`+8028/-2076`) |
-
----
-
-## [1.0.2] — 2026-12-30
-
-**Quality, calibration, testing and CI (audit Wave 2).** Tag `v1.0.2` at `3875bd7`. `package.json` still read `1.0.0` at this point; the version number was assigned afterwards.
-
-### Added
-- CI workflow for typecheck, tests, build and browser smoke tests ([ISS-056](https://github.com/Sp1kyB/suspension-simulator/issues/65)).
-- Screen-reader labels, pressed states and visible keyboard focus ([ISS-044](https://github.com/Sp1kyB/suspension-simulator/issues/53)).
-- Fallback view when the 3D viewport fails, with playback still running ([ISS-043](https://github.com/Sp1kyB/suspension-simulator/issues/52)).
-
-### Changed
-- Square edges are rounded by wheel roll-over ([ISS-036](https://github.com/Sp1kyB/suspension-simulator/issues/45)).
-- Float X2 closed low-speed compression is firmer; fixed at 75 kg only ([ISS-038](https://github.com/Sp1kyB/suspension-simulator/issues/47), partial).
-- Vitest 5, which requires Node 22.12+ ([ISS-057](https://github.com/Sp1kyB/suspension-simulator/issues/66)).
-
-### Fixed
-- Late trail results overwriting Live mode; frozen ghost dot; KPI colours; sag line not updating ([ISS-029](https://github.com/Sp1kyB/suspension-simulator/issues/38), [ISS-033](https://github.com/Sp1kyB/suspension-simulator/issues/42), [ISS-034](https://github.com/Sp1kyB/suspension-simulator/issues/43), [ISS-035](https://github.com/Sp1kyB/suspension-simulator/issues/44)).
-- Camera framing, and the passive end ignoring your setup ([ISS-030](https://github.com/Sp1kyB/suspension-simulator/issues/39), [ISS-031](https://github.com/Sp1kyB/suspension-simulator/issues/40), [ISS-047](https://github.com/Sp1kyB/suspension-simulator/issues/56)).
-- Shaker frequency jumps, silent substitution of invalid accelerations, and static sag ignoring maximum stroke ([ISS-032](https://github.com/Sp1kyB/suspension-simulator/issues/41), [ISS-039](https://github.com/Sp1kyB/suspension-simulator/issues/48), [ISS-058](https://github.com/Sp1kyB/suspension-simulator/issues/67)).
-- Tests that could not fail or were too loose ([ISS-048](https://github.com/Sp1kyB/suspension-simulator/issues/57), [ISS-049](https://github.com/Sp1kyB/suspension-simulator/issues/58), [ISS-050](https://github.com/Sp1kyB/suspension-simulator/issues/59), [ISS-051](https://github.com/Sp1kyB/suspension-simulator/issues/60), [ISS-052](https://github.com/Sp1kyB/suspension-simulator/issues/61)).
-- Stale documentation ([ISS-055](https://github.com/Sp1kyB/suspension-simulator/issues/64), [ISS-070](https://github.com/Sp1kyB/suspension-simulator/issues/79)).
-
-### Verified
-- `3875bd7`: typecheck, 213 Vitest tests, build and 8 Playwright smoke tests.
-
-### Commit-by-Commit Log
-
-| Short SHA | Type | Summary | Files Touched / Stats |
-| :--- | :--- | :--- | :--- |
-| `5a59d69` | `fix(WS-F)` | Resolve ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 | 15 files (`+519/-45`) |
-| `ede63e1` | `docs(tracker)` | Mark ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 resolved (5a59d69) | 2 files (`+19/-18`) |
-| `e3de4b4` | `fix(WS-G)` | Resolve ISS-030, ISS-031, ISS-047 | 7 files (`+483/-83`) |
-| `8ca0fdd` | `docs(tracker)` | Mark ISS-030, ISS-031, ISS-047 resolved (e3de4b4) | 2 files (`+13/-12`) |
-| `bbcecf7` | `fix(WS-H)` | Resolve ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 | 16 files (`+490/-189`) |
-| `d9d3235` | `docs(tracker)` | Mark ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 resolved (bbcecf7) | 2 files (`+27/-26`) |
-| `6da913f` | `fix(WS-I)` | Resolve ISS-055, ISS-056, ISS-057, ISS-070 | 9 files (`+155/-361`) |
-| `3875bd7` | `docs(tracker)` | Mark ISS-055, ISS-056, ISS-057, ISS-070 resolved (6da913f) | 2 files (`+15/-14`) |
-
----
-
-## [1.0.1] — 2026-12-30
-
-**Critical stabilisation (audit Wave 1).** Tag `v1.0.1` at `81d0e90`. `package.json` still read `1.0.0` at this point; the version number was assigned afterwards.
-
-### Added
-- Playwright smoke tests against the real app: `npm run test:e2e` ([ISS-028](https://github.com/Sp1kyB/suspension-simulator/issues/37)).
-- Full Gate 1 stability matrix of 1,536 drops across dial corners, rider masses, wheel setups and dampers ([ISS-027](https://github.com/Sp1kyB/suspension-simulator/issues/36)).
-
-### Changed
-- End stops retuned and the hidden solid wall replaced with a softer documented backstop ([ISS-004](https://github.com/Sp1kyB/suspension-simulator/issues/13)).
-- Coil hydraulic bottom-out retuned so higher positions have a real effect ([ISS-013](https://github.com/Sp1kyB/suspension-simulator/issues/22)).
-- Air springs are anchored at static sag, and rest at the sag shown ([ISS-008](https://github.com/Sp1kyB/suspension-simulator/issues/17), [ISS-009](https://github.com/Sp1kyB/suspension-simulator/issues/18)).
-- Click adjusters pass through the documented base damping values ([ISS-012](https://github.com/Sp1kyB/suspension-simulator/issues/21)).
-- Mixed Enduro is defined by distance, so rider speed matters, and its undocumented ramp is gone ([ISS-011](https://github.com/Sp1kyB/suspension-simulator/issues/20), [ISS-037](https://github.com/Sp1kyB/suspension-simulator/issues/46)).
-- Peak and RMS g are measured at full solver rate, so readings are higher ([ISS-010](https://github.com/Sp1kyB/suspension-simulator/issues/19)).
-- Trail solves are 20-40% faster; the documented time is now the measured 20-50 ms ([ISS-015](https://github.com/Sp1kyB/suspension-simulator/issues/24)).
-
-### Fixed
-- Crash (non-finite acceleration) on extreme Fox 38 drops; end stops adding energy; poor convergence at some masses and speeds ([ISS-002](https://github.com/Sp1kyB/suspension-simulator/issues/11), [ISS-003](https://github.com/Sp1kyB/suspension-simulator/issues/12), [ISS-014](https://github.com/Sp1kyB/suspension-simulator/issues/23)).
-- Charts going blank after switching model ([ISS-001](https://github.com/Sp1kyB/suspension-simulator/issues/10)).
-- Detached rear shock, and a bench rig stuck after leaving Live Dyno ([ISS-005](https://github.com/Sp1kyB/suspension-simulator/issues/14), [ISS-006](https://github.com/Sp1kyB/suspension-simulator/issues/15)).
-- KPIs stalling while dragging, Live mode freezing after errors or ignoring edits while paused, and allocation churn in the solver ([ISS-007](https://github.com/Sp1kyB/suspension-simulator/issues/16), [ISS-024](https://github.com/Sp1kyB/suspension-simulator/issues/33), [ISS-025](https://github.com/Sp1kyB/suspension-simulator/issues/34), [ISS-042](https://github.com/Sp1kyB/suspension-simulator/issues/51)).
-- Rider weight clamping while typing; Baseline A mixing or mismatching runs; misleading Live and bench readouts; scrubbing not pausing ([ISS-020](https://github.com/Sp1kyB/suspension-simulator/issues/29), [ISS-021](https://github.com/Sp1kyB/suspension-simulator/issues/30), [ISS-022](https://github.com/Sp1kyB/suspension-simulator/issues/31), [ISS-023](https://github.com/Sp1kyB/suspension-simulator/issues/32), [ISS-026](https://github.com/Sp1kyB/suspension-simulator/issues/35)).
-- Layout overflow at 1280x800 and 1440x900, Fox 38 crown orientation, bike grounding and pitch ([ISS-016](https://github.com/Sp1kyB/suspension-simulator/issues/25), [ISS-017](https://github.com/Sp1kyB/suspension-simulator/issues/26), [ISS-018](https://github.com/Sp1kyB/suspension-simulator/issues/27), [ISS-019](https://github.com/Sp1kyB/suspension-simulator/issues/28)).
-- Unsupported README claims and untagged calibration constants ([ISS-053](https://github.com/Sp1kyB/suspension-simulator/issues/62), [ISS-054](https://github.com/Sp1kyB/suspension-simulator/issues/63)).
-
-### Verified
-- `81d0e90`: typecheck, 143 Vitest tests, build and 8 Playwright smoke tests.
 
 ### Commit-by-Commit Log
 
@@ -148,6 +93,21 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 | `326b577` | `fix(1G)` | Resolve ISS-027, ISS-028, ISS-053 | 11 files (`+761/-205`) |
 | `81d0e90` | `docs(tracker)` | Mark ISS-027, ISS-028, ISS-053 resolved (326b577) | 2 files (`+13/-12`) |
 | `f8219c6` | `merge` | Merge pull request #8 from Sp1kyB/fix/audit-remediation | 11 files (`+1715/-996`) |
+| `5a59d69` | `fix(WS-F)` | Resolve ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 | 15 files (`+519/-45`) |
+| `ede63e1` | `docs(tracker)` | Mark ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 resolved (5a59d69) | 2 files (`+19/-18`) |
+| `e3de4b4` | `fix(WS-G)` | Resolve ISS-030, ISS-031, ISS-047 | 7 files (`+483/-83`) |
+| `8ca0fdd` | `docs(tracker)` | Mark ISS-030, ISS-031, ISS-047 resolved (e3de4b4) | 2 files (`+13/-12`) |
+| `bbcecf7` | `fix(WS-H)` | Resolve ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 | 16 files (`+490/-189`) |
+| `d9d3235` | `docs(tracker)` | Mark ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 resolved (bbcecf7) | 2 files (`+27/-26`) |
+| `6da913f` | `fix(WS-I)` | Resolve ISS-055, ISS-056, ISS-057, ISS-070 | 9 files (`+155/-361`) |
+| `3875bd7` | `docs(tracker)` | Mark ISS-055, ISS-056, ISS-057, ISS-070 resolved (6da913f) | 2 files (`+15/-14`) |
+| `8adf8da` | `fix(WS-J)` | Resolve ISS-040, ISS-041, ISS-069 | 11 files (`+617/-139`) |
+| `e0ff963` | `docs(tracker)` | Mark ISS-040, ISS-041, ISS-069 resolved (8adf8da) | 2 files (`+13/-12`) |
+| `d2a2511` | `fix(WS-K)` | Resolve ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 | 21 files (`+829/-78`) |
+| `6c4ec0f` | `docs(tracker)` | Mark ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 resolved (d2a2511) | 2 files (`+33/-32`) |
+| `9ad3a71` | `chore(WS-K)` | Add lint script and engines, drop --passWithNoTests (ISS-072, LICENSE pending) | 4 files (`+1307/-64`) |
+| `9aeecbe` | `docs(tracker)` | Record ISS-072 partial fix and final handoff | 2 files (`+10/-8`) |
+| `afd7225` | `merge` | Merge pull request #9 from Sp1kyB/fix/audit-remediation | 83 files (`+8028/-2076`) |
 
 ---
 
