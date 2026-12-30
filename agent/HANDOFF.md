@@ -2,6 +2,12 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 (`c1e4049`), cluster 1C. Air charge anchored at static sag, full-rate peak/RMS g, spatial mixedEnduro, Table C base damping honoured.
+- **Verification:** Tests 85 passed (85); typecheck and build pass.
+- **Gotchas:** Calibration side effects to review: fork hangs ~5 mm short of top-out in the air; air springs softer deep (Fox 38 12 m/s square-edge peak g 40 to 82); HBO 5 is now 48000.
+- **Next:** Cluster 1D (worker flow, solve speed).
+
+## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 (`2ad1d66`), cluster 1B. Predictive substepping, softer documented backstop, stiffer rear bumpers, recalibrated coil HBO; 768-corner energy/NaN tests.
 - **Verification:** Tests 70 passed (70); typecheck and build pass.
 - **Gotchas:** 95/115 kg can still bottom out at HBO 5. Rear spring curve and HBO 5 dyno curve may exceed locked chart axes (check in ISS-065/066).
@@ -26,10 +32,3 @@
 - **Verification:** `npx vitest run tests/zeroCommitPlayback.test.tsx` (1 file, 4/4 passed, 187 ms) and `npm run typecheck` (0 errors).
 - **Gotchas / Locked Decisions:** Node Vitest environment uses a clean in-file DOM shim (restoring globals in `afterAll`, including `HTMLIFrameElement` for React 19 `getActiveElementDeep`) and lightweight `vi.mock('uplot')` stub so no extra test DOM dependency was needed.
 - **Unblocked Next:** `M5-03` (final release sign-off: full suite, production bundle & `1280×800–2560×1440` `< 4 ms` frame-budget smoke audit).
-
-## [2026-12-30] Agent: Antigravity (Gemini Carbon) | Branch: `feat/sim-implementation`
-- **Completed:** `M5-01` (`6feda5c`) — Wired end-to-end `App.tsx` orchestration connecting `useSimConfigStore`, `PhysicsWorkerClient`, `PlaybackController`, `DashboardLayout`, and `SimViewportCanvas`.
-- **Key Files:** `src/App.tsx` (`src/ui/DashboardLayout.tsx` verified clean and untouched).
-- **Verification:** `npm run typecheck` (0 errors) and `npm run build` (635 modules, worker 46.52 kB, index 1,310.40 kB, 3.30 s).
-- **Gotchas / Locked Decisions:** `onLiveTick` strictly calls `playbackController.ingestLiveTick` (0 React/Zustand commits). Mount cleanup unsubscribes and calls `stopLive()` without `dispose()` for React 19 StrictMode safety. Live sessions track structural key `mode|platformId|damperVariantId|wheelSetup|rigMode`; slider drags patch in-place without resetting state, and Drop Height slider edits do not reset until **Drop Now**. `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched.
-- **Unblocked Next:** `M5-02` (Verification Gate 2: React `<Profiler>` 0-commit 300-frame playback & `dt_wall` tab-switch clamp tests).

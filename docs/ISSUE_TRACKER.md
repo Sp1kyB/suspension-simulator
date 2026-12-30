@@ -60,11 +60,11 @@
 | [`ISS-005`](#iss-005) | `P0` | 3D · Kinematics | Rear shock lower eyelet detaches in Full Bike + Live Dyno (`1:1 Direct Bench`) | `IT-002`, `CL-005` | `v1.0.1` | `[x]` |
 | [`ISS-006`](#iss-006) | `P0` | Web UI · Store | Full Bike Trail Run stays stuck on `1:1 Bench` after Live Dyno round-trip (ADR-02 break) | `CL-006` | `v1.0.1` | `[x]` |
 | [`ISS-007`](#iss-007) | `P1` | Worker · Runtime | Rapid slider drags drop all overtaken worker replies (`3.6 s` KPI stall) | `CL-007` | `v1.0.1` | `[ ]` |
-| [`ISS-008`](#iss-008) | `P1` | Physics | Air springs start at isothermal sag (`γ=1.0`) but run polytropic (`γ=1.2`) from top-out | `CL-008` | `v1.0.1` | `[ ]` |
-| [`ISS-009`](#iss-009) | `P1` | Physics · KPI | Packing KPI biased by up to `-3.8%` on air models due to static vs. dynamic rest sag | `CL-009` | `v1.0.1` | `[ ]` |
-| [`ISS-010`](#iss-010) | `P1` | Physics · KPI | Peak `g` and RMS computed from `500 Hz` output, missing ~30% of true impact peaks | `CL-010` | `v1.0.1` | `[ ]` |
-| [`ISS-011`](#iss-011) | `P1` | Physics · Scenarios | `mixedEnduro` trail scenario cancels out Rider Speed slider (`2.0–15.0 m/s`) | `IT-006`, `CL-011` | `v1.0.1` | `[ ]` |
-| [`ISS-012`](#iss-012) | `P1` | Physics · OEM | Table C `base_Ns_m` never read; GRIP X2 / GRIP2 damping off by up to `17%` | `CL-012` | `v1.0.1` | `[ ]` |
+| [`ISS-008`](#iss-008) | `P1` | Physics | Air springs start at isothermal sag (`γ=1.0`) but run polytropic (`γ=1.2`) from top-out | `CL-008` | `v1.0.1` | `[x]` |
+| [`ISS-009`](#iss-009) | `P1` | Physics · KPI | Packing KPI biased by up to `-3.8%` on air models due to static vs. dynamic rest sag | `CL-009` | `v1.0.1` | `[x]` |
+| [`ISS-010`](#iss-010) | `P1` | Physics · KPI | Peak `g` and RMS computed from `500 Hz` output, missing ~30% of true impact peaks | `CL-010` | `v1.0.1` | `[x]` |
+| [`ISS-011`](#iss-011) | `P1` | Physics · Scenarios | `mixedEnduro` trail scenario cancels out Rider Speed slider (`2.0–15.0 m/s`) | `IT-006`, `CL-011` | `v1.0.1` | `[x]` |
+| [`ISS-012`](#iss-012) | `P1` | Physics · OEM | Table C `base_Ns_m` never read; GRIP X2 / GRIP2 damping off by up to `17%` | `CL-012` | `v1.0.1` | `[x]` |
 | [`ISS-013`](#iss-013) | `P1` | Physics · Coil | Super Deluxe Coil HBO `1–5` cuts bumper force only `6%` and still bottoms out twice | `CL-013` | `v1.0.1` | `[x]` |
 | [`ISS-014`](#iss-014) | `P1` | Physics · Convergence | Convergence fails on `8/176` mass/speed runs (up to `23.1%` RMS `g` error vs. `32 kHz`) | `CL-017` | `v1.0.1` | `[x]` |
 | [`ISS-015`](#iss-015) | `P1` | Perf · Physics | Trail solve takes `67–132 ms` (`93 ms` browser) vs. `1.2–2.5 ms` documented target | `CL-030` | `v1.0.1` | `[ ]` |
@@ -89,7 +89,7 @@
 | [`ISS-034`](#iss-034) | `P2` | Web UI · KPI | `KpiTelemetryStrip` colors all metrics as "lower is better" (sag, travel, packing) | `IT-011`, `CL-023` | `v1.0.2` | `[ ]` |
 | [`ISS-035`](#iss-035) | `P2` | Charts | `SpringCurveChart` sag line misses redraw in Live when weight/wheel changes sag | `CL-046` | `v1.0.2` | `[ ]` |
 | [`ISS-036`](#iss-036) | `P2` | Physics · Scenarios | Square-edge hits produce ~2× spec shaft velocities (`8.7–8.9` fork / `3.6 m/s` shock) | `CL-033` | `v1.0.2` | `[ ]` |
-| [`ISS-037`](#iss-037) | `P2` | Physics · Scenarios | `mixedEnduro` has undocumented ramp at `8.3 s` overlapping root garden before drop | `CL-034` | `v1.0.2` | `[ ]` |
+| [`ISS-037`](#iss-037) | `P2` | Physics · Scenarios | `mixedEnduro` has undocumented ramp at `8.3 s` overlapping root garden before drop | `CL-034` | `v1.0.2` | `[x]` |
 | [`ISS-038`](#iss-038) | `P2` | Physics · OEM | Closing LSC does not reduce berm dive on Float X2 (`63.82%` open vs. `63.97%` closed) | `CL-035` | `v1.0.2` | `[ ]` |
 | [`ISS-039`](#iss-039) | `P2` | Physics · Solver | Telemetry writer silently substitutes prior acceleration on non-finite value | `CL-042` | `v1.0.2` | `[ ]` |
 | [`ISS-040`](#iss-040) | `P2` | Perf · Worker | Live trace `copyWithin` shifts at `500 Hz` & clones `140 KB` + curves at `60 Hz` | `IT-013`, `CL-043` | `v1.1.0` | `[ ]` |
@@ -195,7 +195,7 @@
 
 ### ISS-008
 - **Title:** Air springs start at isothermal sag (`γ=1.0`) but run polytropic (`γ=1.2`) from top-out
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `c1e4049`
 - **Sources / Evidence:** `CL-008` (`FIX-05`) · Runtime, reproduced by lead
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts:496-508`, `src/physics/components/airSpring.ts:132-140`
 - **Problem & Details:** Spec §0.5 states isothermal sag establishes chamber pressures for the dynamic phase. Instead, the run initializes at the `γ=1.0` sag root while evaluating dynamic forces with `γ=1.2` anchored at top-out pressure. Air platforms start `0.15 g` / `0.12 g` out of equilibrium and drift to rest at `16.2%` (Fox 38) and `25.9%` (Float X2) instead of displayed `19.3%` and `29.7%`.
@@ -203,7 +203,7 @@
 
 ### ISS-009
 - **Title:** Packing KPI biased by up to `-3.8%` on air models due to static vs. dynamic rest sag
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `c1e4049`
 - **Sources / Evidence:** `CL-009` (`FIX-05`) · Runtime, audit probe
 - **Affected Files:** `src/physics/kpi/computeKpis.ts:98-103`
 - **Problem & Details:** Packing is measured relative to static sag, which air models never return to because of `ISS-008`, biasing packing by up to `-3.1%` (Fox 38) and `-3.8%` (Float X2) and distorting air-vs-coil comparisons.
@@ -211,7 +211,7 @@
 
 ### ISS-010
 - **Title:** Peak `g` and RMS computed from `500 Hz` output, missing ~30% of true impact peaks
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `c1e4049`
 - **Sources / Evidence:** `CL-010` (`FIX-06`) · Runtime, reproduced by lead
 - **Affected Files:** `src/physics/kpi/computeKpis.ts:105-108`, `src/physics/solvers/quarterBikeSolver.ts:42`
 - **Problem & Details:** Peak acceleration and RMS are calculated from the decimated `500 Hz` telemetry slab instead of full-rate integration steps, clipping sharp spikes (Float X2 Mixed Enduro reads `19.64 g` vs. `27.87 g` at `16 kHz`; Coil Big Drop reads `22.27 g` vs. `31.54 g`).
@@ -219,7 +219,7 @@
 
 ### ISS-011
 - **Title:** `mixedEnduro` trail scenario cancels out Rider Speed slider (`2.0–15.0 m/s`)
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `c1e4049`
 - **Sources / Evidence:** `IT-006` + `CL-011` (`FIX-07`) · Runtime, reproduced in both audits
 - **Affected Files:** `src/physics/tracks/scenarios.ts:101-134`
 - **Problem & Details:** Spec §2.3 defines terrain spatially by distance so rider speed scales bump frequency and vertical impact velocity. `mixedEnduro` divides distance `d_m` by `riderSpeed_mps` to recover time `t` and multiplies by a hardcoded `7.5 m/s`, cancelling speed completely (`2`, `7.5`, and `15 m/s` produce identical `97.20%`, `97.21%`, `97.21%` peak travel).
@@ -227,7 +227,7 @@
 
 ### ISS-012
 - **Title:** Table C `base_Ns_m` never read; GRIP X2 / GRIP2 damping off by up to `17%`
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `c1e4049`
 - **Sources / Evidence:** `CL-012` (`FIX-06`) · Runtime, audit probe
 - **Affected Files:** `src/physics/constants/oemSpecs.ts:233-246`
 - **Problem & Details:** Damper interpolation ignores Table C's `base_Ns_m` midpoint anchors, causing base-click coefficients to deviate from spec (GRIP X2: LSC `+7%`, HSC `-9%`, LSR `+17%`, HSR `-13%`; GRIP2: LSR `+12%`, HSR `-17%`).
@@ -431,7 +431,7 @@
 
 ### ISS-037
 - **Title:** `mixedEnduro` has undocumented ramp at `8.3 s` overlapping root garden before drop
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `c1e4049`
 - **Sources / Evidence:** `CL-034` (`FIX-07`) · Runtime, audit probe
 - **Affected Files:** `src/physics/tracks/scenarios.ts:127-134`
 - **Problem & Details:** Spec describes a `1.2 m` drop at `9.0 s`, but an undocumented upward ramp starting at `8.3 s` overlaps the root garden and launches the bike early at `8.88 s`.
@@ -776,3 +776,4 @@
 | 2026-12-30 | Merged `Claude-issue-tracker.md` (`72` issues) into `ISSUE_TRACKER.md`, deduplicating `14` overlapping pairs into `75` unified issues, completed full priority triage, and added high-level resolution strategies and workstream roadmap. |
 | 2026-12-30 | Cluster 1A: resolved ISS-001, ISS-005, ISS-006 (model: sonnet, commit `090f288`). Charts survive platform switches; rocker angle follows shock stroke on the bench; Trail Run/Full Bike force In-Frame. |
 | 2026-12-30 | Cluster 1B: resolved ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 (model: opus, commit `2ad1d66`). Predictive substepping, softer documented backstop, stiffer rear bumpers, recalibrated coil HBO; 768-corner energy/NaN tests. |
+| 2026-12-30 | Cluster 1C: resolved ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 (model: opus, commit `c1e4049`). Air charge anchored at static sag, full-rate peak/RMS g, spatial mixedEnduro, Table C base damping honoured. |
