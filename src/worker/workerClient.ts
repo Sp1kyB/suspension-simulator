@@ -11,14 +11,17 @@
 
 import { createLiveTraceWindow } from '../physics/solvers';
 import type {
+  BikeSetupTuning,
   LiveDropConfig,
   LiveDynoConfig,
   StaticCurveData,
+  SuspensionEnd,
   SuspensionTuningParams,
   TrailRunConfig,
   WorkerResponse,
 } from '../types/contracts';
 import {
+  type BikeLiveDeltaResponse,
   type LiveDeltaResponse,
   type PhysicsRequest,
   PhysicsRequestHandler,
@@ -28,6 +31,8 @@ import {
 export type RunCompleteResponse = Extract<WorkerResponse, { type: 'RUN_COMPLETE' }>;
 export type LiveTickResponse = Extract<WorkerResponse, { type: 'LIVE_TICK' }>;
 export type WorkerErrorResponse = Extract<WorkerResponse, { type: 'ERROR' }>;
+export type BikeRunCompleteResponse = Extract<WorkerResponse, { type: 'BIKE_RUN_COMPLETE' }>;
+export type BikeLiveTickResponse = Extract<WorkerResponse, { type: 'BIKE_LIVE_TICK' }>;
 
 /** Inputs of one Trail Run solve. */
 export interface PrecomputeJob {
@@ -35,21 +40,36 @@ export interface PrecomputeJob {
   readonly trail: TrailRunConfig;
 }
 
+/** Inputs of one full-bike Trail Run solve. */
+export interface BikePrecomputeJob {
+  readonly setup: BikeSetupTuning;
+  readonly trail: TrailRunConfig;
+}
+
+type AnyPrecomputeJob = PrecomputeJob | BikePrecomputeJob;
+
+export type BikeRunCompleteListener = (
+  msg: BikeRunCompleteResponse,
+  job: BikePrecomputeJob,
+) => void;
+export type BikeLiveTickListener = (msg: BikeLiveTickResponse) => void;
+
 /** `job` holds the inputs that produced `msg`; during a drag they lag behind the current dials. */
 export type RunCompleteListener = (msg: RunCompleteResponse, job: PrecomputeJob) => void;
 /** The packet's trace is a view into a reused buffer: copy whatever must outlive the next tick. */
 export type LiveTickListener = (msg: LiveTickResponse) => void;
 export type WorkerErrorListener = (msg: WorkerErrorResponse) => void;
 
-type PendingPatch = {
-  readonly tuning: SuspensionTuningParams;
-  readonly dyno?: LiveDynoConfig;
-};
+type PendingPatch =
+  | { readonly tuning: SuspensionTuningParams; readonly dyno?: LiveDynoConfig }
+  | { readonly setup: BikeSetupTuning };
 
 /** Everything needed to rebuild the live session after a failure. */
 interface LiveSession {
   mode: 'liveDrop' | 'liveDyno';
-  tuning: SuspensionTuningParams;
+  /** Set for a single-end session; a full-bike session has `setup` instead. */
+  tuning?: SuspensionTuningParams;
+  setup?: BikeSetupTuning;
   drop?: LiveDropConfig;
   dyno?: LiveDynoConfig;
   paused: boolean;
@@ -85,16 +105,23 @@ export class PhysicsWorkerClient {
   /** `stale` marks a solve overtaken by Live mode; its reply is discarded. */
   private inFlightPrecompute: {
     readonly requestId: number;
-    readonly job: PrecomputeJob;
+    readonly job: AnyPrecomputeJob;
     stale: boolean;
   } | null = null;
-  private pendingPrecompute: PrecomputeJob | null = null;
+  private pendingPrecompute: AnyPrecomputeJob | null = null;
   private pendingPatch: PendingPatch | null = null;
   private flushHandle: number | null = null;
   private liveSession: LiveSession | null = null;
   /** Live trace and curves, rebuilt here from the changes the worker sends. */
   private readonly liveTrace = createLiveTraceWindow();
   private liveCurves: StaticCurveData | null = null;
+  private readonly bikeTraces = {
+    front: createLiveTraceWindow(),
+    rear: createLiveTraceWindow(),
+  };
+  private bikeCurves: Partial<Record<SuspensionEnd, StaticCurveData>> = {};
+  private readonly bikeRunListeners = new Set<BikeRunCompleteListener>();
+  private readonly bikeTickListeners = new Set<BikeLiveTickListener>();
 
   private readonly runCompleteListeners = new Set<RunCompleteListener>();
   private readonly liveTickListeners = new Set<LiveTickListener>();
@@ -123,6 +150,20 @@ export class PhysicsWorkerClient {
     };
   }
 
+  public onBikeRunComplete(listener: BikeRunCompleteListener): () => void {
+    this.bikeRunListeners.add(listener);
+    return () => {
+      this.bikeRunListeners.delete(listener);
+    };
+  }
+
+  public onBikeLiveTick(listener: BikeLiveTickListener): () => void {
+    this.bikeTickListeners.add(listener);
+    return () => {
+      this.bikeTickListeners.delete(listener);
+    };
+  }
+
   public onError(listener: WorkerErrorListener): () => void {
     this.errorListeners.add(listener);
     return () => {
@@ -142,6 +183,15 @@ export class PhysicsWorkerClient {
     this.ensureFlushScheduled();
   }
 
+  /** Full-bike Trail Run. Shares the single-flight slot with the single-end solve. */
+  public requestPrecomputeBikeRun(setup: BikeSetupTuning, trail: TrailRunConfig): void {
+    if (this.disposed) {
+      return;
+    }
+    this.pendingPrecompute = { setup, trail };
+    this.ensureFlushScheduled();
+  }
+
   /** True while a newer Trail Run request is still waiting to be solved. */
   public hasPendingPrecompute(): boolean {
     return this.pendingPrecompute !== null;
@@ -157,15 +207,43 @@ export class PhysicsWorkerClient {
     if (this.disposed) {
       return;
     }
+    this.beginLive();
+    this.liveSession = { mode, tuning, drop, dyno, paused: false, lost: false };
+    const requestId = this.nextRequestId++;
+    this.dispatch({ type: 'START_LIVE', requestId, mode, tuning, drop, dyno });
+  }
+
+  /** Start a Live Drop Test on the full bike. */
+  public startLiveBike(setup: BikeSetupTuning, drop?: LiveDropConfig): void {
+    if (this.disposed) {
+      return;
+    }
+    this.beginLive();
+    this.bikeCurves = {};
+    this.liveSession = { mode: 'liveDrop', setup, drop, paused: false, lost: false };
+    const requestId = this.nextRequestId++;
+    this.dispatch({ type: 'START_LIVE_BIKE', requestId, mode: 'liveDrop', setup, drop });
+  }
+
+  /** Hot-patch the running full-bike drop, coalesced like patchLiveParams. */
+  public patchLiveBikeParams(setup: BikeSetupTuning): void {
+    if (this.disposed) {
+      return;
+    }
+    if (this.liveSession) {
+      this.liveSession.setup = setup;
+    }
+    this.pendingPatch = { setup };
+    this.ensureFlushScheduled();
+  }
+
+  private beginLive(): void {
     this.pendingPatch = null;
     // Starting Live mode invalidates every outstanding Trail Run solve (ISS-029)
     this.pendingPrecompute = null;
     if (this.inFlightPrecompute) {
       this.inFlightPrecompute.stale = true;
     }
-    this.liveSession = { mode, tuning, drop, dyno, paused: false, lost: false };
-    const requestId = this.nextRequestId++;
-    this.dispatch({ type: 'START_LIVE', requestId, mode, tuning, drop, dyno });
   }
 
   /** Stop the active Live streaming loop. */
@@ -251,6 +329,8 @@ export class PhysicsWorkerClient {
     this.runCompleteListeners.clear();
     this.liveTickListeners.clear();
     this.errorListeners.clear();
+    this.bikeRunListeners.clear();
+    this.bikeTickListeners.clear();
   }
 
   private spawnWorker(): Worker {
@@ -296,8 +376,12 @@ export class PhysicsWorkerClient {
   }
 
   private restartLostSession(session: LiveSession): void {
-    const { mode, tuning, drop, dyno, paused } = session;
-    this.startLive(mode, tuning, drop, dyno);
+    const { mode, tuning, setup, drop, dyno, paused } = session;
+    if (setup) {
+      this.startLiveBike(setup, drop);
+    } else if (tuning) {
+      this.startLive(mode, tuning, drop, dyno);
+    }
     this.setLivePaused(paused);
   }
 
@@ -319,11 +403,11 @@ export class PhysicsWorkerClient {
           this.restartLostSession(this.liveSession);
           return;
         }
-        this.dispatch({
-          type: 'PATCH_PARAMS',
-          tuning: patch.tuning,
-          dyno: patch.dyno,
-        });
+        this.dispatch(
+          'setup' in patch
+            ? { type: 'PATCH_BIKE_PARAMS', setup: patch.setup }
+            : { type: 'PATCH_PARAMS', tuning: patch.tuning, dyno: patch.dyno },
+        );
       }
     });
   }
@@ -336,7 +420,11 @@ export class PhysicsWorkerClient {
     this.pendingPrecompute = null;
     const requestId = this.nextRequestId++;
     this.inFlightPrecompute = { requestId, job, stale: false };
-    this.dispatch({ type: 'PRECOMPUTE_RUN', requestId, tuning: job.tuning, trail: job.trail });
+    this.dispatch(
+      'setup' in job
+        ? { type: 'PRECOMPUTE_BIKE_RUN', requestId, setup: job.setup, trail: job.trail }
+        : { type: 'PRECOMPUTE_RUN', requestId, tuning: job.tuning, trail: job.trail },
+    );
   }
 
   /** Start the waiting solve once the running one has returned. */
@@ -365,18 +453,33 @@ export class PhysicsWorkerClient {
       return;
     }
     switch (msg.type) {
-      case 'RUN_COMPLETE': {
+      case 'RUN_COMPLETE':
+      case 'BIKE_RUN_COMPLETE': {
         const inFlight = this.inFlightPrecompute;
         if (msg.requestId !== inFlight?.requestId) {
           return;
         }
         this.inFlightPrecompute = null;
         if (!inFlight.stale) {
-          for (const listener of this.runCompleteListeners) {
-            listener(msg, inFlight.job);
+          if (msg.type === 'RUN_COMPLETE') {
+            for (const listener of this.runCompleteListeners) {
+              listener(msg, inFlight.job as PrecomputeJob);
+            }
+          } else {
+            for (const listener of this.bikeRunListeners) {
+              listener(msg, inFlight.job as BikePrecomputeJob);
+            }
           }
         }
         this.continuePrecompute();
+        break;
+      }
+
+      case 'BIKE_LIVE_DELTA': {
+        if (this.liveSession) {
+          this.liveSession.lost = false;
+        }
+        this.applyBikeLiveDelta(msg);
         break;
       }
 
@@ -427,6 +530,42 @@ export class PhysicsWorkerClient {
       },
     };
     for (const listener of this.liveTickListeners) {
+      listener(tick);
+    }
+  }
+
+  private applyBikeLiveDelta(msg: BikeLiveDeltaResponse): void {
+    const endTick = (end: SuspensionEnd) => {
+      const delta = msg.ends[end];
+      const trace = this.bikeTraces[end];
+      trace.applyBatch(delta.trace);
+      const curves = delta.curves ?? this.bikeCurves[end];
+      if (!curves) {
+        return null;
+      }
+      this.bikeCurves[end] = curves;
+      return {
+        staticSag: delta.staticSag,
+        curves,
+        packet: {
+          timestamp_s: msg.timestamp_s,
+          latest: delta.latest,
+          traceSampleCount: trace.count,
+          traceSlab: trace.viewSlab(),
+        },
+      };
+    };
+    const front = endTick('front');
+    const rear = endTick('rear');
+    if (!front || !rear) {
+      return;
+    }
+    const tick: BikeLiveTickResponse = {
+      type: 'BIKE_LIVE_TICK',
+      ends: { front, rear },
+      chassis: msg.chassis,
+    };
+    for (const listener of this.bikeTickListeners) {
       listener(tick);
     }
   }
