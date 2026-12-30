@@ -2,7 +2,7 @@
 
 > **A browser-based, deterministic physics simulator for mountain bike suspension dynamics—built with React 19, Three.js (`@react-three/fiber`), Web Workers, and HTML5 Canvas 2D (`uPlot`).**
 
-**Current Status:** `v1.0.0 — Full MVP Complete (M1–M5, Gates 1–3 Passed)`
+**Current Status:** `v1.0.0 — Full MVP Complete (M1–M5). Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
 
 ---
 
@@ -10,7 +10,7 @@
 
 Mountain bike suspension tuning is deeply non-linear and coupled: adding volume tokens ramps up end-stroke progression without ruining small-bump compliance; closing low-speed rebound (LSR) causes **packing down** across stutter bumps; opening rebound too far causes **pogoing** after drops; and low- vs. high-speed compression (LSC vs. HSC) govern completely different shaft velocity regimes (berm G-outs vs. square-edge root hits).
 
-This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–4,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and a **procedural 3D component & articulated 4-bar bike viewport** running at a locked `60 fps` with `0` React commits during playback.
+This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–4,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and a **procedural 3D component & articulated 4-bar bike viewport** designed to render at `60 fps` with no React commits during playback (real-GPU frame rate is not yet verified).
 
 ---
 
@@ -68,8 +68,24 @@ mtb-suspension-simulator/
 npm install
 npm run dev      # Start local Vite dev server
 npm test         # Run headless Vitest test suites
+npm run test:e2e # Run Playwright smoke tests (headless, software WebGL)
 npm run build    # Typecheck (tsc --noEmit) and build production bundle
 ```
+
+---
+
+## Verification Status
+
+What is verified today, and what is not:
+
+- **`npm run test`:** `143` Vitest tests pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
+- **`npm run test:e2e`:** `8` Playwright smoke tests pass under headless software WebGL. They assert average main-thread JS time below `4 ms` per frame; measured about `1–2 ms`.
+- **Trail solve time:** about `20–50 ms` inside the Web Worker.
+- **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.
+- **Gate 3 (golden feel and kinematics):** the Gate 3 test files are part of the Vitest suite, but Gates 1–3 are not declared passed.
+- **CI:** no CI pipeline yet (see `ISS-056` in [docs/ISSUE_TRACKER.md](./docs/ISSUE_TRACKER.md)).
+
+Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Open verification work is tracked in [docs/ISSUE_TRACKER.md](./docs/ISSUE_TRACKER.md) (`ISS-053`).
 
 ---
 

@@ -1,0 +1,234 @@
+import {
+  captureScene,
+  expect,
+  expectChartsDrawn,
+  measureScriptCpuPerFrame,
+  pixelDifference,
+  readCommits,
+  sampleText,
+  settleCommits,
+  test,
+  waitForFrames,
+  waitForSolve,
+} from './probe';
+import type { Page } from '@playwright/test';
+
+const PLAYBACK_FRAMES = 300;
+const FRAME_BUDGET_MS = 4;
+
+const PLATFORMS = ['Fox 38 (170 mm)', 'Float X2 (230×65)', 'Super Deluxe Coil'] as const;
+
+const hudStroke = (page: Page) =>
+  page.getByLabel('Live Viewport Telemetry').locator('.viewport-hud__row').nth(0);
+const hudTyre = (page: Page) =>
+  page.getByLabel('Live Viewport Telemetry').locator('.viewport-hud__row').nth(2);
+const clock = (page: Page) => page.locator('.transport-time');
+
+/** First number in a readout: "Live Stroke:12.3 mm (7.2%)" -> 12.3, "4.10/9.2s" -> 4.1. */
+function firstNumber(text: string): number {
+  const match = text.match(/-?\d+(\.\d+)?/);
+  expect(match, `number in "${text}"`).not.toBeNull();
+  return Number(match![0]);
+}
+
+async function readNumber(locator: ReturnType<typeof clock>): Promise<number> {
+  return firstNumber((await locator.textContent()) ?? '');
+}
+
+async function readDuration(page: Page): Promise<number> {
+  return Number(((await clock(page).textContent()) ?? '').match(/\/([\d.]+)s/)![1]);
+}
+
+function range(values: readonly number[]): number {
+  return Math.max(...values) - Math.min(...values);
+}
+
+/** Runs `action` and requires that neither React DOM nor the R3F reconciler commits during it. */
+async function expectNoCommits(page: Page, action: () => Promise<void>): Promise<void> {
+  const before = await settleCommits(page);
+  await action();
+  expect(await readCommits(page)).toEqual(before);
+}
+
+async function expectFrameInBudget(page: Page, label: string): Promise<void> {
+  const scriptCpu_ms = await measureScriptCpuPerFrame(page, PLAYBACK_FRAMES, label);
+  expect(scriptCpu_ms).toBeGreaterThan(0);
+  expect(scriptCpu_ms).toBeLessThan(FRAME_BUDGET_MS);
+}
+
+test('loads with a real worker, three drawn charts and a rendered 3D scene', async ({ app }) => {
+  expect(app.workers()).toHaveLength(1);
+  expect(app.workers()[0]!.url()).toContain('physics.worker');
+  await expectChartsDrawn(app, 'after load');
+
+  // The probe is only meaningful if both React renderers report to it
+  const commits = await settleCommits(app);
+  expect(commits['react-dom']).toBeGreaterThan(0);
+  expect(commits['@react-three/fiber']).toBeGreaterThan(0);
+
+  await app.getByRole('button', { name: 'Pause' }).click();
+  const fullBike = await captureScene(app);
+  expect(await pixelDifference(app, fullBike)).toBeGreaterThan(0.03);
+
+  await app.getByRole('button', { name: 'Isolated' }).click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  const isolated = await captureScene(app);
+  expect(await pixelDifference(app, isolated)).toBeGreaterThan(0.03);
+  expect(await pixelDifference(app, fullBike, isolated)).toBeGreaterThan(0.03);
+});
+
+test('Trail Run playback: zero React commits and an in-budget frame', async ({ app }) => {
+  const strokes: string[] = [];
+  await expectNoCommits(app, async () => {
+    await expectFrameInBudget(app, 'Trail Run');
+    strokes.push(...(await sampleText(hudStroke(app), 60)));
+  });
+
+  // The frames above really were playback, not a frozen page
+  expect(range(strokes.map(firstNumber))).toBeGreaterThan(1);
+
+  // Control: a user action must be seen by the same counter
+  const before = await readCommits(app);
+  await app.getByRole('button', { name: 'Pause' }).click();
+  expect((await settleCommits(app))['react-dom']).toBeGreaterThan(before['react-dom']!);
+});
+
+test('scrubbing moves the playhead, the readouts and the 3D pose without commits', async ({
+  app,
+}) => {
+  await app.getByRole('button', { name: 'Pause' }).click();
+  const duration = await readDuration(app);
+  const plot = (await app
+    .getByLabel('Travel and Terrain Trace Chart')
+    .locator('.u-over')
+    .boundingBox())!;
+  const at = (fraction: number) => [plot.x + plot.width * fraction, plot.y + plot.height / 2] as const;
+
+  const strokes: number[] = [];
+  const scenes: string[] = [];
+  await expectNoCommits(app, async () => {
+    await app.mouse.move(...at(0.1));
+    await app.mouse.down();
+    for (const fraction of [0.2, 0.45, 0.7, 0.93]) {
+      await app.mouse.move(...at(fraction), { steps: 4 });
+      await waitForFrames(app, 3);
+      expect(Math.abs((await readNumber(clock(app))) - fraction * duration)).toBeLessThan(
+        duration * 0.01,
+      );
+      strokes.push(await readNumber(hudStroke(app)));
+      scenes.push(await captureScene(app));
+    }
+    await app.mouse.up();
+  });
+  expect(range(strokes)).toBeGreaterThan(1);
+  const changes = await Promise.all(scenes.slice(1).map((s) => pixelDifference(app, scenes[0]!, s)));
+  expect(Math.max(...changes)).toBeGreaterThan(0.001);
+
+  // Released and still paused: the playhead stays where it was dropped
+  const dropped = await clock(app).textContent();
+  await waitForFrames(app, 10);
+  expect(await clock(app).textContent()).toBe(dropped);
+});
+
+test('dragging the timeline slider holds playback and resumes it on release', async ({ app }) => {
+  const slider = app.getByLabel('Timeline Scrubber');
+  const box = (await slider.boundingBox())!;
+  const y = box.y + box.height / 2;
+  const duration = await readDuration(app);
+
+  await app.mouse.move(box.x + box.width * 0.2, y);
+  await app.mouse.down();
+  await app.mouse.move(box.x + box.width * 0.5, y, { steps: 5 });
+  await waitForFrames(app, 5);
+  await expect(app.getByRole('button', { name: 'Play', exact: true })).toBeVisible();
+  const held = await readNumber(clock(app));
+  expect(Math.abs(held - duration / 2)).toBeLessThan(duration * 0.03);
+  await waitForFrames(app, 10);
+  expect(await readNumber(clock(app))).toBe(held);
+
+  await app.mouse.up();
+  await expect(app.getByRole('button', { name: 'Pause' })).toBeVisible();
+  await expect.poll(() => readNumber(clock(app))).toBeGreaterThan(held);
+});
+
+test('switching model, damper and wheels keeps all charts drawn and the 3D scene in step', async ({
+  app,
+}) => {
+  await app.getByRole('button', { name: 'Isolated' }).click();
+  const scenes: string[] = [];
+  for (const name of [...PLATFORMS.slice(1), PLATFORMS[0]]) {
+    await app.getByRole('tab', { name }).click();
+    await expect(app.getByRole('tab', { name })).toHaveAttribute('aria-selected', 'true');
+    await waitForSolve(app);
+    await expectChartsDrawn(app, `on ${name}`);
+    await settleCommits(app);
+    await waitForFrames(app, 5);
+    scenes.push(await captureScene(app));
+    expect(await pixelDifference(app, scenes.at(-1)!), `${name} is visible`).toBeGreaterThan(0.03);
+  }
+  expect(await pixelDifference(app, scenes[0]!, scenes[1]!)).toBeGreaterThan(0.01);
+  expect(await pixelDifference(app, scenes[1]!, scenes[2]!)).toBeGreaterThan(0.01);
+
+  await app.getByRole('button', { name: 'GRIP2 (2021–2024)' }).click();
+  await waitForSolve(app);
+  await expectChartsDrawn(app, 'on GRIP2');
+  await app.getByRole('button', { name: 'Mullet' }).click();
+  await waitForSolve(app);
+  await expectChartsDrawn(app, 'on the mullet');
+});
+
+test('a dial change re-solves the run in the worker', async ({ app }) => {
+  const peak = app.locator('.kpi-card', { hasText: 'Peak Travel' }).locator('.kpi-card__value');
+  const before = await peak.textContent();
+  await app.locator('.control-row', { hasText: 'Air Pressure' }).getByRole('slider').fill('60');
+  await expect(peak).not.toHaveText(before!);
+  await waitForSolve(app);
+  await expectChartsDrawn(app, 'after a dial change');
+});
+
+test('Live Drop: flies, lands, repeats on demand and streams without commits', async ({ app }) => {
+  await app.getByRole('button', { name: 'Live Dyno / Drop' }).click();
+  await expect(hudTyre(app)).toContainText('IN CONTACT');
+  await expectChartsDrawn(app, 'in Live Drop');
+
+  await expectNoCommits(app, async () => {
+    const landed = await readNumber(hudStroke(app));
+    await app.getByRole('button', { name: 'Drop Now' }).click();
+    await expect(hudTyre(app)).toContainText('AIRBORNE');
+    const strokes = (await sampleText(hudStroke(app), 90)).map(firstNumber);
+    expect(Math.max(...strokes)).toBeGreaterThan(landed + 20);
+    await expect(hudTyre(app)).toContainText('IN CONTACT');
+  });
+});
+
+test('Live Dyno: oscillates without commits and in budget, pauses, resumes and survives model switches', async ({
+  app,
+}) => {
+  await app.getByRole('button', { name: 'Live Dyno / Drop' }).click();
+  await app.getByRole('button', { name: 'Dyno Shaker (1:1)' }).click();
+  await expect(hudTyre(app)).toContainText('DYNO 1:1 ACTUATOR');
+
+  await expectNoCommits(app, async () => {
+    await expectFrameInBudget(app, 'Live Dyno');
+    // Default shaker amplitude is 15 mm, so a full cycle spans 30 mm
+    const strokes = (await sampleText(hudStroke(app), PLAYBACK_FRAMES)).map(firstNumber);
+    expect(range(strokes)).toBeGreaterThan(25);
+    expect(range(strokes)).toBeLessThanOrEqual(30.1);
+  });
+
+  await app.getByRole('button', { name: 'Pause Shaker' }).click();
+  await settleCommits(app);
+  expect(new Set(await sampleText(hudStroke(app), 20)).size).toBe(1);
+
+  await app.getByRole('button', { name: 'Run Shaker' }).click();
+  for (const name of [...PLATFORMS.slice(1), PLATFORMS[0]]) {
+    await app.getByRole('tab', { name }).click();
+    await expectChartsDrawn(app, `on the dyno with ${name}`);
+    expect(range((await sampleText(hudStroke(app), 40)).map(firstNumber))).toBeGreaterThan(5);
+  }
+
+  await app.getByRole('button', { name: 'Trail Run' }).click();
+  await waitForSolve(app);
+  await expectChartsDrawn(app, 'back in Trail Run');
+});
