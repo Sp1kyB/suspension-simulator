@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 import decisionsDoc from '../../docs/DECISIONS_AND_RISKS.md?raw';
-import planDoc from '../../docs/implementation_plan.md?raw';
+import planDoc from '../../docs/plan/implementation_plan.md?raw';
 import endStopSource from '../../src/physics/components/endStopsAndFriction.ts?raw';
 import solverSource from '../../src/physics/solvers/quarterBikeSolver.ts?raw';
 import {

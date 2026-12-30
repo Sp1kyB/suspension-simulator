@@ -1,7 +1,7 @@
 # Project Specification & Requirements — MTB Suspension Simulator
 
 > **Status:** Reconciled Requirements & Constraints (Stake 1).
-> **Companion Docs:** [implementation_plan.md](./implementation_plan.md) (Engineering Blueprint) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) (ADRs, Risk Gates & Calibrated Parameter Ledger)
+> **Companion Docs:** [implementation_plan.md](./implementation_plan.md) (Engineering Blueprint) · [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) (ADRs, Risk Gates & Calibrated Parameter Ledger)
 
 **Target Stack Constraint:** Browser-based desktop application built with **React** and **Three.js**.
 
@@ -31,7 +31,11 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 
 - **DOF Scope & Upgrade Path:**
   - **Phase 1 / MVP:** Start with a **single-end 2-DOF quarter-bike model** (sprung rider/frame mass + unsprung wheel/lower mass with tyre compliance) so tuning effects on the selected component are isolated and clear.
-  - **Planned Extension:** Architect the physics engine and 3D bike rig behind clean 1D shaft and kinematics ports so a **coupled 4-DOF half-bike model** (front + rear suspension with chassis heave and pitch) can be added later without rewriting component force models or 3D assets.
+  - **Phase 2 / Milestone 6 (planned):** Replace the single-end model for in-frame runs with a **full-bike model**. It has four motions for the bike (frame height, frame pitch, front wheel, rear wheel) and two for the rider (height and pitch). See [full-bike-rider-terrain.md](./full-bike-rider-terrain.md).
+    - **Both ends are always simulated.** The fork and the fitted shock both move in every in-frame run ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)).
+    - **Selecting a fork or shock changes only the graphs, dials and KPI cards.** It never changes the physics or restarts the run. Fitting a different shock (Float X2 or Super Deluxe Coil) is a setup change and does recompute.
+    - **Rider model:** a rider mass carried on the pedals and bars by springy, damped legs and arms, not bolted to the frame ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). Rider constants are `[CALIBRATED ESTIMATE]`.
+    - **`1:1 Direct Bench` stays single-end,** because it tests one component on its own.
 - **Hybrid Execution Model:**
   - **Trail Run Mode (Pre-computed Deterministic):** Pre-compute the full run whenever parameters change so timeline scrubbing, A/B ghost curve alignment, and full-run summary KPIs are instant and exact.
   - **Live Dyno / Drop Test Mode (Real-Time Interactive):** Real-time physics stepping (`dt_wall <= 50 ms` tab-switch clamp) with a **Drop Height trigger (`0.5–2.0 m`)**, a **Dyno Shaker** (adjustable sine/chatter frequency `0.5–15 Hz` & amplitude), and live-tunable dials that take effect immediately without resetting.
@@ -61,9 +65,10 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 #### Functional Features
 1. **Dual-Mode 3D Visualisation:**
    - **Isolated Component Mode:** Interactive 3D view of the selected fork or shock compressing through its stroke.
-   - **Full Bike Mode:** Simplified, articulated 3D full-suspension MTB showing the selected suspension mounted in context, accurately reflecting static sag, exact closed-loop 4-bar linkage movement (zero eyelet detachment), and chassis reaction. (In 2-DOF MVP, the unselected end stays passive at nominal static sag.)
-2. **Non-Visual Terrain & Obstacle Track (Input Signal):**
-   - Mathematical height-vs-distance profile (contact-patch filtered) plus external G-load channel fed into the wheel contact patch (no 3D trail rendering required).
+   - **Full Bike Mode:** Simplified, articulated 3D full-suspension MTB showing the selected suspension mounted in context, accurately reflecting static sag, exact closed-loop 4-bar linkage movement (zero eyelet detachment), and chassis reaction. (Until Milestone 6, the unselected end stays passive at static sag. From Milestone 6, both ends and a simple rider figure move from the solver.)
+2. **Terrain & Obstacle Track (Input Signal + Basic Floor):**
+   - Mathematical height-vs-distance profile (contact-patch filtered) plus external G-load channel fed into the wheel contact patch.
+   - **Basic 3D floor (Milestone 6, planned):** Full Bike view shows a plain floor whose shape is the same terrain profile as the Travel vs. Time graph, moving under the wheels in step with the playhead. It is one simple surface: no scenery, textures or trail modelling.
    - Selectable test scenarios: *Braking Bumps / Stutter Chatter* (packing & rebound), *Square-Edge Rock/Root Hits* (HSC), *Big Drop / Flat Landing* (bottom-out, HBO & tokens), *Berms / G-Outs* (mid-stroke support & LSC), and *Mixed Trail Run*.
    - Playback controls: play/pause, slow-motion (`0.1×–1.0×`), scrubbable timeline, and rider forward speed—plus mode switch to **Live Dyno / Drop Test**.
 3. **Suspension Selector & Context-Aware Tuning Controls:**
@@ -81,7 +86,7 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 ---
 
 ### 5. Research & Data Verification Checklist
-All OEM specs and physics constants are tracked in [implementation_plan.md §2.9](./implementation_plan.md#29-verified-oem--calibrated-parameter-tables) and [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) with explicit `[VERIFIED OEM]` vs. `[CALIBRATED ESTIMATE]` tags:
+All OEM specs and physics constants are tracked in [implementation_plan.md §2.9](./implementation_plan.md#29-verified-oem--calibrated-parameter-tables) and [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) with explicit `[VERIFIED OEM]` vs. `[CALIBRATED ESTIMATE]` tags:
 1. **OEM Click Ranges, Limits & Baselines:** Verified for Fox 38 GRIP2, Fox 38 GRIP X2, Fox Float X2 (`230×65`), and RockShox Super Deluxe Coil Ultimate RC2T (`230×65`).
 2. **Air Spring Geometry & Thermodynamics:** Verified air bore/rod areas; internal dead volumes (`V_pos_base`, `V_neg0`), `s_eq`, and `γ_dyn = 1.20` logged as `[CALIBRATED ESTIMATE]` pending Phase 1 validation.
 3. **Shock Dyno Force-Velocity Envelopes:** Verified fork vs. shock velocity regimes and seal friction bounds; specific open/closed slopes, knee speeds, cross-talk `κ_ct`, and HBO coefficients logged as `[CALIBRATED ESTIMATE]` pending Gate 1 golden-scenario tuning.
@@ -91,7 +96,7 @@ All OEM specs and physics constants are tracked in [implementation_plan.md §2.9
 ---
 
 ### 6. Top Technical Risks & Mandatory Verification Gates
-Detailed pass/fail criteria are codified in [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) and [implementation_plan.md §5](./implementation_plan.md#5-phased-implementation-roadmap-multi-agent-topology--verification-gates):
+Detailed pass/fail criteria are codified in [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) and [implementation_plan.md §5](./implementation_plan.md#5-phased-implementation-roadmap-multi-agent-topology--verification-gates):
 1. **Gate 1 — Numerical Instability & Stiff Contact/End-Stop Explosions:** Extreme dial/drop stress tests (`0` `NaN`s, bounded travel, monotonic post-impact energy decay) + `< 1.0%` convergence vs. uniform `4,000 Hz` reference.
 2. **Gate 2 — 60 fps Performance Collapse:** `0` React `<Profiler>` commits across 300 frames of steady playback, `< 4.0 ms` average JS frame time, zero GC pauses, and `dt_wall <= 50 ms` Live Mode tab-switch survival.
 3. **Gate 3 — Physically Realistic Tuning "Feel" & 3D Linkage Closure:** Automated golden-scenario assertions (tokens vs. PSI, LSR packing/pogo, HSC vs. LSC separation, HBO bottom-out protection) + `1,000`-point 4-bar sweep asserting `< 1e-6 mm` pin-to-pin error and exact `230.000 → 165.000 mm` eye-to-eye closure.

@@ -68,7 +68,7 @@ Read `agent/AGENTS.md`, `agent/TASKS.md`, and the top entry of `agent/HANDOFF.md
 
 Execute ONLY the assigned Task IDs in order:
 1. Mark them `[~]` in `agent/TASKS.md` while working.
-2. Implement cleanly against `docs/implementation_plan.md` and `src/types/**`.
+2. Implement cleanly against `docs/plan/implementation_plan.md` and `src/types/**`.
 3. Run each task's verification command until green.
 4. Complete the full Handoff Contract in `agent/AGENTS.md` (update `agent/TASKS.md`, prepend `agent/HANDOFF.md`, commit cleanly).
 5. **STOP immediately after completing the last assigned Task ID and wait for my further instructions.**
@@ -86,7 +86,7 @@ Read `agent/AGENTS.md`, `agent/TASKS.md`, and the top entry of `agent/HANDOFF.md
 ### Apply Change Request: <Short CR Title>
 Propagate this change top-down before touching implementation code:
 1. **Research / OEM Verification (if needed):** Verify any external specs and flag empirical values as `[CALIBRATED ESTIMATE]`.
-2. **Docs:** Update `docs/Plan.md`, `docs/implementation_plan.md`, and `docs/DECISIONS_AND_RISKS.md`.
+2. **Docs:** Update `docs/plan/Plan.md`, `docs/plan/implementation_plan.md`, and `docs/DECISIONS_AND_RISKS.md`.
 3. **Contracts (only if authorized):** Apply additive changes to `src/types/**` and run `npx tsc --noEmit`.
 4. **Task Board & Baton:** Update affected `[ ]` tasks in `agent/TASKS.md` and prepend a concise CR entry to `agent/HANDOFF.md`.
 5. Commit cleanly on `main` (`docs(cr): <summary>`), push to `origin`, and **STOP** with a summary of changes.

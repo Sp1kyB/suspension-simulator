@@ -10,6 +10,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Documentation corrections since `v1.1.0`. No simulator behaviour changes.
 
+### Added
+- [Physics and maths review of `v1.1.0`](./docs/audits/physics-review-v1.1.0.md), with its findings filed as issues [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) under the new `physics` label.
+- [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): a full-bike solver with both ends active, a rider model and a basic terrain floor. Not built yet.
+- [Plan for Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md): hybrid Draco `.glb` CAD suspension & bike rigs plus a `[4-Bar Horst | 6-Bar Enduro]` linkage toggle. Not built yet.
+
+### Changed
+- All audit reports now live in [`docs/audits/`](./docs/audits/README.md), and all plan documents in [`docs/plan/`](./docs/plan/).
+
 ### Fixed
 - README, physics reference, blueprint and guides corrected against the code: test counts, solver step rates, telemetry sizes, linkage figures, dependency versions, file tree and gate status.
 - Changelog: PR #85 commits listed, a description for every `v1.1.0` commit, and size figures for merge commits.
@@ -26,12 +34,22 @@ Documentation corrections since `v1.1.0`. No simulator behaviour changes.
 | `5938d21` | `docs(release)` | Point README at the issue index | 1 file (`+1/-1`) | Corrected the description of the `docs/ISSUE_TRACKER.md` link. |
 | `8c960b7` | `merge` | Merge PR #85 from `Sp1kyB/claude/project-thread-pquedg` | 8 files (`+206/-806`) | Merged the `v1.1.0` release paperwork into `main`. |
 | `c812a59` | `docs` | Correct docs, changelog and versioning policy after full repo audit | 15 files (`+217/-173`) | Corrected the pages listed above against the code and commit history, and added a page icon to `index.html`. |
+| `d3b507e` | `docs(changelog)` | List the audit commit | 1 file (`+1/-0`) | Added the `c812a59` row. |
+| `1de462c` | `merge` | Merge PR #86 from `Sp1kyB/claude/project-thread-ryq05l` | 15 files (`+218/-173`) | Merged the documentation corrections into `main`. |
+| `f529f75` | `docs(audits)` | Add physics review and move all audits to `docs/audits` | 24 files (`+383/-4`) | Added the review, its check scripts and the `v1.0.0` screenshots, and moved the two earlier audit pages. |
+| `ed8fb65` | `docs(cr)` | Plan full-bike solver, rider model and terrain floor; move plans to `docs/plan` | 13 files (`+205/-42`) | Added the Milestone 6 plan, tasks, decisions and gate. The one test that reads the blueprint now imports it from its new path. |
+| `43c92f6` | `docs(changelog)` | List the audit and plan commits | 1 file (`+13/-2`) | Added the rows above. |
+| `7892fef` | `docs(plan)` | Add Milestone 7 plan for hybrid CAD rigs and linkage toggle | 4 files (`+90/-0`) | Added the plan, its tasks and decisions ADR-P11 and ADR-P12. |
+| `230426a` | `docs(audits)` | Preserve raw Antigravity `v1.0.0` audit report | 2 files (`+313/-2`) | Added the report and listed it in the audits index. |
+| `88c102b` | `docs(plan)` | List Milestone 7 in `DEVELOPMENT-PLAN.md` | 1 file (`+2/-1`) | Added the roadmap row. |
+| `7dea423` | `docs(audits)` | Preserve unified `v1.0.0` triage and strategy report | 3 files (`+780/-2`) | Added the merged 75-finding report and linked it from the audits index. |
 
 ### Planned
 
-Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
+Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
 
-- **Coupled 4-DOF Half-Bike Solver:** Upgrade rigid-body integrator behind `ChassisDynamicsSolver` for simultaneous front + rear dynamics, chassis pitch, and wheelbase phase delay.
+- **Full-Bike Solver, Rider Model & Terrain Floor:** Now [Milestone 6](./docs/plan/full-bike-rider-terrain.md).
+- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
 

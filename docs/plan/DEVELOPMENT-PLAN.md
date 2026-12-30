@@ -1,7 +1,7 @@
 # Development Plan, Architecture & Roadmap
 
-> **Scope:** Product goals, confirmed technical/UX constraints, zero-commit 60 fps architecture, verified tech stack, M1–M5 roadmap status, and post-MVP extensions.
-> **Companion Docs:** [README.md](../README.md) · [PHYSICS-SYSTEM.md](./PHYSICS-SYSTEM.md) · [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) · [VERSIONING.md](./VERSIONING.md) · [TASKS.md](../agent/TASKS.md)
+> **Scope:** Product goals, confirmed technical/UX constraints, zero-commit 60 fps architecture, verified tech stack, M1–M6 roadmap status, and post-MVP extensions.
+> **Companion Docs:** [README.md](../../README.md) · [PHYSICS-SYSTEM.md](../PHYSICS-SYSTEM.md) · [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md) · [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) · [VERSIONING.md](../VERSIONING.md) · [TASKS.md](../../agent/TASKS.md)
 
 ---
 
@@ -74,7 +74,7 @@ Version ranges are chosen to avoid React 19 / R3F v9 / Zustand v5 peer-dependenc
 
 ---
 
-## 4. Roadmap & Milestones (`18 / 18` Tasks Complete)
+## 4. Roadmap & Milestones (M1–M5 Complete, M6–M7 Planned)
 
 | Milestone | Scope | Status | Tasks |
 | :--- | :--- | :--- | :--- |
@@ -83,13 +83,15 @@ Version ranges are chosen to avoid React 19 / R3F v9 / Zustand v5 peer-dependenc
 | **M3 — Worker, Charts & Dashboard UI** | ES-module Web Worker, `PlaybackController`, Zustand v5 store, 3× `uPlot` + overlay charts & `≥1280×800` UI | **Done** (`4/4`) | `M3-01`–`M3-04` |
 | **M4 — Procedural 3D & Full-Bike Rig** | Isolated Fox 38 / Float X2 / Super Deluxe Coil rigs + articulated 4-bar Enduro bike & `useFrame` sync | **Done** (`2/2`) | `M4-01`–`M4-02` |
 | **M5 — Integration, Live Mode & Release** | End-to-end Trail/Live/A-B wiring, **Gate 2** (`0`-commit 300-frame profiler test), bundle & `< 4 ms` frame audit | **Done** (`3/3`) | `M5-01`–`M5-03` |
+| **M6 — Full-Bike Solver, Rider & Terrain Floor** | Both ends always simulated, rider on legs and arms, floor matching the terrain graph, **Gate 4** | **Planned** (`0/9`) | `M6-01`–`M6-09` |
+| **M7 — Hybrid CAD Rigs & Dual Linkage Toggle** | Draco `.glb` suspension & bike skins with procedural fallbacks, `[4-Bar Horst \| 6-Bar Enduro]` toggle ([plan](./hybrid-cad-rigs-and-linkage.md)), **Gate 5** | **Planned** (`0/3`) | `M7-01`–`M7-03` |
 
-Task commit hashes and verification commands are in [agent/TASKS.md](../agent/TASKS.md). Work after `v1.0.0` is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues), and what is verified today is in the [README](../README.md#verification-status).
+Task commit hashes and verification commands are in [agent/TASKS.md](../../agent/TASKS.md). Work after `v1.0.0` is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues), and what is verified today is in the [README](../../README.md#verification-status).
 
 ---
 
 ## 5. Post-MVP Extensions
 
-1. **Coupled 4-DOF Half-Bike Solver:** Upgrades the rigid-body integrator behind `ChassisDynamicsSolver` to model front + rear suspension simultaneously with chassis heave, pitch, and wheelbase phase delay $L_{\text{wb}} / v_{\text{rider}}$—zero rewrites to spring/damper math or 3D rigs.
+1. **Coupled Half-Bike Solver:** Now Milestone 6, extended to 6-DOF with a rider model and a terrain floor ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88), [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)).
 2. **X-Ray / Cutaway Shader View:** Procedural rigs in `M4-01` are structured cutaway-ready internally (air piston & `InstancedMesh` token stack hierarchy); adding the custom translucent/section shader is deferred to post-MVP polish.
 3. **RC2T Threshold Climb Lever (`T`):** Adding the Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.

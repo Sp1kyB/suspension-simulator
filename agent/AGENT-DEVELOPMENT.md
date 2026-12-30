@@ -9,8 +9,8 @@
 
 Every fresh agent session (Claude or Antigravity) reads in strict precedence order without re-reading unrelated spec sections:
 
-1. `docs/Plan.md` — Product requirements, confirmed constraints, and risk gates.
-2. `docs/implementation_plan.md` — Technical blueprint, equations, OEM specs, and architecture.
+1. `docs/plan/Plan.md` — Product requirements, confirmed constraints, and risk gates.
+2. `docs/plan/implementation_plan.md` — Technical blueprint, equations, OEM specs, and architecture.
 3. `agent/TASKS.md` — Live atomic task board (progress, verify commands, and commit hashes).
 4. `agent/HANDOFF.md` — Rolling 5-entry cross-agent baton state and gotchas (top entry first).
 

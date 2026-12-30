@@ -48,3 +48,6 @@ Gemini_Chat_Context_Pack.md
 # Local-only assets and settings (never publish)
 assets-raw/
 .claude/settings.local.json
+
+# Bundled physics for the audit check scripts
+docs/audits/physics-review-scripts/phys.mjs

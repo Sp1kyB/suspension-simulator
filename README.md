@@ -57,7 +57,7 @@ suspension-simulator/
 │   └── scene/          # Procedural Three.js / R3F rigs, full-bike Enduro rig & viewport
 ├── tests/              # Vitest physics, kinematics, worker, UI & scene suites
 ├── e2e/                # Playwright smoke tests against the production build
-├── docs/               # Physics reference, roadmap, ADRs, specs & issue index
+├── docs/               # Physics reference, roadmap, ADRs, specs & audits
 ├── .github/workflows/  # CI: lint, typecheck, tests, build & smoke tests
 └── agent/              # Multi-agent workflow, operating rules, task board & handoff log
 ```
@@ -98,10 +98,12 @@ Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/D
 ## Documentation
 
 - [Physics System Reference](./docs/PHYSICS-SYSTEM.md) — Governing ODEs, RK4 stability, EVOL/coil/HBO laws, 4-bar kinematics, trail scenarios, KPIs, and OEM parameters.
-- [Development Plan & Architecture](./docs/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 roadmap (`18/18` tasks complete), and post-MVP extensions.
+- [Development Plan & Architecture](./docs/plan/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 (`18/18` tasks complete), the planned M6 full-bike model and M7 CAD models, and post-MVP extensions.
 - [Agent-Assisted Development Guide](./agent/AGENT-DEVELOPMENT.md) — How programming with agents works in this repo, directory fences, handoff contract, and verification gates.
 - [Changelog](./CHANGELOG.md) — Release notes and version history.
 - [Versioning Policy](./docs/VERSIONING.md) — Semantic versioning rules and how releases are published.
 - [Decisions & Risk Register](./docs/DECISIONS_AND_RISKS.md) — ADRs, gate pass criteria, and the calibrated-parameter ledger.
-- [Product Requirements](./docs/Plan.md) and [Implementation Blueprint](./docs/implementation_plan.md) — Original specification and engineering design.
-- [Issue index](./docs/ISSUE_TRACKER.md) — Audit IDs mapped to GitHub Issues.
+- [Product Requirements](./docs/plan/Plan.md) and [Implementation Blueprint](./docs/plan/implementation_plan.md) — Original specification and engineering design.
+- [Full-Bike, Rider & Terrain Plan](./docs/plan/full-bike-rider-terrain.md) — Milestone 6, planned and not built.
+- [CAD Models & Linkage Toggle Plan](./docs/plan/hybrid-cad-rigs-and-linkage.md) — Milestone 7, planned and not built.
+- [Audits](./docs/audits/README.md) — Every audit report, its evidence and the matching GitHub Issues.

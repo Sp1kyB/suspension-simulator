@@ -1,0 +1,9 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- one-off audit script */
+import {P,max,min} from './half.mjs';
+const f=(x,d=1)=>Number(x).toFixed(d);const T=(id,o={})=>({...P.getDefaultTuningForPlatform(id),...o});
+console.log('-- dial directions closed vs open');
+for(const [id,v] of [['fox38','gripX2'],['floatX2'],['superDeluxeCoil']]){const d=P.getDamperSpec(id,v).damper;for(const [dial,key] of [['lsc','lscClicksOut'],['hsc','hscClicksOut'],['lsr','lsrClicksOut'],['hsr','hsrClicksOut']]){if(!d[dial])continue;const res=['brakingBumps','squareEdgeHits','bigDrop','bermsGOuts'].map(sc=>[0,d[dial].maxClicksOut].map(n=>P.runTrailSimulation(T(id,{[key]:n}),{scenarioId:sc,riderSpeed_mps:7.5}).kpis)).map(([c,o])=>`${f(c.peakTravelPct)}/${f(o.peakTravelPct)} p${f(c.packingDriftPct)}/${f(o.packingDriftPct)} g${f(c.peakChassisAccG)}/${f(o.peakChassisAccG)}`);console.log(id,dial,'[closed/open]','BB',res[0],'| SQ',res[1],'| DR',res[2],'| BM',res[3])}}
+console.log('-- energy, undamped');
+for(const id of ['fox38','floatX2','superDeluxeCoil']){const m=P.SUSPENSION_MODELS[id];for(const d of Object.values(m.dampers))for(const e of ['lscEnvelope','hscEnvelope','lsrEnvelope','hsrEnvelope']){const E=d[e];if('fixed_Ns_m'in E)E.fixed_Ns_m=1e-6;else{E.open_Ns_m=0;E.base_Ns_m=1e-6;E.closed_Ns_m=2e-6}}
+ m.endStops.sealBreakaway_N=m.endStops.sealDynamic_N=m.endStops.bushingMu=0;m.endStops.cTo_Ns_m2=m.endStops.cBo_Ns_m2=0;const t=T(id);const s=new P.QuarterBikeSolver(t);s.cTyre_Ns_m=0;const q=P.solveStaticSag(t);s.setState(q.eqSprungZ_m-.02,0,q.eqUnsprungZ_m,0,0);const E0=s.computeMechanicalEnergy_J();let z=0,dev=0,prev=null,cross=[];for(let i=0;i<8000;i++){s.stepRK4(i*.001,.001);const v=s.getState()[1];if(prev!==null&&prev<0&&v>=0)cross.push(i*.001);prev=v;dev=Math.max(dev,Math.abs(s.computeMechanicalEnergy_J()-E0))}
+ console.log(id,'E0',f(E0,2),'max energy drift J over 8 s',dev.toExponential(2),'free bounce Hz',f((cross.length-1)/(cross.at(-1)-cross[0]),2))}
