@@ -74,8 +74,12 @@ export class PhysicsWorkerClient {
   private disposed = false;
 
   private nextRequestId = 1;
-  private inFlightPrecompute: { readonly requestId: number; readonly job: PrecomputeJob } | null =
-    null;
+  /** `stale` marks a solve overtaken by Live mode; its reply is discarded. */
+  private inFlightPrecompute: {
+    readonly requestId: number;
+    readonly job: PrecomputeJob;
+    stale: boolean;
+  } | null = null;
   private pendingPrecompute: PrecomputeJob | null = null;
   private pendingPatch: PendingPatch | null = null;
   private flushHandle: number | null = null;
@@ -143,6 +147,11 @@ export class PhysicsWorkerClient {
       return;
     }
     this.pendingPatch = null;
+    // Starting Live mode invalidates every outstanding Trail Run solve (ISS-029)
+    this.pendingPrecompute = null;
+    if (this.inFlightPrecompute) {
+      this.inFlightPrecompute.stale = true;
+    }
     this.liveSession = { mode, tuning, drop, dyno, paused: false, lost: false };
     const requestId = this.nextRequestId++;
     this.dispatch({ type: 'START_LIVE', requestId, mode, tuning, drop, dyno });
@@ -315,7 +324,7 @@ export class PhysicsWorkerClient {
     }
     this.pendingPrecompute = null;
     const requestId = this.nextRequestId++;
-    this.inFlightPrecompute = { requestId, job };
+    this.inFlightPrecompute = { requestId, job, stale: false };
     this.dispatch({ type: 'PRECOMPUTE_RUN', requestId, tuning: job.tuning, trail: job.trail });
   }
 
@@ -351,8 +360,10 @@ export class PhysicsWorkerClient {
           return;
         }
         this.inFlightPrecompute = null;
-        for (const listener of this.runCompleteListeners) {
-          listener(msg, inFlight.job);
+        if (!inFlight.stale) {
+          for (const listener of this.runCompleteListeners) {
+            listener(msg, inFlight.job);
+          }
         }
         this.continuePrecompute();
         break;
@@ -371,8 +382,11 @@ export class PhysicsWorkerClient {
 
       case 'ERROR': {
         if (msg.requestId !== undefined && msg.requestId === this.inFlightPrecompute?.requestId) {
+          const { stale } = this.inFlightPrecompute;
           this.inFlightPrecompute = null;
-          this.emitError(msg);
+          if (!stale) {
+            this.emitError(msg);
+          }
           this.continuePrecompute();
           break;
         }

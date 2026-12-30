@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { GLOBAL_CHASSIS_SPEC } from '../data/models';
+import { GLOBAL_CHASSIS_SPEC, SAG_TARGET_PCT } from '../data/models';
 import { LB_PER_KG } from '../physics/constants/oemSpecs';
 import { useSimConfigStore } from '../store/useSimConfigStore';
 import type { SuspensionPlatformId, WheelSetupId } from '../types/contracts';
@@ -47,9 +47,8 @@ export const TopControlBar = React.memo(function TopControlBar() {
   const [weightDraft, setWeightDraft] = useState<string | null>(null);
 
   const isFront = platformId === 'fox38';
-  const sagInTarget = isFront
-    ? staticSag.staticSagPct >= 15 && staticSag.staticSagPct <= 22
-    : staticSag.staticSagPct >= 25 && staticSag.staticSagPct <= 33;
+  const [sagMin, sagMax] = SAG_TARGET_PCT[isFront ? 'front' : 'rear'];
+  const sagInTarget = staticSag.staticSagPct >= sagMin && staticSag.staticSagPct <= sagMax;
 
   const displayMass =
     weightUnit === 'kg' ? riderMass_kg.toFixed(1) : Math.round(riderMass_kg * LB_PER_KG).toString();
@@ -119,6 +118,7 @@ export const TopControlBar = React.memo(function TopControlBar() {
           <button
             type="button"
             className={`segmented__btn ${!isLive ? 'segmented__btn--active' : ''}`}
+            aria-pressed={!isLive}
             onClick={() => setSimulationMode('trailRun')}
           >
             Trail Run
@@ -126,6 +126,7 @@ export const TopControlBar = React.memo(function TopControlBar() {
           <button
             type="button"
             className={`segmented__btn ${isLive ? 'segmented__btn--active' : ''}`}
+            aria-pressed={isLive}
             onClick={() => {
               if (!isLive) {
                 setSimulationMode('liveDrop');
@@ -173,6 +174,7 @@ export const TopControlBar = React.memo(function TopControlBar() {
             <button
               type="button"
               className={`segmented__btn ${weightUnit === 'kg' ? 'segmented__btn--active' : ''}`}
+              aria-pressed={weightUnit === 'kg'}
               onClick={() => setWeightUnit('kg')}
             >
               kg
@@ -180,6 +182,7 @@ export const TopControlBar = React.memo(function TopControlBar() {
             <button
               type="button"
               className={`segmented__btn ${weightUnit === 'lb' ? 'segmented__btn--active' : ''}`}
+              aria-pressed={weightUnit === 'lb'}
               onClick={() => setWeightUnit('lb')}
             >
               lb

@@ -133,4 +133,27 @@ describe('PhysicsWorkerClient request scheduling', () => {
     });
     expect(masses).toEqual([tuningAt(2).riderMass_kg]);
   });
+
+  it('ISS-029: startLive discards the in-flight and queued Trail Run solves', () => {
+    const results: number[] = [];
+    const errors: string[] = [];
+    client.onRunComplete((_msg, job) => results.push(job.tuning.riderMass_kg));
+    client.onError((msg) => errors.push(msg.message));
+
+    for (const fail of [false, true]) {
+      SlowWorker.instances[0]!.failNextSolve = fail;
+      client.requestPrecomputeRun(tuningAt(0), trail);
+      vi.advanceTimersByTime(FRAME_MS);
+      client.requestPrecomputeRun(tuningAt(1), trail);
+      client.startLive('liveDrop', base);
+      vi.advanceTimersByTime(SOLVE_MS * 4);
+      client.stopLive();
+    }
+    expect(results).toEqual([]);
+    expect(errors).toEqual([]);
+
+    client.requestPrecomputeRun(tuningAt(2), trail);
+    vi.advanceTimersByTime(FRAME_MS + SOLVE_MS);
+    expect(results).toEqual([tuningAt(2).riderMass_kg]);
+  });
 });

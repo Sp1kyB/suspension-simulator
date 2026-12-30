@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useRef } from 'react';
+import { SAG_TARGET_PCT, SUSPENSION_MODELS } from '../data/models';
 import {
   type ComparisonContext,
   buildComparisonContext,
@@ -11,12 +12,17 @@ import {
 } from '../store/useSimConfigStore';
 import { playbackController } from '../telemetry/playbackController';
 
+/** Maps a metric to a cost where lower is better; null means neither direction is better. */
+type MetricScore = ((value: number) => number) | null;
+
+const lowerIsBetter: MetricScore = (v) => v;
+
 function formatDelta(
   current: number,
   baseline: number,
   unit: string,
   decimals: number,
-  lowerIsBetter: boolean,
+  score: MetricScore,
 ): { readonly text: string; readonly tone: 'good' | 'bad' | 'neutral' } {
   const diff = current - baseline;
   const eps = decimals === 0 ? 0.5 : Math.pow(10, -decimals) * 0.5;
@@ -25,8 +31,14 @@ function formatDelta(
   }
   const sign = diff > 0 ? '+' : '';
   const text = `${sign}${diff.toFixed(decimals)}${unit} vs A`;
-  const improved = lowerIsBetter ? diff < 0 : diff > 0;
-  return { text, tone: improved ? 'good' : 'bad' };
+  if (!score) {
+    return { text, tone: 'neutral' };
+  }
+  const costChange = score(current) - score(baseline);
+  if (Math.abs(costChange) < eps) {
+    return { text, tone: 'neutral' };
+  }
+  return { text, tone: costChange < 0 ? 'good' : 'bad' };
 }
 
 /** Names of the conditions that differ between Baseline A and `b`. */
@@ -98,25 +110,28 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
     (!baselineContext || !kpisContext || listMismatches(baselineContext, kpisContext).length === 0);
   const baseline = kpisComparable ? pinnedBaselineKpis : null;
 
+  const [sagMin, sagMax] = SAG_TARGET_PCT[SUSPENSION_MODELS[tuning.platformId].end];
+  const sagScore: MetricScore = (v) => Math.abs(v - (sagMin + sagMax) / 2);
+
   const sagDelta =
     comparable && !isBench && pinnedBaselineKpis
-      ? formatDelta(staticSag.staticSagPct, pinnedBaselineKpis.staticSagPct, '%', 1, true)
+      ? formatDelta(staticSag.staticSagPct, pinnedBaselineKpis.staticSagPct, '%', 1, sagScore)
       : null;
   const peakDelta =
     kpis && baseline
-      ? formatDelta(kpis.peakTravelPct, baseline.peakTravelPct, '%', 1, true)
+      ? formatDelta(kpis.peakTravelPct, baseline.peakTravelPct, '%', 1, null)
       : null;
   const boDelta =
     kpis && baseline
-      ? formatDelta(kpis.bottomOutCount, baseline.bottomOutCount, '', 0, true)
+      ? formatDelta(kpis.bottomOutCount, baseline.bottomOutCount, '', 0, lowerIsBetter)
       : null;
   const packDelta =
     kpis && baseline
-      ? formatDelta(kpis.packingDriftPct, baseline.packingDriftPct, '%', 1, true)
+      ? formatDelta(kpis.packingDriftPct, baseline.packingDriftPct, '%', 1, Math.abs)
       : null;
   const harshDelta =
     kpis && baseline
-      ? formatDelta(kpis.peakChassisAccG, baseline.peakChassisAccG, 'g', 2, true)
+      ? formatDelta(kpis.peakChassisAccG, baseline.peakChassisAccG, 'g', 2, lowerIsBetter)
       : null;
 
   const noValue = isTrail ? '—' : 'N/A';

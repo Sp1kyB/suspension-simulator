@@ -353,3 +353,9 @@ export function getDefaultTuningForPlatform(
     wheelSetup: '29er',
   };
 }
+
+/** Static sag target band [% of max stroke] per suspension end. */
+export const SAG_TARGET_PCT = {
+  front: [15, 22],
+  rear: [25, 33],
+} as const;

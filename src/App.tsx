@@ -51,16 +51,18 @@ export default function App() {
 
     const unsubRunComplete = client.onRunComplete((msg, job) => {
       const state = useSimConfigStore.getState();
-      if (state.simulationMode === 'trailRun') {
-        playbackController.ingestTrailRun({
-          slab: msg.slab,
-          curves: msg.curves,
-          staticSag: msg.staticSag,
-          tuning: job.tuning,
-          trail: job.trail,
-          kpis: msg.kpis,
-        });
+      // A solve that lands after a mode switch must not touch Live state
+      if (state.simulationMode !== 'trailRun') {
+        return;
       }
+      playbackController.ingestTrailRun({
+        slab: msg.slab,
+        curves: msg.curves,
+        staticSag: msg.staticSag,
+        tuning: job.tuning,
+        trail: job.trail,
+        kpis: msg.kpis,
+      });
       state.setRunResult({
         // Mid-drag results lag the dials; the store already holds the sag of the current tuning
         staticSag: job.tuning === state.tuning ? msg.staticSag : state.staticSag,
@@ -128,6 +130,8 @@ export default function App() {
 
     // Any live edit rebuilds a session lost to an error, so its message no longer applies
     clearWorkerError();
+    // startLive drops any Trail Run solve still in flight, so nothing is computing any more
+    useSimConfigStore.getState().setIsComputing(false);
 
     const nextLiveKey = buildLiveStructuralKey(simulationMode, tuning);
     if (activeLiveKeyRef.current !== nextLiveKey) {

@@ -15,6 +15,7 @@ import { Fox38ProceduralRig } from './rigs/Fox38ProceduralRig';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
 import type { ProceduralRigHandle } from './rigs/rigTypes';
 import { SuperDeluxeCoilRig } from './rigs/SuperDeluxeCoilRig';
+import { ViewportErrorBoundary } from './ViewportErrorBoundary';
 
 export interface SimViewportCanvasProps {
   readonly driveClock?: boolean;
@@ -178,13 +179,15 @@ export function SimViewportCanvas({
 }: SimViewportCanvasProps) {
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <Canvas
-        dpr={[1, 2]}
-        camera={{ fov: 35, near: 0.05, far: 40, position: [0.22, 0.72, 2.38] }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
-      >
-        <SceneContent driveClock={driveClock} cutaway={cutaway} />
-      </Canvas>
+      <ViewportErrorBoundary driveClock={driveClock}>
+        <Canvas
+          dpr={[1, 2]}
+          camera={{ fov: 35, near: 0.05, far: 40, position: [0.22, 0.72, 2.38] }}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
+        >
+          <SceneContent driveClock={driveClock} cutaway={cutaway} />
+        </Canvas>
+      </ViewportErrorBoundary>
     </div>
   );
 }

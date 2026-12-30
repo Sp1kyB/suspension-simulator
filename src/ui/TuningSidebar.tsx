@@ -46,7 +46,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
             <span className="control-row__label">{dial.label}</span>
             <span className="control-row__value">{formatDetentText(dial, value)}</span>
           </div>
-          <div className="chip-grid chip-grid--5">
+          <div className="chip-grid chip-grid--5" role="group" aria-label={dial.label}>
             {orderedIndices.map((clicksOut) => {
               const label = dial.detentLabels?.[clicksOut] ?? String(clicksOut);
               return (
@@ -54,6 +54,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
                   key={clicksOut}
                   type="button"
                   className={`chip-btn ${value === clicksOut ? 'chip-btn--active' : ''}`}
+                  aria-pressed={value === clicksOut}
                   onClick={() => onChange(clicksOut)}
                 >
                   {label}
@@ -75,6 +76,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
         <input
           type="range"
           className="control-slider"
+          aria-label={dial.label}
           min={0}
           max={dial.maxClicksOut}
           step={1}
@@ -117,6 +119,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
                   className={`segmented__btn ${
                     tuning.damperVariantId === variantId ? 'segmented__btn--active' : ''
                   }`}
+                  aria-pressed={tuning.damperVariantId === variantId}
                   onClick={() => setDamperVariant(variantId)}
                 >
                   {variantSpec.displayName}
@@ -147,6 +150,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
               <input
                 type="range"
                 className="control-slider"
+                aria-label="Air Pressure"
                 min={model.spring.minPsi}
                 max={model.spring.maxPsi}
                 step={1}
@@ -168,6 +172,8 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
                 </span>
               </div>
               <div
+                role="group"
+                aria-label="Volume Spacers (Tokens)"
                 className={`chip-grid ${
                   model.spring.maxTokens === 5 ? 'chip-grid--6' : 'chip-grid--5'
                 }`}
@@ -182,6 +188,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
                       key={count}
                       type="button"
                       className={`chip-btn ${tuning.volumeTokens === count ? 'chip-btn--active' : ''}`}
+                      aria-pressed={tuning.volumeTokens === count}
                       onClick={() => updateTuning({ volumeTokens: count })}
                     >
                       {count}
@@ -201,12 +208,13 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
                 <span className="control-row__label">Coil Spring Rate</span>
                 <span className="control-row__value">{tuning.coilRate_lbIn} lb/in</span>
               </div>
-              <div className="chip-grid">
+              <div className="chip-grid" role="group" aria-label="Coil Spring Rate">
                 {model.spring.availableRates_lbIn.map((rate) => (
                   <button
                     key={rate}
                     type="button"
                     className={`chip-btn ${tuning.coilRate_lbIn === rate ? 'chip-btn--active' : ''}`}
+                    aria-pressed={tuning.coilRate_lbIn === rate}
                     onClick={() => updateTuning({ coilRate_lbIn: rate })}
                   >
                     {rate}
@@ -229,6 +237,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
               <input
                 type="range"
                 className="control-slider"
+                aria-label="Preload Collar"
                 min={model.spring.minPreloadTurns}
                 max={model.spring.maxPreloadTurns}
                 step={0.25}
@@ -284,7 +293,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
             <span>Hydraulic Bottom Out (HBO)</span>
             <span>Pos {tuning.hboPosition} / 5</span>
           </div>
-          <div className="chip-grid chip-grid--5">
+          <div className="chip-grid chip-grid--5" role="group" aria-label="Hydraulic Bottom Out">
             {([1, 2, 3, 4, 5] as const).map((pos: HboPosition) => (
               <button
                 key={pos}
@@ -292,6 +301,7 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
                 className={`chip-btn chip-btn--hbo ${
                   tuning.hboPosition === pos ? 'chip-btn--active' : ''
                 }`}
+                aria-pressed={tuning.hboPosition === pos}
                 onClick={() => updateTuning({ hboPosition: pos })}
               >
                 {pos}

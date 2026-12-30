@@ -444,15 +444,14 @@ export class PlaybackController {
     copyCursor(payload.packet.latest, this.liveLatestSample);
     this.activeSlab = payload.packet.traceSlab;
     this.liveTraceCount = payload.packet.traceSampleCount;
+    // Weight and wheel edits move sag without touching the curves (ISS-035)
+    const sagChanged = payload.staticSag.staticSag_m !== this.activeStaticSag?.staticSag_m;
     this.activeStaticSag = payload.staticSag;
     this.activeTuning = payload.tuning;
     this.playheadTime_s = payload.packet.timestamp_s;
     this.updatePassiveEndSagIfNeeded(payload.tuning);
 
     copyCursor(this.liveLatestSample, this.currentSample);
-    if (this.pinnedBaseline?.slab && this.mode === 'trailRun') {
-      sampleSlabAtTime(this.pinnedBaseline.slab, this.playheadTime_s, this.ghostSample);
-    }
     this.updateBikePose();
 
     let curvesChanged = false;
@@ -468,7 +467,8 @@ export class PlaybackController {
       }
     }
 
-    if (curvesChanged) {
+    // 'curves' redraws the static chart layers, which include the sag reference lines
+    if (curvesChanged || sagChanged) {
       this.notifyData('curves');
     }
     this.notifyData('liveTrace');
@@ -664,7 +664,9 @@ export class PlaybackController {
     this.frameView.mode = this.mode;
     this.frameView.playheadTime_s = this.playheadTime_s;
     this.frameView.duration_s = this.activeSlab?.duration_s ?? 0;
-    this.frameView.ghost = this.pinnedBaseline?.slab ? this.ghostSample : null;
+    // The baseline is a Trail Run trace, so it has no meaning on the Live clock (ISS-033)
+    this.frameView.ghost =
+      this.mode === 'trailRun' && this.pinnedBaseline?.slab ? this.ghostSample : null;
     this.frameView.liveTraceCount = this.liveTraceCount;
 
     for (const listener of this.frameListeners) {

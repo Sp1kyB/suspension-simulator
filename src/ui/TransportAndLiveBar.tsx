@@ -127,6 +127,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             <input
               type="range"
               className="control-slider"
+              aria-label="Speed"
               min={scenarioMeta.minSpeed_mps}
               max={scenarioMeta.maxSpeed_mps}
               step={0.5}
@@ -158,6 +159,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
                 className={`segmented__btn ${
                   Math.abs(transport.playbackRate - rate) < 1e-3 ? 'segmented__btn--active' : ''
                 }`}
+                aria-pressed={Math.abs(transport.playbackRate - rate) < 1e-3}
                 onClick={() => playbackController.setPlaybackRate(rate)}
               >
                 {rate}×
@@ -196,6 +198,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             className={`segmented__btn ${
               simulationMode === 'liveDrop' ? 'segmented__btn--active' : ''
             }`}
+            aria-pressed={simulationMode === 'liveDrop'}
             onClick={() => setSimulationMode('liveDrop')}
           >
             Drop Test
@@ -205,6 +208,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             className={`segmented__btn ${
               simulationMode === 'liveDyno' ? 'segmented__btn--active' : ''
             }`}
+            aria-pressed={simulationMode === 'liveDyno'}
             onClick={() => setSimulationMode('liveDyno')}
           >
             Dyno Shaker (1:1)
@@ -223,6 +227,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             <input
               type="range"
               className="control-slider"
+              aria-label="Drop Height"
               min={0.5}
               max={2.0}
               step={0.05}
@@ -254,6 +259,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             <input
               type="range"
               className="control-slider"
+              aria-label="Freq"
               min={0.5}
               max={15.0}
               step={0.1}
@@ -270,6 +276,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             <input
               type="range"
               className="control-slider"
+              aria-label="Amp"
               min={Math.round(minAmp_m * 1000)}
               max={Math.round(maxAmp_m * 1000)}
               step={1}

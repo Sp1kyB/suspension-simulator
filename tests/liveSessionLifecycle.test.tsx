@@ -23,11 +23,21 @@ interface WorkerScope {
 }
 const workerScope = globalThis as unknown as WorkerScope;
 
+/** When set, Trail Run replies are parked here instead of being delivered. */
+let heldSolves: (() => void)[] | null = null;
+
 /** Runs src/worker/physics.worker.ts in this realm behind the Worker interface. */
 class InRealmWorker {
   public onmessage: ((ev: { data: WorkerResponse }) => void) | null = null;
   constructor() {
-    workerScope.postMessage = (msg) => this.onmessage?.({ data: msg });
+    workerScope.postMessage = (msg) => {
+      const deliver = () => this.onmessage?.({ data: msg });
+      if (msg.type === 'RUN_COMPLETE' && heldSolves) {
+        heldSolves.push(deliver);
+      } else {
+        deliver();
+      }
+    };
   }
   public postMessage(msg: WorkerRequest): void {
     workerScope.onmessage?.({ data: msg });
@@ -69,6 +79,27 @@ describe('Live session lifecycle through App', () => {
     act(() => root.unmount());
     vi.restoreAllMocks();
     vi.useRealTimers();
+  });
+
+  it('ISS-029: a Trail Run solve landing after the switch to Live changes nothing', () => {
+    act(() => store().setSimulationMode('trailRun'));
+    run(100);
+    heldSolves = [];
+    act(() => store().updateTuning({ airPsi: store().tuning.airPsi + 20 }));
+    run(100);
+    expect(heldSolves).toHaveLength(1);
+
+    act(() => store().setSimulationMode('liveDrop'));
+    run(100);
+    const { kpis, staticSag, computeTime_ms, kpisContext } = store();
+    act(() => heldSolves!.forEach((deliver) => deliver()));
+    heldSolves = null;
+
+    expect(store().kpis).toBe(kpis);
+    expect(store().staticSag).toBe(staticSag);
+    expect(store().computeTime_ms).toBe(computeTime_ms);
+    expect(store().kpisContext).toBe(kpisContext);
+    expect(store().isComputing).toBe(false);
   });
 
   it('ISS-025: pausing freezes time, still applies edits, and resumes from the same instant', () => {
