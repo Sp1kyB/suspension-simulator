@@ -68,7 +68,7 @@ describe('ISS-001 — uPlot charts survive platform switches', () => {
 
     const { tuning, trail } = useSimConfigStore.getState();
     const run = runTrailSimulation(tuning, trail);
-    playbackController.ingestTrailRun({ ...run, tuning });
+    playbackController.ingestTrailRun({ ...run, tuning, trail });
 
     const root = createRoot(document.createElement('div'));
     await act(async () => {

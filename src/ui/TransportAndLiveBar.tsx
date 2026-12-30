@@ -48,6 +48,31 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
   const scrubberRef = useRef<HTMLInputElement | null>(null);
   const timeLabelRef = useRef<HTMLSpanElement | null>(null);
 
+  // Set while the thumb is held: releases the drag and restores the prior play state
+  const endScrubRef = useRef<(() => void) | null>(null);
+
+  const handleScrubStart = (ev: React.PointerEvent<HTMLInputElement>) => {
+    if (ev.button !== 0 || endScrubRef.current) {
+      return;
+    }
+    const wasPlaying = playbackController.getTransportSnapshot().isPlaying;
+    playbackController.pause();
+    const end = () => {
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      endScrubRef.current = null;
+      if (wasPlaying) {
+        playbackController.play();
+      }
+    };
+    // On window, so a release away from the slider still ends the drag
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    endScrubRef.current = end;
+  };
+
+  useEffect(() => () => endScrubRef.current?.(), []);
+
   useEffect(() => {
     const unsubTransport = playbackController.subscribeTransport((snap) => {
       setTransport(snap);
@@ -149,6 +174,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             max={1000}
             defaultValue={0}
             onChange={handleScrub}
+            onPointerDown={handleScrubStart}
           />
           <span ref={timeLabelRef} className="transport-time">
             0.00/0.0s

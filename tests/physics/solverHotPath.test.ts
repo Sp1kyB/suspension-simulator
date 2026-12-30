@@ -103,7 +103,7 @@ describe('ISS-015 / ISS-042 — solver hot path', () => {
     const tuning = getDefaultTuningForPlatform('floatX2');
     const result = runTrailSimulation(tuning, trail);
     const controller = new PlaybackController();
-    controller.ingestTrailRun({ ...result, tuning });
+    controller.ingestTrailRun({ ...result, tuning, trail });
     controller.scrubTo(1.5);
     const pose = controller.getFrameView().bikePose;
     const pivots = pose.rearPivots_mm!;

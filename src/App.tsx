@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { SimViewportCanvas } from './scene/SimViewportCanvas';
-import { useSimConfigStore } from './store/useSimConfigStore';
+import { buildComparisonContext, useSimConfigStore } from './store/useSimConfigStore';
 import { playbackController } from './telemetry/playbackController';
 import type {
   SimulationMode,
@@ -57,6 +57,8 @@ export default function App() {
           curves: msg.curves,
           staticSag: msg.staticSag,
           tuning: job.tuning,
+          trail: job.trail,
+          kpis: msg.kpis,
         });
       }
       state.setRunResult({
@@ -64,6 +66,7 @@ export default function App() {
         staticSag: job.tuning === state.tuning ? msg.staticSag : state.staticSag,
         kpis: msg.kpis,
         computeTime_ms: msg.computeTime_ms,
+        context: buildComparisonContext(job.tuning, job.trail),
       });
       if (client.hasPendingPrecompute()) {
         state.setIsComputing(true);

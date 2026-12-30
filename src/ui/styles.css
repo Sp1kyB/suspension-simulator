@@ -239,6 +239,11 @@ body,
   border-color: #475569;
 }
 
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .btn--primary {
   background: var(--accent-blue);
   border-color: var(--accent-blue);

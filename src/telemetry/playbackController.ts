@@ -24,6 +24,7 @@ import type {
   SuspensionTuningParams,
   TelemetrySampleCursor,
   TelemetrySlab,
+  TrailRunConfig,
   WheelSetupId,
 } from '../types/contracts';
 
@@ -37,12 +38,17 @@ export interface TransportSnapshot {
   readonly mode: SimulationMode;
 }
 
-export interface PinnedBaselineSnapshot {
-  readonly slab: TelemetrySlab | null;
+/** One completed Trail Run solve: trace, curves, KPIs and the inputs that produced them. */
+export interface TrailRunRecord {
+  readonly slab: TelemetrySlab;
   readonly curves: StaticCurveData;
   readonly staticSag: StaticSagResult;
-  readonly kpis: RunKpiSummary | null;
   readonly tuning: SuspensionTuningParams;
+  readonly trail: TrailRunConfig;
+  readonly kpis: RunKpiSummary;
+}
+
+export interface PinnedBaselineSnapshot extends TrailRunRecord {
   readonly label: string;
 }
 
@@ -254,6 +260,8 @@ export class PlaybackController {
   private lastPassiveKey = '';
   private liveTraceCount = 0;
 
+  /** Survives Live mode overwriting the active buffers, so a pin never mixes the two. */
+  private lastTrailRun: TrailRunRecord | null = null;
   private pinnedBaseline: PinnedBaselineSnapshot | null = null;
 
   // Pre-allocated mutable cursors (zero GC inside 60 fps tick())
@@ -402,12 +410,8 @@ export class PlaybackController {
   }
 
   /** Ingest a completed deterministic Trail Run slab transferred from the Web Worker. */
-  public ingestTrailRun(payload: {
-    readonly slab: TelemetrySlab;
-    readonly curves: StaticCurveData;
-    readonly staticSag: StaticSagResult;
-    readonly tuning: SuspensionTuningParams;
-  }): void {
+  public ingestTrailRun(payload: TrailRunRecord): void {
+    this.lastTrailRun = payload;
     this.activeSlab = payload.slab;
     this.activeCurves = payload.curves;
     this.activeCurvesRef = payload.curves;
@@ -471,23 +475,24 @@ export class PlaybackController {
   }
 
   /**
-   * Pin the current run/curves as Baseline A. Clones underlying TypedArrays so A/B ghosts
+   * Pin the last completed Trail Run as Baseline A. Clones underlying TypedArrays so A/B ghosts
    * survive wheel-setup changes, damper swaps, view toggles, and live ticks cleanly.
    */
-  public pinCurrentAsBaseline(
-    kpis: RunKpiSummary | null,
-    label: string,
+  public pinLastTrailRun(
+    buildLabel: (tuning: SuspensionTuningParams) => string,
   ): PinnedBaselineSnapshot | null {
-    if (!this.activeCurves || !this.activeStaticSag || !this.activeTuning) {
+    const run = this.lastTrailRun;
+    if (!run) {
       return null;
     }
     const snapshot: PinnedBaselineSnapshot = {
-      slab: this.activeSlab ? cloneSlab(this.activeSlab) : null,
-      curves: cloneCurves(this.activeCurves),
-      staticSag: { ...this.activeStaticSag },
-      kpis: kpis ? { ...kpis } : null,
-      tuning: { ...this.activeTuning },
-      label,
+      slab: cloneSlab(run.slab),
+      curves: cloneCurves(run.curves),
+      staticSag: { ...run.staticSag },
+      kpis: { ...run.kpis },
+      tuning: { ...run.tuning },
+      trail: { ...run.trail },
+      label: buildLabel(run.tuning),
     };
     this.pinnedBaseline = snapshot;
     this.sampleCurrentAndGhost();

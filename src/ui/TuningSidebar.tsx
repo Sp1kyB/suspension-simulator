@@ -27,7 +27,10 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
 
   const { model, damper } = getDamperSpec(tuning.platformId, tuning.damperVariantId);
   const isFront = model.end === 'front';
-  const sagOutOfTarget = !isFront && (staticSag.staticSagPct < 25 || staticSag.staticSagPct > 33);
+  const sagOutOfTarget =
+    !isFront &&
+    tuning.rigMode !== 'directBench' &&
+    (staticSag.staticSagPct < 25 || staticSag.staticSagPct > 33);
 
   const renderDial = (
     dial: ClickDialSpec,
