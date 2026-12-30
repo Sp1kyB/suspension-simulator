@@ -126,7 +126,7 @@ $$F_{\text{shaft}}(s, v_s) = F_{\text{spring}}(s) + F_{\text{endstop}}(s, v_s) +
 Given gauge pressure $P_{\text{psi}}$, token count $N_{\text{tok}}$, positive piston area $A_{\text{pos}}$, negative annular area $A_{\text{neg}}$, differential area $A_{\text{eff}} = A_{\text{pos}} - A_{\text{neg}}$, base positive volume $V_{\text{pos,base}}$, initial negative volume $V_{\text{neg},0}$, and transfer-port dimple stroke $s_{\text{eq}}$:
 $$P_0 = P_{\text{psi}} \cdot 6894.75729 + P_{\text{atm}}, \qquad V_{\text{pos},0} = V_{\text{pos,base}} - N_{\text{tok}} V_{\text{tok}}, \qquad V_{\text{tot},0} = V_{\text{pos},0} + V_{\text{neg},0}$$
 
-Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ to prevent zero-volume singularities. Static sag is solved **isothermally** ($\gamma_{\text{static}} = 1.0$, matching real thermal equilibration when mounting the bike); dynamic cycling integrates **polytropically** ($\gamma_{\text{dyn}} = 1.20$):
+Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ to prevent zero-volume singularities. Static sag is solved **isothermally** ($\gamma_{\text{static}} = 1.0$, matching real thermal equilibration when mounting the bike); dynamic cycling integrates **polytropically** ($\gamma_{\text{dyn}} = 1.30$):
 
 - **Transfer-Port Equalization Zone ($0 \le s_g \le s_{\text{eq}}$):**
   $$P_{\text{pos}}(s_g) = P_{\text{neg}}(s_g) = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_g}\right)^{\!\gamma}$$
@@ -144,7 +144,11 @@ Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ to prevent 
 ### 6.2 Linear Steel Coil + Preload (RockShox Super Deluxe Coil RC2T)
 
 With OEM rate $k_{\text{coil}}$ (`300–650 lbs/in` in `50 lb/in` steps) and preload turns $N_{\text{turns}} \in [2.0, 5.0]$ (`1.0 mm/turn` $\implies x_{\text{pre}} = N_{\text{turns}} \times 10^{-3}\text{ m}$):
-$$F_{\text{coil}}(s) = k_{\text{coil}} \cdot \max(0,\, s + x_{\text{pre}})$$
+$$F_{\text{coil}}(s) = k_{\text{coil}} \cdot \max(0,\, s + x_{\text{pre}}) + F_{\text{gas}}$$
+
+The nitrogen in the damper reservoir pushes the shaft out with a constant force (`200 PSI` gauge `[VERIFIED OEM]`, `10 mm` shaft $d_{\text{shaft}}$ `[CALIBRATED ESTIMATE]`):
+$$F_{\text{gas}} = P_{\text{res}} \cdot \tfrac{\pi}{4} d_{\text{shaft}}^2 \approx 108\text{ N}$$
+It acts on the shaft, not the coil, so it stays outside the $\max(0, \cdot)$ and still pushes at $s \le 0$. The small rise as the shaft enters the reservoir is left out, because the reservoir volume is not published.
 
 ### 6.3 Progressive MCU Top-Out & Bottom-Out Elastomers
 
@@ -267,11 +271,14 @@ Full source citations and rationale for every empirical constant are maintained 
 | Parameter | Fox 38 GRIP2 | Fox 38 GRIP X2 | Fox Float X2 (230×65) | RS Super Deluxe RC2T | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Stroke $S_{\max}$ | `170.0 mm` | `170.0 mm` | `65.0 mm` | `65.0 mm` | `[VERIFIED OEM]` |
-| Spring Range (Base @ 75kg) | `50–140 PSI` (`89`) | `50–140 PSI` (`89`) | `100–300 PSI` (`185`) | `300–650 lb/in` (`350`) | `[VERIFIED OEM]` |
+| Spring Range (Base @ 75kg) | `50–140 PSI` (`89`) | `50–140 PSI` (`89`) | `100–300 PSI` (`185`) | `300–650 lb/in` (`350`) | `[VERIFIED OEM]`; X2 `185 PSI` `[CALIBRATED ESTIMATE]` |
 | Tokens / Preload (Stock) | `0–5 × 10 cc` (`2`) | `0–5 × 10 cc` (`2`) | `0–4 × 4.097 cc` (`1`) | `2.0–5.0 turns` (`2.0`) | `[VERIFIED OEM]` |
 | $A_{\text{pos}}$ / $A_{\text{neg}}$ (`mm²`) | `746.78 / 668.24` | `746.78 / 668.24` | `1297.17 / 845.00` | N/A | Fox 38 `[VERIFIED OEM]`; X2 $A_{\text{neg}}$ `[CALIBRATED ESTIMATE]` |
-| $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `182 / 40 cc` / `3.0 mm` | `182 / 40 cc` / `3.0 mm` | `113 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
-| Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]` |
+| $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `195 / 40 cc` / `3.0 mm` | `195 / 40 cc` / `3.0 mm` | `113 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
+| Dynamic Air Exponent $\gamma_{\text{dyn}}$ | `1.30` | `1.30` | `1.30` | N/A | `[CALIBRATED ESTIMATE]` |
+| Reservoir Gas Pressure / Shaft | N/A | N/A | N/A | `200 PSI` / `10 mm` (`108 N`) | Pressure `[VERIFIED OEM]`; shaft `[CALIBRATED ESTIMATE]` |
+| Static Sag @ 75 kg, stock (`29er`) | `20.0%` (`34.0 mm`) | `20.0%` (`34.0 mm`) | `29.6%` (`19.2 mm`) | `27.8%` (`18.1 mm`) | Computed |
+| Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]`; X2 `16` LSC/LSR reported by reviews, Fox states no total |
 | $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→10000` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{LSR}}$ `[Open→Base→Closed]` | `480→880→1600` | `460→920→1650` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |

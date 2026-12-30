@@ -54,6 +54,43 @@ export const AIR_STROKE_CLAMP_FRACTION = 0.992;
 export const TYRE_CONTACT_EPS_M = 2.5e-4;
 
 // ============================================================================
+// Sprung Rider Body & Separated Frame Constants (M6-03, full-bike-rider-terrain.md §4)
+// ============================================================================
+
+/** Fraction of kitted rider mass (m_rider + m_gear) carried on sprung legs & arms; remainder (feet/lower legs) moves with frame [CALIBRATED ESTIMATE] */
+export const RIDER_SPRUNG_MASS_FRACTION = 0.943;
+
+/** Reference sprung rider mass [kg] at default 75 kg rider + 3.5 kg gear (~74.0 kg) for pitch-inertia scaling [CALIBRATED ESTIMATE] */
+export const RIDER_REF_MASS_KG = 74.0;
+
+/** Standing rider vertical natural frequency with bent legs [Hz] (standing-body literature: 2–3 Hz) [CALIBRATED ESTIMATE] */
+export const RIDER_NATURAL_FREQ_HZ = 2.75;
+
+/** Standing rider vertical damping ratio [-] [CALIBRATED ESTIMATE] */
+export const RIDER_DAMPING_RATIO = 0.35;
+
+/** Leg share of total rider vertical stiffness and damping [-] [CALIBRATED ESTIMATE] */
+export const RIDER_LEG_SHARE = 0.85;
+
+/** Arm share of total rider vertical stiffness and damping [-] [CALIBRATED ESTIMATE] */
+export const RIDER_ARM_SHARE = 0.15;
+
+/** Pedal longitudinal position relative to bottom bracket [m] (+ forward) [CALIBRATED ESTIMATE] */
+export const RIDER_PEDAL_X_M = 0.0;
+
+/** Handlebar grip longitudinal position relative to bottom bracket [m] (+ forward) [CALIBRATED ESTIMATE] */
+export const RIDER_BAR_X_M = 0.50;
+
+/** Rider pitch moment of inertia about rider CG at RIDER_REF_MASS_KG [kg*m^2]; scales linearly with m_d / RIDER_REF_MASS_KG [CALIBRATED ESTIMATE] */
+export const RIDER_REF_INERTIA_KGM2 = 8.0;
+
+/** Longitudinal CG of frame + feet (without wheels) relative to bottom bracket [m] (+ forward) [CALIBRATED ESTIMATE] */
+export const FRAME_CG_X_M = 0.15;
+
+/** Pitch moment of inertia of frame + feet (without wheels) about FRAME_CG_X_M [kg*m^2] [CALIBRATED ESTIMATE] */
+export const FRAME_PITCH_INERTIA_KGM2 = 0.9;
+
+// ============================================================================
 // Dual Wheel-Setup Chassis Profiles — Table A (§2.9, ADR-P7)
 // ============================================================================
 
@@ -259,8 +296,9 @@ function clamp(v: number, min: number, max: number): number {
 
 /**
  * Recommended baseline air pressure [PSI] scaled linearly with total kitted sprung weight
- * anchored at the verified OEM 75 kg rider recommendation.
- * [CALIBRATED ESTIMATE] scaling law; 75 kg anchor is [VERIFIED OEM].
+ * anchored at the 75 kg default pressure.
+ * [CALIBRATED ESTIMATE] scaling law. The 75 kg anchor is [VERIFIED OEM] for the Fox 38 (89 psi)
+ * and [CALIBRATED ESTIMATE] for the Float X2 (185 psi).
  */
 export function recommendAirPsiForRider(
   platformId: 'fox38' | 'floatX2',

@@ -11,7 +11,7 @@
 Before locking the mathematical and software architecture, `Plan.md` was audited for hidden physical, numerical, and UI traps. All six structural risks below are resolved via explicit engineering defaults (no blocking product ambiguities remain):
 
 1. **Decoupling 3D Viewport Mode from Mechanical Leverage Context (`1:1` vs. `In-Frame`):**
-   - *Trap:* `Plan.md` §3 mentions a `1:1` ratio in isolated/dyno mode and `~2.8:1 → 2.2:1` linkage / `~64°` HTA in Full Bike Mode. If toggling the **3D camera/asset view** between *Isolated Component* and *Full Bike* during a Trail Run switched a `230×65 mm` rear shock (`185 PSI` Float X2 or `350 lb/in` coil) to `1:1` under a 75 kg rider's rear static weight (`~510 N`), static sag would collapse from `~30%` (`~19.5 mm`) down to `0.0%` (`185 PSI` Float X2 breakaway exceeds `510 N`) or `9.7%` (`6.3 mm` on `350 lb/in` coil), breaking OEM sag tables and invalidating pinned A/B ghost traces across view switches.
+   - *Trap:* `Plan.md` §3 mentions a `1:1` ratio in isolated/dyno mode and `~2.8:1 → 2.2:1` linkage / `~64°` HTA in Full Bike Mode. If toggling the **3D camera/asset view** between *Isolated Component* and *Full Bike* during a Trail Run switched a `230×65 mm` rear shock (`185 PSI` Float X2 or `350 lb/in` coil) to `1:1` under a 75 kg rider's rear static weight (`~510 N`), static sag would collapse from `~30%` (`~19.5 mm`) down to `0.0%` (`185 PSI` Float X2 breakaway exceeds `510 N`) or `7.0%` (`4.6 mm` on `350 lb/in` coil), breaking OEM sag tables and invalidating pinned A/B ghost traces across view switches.
    - *Resolution:* Separate **3D Visualisation View** (`Full Bike` | `Isolated Component`) from **Mechanical Rig Coupling** (`In-Frame Kinematics` | `1:1 Direct Bench`):
      - **Trail Run** and **Live Drop Test** default to `In-Frame Kinematics` (`63.9°` HTA projection for Fox 38; closed-loop `2.80 → 2.22:1` 4-bar Horst-link for rear shocks) regardless of which 3D view is displayed, with an optional `Rig: [In-Frame | 1:1 Bench]` override pill in *Isolated Component* view.
      - **Live Dyno Shaker** automatically engages `1:1 Direct Bench` (kinematic actuator driving the damper shaft directly, matching real Roehrig/MTS shock dynos).
@@ -31,9 +31,9 @@ Before locking the mathematical and software architecture, `Plan.md` was audited
    - *Trap:* Arbitrary 4-bar coordinates or simple swingarm arcs either detach shock eyelets in 3D, pass through toggle singularities, or inflect mid-stroke.
    - *Resolution:* Analytically solved 2D circle–circle intersection Horst-link + rocker coordinates (Section 2.7) achieving exact `230.000 mm` unloaded → `165.000 mm` compressed eye-to-eye, pin-to-pin drift $< 10^{-12}\text{ mm}$, strictly monotonic progressive leverage $LR(s): 2.805 \to 2.217$, and `161.5 mm` vertical rear-wheel travel.
 
-5. **Isothermal Static Sag ($\gamma_{\text{static}} = 1.0$) vs. Polytropic Dynamic Cycling ($\gamma_{\text{dyn}} = 1.20$):**
-   - *Trap:* Computing static sag with dynamic $\gamma = 1.20$ under-predicts sag because real suspension equilibrates thermally with ambient aluminum walls over seconds after rider mounting.
-   - *Resolution:* Solve static equilibrium isothermally ($\gamma_{\text{static}} = 1.0$) to establish baseline sag and chamber equilibrium pressures, then integrate dynamic trail/drop motion polytropically ($\gamma_{\text{dyn}} = 1.20$) with continuous transfer-dimple equalization across $0 \le s \le s_{\text{eq}}$.
+5. **Isothermal Static Sag ($\gamma_{\text{static}} = 1.0$) vs. Polytropic Dynamic Cycling ($\gamma_{\text{dyn}} = 1.30$):**
+   - *Trap:* Computing static sag with dynamic $\gamma = 1.30$ under-predicts sag because real suspension equilibrates thermally with ambient aluminum walls over seconds after rider mounting.
+   - *Resolution:* Solve static equilibrium isothermally ($\gamma_{\text{static}} = 1.0$) to establish baseline sag and chamber equilibrium pressures, then integrate dynamic trail/drop motion polytropically ($\gamma_{\text{dyn}} = 1.30$) with continuous transfer-dimple equalization across $0 \le s \le s_{\text{eq}}$.
 
 6. **Zero-Rewrite 2-DOF → 4-DOF Upgrade Boundary:**
    - *Resolution:* Decouple all force laws behind a pure **1D Shaft Port** `(s, v_s) -> ShaftForceBreakdown` and a **Kinematics Transmission Adapter** `(chassisPose, wheelZ) <-> (s, J, pivots2D)`. Upgrading from 2-DOF Quarter-Bike heave to 4-DOF Half-Bike heave + pitch (`z_cg, theta_pitch, z_uf, z_ur` with wheelbase phase delay $\tau_{\text{wb}} = L_{\text{wb}} / v_{\text{rider}}$) replaces only the rigid-body chassis integrator. Milestone 6 extends this to 6-DOF with a moving rider, planned in [full-bike-rider-terrain.md](./full-bike-rider-terrain.md).
@@ -176,7 +176,7 @@ Given user gauge pressure $P_{\text{psi}}$, token count $N_{\text{tok}}$, positi
 
 $$P_0 = P_{\text{psi}} \cdot 6894.75729 + P_{\text{atm}}, \qquad V_{\text{pos},0} = V_{\text{pos,base}} - N_{\text{tok}} V_{\text{tok}}, \qquad V_{\text{tot},0} = V_{\text{pos},0} + V_{\text{neg},0}$$
 
-Clamp gas-law evaluation stroke to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ (preventing unphysical zero-volume singularity past mechanical metal-on-elastomer bottom-out). With thermodynamic exponent $\gamma = \gamma_{\text{static}} = 1.0$ during initial static-sag equilibration and $\gamma = \gamma_{\text{dyn}} = 1.20$ during dynamic simulation:
+Clamp gas-law evaluation stroke to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ (preventing unphysical zero-volume singularity past mechanical metal-on-elastomer bottom-out). With thermodynamic exponent $\gamma = \gamma_{\text{static}} = 1.0$ during initial static-sag equilibration and $\gamma = \gamma_{\text{dyn}} = 1.30$ during dynamic simulation:
 
 - **Transfer-Port Equalization Zone ($0 \le s_g \le s_{\text{eq}}$):** Positive and negative chambers communicate freely across the sleeve dimple:
   $$P_{\text{pos}}(s_g) = P_{\text{neg}}(s_g) = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_g}\right)^{\!\gamma}$$
@@ -191,7 +191,11 @@ Clamp gas-law evaluation stroke to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max}
 
 #### B. Linear Steel Coil Spring + Preload Collar (RockShox Super Deluxe Coil)
 Given selected spring rate $k_{\text{coil}}$ (`300–650 lbs/in` in `50 lb/in` steps) and preload turns $N_{\text{turns}} \in [2.0, 5.0]$ (`1.0 mm` pitch per turn $\implies x_{\text{pre}} = N_{\text{turns}} \times 10^{-3}\text{ m}$):
-$$F_{\text{coil}}(s) = k_{\text{coil}} \cdot \max(0,\, s + x_{\text{pre}})$$
+$$F_{\text{coil}}(s) = k_{\text{coil}} \cdot \max(0,\, s + x_{\text{pre}}) + F_{\text{gas}}$$
+
+The nitrogen in the damper reservoir pushes the shaft out with a constant force (`200 PSI` gauge `[VERIFIED OEM]`, `10 mm` shaft $d_{\text{shaft}}$ `[CALIBRATED ESTIMATE]`):
+$$F_{\text{gas}} = P_{\text{res}} \cdot \tfrac{\pi}{4} d_{\text{shaft}}^2 \approx 108\text{ N}$$
+It acts on the shaft, not the coil, so it stays outside the $\max(0, \cdot)$ and still pushes at $s \le 0$. The small rise as the shaft enters the reservoir is left out, because the reservoir volume is not published.
 
 #### C. Progressive MCU Polyurethane Bottom-Out & Top-Out Elastomers (All Models)
 Modeled as quadratic progressive elastomer springs with non-adhesive compression-only hysteresis damping ($S_{\text{bo}}$ = bumper engagement stroke):
@@ -312,17 +316,18 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Nominal Stroke $S_{\max}$** | `170.0 mm` | `170.0 mm` | `65.0 mm` (`230 mm` E2E) | `65.0 mm` (`230 mm` E2E) | `[VERIFIED OEM]` Fox / SRAM |
 | **Spring Type** | Float NA2 EVOL Air | Float NA2 EVOL Air | EVOL Twin-Tube Air | Linear Steel Metric Coil | `[VERIFIED OEM]` |
-| **PSI Range / Coil Rates** | `50–140 PSI` (`89` @ 75kg) | `50–140 PSI` (`89` @ 75kg) | `100–300 PSI` (`185` @ 75kg) | `300–650 lb/in` (`50 lb` step; `350` @ 75kg) | `[VERIFIED OEM]` `ridefox.com` / `sram.com` |
+| **PSI Range / Coil Rates** | `50–140 PSI` (`89` @ 75kg) | `50–140 PSI` (`89` @ 75kg) | `100–300 PSI` (`185` @ 75kg) | `300–650 lb/in` (`50 lb` step; `350` @ 75kg) | `[VERIFIED OEM]` `ridefox.com` / `sram.com`; X2 `185 PSI` `[CALIBRATED ESTIMATE]` (Fox starts at body weight in lb) |
 | **Tokens / Preload Range** | `0–5` tokens (`2` stock) | `0–5` tokens (`2` stock) | `0–4` tokens (`1` stock) | `2.0–5.0 turns` (`1.0 mm/turn`, `2.0` stock) | `[VERIFIED OEM]` Fox NA2 / X2 & RS Manual |
 | **Token Volume $V_{\text{tok}}$** | `10.0 cc` (`234-44-189`) | `10.0 cc` (`234-44-189`) | `4.097 cc` (`0.25 in³`, `233-00-240`) | N/A | `[VERIFIED OEM]` Fox Parts Drawings |
 | **Air Bore $D_{\text{pos}}$ / $A_{\text{pos}}$** | `30.836 mm` / `746.78 mm²` | `30.836 mm` / `746.78 mm²` | `40.64 mm` / `1297.17 mm²` | N/A | `[VERIFIED OEM]` Fox `1.214"` & `1.600"` sleeves |
 | **Negative Area $A_{\text{neg}}$** | `668.24 mm²` (`10 mm` rod) | `668.24 mm²` (`10 mm` rod) | `845.00 mm²` (EVOL stepped) | N/A | Fox 38 `[VERIFIED OEM]`; X2 `[CALIBRATED ESTIMATE]` (29.6% sag @ 185 PSI) |
-| **Base Volumes $V_{\text{pos,base}} / V_{\text{neg},0}$** | `182.0 cc` / `40.0 cc` | `182.0 cc` / `40.0 cc` | `113.0 cc` / `42.0 cc` | N/A | `[CALIBRATED ESTIMATE]` (`19.3%` & `29.6%` sag @ 75kg; X2 `0 → 3` tokens `> 35%` ramp) |
-| **Dimple Port $s_{\text{eq}}$ & $\gamma_{\text{dyn}}$** | `3.0 mm`, $\gamma = 1.20$ | `3.0 mm`, $\gamma = 1.20$ | `2.5 mm`, $\gamma = 1.20$ | N/A | `[CALIBRATED ESTIMATE]` |
+| **Base Volumes $V_{\text{pos,base}} / V_{\text{neg},0}$** | `195.0 cc` / `40.0 cc` | `195.0 cc` / `40.0 cc` | `113.0 cc` / `42.0 cc` | N/A | `[CALIBRATED ESTIMATE]` (`20.0%` & `29.6%` sag @ 75kg; Fox 38 `8.0:1` compression at 5 tokens; X2 `0 → 3` tokens `> 35%` ramp) |
+| **Dimple Port $s_{\text{eq}}$ & $\gamma_{\text{dyn}}$** | `3.0 mm`, $\gamma = 1.30$ | `3.0 mm`, $\gamma = 1.30$ | `2.5 mm`, $\gamma = 1.30$ | N/A | `[CALIBRATED ESTIMATE]` |
+| **Reservoir Gas $P_{\text{res}}$ / Shaft $d_{\text{shaft}}$** | N/A | N/A | N/A | `200 PSI` / `10 mm` (`108 N`) | Pressure `[VERIFIED OEM]` RockShox service manual; shaft `[CALIBRATED ESTIMATE]` (`27.8%` sag @ 75kg) |
 | **HSC Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 range is disputed, see [open discrepancies](../DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
-| **HSR Clicks (Base @ 75kg)** | `8 clicks` (`6 out`) | `8 clicks` (`6 out`) | `8 clicks` (`4 out`) | **Hidden / Fixed Factory Shim** | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`8 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. GRIP2 base clicks and Float X2 range are disputed, see [open discrepancies](../DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
+| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 `16` is reported by reviews; Fox states no total |
+| **HSR Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`6 out`) | `8 clicks` (`4 out`) | **Hidden / Fixed Factory Shim** | `[VERIFIED OEM]` Fox & RockShox Guides |
+| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`6 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. Float X2 `16` is reported by reviews; Fox states no total |
 | **External HBO Dial** | None | None | None | **`5 positions`** (`Pos 3` base, last `20%` stroke) | `[VERIFIED OEM]` RS Super Deluxe Coil RC2T |
 | **Seal Breakaway / Dynamic** | `26 N` / `16 N` (+$\mu_b N_b$) | `26 N` / `16 N` (+$\mu_b N_b$) | `28 N` / `18 N` | `16 N` / `11 N` | `[CALIBRATED ESTIMATE]` SKF/Shockcraft `15–40 N` |
 | **Bottom-Out Bumper ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$)** | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `56 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `54 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` MCU durometer curve |
@@ -332,12 +337,12 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 
 | Damper Model | $c_{\text{LSC}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSC}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},c}$ (m/s) | $c_{\text{LSR}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSR}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},r}$ (m/s) | Cross-Talk $\kappa_{\text{ct}}$ |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.47$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=1.03$) | `240 → 400 → 700` ($v_k: 0.25 \to 0.50$) | `0.18` (20mm VVC) |
-| **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.52$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `460 → 920 → 1650` ($\zeta=1.08$) | `230 → 380 → 720` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
+| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.48$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=1.06$) | `240 → 400 → 700` ($v_k: 0.21875 \to 0.46875$) | `0.18` (20mm VVC) |
+| **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.53$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `460 → 920 → 1650` ($\zeta=1.11$) | `230 → 380 → 720` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
 | **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.38$ base, $1.21$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.83$) | `1600 → 2800 → 4800` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
-| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.37$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.75$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..48000`) |
+| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.36$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.75$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..48000`) |
 
-**Stiffness basis for $\zeta$.** $\zeta = c_{\text{base}} (ds/dz_w)^2 / \big(2\sqrt{k_{\text{eq}} m_s}\big)$, with the low-speed base coefficient (`LSC` or `LSR`), $k_{\text{eq}}$ the **tangent isothermal wheel rate of the spring alone at static sag** and the stock `75 kg`, `29er` setup. $k_{\text{eq}}$ / $m_s$: Fox 38 `8.5 kN/m` / `32.8 kg`, Float X2 `7.0 kN/m` / `52.0 kg`, Super Deluxe `9.0 kN/m` / `52.0 kg`. These ratios are a description of the current coefficients. Earlier revisions quoted `0.31–0.35` compression and `0.68–0.72` rebound without a basis; those figures are not reproduced on this one (the fork in particular is near critical in rebound). The coefficients are unchanged.
+**Stiffness basis for $\zeta$.** $\zeta = c_{\text{base}} (ds/dz_w)^2 / \big(2\sqrt{k_{\text{eq}} m_s}\big)$, with the low-speed base coefficient (`LSC` or `LSR`), $k_{\text{eq}}$ the **tangent isothermal wheel rate of the spring alone at static sag** and the stock `75 kg`, `29er` setup. $k_{\text{eq}}$ / $m_s$: Fox 38 `8.1 kN/m` / `32.8 kg`, Float X2 `7.0 kN/m` / `52.0 kg`, Super Deluxe `8.9 kN/m` / `52.0 kg`. These ratios are a description of the current coefficients. Earlier revisions quoted `0.31–0.35` compression and `0.68–0.72` rebound without a basis; those figures are not reproduced on this one (the fork in particular is near critical in rebound). The coefficients are unchanged.
 
 ---
 
@@ -505,7 +510,7 @@ In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{
 ```text
 +----------------------------------------------------------------------------------------------------------------------+
 | [MTB SUSPENSION LAB]   Component: (•) Fox 38 170mm  ( ) Fox Float X2 230x65  ( ) RS Super Deluxe Coil 230x65         |
-| Mode: [Trail Run | Live Dyno/Drop]   Wheels: [29er | Mullet]   Rider: [ 75.0 ] [kg|lb] -> SAG: 19.3% (32.9 mm)  [Pin A] |
+| Mode: [Trail Run | Live Dyno/Drop]   Wheels: [29er | Mullet]   Rider: [ 75.0 ] [kg|lb] -> SAG: 20.0% (34.0 mm)  [Pin A] |
 +---------------------------------------------------+-----------------------------------+------------------------------+
 | 3D VIEWPORT (WebGL / Procedural Three.js)         | CONTEXT-AWARE TUNING CONTROLS     | SPRING FORCE vs. STROKE      |
 | +-----------------------------------------------+ |                                   | Fixed: X[0..170mm] Y[0..6kN] |
@@ -531,11 +536,11 @@ In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{
 | +---------+ +---------+ +---------+ +-----------+ |    (Hidden) + HBO: [1][2][•3][4][5]|                              |
 | |STATIC   | |PEAK     | |BOTTOM-  | |PACKING    | |    Final 20% Stroke Hydraulic BO] |                              |
 | |SAG      | |TRAVEL   | |OUTS     | |OFFSET     | +-----------------------------------+------------------------------+
-| | 19.3 %  | | 96.7 %  | |   0     | | +6.1 %    | | TRAVEL (%) & TERRAIN z_r vs. TIME (Fixed Y: 0..100% Stroke)    |
-| |(32.9mm) | |(-6.2% A)| | (-2 A)  | |(-4.1% A)  | | 100% |======================================== Bottom-Out (98%)  |
+| | 20.0 %  | | 97.7 %  | |   0     | | +5.9 %    | | TRAVEL (%) & TERRAIN z_r vs. TIME (Fixed Y: 0..100% Stroke)    |
+| |(34.0mm) | |(-6.2% A)| | (-2 A)  | |(-4.1% A)  | | 100% |======================================== Bottom-Out (98%)  |
 | +---------+ +---------+ +---------+ +-----------+ |  75% |          /\        ..          /\                         |
 | +-----------------------------------------------+ |  50% |   /\    /  \      /  \        /  \    <- Travel % (Solid) |
-| |CHASSIS HARSHNESS: Peak 11.2 g    | RMS 1.08g| |  20% |--/--\--/----\----/----\------/----\-- <- Static Sag Line  |
+| |CHASSIS HARSHNESS: Peak 11.3 g    | RMS 1.07g| |  20% |--/--\--/----\----/----\------/----\-- <- Static Sag Line  |
 | +-----------------------------------------------+ |   0% +..~~~~..~~~~~~....~~~~~~......~~~~~~.. <- Terrain z_r(t)   |
 |                                                   |      0.0s      3.0s      6.0s     ^4.8s    9.0s            12.0s |
 +---------------------------------------------------+------------------------------------------------------------------+
@@ -581,7 +586,7 @@ flowchart TD
 #### Milestone 2 — Headless 2-DOF Physics Engine, 4-Bar Kinematics & Gate 1
 - **`M2-01` `[Helium]` Encode Verified OEM Tables (`oemSpecs.ts`, `frameGeometry.ts`):** Transcribe Tables A, B, and C, rider-weight baseline auto-setup interpolators, and exact 4-bar Horst-link pivot coordinates.
 - **`M2-02` `[Carbon]` Implement Closed-Loop 4-Bar Horst-Link Solver & Kinematics Adapter (`horstLinkSolver.ts`, `kinematicsAdapter.ts`):** Implement analytical circle–circle solver, 512-node cubic-Hermite lookup table, `63.9°` fork virtual-work adapter, and `1:1` bench adapter.
-- **`M2-03` `[Carbon]` Implement Spring Modules (`airSpring.ts`, `coilSpring.ts`):** Implement EVOL transfer-port gas spring ($\gamma_{\text{static}}=1.0$, $\gamma_{\text{dyn}}=1.20$) and coil + 5-pos HBO.
+- **`M2-03` `[Carbon]` Implement Spring Modules (`airSpring.ts`, `coilSpring.ts`):** Implement EVOL transfer-port gas spring ($\gamma_{\text{static}}=1.0$, $\gamma_{\text{dyn}}=1.30$) and coil + 5-pos HBO.
 - **`M2-04` `[Carbon]` Implement Damper, Friction, Bumpers & Unilateral Tyre (`damper.ts`, `endStopsAndFriction.ts`, `tyreContact.ts`):** Implement zero-anchored dual-slope damper with cross-talk, fixed RC2T HSR, Stribeck/bushing friction, MCU quadratic bumpers, and softplus non-adhesive tyre contact.
 - **`M2-05` `[Neon]` Implement 5 Deterministic Trail Scenarios & KPI Calculator (`scenarios.ts`, `computeKpis.ts`):** Build *Braking Bumps*, *Square-Edge Hits*, *Big Drop*, *Berms / G-Outs*, and *Mixed Trail Run* with $g_{\text{ext}}(t)$ and contact-patch filter, plus hysteresis-debounced KPIs.
 - **`M2-06` `[Carbon]` Implement Static Sag Root-Finder, Substepped RK4 & Live Stepper (`src/physics/solvers/**`):** Build `1,000 Hz` / `4,000 Hz` adaptive substepped RK4 solver, 2-DOF Quarter-Bike integrator, and `dt_wall <= 50 ms` clamped Live Dyno/Drop stepper.

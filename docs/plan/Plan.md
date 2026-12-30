@@ -15,7 +15,7 @@ Build an interactive simulation that demonstrates the physical behaviour and int
 ### 2. Suspension Models to Support
 The physics engine and UI must dynamically adapt to three real-world reference platforms (4 configurations), using verified stroke lengths, click ranges, and spring mechanics:
 
-1. **Fox 38 Performance Elite (Air Fork — `170 mm` travel):**
+1. **Fox 38 Factory (Air Fork — `170 mm` travel):**
    - Must support **both GRIP2 (2021–2024, 16-click LSC) and GRIP X2 (2025+, 18-click LSC)** dampers via an in-view **Damper Variant toggle** inside the Fox 38 view (so users can A/B compare both dampers without cluttering the main selector).
    - Positive/negative (EVOL NA2) air spring, volume spacers (`0–5` tokens, `10.0 cc`), independent HSC (`8`), LSC (`16`/`18`), HSR (`8`), and LSR (`16`).
 2. **Fox Float X2 (Air Rear Shock — `230×65 mm` metric, MY2021–2025 Twin-Tube EVOL):**
@@ -39,8 +39,8 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 - **Hybrid Execution Model:**
   - **Trail Run Mode (Pre-computed Deterministic):** Pre-compute the full run whenever parameters change so timeline scrubbing, A/B ghost curve alignment, and full-run summary KPIs are instant and exact.
   - **Live Dyno / Drop Test Mode (Real-Time Interactive):** Real-time physics stepping (`dt_wall <= 50 ms` tab-switch clamp) with a **Drop Height trigger (`0.5–2.0 m`)**, a **Dyno Shaker** (adjustable sine/chatter frequency `0.5–15 Hz` & amplitude), and live-tunable dials that take effect immediately without resetting.
-- **Air Spring Physics:** Polytropic gas compression ($P V^\gamma = \text{const}$, isothermal $\gamma_{\text{static}} = 1.0$ for static sag equilibrium, polytropic $\gamma_{\text{dyn}} = 1.20$ for dynamic cycling) with a negative air chamber equalised across a transfer-port dimple near top-out, plus volume spacers reducing effective positive chamber volume $V_0$.
-- **Coil Spring Physics:** Linear Hooke's law ($F = k(x + x_{\text{preload}})$) combined with progressive velocity-sensitive Hydraulic Bottom Out (HBO) and an elastomer bumper in the final `20%` of stroke.
+- **Air Spring Physics:** Polytropic gas compression ($P V^\gamma = \text{const}$, isothermal $\gamma_{\text{static}} = 1.0$ for static sag equilibrium, polytropic $\gamma_{\text{dyn}} = 1.30$ for dynamic cycling) with a negative air chamber equalised across a transfer-port dimple near top-out, plus volume spacers reducing effective positive chamber volume $V_0$.
+- **Coil Spring Physics:** Linear Hooke's law ($F = k(x + x_{\text{preload}})$) plus a constant damper-reservoir gas force (`~108 N`, `[CALIBRATED ESTIMATE]`), combined with progressive velocity-sensitive Hydraulic Bottom Out (HBO) and an elastomer bumper in the final `20%` of stroke.
 - **Velocity-Sensitive Damping:** zero-anchored dual-slope damping curves (smooth on each side of zero velocity, $C^0$ at zero) separating low-speed shaft velocities (chassis pitch, braking dive, G-outs) from high-speed velocities (square-edge hits, roots, landings) independently for compression and rebound, plus Stribeck seal friction and fork PTFE bushing drag.
 - **Tyre Contact & External Loads:**
   - Tyre-ground contact must be **unilateral and non-adhesive** ($F_{\text{tyre}} \ge 0$, zero when airborne) so drops and big hits allow genuine airtime and unloaded top-out before landing.
@@ -87,8 +87,8 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 
 ### 5. Research & Data Verification Checklist
 All OEM specs and physics constants are tracked in [implementation_plan.md §2.9](./implementation_plan.md#29-verified-oem--calibrated-parameter-tables) and [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) with explicit `[VERIFIED OEM]` vs. `[CALIBRATED ESTIMATE]` tags:
-1. **OEM Click Ranges, Limits & Baselines:** Verified for Fox 38 GRIP2, Fox 38 GRIP X2, Fox Float X2 (`230×65`), and RockShox Super Deluxe Coil Ultimate RC2T (`230×65`).
-2. **Air Spring Geometry & Thermodynamics:** Verified air bore/rod areas; internal dead volumes (`V_pos_base`, `V_neg0`), `s_eq`, and `γ_dyn = 1.20` logged as `[CALIBRATED ESTIMATE]` pending Phase 1 validation.
+1. **OEM Click Ranges, Limits & Baselines:** Verified for Fox 38 GRIP2, Fox 38 GRIP X2, Fox Float X2 (`230×65`), and RockShox Super Deluxe Coil Ultimate RC2T (`230×65`), except the Float X2 `16`-click low-speed range (reported by reviews; Fox states no total) and its `185 PSI` baseline (`[CALIBRATED ESTIMATE]`).
+2. **Air Spring Geometry & Thermodynamics:** Verified air bore/rod areas; internal dead volumes (`V_pos_base`, `V_neg0`), `s_eq`, and `γ_dyn = 1.30` logged as `[CALIBRATED ESTIMATE]` pending Phase 1 validation.
 3. **Shock Dyno Force-Velocity Envelopes:** Verified fork vs. shock velocity regimes and seal friction bounds; specific open/closed slopes, knee speeds, cross-talk `κ_ct`, and HBO coefficients logged as `[CALIBRATED ESTIMATE]` pending Gate 1 golden-scenario tuning.
 4. **Enduro Geometry & Mass Constants (Dual `29er` / `mullet`):** Verified `29er` baseline (`63.9°` HTA, `1266 mm` wheelbase, `440 mm` chainstay, `28 mm` BB drop — Specialized Enduro S4 / Megatower V2) and dedicated `mullet` MX reference (`63.8°` HTA, `1269 mm` wheelbase, `443 mm` chainstay, `27 mm` BB drop — Santa Cruz Nomad V6 Size L High); `mullet` rolling radius (`0.353 m`), rear unsprung mass (`5.20 kg`), and contact patch (`0.063 m`), plus weight split (`39/61%`) and tyre damping (`165/195 N·s/m`), are logged as `[CALIBRATED ESTIMATE]`.
 5. **React / Three.js Version Compatibility:** Verified React 19 + R3F v9 + Drei v10 + Zustand v5 + uPlot 1.6.31 (no `@types/uplot`) + Vite 6 + Vitest 3 (upgraded to Vitest 5 in `v1.1.0`).

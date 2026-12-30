@@ -92,6 +92,10 @@ export interface CoilSpringSpec {
   readonly maxPreloadTurns: number;
   readonly defaultPreloadTurns: number;
   readonly pitch_mmPerTurn: number;
+  /** Damper reservoir charge, gauge [PSI]. Pushes the damper shaft outward at every stroke. */
+  readonly reservoirGasPressure_psi: number;
+  /** Damper shaft diameter the reservoir gas acts on [mm]. Not covered by `verification`: see the tag on its value. */
+  readonly damperShaftDiameter_mm: number;
   readonly verification: VerificationTag;
 }
 
@@ -201,6 +205,12 @@ export interface SuspensionTuningParams {
   readonly rigMode: MechanicalRigMode;
   /** Wheel-setup geometry baseline (default '29er' = 29"/29", 'mullet' = 29"/27.5" MX) */
   readonly wheelSetup: WheelSetupId;
+}
+
+/** Paired front and rear tuning for full-bike solves; riderMass_kg, wheelSetup, and rigMode must match at both ends. */
+export interface BikeSetupTuning {
+  readonly front: SuspensionTuningParams;
+  readonly rear: SuspensionTuningParams;
 }
 
 export interface ShaftForceBreakdown {

@@ -20,10 +20,12 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 
 | Platform | Stroke / Sizing | Spring Architecture | Damper Adjusters (Clicks Out from Closed) |
 | :--- | :--- | :--- | :--- |
-| **Fox 38 Performance Elite — GRIP2** *(2021–2024)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (`50–140 PSI`, `0–5 × 10 cc` tokens) | `8` HSC · `16` LSC · `8` HSR · `16` LSR |
-| **Fox 38 Performance Elite — GRIP X2** *(2025+)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (in-view damper variant toggle) | `8` HSC · `18` LSC · `8` HSR · `16` LSR |
+| **Fox 38 Factory — GRIP2** *(2021–2024)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (`50–140 PSI`, `0–5 × 10 cc` tokens) | `8` HSC · `16` LSC · `8` HSR · `16` LSR |
+| **Fox 38 Factory — GRIP X2** *(2025+)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (in-view damper variant toggle) | `8` HSC · `18` LSC · `8` HSR · `16` LSR |
 | **Fox Float X2** *(MY2021–2025)* | `230×65 mm` rear shock | Twin-Tube EVOL Air (`100–300 PSI`, `0–4 × 0.25 in³` spacers) | `8` HSC · `16` LSC · `8` HSR · `16` LSR |
 | **RockShox Super Deluxe Coil Ultimate RC2T** *(MY2023+)* | `230×65 mm` rear shock | Steel Coil (`300–650 lbs/in` in `50 lb` steps, `2–5` preload turns) | `5-pos` HSC & LSC · `20` LSR · fixed HSR · `5-pos` HBO |
+
+The Float X2's `16`-click LSC and LSR ranges are reported by reviews; Fox states no total. Its `185 PSI` default is a calibrated estimate.
 
 **Wheel Setups:** Toggle directly between **Full 29er** (`29" F / 29" R`, default) and **Mullet / MX** (`29" F / 27.5" R`), updating rear chassis geometry, unsprung mass, and contact-patch filtering while preserving pinned A/B ghost baselines.
 
@@ -33,7 +35,7 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 
 - **Hybrid Simulation Modes:** Pre-computed deterministic **Trail Runs** (solved in about `20–50 ms` inside a Web Worker for instant scrubbing and exact A/B overlays) alongside an interactive **Live Dyno / Drop Test** mode with a manual drop trigger (`0.5–2.0 m`) and direct bench shaker (`0.5–15 Hz`).
 - **Adaptive Substepped RK4:** Integrates a 2-DOF quarter-bike model at `1,000 Hz` base resolution and automatically subdivides to `4,000 Hz` across tyre contact transitions, stiction bands, and top-out/bottom-out regions, and to `8,000 Hz` when an extreme hit reaches a solid backstop.
-- **Realistic Air & Coil Springs:** Dual-chamber EVOL air springs solve static sag isothermally and cycle dynamically using polytropic compression across a transfer-port dimple with volume-token progression. Coil shocks combine linear Hooke's law and preload with a velocity- and position-sensitive 5-position Hydraulic Bottom Out (HBO) circuit.
+- **Realistic Air & Coil Springs:** Dual-chamber EVOL air springs solve static sag isothermally and cycle dynamically using polytropic compression across a transfer-port dimple with volume-token progression. Coil shocks combine linear Hooke's law, preload and a constant reservoir gas force with a velocity- and position-sensitive 5-position Hydraulic Bottom Out (HBO) circuit.
 - **Smooth Dual-Slope Damping & Friction:** Separates low- and high-speed compression/rebound with damper-specific bleed cross-talk, Stribeck seal stiction, fork stanchion bushing drag under braking/impact shear, and polyurethane top-out/bottom-out bumpers.
 - **Closed-Loop 4-Bar Rear Kinematics & Unilateral Tyre Contact:** Drives rear shocks through an exact analytical Horst-link linkage (`230 → 165 mm` eye-to-eye, progressive `2.805 → 2.217:1` leverage ratio) with non-adhesive tyre contact and an external vertical G-load channel for sustained berms and G-outs.
 
@@ -84,7 +86,7 @@ npm run build    # Typecheck (tsc --noEmit) and build production bundle
 
 What is verified today, and what is not:
 
-- **`npm test`:** `239` Vitest tests in `22` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
+- **`npm test`:** `267` Vitest tests in `22` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
 - **`npm run test:e2e`:** `8` Playwright smoke tests pass under headless software WebGL. They assert average main-thread JS time below `4 ms` per frame; measured about `1–2 ms`.
 - **Trail solve time:** about `20–50 ms` inside the Web Worker.
 - **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.
@@ -107,3 +109,7 @@ Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/D
 - [Full-Bike, Rider & Terrain Plan](./docs/plan/full-bike-rider-terrain.md) — Milestone 6, planned and not built.
 - [CAD Models & Linkage Toggle Plan](./docs/plan/hybrid-cad-rigs-and-linkage.md) — Milestone 7, planned and not built.
 - [Audits](./docs/audits/README.md) — Every audit report, its evidence and the matching GitHub Issues.
+
+## Licence
+
+All rights reserved. No open-source licence is granted; see [LICENSE](./LICENSE).

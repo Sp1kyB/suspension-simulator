@@ -1,10 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   SUSPENSION_MODELS,
   getDefaultTuningForPlatform,
 } from '../../src/physics/constants/oemSpecs';
 import { type ExtendedSuspensionShaftPort, createSuspensionShaftPort } from '../../src/physics/components';
 import {
+  QuarterBikeSolver,
   type TrailSimulationResult,
   runTrailSimulation,
   solveStaticSag,
@@ -12,10 +13,27 @@ import {
 import type {
   AirSpringSpec,
   SuspensionTuningParams,
+  TelemetrySampleCursor,
   TelemetrySlab,
   TrailScenarioId,
 } from '../../src/types/contracts';
+import type * as Scenarios from '../../src/physics/tracks/scenarios';
 import { ALL_VARIANTS, CORNER_WHEEL_SETUPS } from '../helpers/dialCorners';
+
+/** Test-only input: while set, a half-sine G pulse on flat ground replaces the trail scenario. */
+const gPulse = vi.hoisted(() => ({ active: null as { peak_g: number; duration_s: number } | null }));
+
+vi.mock('../../src/physics/tracks/scenarios', async (importOriginal) => {
+  const original = await importOriginal<typeof Scenarios>();
+  const sampleTerrainInto: typeof original.sampleTerrainInto = (scenarioId, t_s, v, end, wheel, out) => {
+    if (!gPulse.active) return original.sampleTerrainInto(scenarioId, t_s, v, end, wheel, out);
+    const { peak_g, duration_s } = gPulse.active;
+    out.elevation_m = 0;
+    out.velocity_mps = 0;
+    out.externalG = t_s < duration_s ? peak_g * Math.sin((Math.PI * t_s) / duration_s) : 0;
+  };
+  return { ...original, sampleTerrainInto };
+});
 
 const ALL_SETUPS = ALL_VARIANTS.flatMap(([platformId, variantId]) =>
   CORNER_WHEEL_SETUPS.map((wheelSetup) => ({ platformId, variantId, wheelSetup })),
@@ -58,6 +76,33 @@ function findPeakEndStopForce(slab: TelemetrySlab, port: ExtendedSuspensionShaft
     if (f > peak) peak = f;
   }
   return peak;
+}
+
+/** Peak travel [%] when a half-sine G pulse loads the bike from static sag on flat ground. */
+function findPulsePeakTravelPct(
+  tuning: SuspensionTuningParams,
+  peak_g: number,
+  duration_s: number,
+): number {
+  gPulse.active = { peak_g, duration_s };
+  try {
+    const solver = new QuarterBikeSolver(tuning, {
+      trailConfig: { scenarioId: 'bermsGOuts', riderSpeed_mps: 7.5 },
+    });
+    solver.initializeAtStaticEquilibrium(solveStaticSag(tuning));
+    const sample = {} as TelemetrySampleCursor;
+    let peakPct = 0;
+    // 0.4 s after the pulse covers the late peak of the slowest setup
+    const steps = Math.round((duration_s + 0.4) * 1000);
+    for (let i = 0; i < steps; i++) {
+      solver.stepRK4(i * 0.001, 0.001);
+      solver.writeTelemetrySample(sample);
+      peakPct = Math.max(peakPct, sample.strokePct);
+    }
+    return peakPct;
+  } finally {
+    gPulse.active = null;
+  }
 }
 
 describe('Gate 1 — Golden Physics Feel Assertions', () => {
@@ -142,12 +187,30 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
         );
       }
 
-      // Closing LSC reduces peak mid-stroke dive on Berms/G-Outs by a visible amount
+      // Closing LSC reduces peak mid-stroke dive on Berms/G-Outs by a visible amount at 75 kg. The
+      // sign is not general: the 1.4 s load overlaps the 1.07 s rollers, so the peak depends on
+      // their phase (ISS-038). The short-compression test below isolates the dial itself.
       const bermLscOpen = ride({ lscClicksOut: damper.lsc.maxClicksOut }, 'bermsGOuts');
       const bermLscClosed = ride({ lscClicksOut: 0 }, 'bermsGOuts');
       expect(bermLscOpen.kpis.peakTravelPct - bermLscClosed.kpis.peakTravelPct).toBeGreaterThan(
         0.25,
       );
+    });
+
+    it.each([75, 95, 115])(`${label}: closing LSC reduces dive in a 0.2-0.4 s compression at %i kg`, (mass_kg) => {
+      const rider = { ...getDefaultTuningForPlatform(platformId, mass_kg, variantId), wheelSetup };
+      const open = { ...rider, lscClicksOut: damper.lsc.maxClicksOut };
+      const closed = { ...rider, lscClicksOut: 0 };
+      const diveCut = (peak_g: number, duration_s: number) =>
+        findPulsePeakTravelPct(open, peak_g, duration_s) -
+        findPulsePeakTravelPct(closed, peak_g, duration_s);
+      for (const duration_s of [0.2, 0.3, 0.4]) {
+        // 0.8 g stays short of a hard bottom-out, so the damper and not the end stop sets the peak
+        expect(diveCut(0.8, duration_s)).toBeGreaterThan(5);
+        // The berm's own 1.35 g drives the coil shock into its HBO and bumper at 95-115 kg, which
+        // hides most of the dial; the original 0.25-point bar still has to hold
+        expect(diveCut(1.35, duration_s)).toBeGreaterThan(0.25);
+      }
     });
   }
 

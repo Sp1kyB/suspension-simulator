@@ -193,7 +193,7 @@ export async function expectChartsDrawn(page: Page, when: string): Promise<void>
     const canvas = page.getByLabel(label).locator('.uplot canvas');
     await expect(canvas, `${label} ${when}`).toHaveCount(1);
     for (const [name, rgb] of Object.entries(curves)) {
-      // A coil has no gas, so its static curve lies exactly under the dynamic one
+      // A coil shock's gas force is constant, so its static curve lies exactly under the dynamic one
       if (isCoil && name === 'static') continue;
       await expect
         .poll(

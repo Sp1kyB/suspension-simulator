@@ -18,6 +18,7 @@ import {
   SUSPENSION_MODELS,
   TYRE_CONTACT_EPS_M,
   getDefaultTuningForPlatform,
+  recommendReboundClicksOut,
 } from '../../src/physics/constants/oemSpecs';
 
 describe('M2-04: Dual-Slope Hydraulic Damper', () => {
@@ -217,4 +218,26 @@ describe('ISS-012 — damper adjusters pass through every Table C anchor', () =>
       }
     });
   }
+});
+
+describe('#87 — Fox 38 GRIP2 rebound base clicks', () => {
+  const spec = SUSPENSION_MODELS.fox38.dampers.grip2!;
+
+  it('defaults to LSR 6 and HSR 5 clicks out, and leaves GRIP X2 at 7 and 6', () => {
+    const grip2 = getDefaultTuningForPlatform('fox38', 75, 'grip2');
+    expect([grip2.lsrClicksOut, grip2.hsrClicksOut]).toEqual([6, 5]);
+    const gripX2 = getDefaultTuningForPlatform('fox38', 75, 'gripX2');
+    expect([gripX2.lsrClicksOut, gripX2.hsrClicksOut]).toEqual([7, 6]);
+    expect(recommendReboundClicksOut('fox38', 'grip2', 75)).toBe(6);
+    expect(recommendReboundClicksOut('fox38', 'gripX2', 75)).toBe(7);
+  });
+
+  it('damps at the stock setting with the base coefficients and the same rebound knee', () => {
+    const c = resolveDamperCoefficients(spec, getDefaultTuningForPlatform('fox38', 75, 'grip2'));
+    expect(c.cLsc_Ns_m).toBeCloseTo(400, 6);
+    expect(c.cHsc_Ns_m).toBeCloseTo(230, 6);
+    expect(c.cLsr_Ns_m).toBeCloseTo(880, 6);
+    expect(c.cHsr_Ns_m).toBeCloseTo(400, 6);
+    expect(c.vKneeR_mps).toBeCloseTo(0.3125, 12);
+  });
 });
