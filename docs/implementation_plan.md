@@ -520,38 +520,39 @@ To maximise build velocity and prevent merge conflicts, execution is structured 
 
 ```mermaid
 flowchart TD
-  P1["Phase 1: Contracts & Core Physics Engine\nLead: [Carbon] | Specs/Tracks: [Helium] & [Neon]"] --> Gate1{"Gate 1: Stability,\nConvergence & Kinematics"}
-  Gate1 -->|"contracts.ts FROZEN"| P2A["Phase 2A: Worker & Telemetry Store\nAgent: Systems/Worker [Neon]"]
-  Gate1 -->|"contracts.ts FROZEN"| P2B["Phase 2B: Procedural 3D Rigs\nAgent: 3D Graphics [Neon] + [Carbon]"]
-  Gate1 -->|"contracts.ts FROZEN"| P2C["Phase 2C: uPlot Canvas Charts & UI\nAgent: Dashboard UI [Neon] + [Helium]"]
-  P2A & P2B & P2C --> P3["Phase 3: Integration, A/B Ghosting & Live Mode\nLead Integrator: [Carbon]"]
-  P3 --> Gate23{"Gates 2 & 3: 0-Commit 60fps\n& Golden Physics Feel"}
+  M1["Milestone 1: Foundation & Contracts\nM1-01..M1-02"] --> M2["Milestone 2: Core Physics Engine\nM2-01..M2-07"]
+  M2 --> Gate1{"Gate 1: Stability,\nConvergence & Kinematics"}
+  Gate1 -->|"contracts.ts FROZEN"| M3["Milestone 3: Worker, Charts & UI\nM3-01..M3-04 (Track C)"]
+  Gate1 -->|"contracts.ts FROZEN"| M4["Milestone 4: Procedural 3D Rigs\nM4-01..M4-02 (Track B)"]
+  M3 & M4 --> M5["Milestone 5: Integration & Sign-Off\nM5-01..M5-03"]
+  M5 --> Gate23{"Gates 2 & 3: 0-Commit 60fps\n& Golden Physics Feel"}
 ```
 
-- **Strict File-Ownership Rule for Parallel Sub-Agents (Phase 2):**
+- **Strict File-Ownership Rule for Parallel Sub-Agents (Milestones 3 & 4):**
   - **Agent A (`Systems & Worker Engineer`):** Owns `src/worker/**`, `src/telemetry/**`, `src/store/**`.
   - **Agent B (`3D Procedural Rig Engineer`):** Owns `src/scene/**`.
   - **Agent C (`Canvas Telemetry & Dashboard UI Engineer`):** Owns `src/charts/**`, `src/ui/**`.
-  - **Shared Read-Only Contract:** `src/types/contracts.ts` and `src/physics/**` are **read-only** during Phase 2; any contract amendment requires Lead Architect (`[Carbon]`) coordination.
+  - **Shared Read-Only Contract:** `src/types/contracts.ts` and `src/physics/**` are **read-only** during Milestones 3 & 4; any contract amendment requires Lead Architect (`[Carbon]`) coordination.
 
 ---
 
 ### 5.2 Milestone-by-Milestone Build Plan & Model Delegation Tags
 
-#### Phase 0 — Project Scaffold & Frozen Type Contracts
-- **`P0.1` `[Helium]` Scaffold Vite 6 + React 19 + TS 5.7 + Vitest 3 Workspace:** Create `package.json` using the exact Section 1.1 version matrix, strict `tsconfig.json`, `vite.config.ts`, and verify clean `npm install` with zero `ERESOLVE` warnings.
-- **`P0.2` `[Carbon]` Author & Freeze `src/types/contracts.ts`:** Define branded SI types, `SuspensionPlatformId`, `DamperVariantId`, `SuspensionParams`, `TelemetrySlab` SoA schema, `WorkerRequest` / `WorkerResponse` discriminated unions, and the 2-DOF/4-DOF `SuspensionShaftPort` + `FrameKinematicsPort` + `ChassisDynamicsSolver` interfaces.
+#### Milestone 1 — Foundation & Frozen Type Contracts
+- **`M1-01` `[Helium]` Scaffold Vite 6 + React 19 + TS 5.7 + Vitest 3 Workspace:** Create `package.json` using the exact Section 1.1 version matrix, strict `tsconfig.json`, `vite.config.ts`, and verify clean `npm install` with zero `ERESOLVE` warnings.
+- **`M1-02` `[Carbon]` Author & Freeze `src/types/contracts.ts`:** Define branded SI types, `SuspensionPlatformId`, `DamperVariantId`, `SuspensionParams`, `TelemetrySlab` SoA schema, `WorkerRequest` / `WorkerResponse` discriminated unions, and the 2-DOF/4-DOF `SuspensionShaftPort` + `FrameKinematicsPort` + `ChassisDynamicsSolver` interfaces.
 
-#### Phase 1 — Deterministic Physics Engine, Closed-Loop Kinematics & Risk Gate 1
-- **`P1.1` `[Helium]` Encode Verified OEM Tables (`oemSpecs.ts`, `frameGeometry.ts`):** Transcribe Tables A, B, and C, rider-weight baseline auto-setup interpolators, and exact 4-bar Horst-link pivot coordinates.
-- **`P1.2` `[Carbon]` Implement Closed-Loop 4-Bar Horst-Link Solver & Kinematics Adapter (`horstLinkSolver.ts`, `kinematicsAdapter.ts`):** Implement analytical circle–circle solver, 512-node cubic-Hermite lookup table, `63.9°` fork virtual-work adapter, and `1:1` bench adapter.
-- **`P1.3` `[Carbon]` Implement Spring, Damper, HBO, Friction & Unilateral Tyre Modules (`src/physics/components/**`):** Implement EVOL transfer-port gas spring ($\gamma_{\text{static}}=1.0$, $\gamma_{\text{dyn}}=1.20$), coil + 5-pos HBO, $C^1$ dual-slope damper with cross-talk, MCU quadratic bumpers, Stribeck/bushing friction, and softplus non-adhesive tyre contact.
-- **`P1.4` `[Neon]` Implement 5 Deterministic Trail Scenarios & KPI Calculator (`scenarios.ts`, `computeKpis.ts`):** Build *Braking Bumps*, *Square-Edge Hits*, *Big Drop*, *Berms / G-Outs*, and *Mixed Trail Run* with $g_{\text{ext}}(t)$ and contact-patch filter, plus hysteresis-debounced KPIs.
-- **`P1.5` `[Carbon]` Implement Static Sag Root-Finder, Substepped RK4 & Live Stepper (`src/physics/solvers/**`):** Build `1,000 Hz` / `4,000 Hz` adaptive substepped RK4 solver, 2-DOF Quarter-Bike integrator, and `dt_wall <= 50 ms` clamped Live Dyno/Drop stepper.
-- **`P1.6` `[Carbon]` Author Phase 1 Headless Verification Suite (`stabilityAndConvergence.test.ts`, `kinematicsClosure.test.ts`, `goldenPhysicsFeel.test.ts`):** Lock all mathematical invariants before any UI work begins.
+#### Milestone 2 — Headless 2-DOF Physics Engine, 4-Bar Kinematics & Gate 1
+- **`M2-01` `[Helium]` Encode Verified OEM Tables (`oemSpecs.ts`, `frameGeometry.ts`):** Transcribe Tables A, B, and C, rider-weight baseline auto-setup interpolators, and exact 4-bar Horst-link pivot coordinates.
+- **`M2-02` `[Carbon]` Implement Closed-Loop 4-Bar Horst-Link Solver & Kinematics Adapter (`horstLinkSolver.ts`, `kinematicsAdapter.ts`):** Implement analytical circle–circle solver, 512-node cubic-Hermite lookup table, `63.9°` fork virtual-work adapter, and `1:1` bench adapter.
+- **`M2-03` `[Carbon]` Implement Spring Modules (`airSpring.ts`, `coilSpring.ts`):** Implement EVOL transfer-port gas spring ($\gamma_{\text{static}}=1.0$, $\gamma_{\text{dyn}}=1.20$) and coil + 5-pos HBO.
+- **`M2-04` `[Carbon]` Implement Damper, Friction, Bumpers & Unilateral Tyre (`damper.ts`, `endStopsAndFriction.ts`, `tyreContact.ts`):** Implement $C^\infty$ zero-anchored dual-slope damper with cross-talk, fixed RC2T HSR, Stribeck/bushing friction, MCU quadratic bumpers, and softplus non-adhesive tyre contact.
+- **`M2-05` `[Neon]` Implement 5 Deterministic Trail Scenarios & KPI Calculator (`scenarios.ts`, `computeKpis.ts`):** Build *Braking Bumps*, *Square-Edge Hits*, *Big Drop*, *Berms / G-Outs*, and *Mixed Trail Run* with $g_{\text{ext}}(t)$ and contact-patch filter, plus hysteresis-debounced KPIs.
+- **`M2-06` `[Carbon]` Implement Static Sag Root-Finder, Substepped RK4 & Live Stepper (`src/physics/solvers/**`):** Build `1,000 Hz` / `4,000 Hz` adaptive substepped RK4 solver, 2-DOF Quarter-Bike integrator, and `dt_wall <= 50 ms` clamped Live Dyno/Drop stepper.
+- **`M2-07` `[Carbon]` Author Milestone 2 Headless Verification Suite (`stabilityAndConvergence.test.ts`, `goldenPhysicsFeel.test.ts`):** Lock all mathematical invariants before any UI work begins.
 
-> **VERIFICATION GATE 1 (Must Pass 100% Before Spawning Parallel Phase 2 Sub-Agents):**
-> - **Command:** `npx vitest run tests/stabilityAndConvergence.test.ts tests/kinematicsClosure.test.ts tests/goldenPhysicsFeel.test.ts`
+> **VERIFICATION GATE 1 (Must Pass 100% Before Spawning Parallel Milestone 3 & 4 Sub-Agents):**
+> - **Command:** `npx vitest run tests/physics tests/kinematics`
 > - **Pass Criteria:**
 >   1. *Extreme Stress Stability (Section 6 Risk 1):* All 4 models tested across every corner combination (`0%` and `100%` of PSI/coil, tokens/preload, LSC, HSC, LSR, HSR, HBO) on a `2.0 m` flat drop (`54–115 kg` rider) produce **`0` `NaN`/`Infinity` values**, bounded stroke $s \in [-5\text{ mm},\, S_{\max} + 2\text{ mm}]$, and strictly monotonic post-landing mechanical energy decay once $t > t_{\text{impact}} + 0.15\text{ s}$.
 >   2. *Timestep Convergence (Section 6 Risk 1):* Peak stroke and RMS sprung acceleration at `1,000 Hz` (with `4,000 Hz` stiff substepping) differ by **`< 1.0%`** against a uniform `4,000 Hz` (`4×` finer base step) reference integration.
@@ -564,28 +565,32 @@ flowchart TD
 
 ---
 
-#### Phase 2 — Parallel Sub-Agent Build: Worker Runtime, Procedural 3D Rigs & Fixed-Axis Canvas Charts
+#### Milestone 3 — Worker Runtime, Canvas Charts & Dashboard UI
 
-*(Executed in parallel by 3 sub-agents against frozen `contracts.ts`)*
+*(Can execute in parallel with Milestone 4 against frozen `contracts.ts`)*
 
-- **Sub-Agent A — Worker & Zero-Commit Telemetry Pipeline:**
-  - **`P2A.1` `[Neon]` Build Physics Web Worker & Coalesced RPC Bridge (`physics.worker.ts`, `workerClient.ts`):** Handle transferable `TelemetrySlab` pre-computation (`<3 ms`) and `60 Hz` double-buffered Live Dyno/Drop streaming with zero per-tick allocations.
-  - **`P2A.2` `[Neon]` Build Imperative `PlaybackController` & `useSimConfigStore.ts` (`src/telemetry/`, `src/store/`):** Implement play/pause/slow-mo (`0.1×–1.0×`), timeline scrubbing, A/B baseline slab pinning, and Zustand UI configuration store.
+- **Worker & Zero-Commit Telemetry Pipeline:**
+  - **`M3-01` `[Neon]` Build Physics Web Worker & Coalesced RPC Bridge (`physics.worker.ts`, `workerClient.ts`):** Handle transferable `TelemetrySlab` pre-computation (`<3 ms`) and `60 Hz` double-buffered Live Dyno/Drop streaming with zero per-tick allocations.
+  - **`M3-02` `[Neon]` Build Imperative `PlaybackController` & `useSimConfigStore.ts` (`src/telemetry/`, `src/store/`):** Implement play/pause/slow-mo (`0.1×–1.0×`), timeline scrubbing, A/B baseline slab pinning, and Zustand UI configuration store.
 
-- **Sub-Agent B — Procedural Three.js / R3F v9 Visualisation:**
-  - **`P2B.1` `[Neon]` Build Isolated Component Procedural Rigs (`Fox38ProceduralRig.tsx`, `FloatX2ProceduralRig.tsx`, `SuperDeluxeCoilRig.tsx`):** Parametric stanchion/body telescoping, cutaway-ready internal air piston + `InstancedMesh` token stack hierarchy (ready for post-MVP X-ray shader toggle), dynamic helical coil compression, and visual adjuster caps.
-  - **`P2B.2` `[Carbon]` Build Viewport Shell, Articulated Full-Bike 3D Enduro Rig & Imperative `useFrame` Sync (`SimViewportCanvas.tsx`, `FullBikeEnduroRig.tsx`, `useImperativeRigSync.ts`):** Drive front triangle heave, `63.9°` fork lowers, and 4-bar chainstay/seatstay/rocker/shock eyelets directly from exact `HorstLinkPivots` in `useFrame` (zero eyelet detachment; unselected end held cleanly at static sag).
-
-- **Sub-Agent C — Fixed-Axis `uPlot` Canvas Charts & Engineering Dashboard UI:**
-  - **`P2C.1` `[Neon]` Build 3 Fixed-Axis `uPlot` Charts + 60 fps Canvas Overlay (`TravelTraceChart.tsx`, `SpringCurveChart.tsx`, `DamperDynoChart.tsx`):** Lock X/Y domains per component platform, render baseline ghost A curves, and draw live operating dots + scrub cursor on a dedicated overlay `<canvas>` subscribed to `PlaybackController`.
-  - **`P2C.2` `[Helium]` Build Context-Aware Tuning Controls, KPI Strip & `≥1280×800` Grid (`src/ui/**`):** Implement `kg/lbs` rider unit toggle, instant static sag badge, Fox 38 `GRIP2 / GRIP X2` damper variant toggle, conditional Air (`PSI + Tokens`) vs. Coil (`Rate + Preload + 5-pos HBO + hidden HSR`) controls, and 5 KPI delta cards.
+- **Fixed-Axis `uPlot` Canvas Charts & Engineering Dashboard UI:**
+  - **`M3-03` `[Neon]` Build 3 Fixed-Axis `uPlot` Charts + 60 fps Canvas Overlay (`TravelTraceChart.tsx`, `SpringCurveChart.tsx`, `DamperDynoChart.tsx`):** Lock X/Y domains per component platform, render baseline ghost A curves, and draw live operating dots + scrub cursor on a dedicated overlay `<canvas>` subscribed to `PlaybackController`.
+  - **`M3-04` `[Helium]` Build Context-Aware Tuning Controls, KPI Strip & `≥1280×800` Grid (`src/ui/**`):** Implement `kg/lbs` rider unit toggle, instant static sag badge, Fox 38 `GRIP2 / GRIP X2` damper variant toggle, conditional Air (`PSI + Tokens`) vs. Coil (`Rate + Preload + 5-pos HBO + hidden HSR`) controls, and 5 KPI delta cards.
 
 ---
 
-#### Phase 3 — Full-System Integration, Performance Profiling & Final Risk Gates
-- **`P3.1` `[Carbon]` Wire End-to-End Trail Run, A/B Ghosting & Live Dyno/Drop Flows (`App.tsx`, `DashboardLayout.tsx`):** Connect Zustand parameter updates $\to$ Worker pre-compute / live hot-patch $\to$ `PlaybackController` $\to$ R3F `useFrame` master clock driving both 3D rigs and the 3 Canvas 2D chart overlays in single-frame lockstep.
-- **`P3.2` `[Neon]` Author Automated Zero-Commit & Tab-Switch Resilience Tests (`zeroCommitPlayback.test.tsx`):** Wrap `<DashboardLayout />` in React `<Profiler>` during simulated 300-frame `60 fps` playback and `5,000 ms` simulated background tab jump (`dt_wall` clamp check).
-- **`P3.3` `[Helium]` Production Build, Bundle Audit & Visual Smoke Check:** Verify `tsc --noEmit` and `vite build` pass cleanly and inspect layout responsiveness across `1280×800` to `2560×1440`.
+#### Milestone 4 — Procedural 3D Components & Articulated Full-Bike Rig
+
+- **Procedural Three.js / R3F v9 Visualisation:**
+  - **`M4-01` `[Neon]` Build Isolated Component Procedural Rigs (`Fox38ProceduralRig.tsx`, `FloatX2ProceduralRig.tsx`, `SuperDeluxeCoilRig.tsx`):** Parametric stanchion/body telescoping, cutaway-ready internal air piston + `InstancedMesh` token stack hierarchy (ready for post-MVP X-ray shader toggle), dynamic helical coil compression, and visual adjuster caps.
+  - **`M4-02` `[Carbon]` Build Viewport Shell, Articulated Full-Bike 3D Enduro Rig & Imperative `useFrame` Sync (`SimViewportCanvas.tsx`, `FullBikeEnduroRig.tsx`, `useImperativeRigSync.ts`):** Drive front triangle heave, `63.9°` fork lowers, and 4-bar chainstay/seatstay/rocker/shock eyelets directly from exact `HorstLinkPivots` in `useFrame` (zero eyelet detachment; unselected end held cleanly at static sag).
+
+---
+
+#### Milestone 5 — Integration, Live Mode & Gates 2 & 3 Release Sign-Off
+- **`M5-01` `[Carbon]` Wire End-to-End Trail Run, A/B Ghosting & Live Dyno/Drop Flows (`App.tsx`, `DashboardLayout.tsx`):** Connect Zustand parameter updates $\to$ Worker pre-compute / live hot-patch $\to$ `PlaybackController` $\to$ R3F `useFrame` master clock driving both 3D rigs and the 3 Canvas 2D chart overlays in single-frame lockstep.
+- **`M5-02` `[Neon]` Author Automated Zero-Commit & Tab-Switch Resilience Tests (`zeroCommitPlayback.test.tsx`):** Wrap `<DashboardLayout />` in React `<Profiler>` during simulated 300-frame `60 fps` playback and `5,000 ms` simulated background tab jump (`dt_wall` clamp check).
+- **`M5-03` `[Helium]` Production Build, Bundle Audit & Visual Smoke Check:** Verify `tsc --noEmit` and `vite build` pass cleanly and inspect layout responsiveness across `1280×800` to `2560×1440`.
 
 > **VERIFICATION GATES 2 & 3 (Final Release Sign-Off):**
 > - **Automated Commands:**

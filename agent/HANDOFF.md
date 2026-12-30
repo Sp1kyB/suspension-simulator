@@ -1,6 +1,20 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
+- **Completed:** `M4-02` (`828dd8c`) — **Milestone 4 (`M4-01`–`M4-02`) COMPLETE.** Built R3F viewport shell (`SimViewportCanvas`), articulated Full-Bike Enduro rig (`FullBikeEnduroRig` w/ exact 4-bar pivots, dual `29er`/`mullet` wheels flush on `Y=0` & sagged passive end), imperative `useImperativeRigSync` hook, and barrel `src/scene/index.ts`.
+- **Key Files:** `src/scene/{SimViewportCanvas.tsx,index.ts}`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/scene/hooks/useImperativeRigSync.ts`.
+- **Verification:** `npx tsc --noEmit` (0 errors) and `npm run build` (clean Vite bundle, 224.46 kB).
+- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, `src/physics/**`, `src/App.tsx`, and `src/ui/**` untouched. `useImperativeRigSync` drives `playbackController.tick(delta)` and mutates rig handles directly inside `useFrame` (0 React/Zustand commits). Wheel torus major radius subtracts `TYRE_TUBE_RADIUS_M` (`0.032 m`) so both `372 mm` (29") and `353 mm` (27.5") tyres sit flush on `Y=0`. Stopped cleanly at last M4 task per user instruction.
+- **Unblocked Next:** `M5-01` (end-to-end wiring: Trail Run, A/B ghosting, Live Dyno/Drop & `Isolated ↔ Full Bike` lockstep).
+
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
+- **Completed:** `M4-01` (`0933311`) — Built isolated procedural Three.js rigs (`Fox38ProceduralRig`, `FloatX2ProceduralRig`, `SuperDeluxeCoilRig`) plus shared `rigTypes.ts` dimensions/palette (`ProceduralRigHandle`).
+- **Key Files:** `src/scene/rigs/{rigTypes.ts,Fox38ProceduralRig.tsx,FloatX2ProceduralRig.tsx,SuperDeluxeCoilRig.tsx}`.
+- **Verification:** `npx tsc --noEmit` passed with 0 errors.
+- **Gotchas / Locked Decisions:** Added `import type {} from '@react-three/fiber'` in `rigTypes.ts` to activate R3F v9 `JSX.IntrinsicElements` without runtime side effects. Super Deluxe coil uses pre-allocated `Float32Array` vertices/normals with outward `(a, d, b)` winding for zero-GC analytic helix compression. `src/types/**`, `src/data/models.ts`, `src/physics/**`, `src/App.tsx`, and `src/ui/**` untouched.
+- **Unblocked Next:** `M4-02` (R3F viewport shell, articulated Full-Bike Enduro rig & `useFrame` imperative sync).
+
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
 - **Completed:** `M3-04` (`22e4282`) — **Milestone 3 (`M3-01`–`M3-04`) COMPLETE.** Built `≥1280×800` 3-column dashboard UI (`DashboardLayout`, `TopControlBar` with `[29er | Mullet]`, context-aware `TuningSidebar`, `TransportAndLiveBar`, `KpiTelemetryStrip`, `styles.css`).
 - **Key Files:** `src/ui/{styles.css,TopControlBar.tsx,TuningSidebar.tsx,TransportAndLiveBar.tsx,KpiTelemetryStrip.tsx,DashboardLayout.tsx,index.ts}`.
@@ -22,19 +36,7 @@
 - **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched. `PlaybackController` uses pre-allocated cursors and never touches React/Zustand; `pinCurrentAsBaseline` clones slab/curve buffers so A/B ghosts survive wheel-setup and damper swaps.
 - **Unblocked Next:** `M3-03` (3 fixed-axis `uPlot` charts + 60 fps imperative Canvas 2D overlays).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
-- **Completed:** `M3-01` (`4ce1612`) — Built dedicated ES-module physics Web Worker (`physics.worker.ts`) and rAF-coalesced typed RPC bridge (`workerClient.ts`) with transferable `TelemetrySlab` buffers, stale `requestId` filtering, and Node/Vitest inline fallback.
-- **Key Files:** `src/worker/physics.worker.ts`, `src/worker/workerClient.ts`, `src/worker/index.ts`.
-- **Verification:** `npx tsc --noEmit` passed with 0 errors.
-- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched. `LIVE_TICK` clones `traceSlab.buffer` before transfer so the stepper's internal buffer is never detached; curve buffers are not transferred during live ticks.
-- **Unblocked Next:** `M3-02` (non-React `PlaybackController` singleton & Zustand v5 config store).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
-- **Completed:** `M2-07` (`70aea20`) — **Milestone 2 & Verification Gate 1 COMPLETE.** Added extreme-drop/convergence/golden-physics suites, exact air-spring potential energy tails, `C^1` mechanical solid-stop walls outside `[-3 mm, S_max]` with `16×` RK4 substepping, and IEEE-754 live accumulator epsilon.
-- **Key Files:** `tests/physics/{stabilityAndConvergence,goldenPhysicsFeel}.test.ts`, `src/physics/components/{airSpring,endStopsAndFriction,shaftPort}.ts`, `src/physics/solvers/{quarterBikeSolver,liveStepper}.ts`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics tests/kinematics` (6/6 test files, 37/37 tests passed).
-- **Gotchas / Locked Decisions:** `src/types/**` and `src/data/models.ts` untouched. Mechanical solid-stop walls leave `[0, S_max]` normal riding unchanged while keeping `2.0 m`/`115 kg` extreme drops inside `[-5 mm, S_max + 2 mm]` with strictly monotonic post-landing energy decay. Token test matches static sag via PSI across `defaultTokens -> defaultTokens + 3` (`2→5` Fox 38, `1→4` Float X2).
-- **Unblocked Next:** `M3-01` (dedicated physics Web Worker & RPC bridge) and `M4-01` (isolated procedural 3D rigs) — Milestone 2 stop requested, awaiting user instructions.
 
 
 
