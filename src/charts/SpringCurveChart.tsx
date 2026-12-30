@@ -179,11 +179,16 @@ export const SpringCurveChart = React.memo(function SpringCurveChart() {
         ghostSeries = new Array<number | null>(n).fill(null);
       }
 
-      plot.setData(
-        [curves.stroke_mm, ghostSeries, curves.staticSpringForce_N, curves.dynamicSpringForce_N],
-        false,
-      );
-      plot.redraw(true, false);
+      // Explicit locked scales: redraw() would re-apply uPlot's still-uncommitted (null) x scale
+      // right after mount and leave the chart permanently blank (ISS-001).
+      plot.batch(() => {
+        plot.setData(
+          [curves.stroke_mm, ghostSeries, curves.staticSpringForce_N, curves.dynamicSpringForce_N],
+          false,
+        );
+        plot.setScale('x', { min: 0, max: domain.strokeMax_mm });
+        plot.setScale('y', { min: domain.springY[0], max: domain.springY[1] });
+      });
     };
 
     const drawFrameOverlay = () => {

@@ -311,8 +311,14 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
     if (state.simulationMode === mode) {
       return;
     }
+    // ADR-02: entering Trail Run, or leaving Live Dyno into Full Bike, always restores In-Frame.
+    const forceInFrame =
+      mode === 'trailRun' || (mode !== 'liveDyno' && state.viewportMode === 'fullBike');
+    const savedNonDynoRigMode: MechanicalRigMode = forceInFrame
+      ? 'inFrame'
+      : state.savedNonDynoRigMode;
     const nextRigMode: MechanicalRigMode =
-      mode === 'liveDyno' ? 'directBench' : state.savedNonDynoRigMode;
+      mode === 'liveDyno' ? 'directBench' : savedNonDynoRigMode;
     const nextTuning: SuspensionTuningParams = {
       ...state.tuning,
       rigMode: nextRigMode,
@@ -322,6 +328,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
 
     set({
       simulationMode: mode,
+      savedNonDynoRigMode,
       tuning: nextTuning,
       perPlatformTuning: {
         ...state.perPlatformTuning,
@@ -360,7 +367,11 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
 
   setRigMode: (rigMode) => {
     const state = get();
-    if (state.simulationMode === 'liveDyno') {
+    // ADR-02: Live Dyno owns the rig; Full Bike is always In-Frame.
+    if (
+      state.simulationMode === 'liveDyno' ||
+      (state.viewportMode === 'fullBike' && rigMode !== 'inFrame')
+    ) {
       return;
     }
     const nextTuning: SuspensionTuningParams = {

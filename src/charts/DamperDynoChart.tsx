@@ -185,8 +185,13 @@ export const DamperDynoChart = React.memo(function DamperDynoChart() {
         ghostSeries = new Array<number | null>(n).fill(null);
       }
 
-      plot.setData([curves.velocity_mps, ghostSeries, curves.damperForce_N, hboSum], false);
-      plot.redraw(true, false);
+      // Explicit locked scales: redraw() would re-apply uPlot's still-uncommitted (null) x scale
+      // right after mount and leave the chart permanently blank (ISS-001).
+      plot.batch(() => {
+        plot.setData([curves.velocity_mps, ghostSeries, curves.damperForce_N, hboSum], false);
+        plot.setScale('x', { min: domain.velX[0], max: domain.velX[1] });
+        plot.setScale('y', { min: domain.damperY[0], max: domain.damperY[1] });
+      });
     };
 
     const drawFrameOverlay = () => {
