@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Antigravity (Gemini) | Branch: `feat/m1-foundation`
+- **Completed:** `M1-01` (`67beb77`) & `M1-02` (`0b36965`) — Vite 6 + React 19 + R3F v9 + uPlot + Zustand v5 + Vitest 3 scaffold and frozen shared TypeScript contracts + OEM model configs.
+- **Key Files:** `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/types/{suspension,terrain,telemetry,contracts}.ts`, `src/data/models.ts`.
+- **Verification:** `npm install` (0 ERESOLVE warnings), `npx tsc --noEmit`, `npm run build`, and `npm test` (`vitest run --passWithNoTests`) all green.
+- **Gotchas / Locked Decisions:** `src/types/**` is now FROZEN—do not alter without user approval; `src/types/contracts.ts` re-exports all domain types plus 2-DOF/4-DOF ports and Worker RPC unions; `npm test` uses `--passWithNoTests` until Milestone 2 adds `tests/**`.
+- **Unblocked Next:** `M2-01` (OEM physics constants & 29er frame geometry in `src/physics/constants/**`).
+
 ## [2026-12-30] Agent: Antigravity (Gemini) | Branch: `docs/stake-1-architecture-and-plan`
 - **Completed:** Stake 1 — Reconciled specification, engineering blueprint, ADRs/risk register, and Claude + Antigravity multi-agent governance.
 - **Key Files:** `Plan.md`, `implementation_plan.md`, `docs/DECISIONS_AND_RISKS.md`, `AGENTS.md`, `CLAUDE.md`, `docs/WORKFLOW.md`, `TASKS.md`, `HANDOFF.md`, `README.md`.
