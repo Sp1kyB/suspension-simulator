@@ -4,4 +4,5 @@
 
 export * from './staticSagSolver';
 export * from './quarterBikeSolver';
+export * from './liveTraceWindow';
 export * from './liveStepper';

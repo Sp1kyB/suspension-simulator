@@ -11,11 +11,24 @@ import { type DataChangeReason, playbackController } from '../telemetry/playback
 import {
   CHART_COLORS,
   CHART_DOMAINS,
+  type CssPlotBox,
   createBaseAxis,
   drawOperatingDot,
   getPlotBoxCss,
   syncOverlayCanvasSize,
 } from './uPlotTheme';
+
+/**
+ * In Live mode the base trace is redrawn at most once per this much simulated time. The overlay
+ * draws the samples in between, so the trace still reaches the playhead on every frame.
+ */
+const LIVE_REDRAW_INTERVAL_S = 0.1;
+const LIVE_WINDOW_S = 5;
+
+/** `buf` if it already holds `length` samples, else a new array. */
+function ensureLength(buf: Float32Array | null, length: number): Float32Array {
+  return buf?.length === length ? buf : new Float32Array(length);
+}
 
 function buildEmptyData(): uPlot.AlignedData {
   return [[0, 8], [null, null], [null, null], [null, null]];
@@ -31,9 +44,15 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
   const sizeRef = useRef<{ width: number; height: number }>({ width: 420, height: 190 });
   const scrubbingRef = useRef(false);
 
-  // Reusable zero-GC scratch arrays for normalized terrain & aligned ghost stroke
+  // Reusable full-slab scratch arrays: normalized terrain, aligned ghost stroke, and an all-null
+  // series for when there is no ghost
   const terrainPctRef = useRef<Float32Array | null>(null);
   const ghostPctRef = useRef<Float32Array | null>(null);
+  const noGhostRef = useRef<null[]>([]);
+  // uPlot repaints from its data at any time (e.g. on resize) but the live slab is a view into a
+  // ring that keeps changing, so live redraws hand it a copy
+  const liveTimeRef = useRef<Float32Array | null>(null);
+  const liveStrokeRef = useRef<Float32Array | null>(null);
 
   useEffect(() => {
     const host = hostRef.current;
@@ -151,6 +170,9 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
     const u = new uPlot(opts, buildEmptyData(), host);
     plotRef.current = u;
 
+    /** Live time of the last base redraw; samples after it are drawn on the overlay. */
+    let liveDrawnTo_s = Number.NEGATIVE_INFINITY;
+
     const syncTraceData = () => {
       const plot = plotRef.current;
       if (!plot) {
@@ -163,24 +185,30 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
       }
 
       const frame = playbackController.getFrameView();
-      const count =
-        frame.mode === 'trailRun'
-          ? slab.sampleCount
-          : Math.max(0, Math.min(frame.liveTraceCount, slab.sampleCount));
+      const isLive = frame.mode !== 'trailRun';
+      const capacity = slab.sampleCount;
+      const count = isLive
+        ? Math.max(0, Math.min(playbackController.getLiveTraceCount(), capacity))
+        : capacity;
 
+      liveDrawnTo_s = Number.NEGATIVE_INFINITY;
       if (count < 2) {
         return;
       }
 
-      // Slice views when live ring is partially filled (zero copy of underlying slab)
-      const timeArr = count === slab.sampleCount ? slab.time_s : slab.time_s.subarray(0, count);
-      const strokeArr =
-        count === slab.sampleCount ? slab.strokePct : slab.strokePct.subarray(0, count);
-
-      if (!terrainPctRef.current || terrainPctRef.current.length !== count) {
-        terrainPctRef.current = new Float32Array(count);
+      let timeArr = slab.time_s;
+      let strokeArr = slab.strokePct;
+      if (isLive) {
+        liveTimeRef.current = ensureLength(liveTimeRef.current, capacity);
+        liveStrokeRef.current = ensureLength(liveStrokeRef.current, capacity);
+        liveTimeRef.current.set(slab.time_s);
+        liveStrokeRef.current.set(slab.strokePct);
+        timeArr = liveTimeRef.current.subarray(0, count);
+        strokeArr = liveStrokeRef.current.subarray(0, count);
       }
-      const terrainPct = terrainPctRef.current;
+
+      terrainPctRef.current = ensureLength(terrainPctRef.current, capacity);
+      const terrainPct = terrainPctRef.current.subarray(0, count);
       let zMin = Infinity;
       let zMax = -Infinity;
       for (let i = 0; i < count; i++) {
@@ -200,11 +228,9 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
 
       // Align Ghost A trace by time lookup (Trail Run only)
       const baseline = playbackController.getPinnedBaseline();
-      let ghostSeries: Float32Array | Array<number | null>;
+      let ghostSeries: Float32Array | null[];
       if (frame.mode === 'trailRun' && baseline?.slab && baseline.slab.sampleCount > 1) {
-        if (!ghostPctRef.current || ghostPctRef.current.length !== count) {
-          ghostPctRef.current = new Float32Array(count);
-        }
+        ghostPctRef.current = ensureLength(ghostPctRef.current, count);
         const ghostArr = ghostPctRef.current;
         const bSlab = baseline.slab;
         const bMaxIdx = bSlab.sampleCount - 1;
@@ -217,16 +243,63 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
         }
         ghostSeries = ghostArr;
       } else {
-        ghostSeries = new Array<number | null>(count).fill(null);
+        // May be longer than the trace: uPlot reads only as far as the time channel goes
+        while (noGhostRef.current.length < capacity) {
+          noGhostRef.current.push(null);
+        }
+        ghostSeries = noGhostRef.current;
       }
 
-      const xMin = frame.mode === 'trailRun' ? 0 : Math.max(0, timeArr[count - 1]! - 5);
-      const xMax = frame.mode === 'trailRun' ? Math.max(1, slab.duration_s) : Math.max(5, timeArr[count - 1]!);
+      let xMin = 0;
+      let xMax = Math.max(1, slab.duration_s);
+      if (isLive) {
+        liveDrawnTo_s = timeArr[count - 1]!;
+        // Leave room for the samples that arrive before the next base redraw
+        xMax = Math.max(LIVE_WINDOW_S, liveDrawnTo_s + LIVE_REDRAW_INTERVAL_S);
+        xMin = xMax - LIVE_WINDOW_S;
+      }
 
       plot.batch(() => {
         plot.setScale('x', { min: xMin, max: xMax });
         plot.setData([timeArr, terrainPct, ghostSeries, strokeArr], false);
       });
+    };
+
+    /** True when the base trace is due: interval elapsed, or time jumped back to a new session. */
+    const isLiveRedrawDue = () => {
+      const t = playbackController.getFrameView().current.time_s;
+      return !(t >= liveDrawnTo_s && t < liveDrawnTo_s + LIVE_REDRAW_INTERVAL_S);
+    };
+
+    /** Continue the base trace up to the newest sample. */
+    const drawLiveTail = (ctx: CanvasRenderingContext2D, plot: uPlot, box: CssPlotBox) => {
+      const slab = playbackController.getActiveSlab();
+      const last = playbackController.getLiveTraceCount() - 1;
+      if (!slab || !Number.isFinite(liveDrawnTo_s) || !(slab.time_s[last]! > liveDrawnTo_s)) {
+        return;
+      }
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(box.left, box.top, box.width, box.height);
+      ctx.clip();
+      ctx.strokeStyle = CHART_COLORS.travel;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let i = last; i >= 0; i--) {
+        const time_s = slab.time_s[i]!;
+        const x = box.left + plot.valToPos(time_s, 'x', false);
+        const y = box.top + plot.valToPos(slab.strokePct[i]!, 'y', false);
+        if (i === last) {
+          ctx.moveTo(x, y);
+        } else {
+          ctx.lineTo(x, y);
+        }
+        if (time_s <= liveDrawnTo_s) {
+          break;
+        }
+      }
+      ctx.stroke();
+      ctx.restore();
     };
 
     const drawFrameOverlay = () => {
@@ -250,6 +323,10 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
       const xMin = plot.scales.x?.min ?? 0;
       const xMax = plot.scales.x?.max ?? 8;
       const t = frame.current.time_s;
+
+      if (frame.mode !== 'trailRun') {
+        drawLiveTail(ctx, plot, box);
+      }
 
       if (t >= xMin && t <= xMax) {
         const px = box.left + plot.valToPos(t, 'x', false);
@@ -366,7 +443,8 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
     drawFrameOverlay();
 
     const unsubData = playbackController.subscribeData((reason: DataChangeReason) => {
-      if (reason === 'trailRun' || reason === 'baseline' || reason === 'liveTrace') {
+      // 'curves' means a parameter edit, which can move the sag line even while live time is paused
+      if (reason !== 'liveTrace' || isLiveRedrawDue()) {
         syncTraceData();
       }
     });

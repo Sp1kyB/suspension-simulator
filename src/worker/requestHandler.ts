@@ -5,9 +5,11 @@
  * Source of Truth: implementation_plan.md §1.2, §3.2
  */
 
-import { LiveSimulationStepper, runTrailSimulation } from '../physics/solvers';
+import { type LiveTraceBatch, LiveSimulationStepper, runTrailSimulation } from '../physics/solvers';
 import type {
   StaticCurveData,
+  StaticSagResult,
+  TelemetrySampleCursor,
   TelemetrySlab,
   WorkerRequest,
   WorkerResponse,
@@ -21,42 +23,28 @@ export type LiveControlRequest = { readonly type: 'PAUSE_LIVE' } | { readonly ty
 
 export type PhysicsRequest = WorkerRequest | LiveControlRequest;
 
-export type EmitResponse = (response: WorkerResponse, transfer: Transferable[]) => void;
+/**
+ * What a LIVE_TICK looks like on the wire, private to src/worker. It carries only what changed;
+ * PhysicsWorkerClient rebuilds the full contract LIVE_TICK for its listeners.
+ */
+export interface LiveDeltaResponse {
+  readonly type: 'LIVE_DELTA';
+  readonly staticSag: StaticSagResult;
+  /** Present only on the first tick of a session and after a parameter patch. */
+  readonly curves: StaticCurveData | undefined;
+  readonly timestamp_s: number;
+  readonly latest: Readonly<TelemetrySampleCursor>;
+  readonly trace: LiveTraceBatch;
+}
+
+export type PhysicsResponse =
+  | Exclude<WorkerResponse, { type: 'LIVE_TICK' }>
+  | LiveDeltaResponse;
+
+export type EmitResponse = (response: PhysicsResponse, transfer: Transferable[]) => void;
 
 /** Target ~60 Hz live streaming packet emission rate. */
 const LIVE_TICK_INTERVAL_MS = 16;
-
-/**
- * Clone a contiguous SoA TelemetrySlab into a fresh transferable ArrayBuffer.
- * MUST be used for Live Mode ticks so the stepper's internal trace buffer
- * is never detached on postMessage transfer.
- */
-function cloneTelemetrySlab(src: TelemetrySlab): TelemetrySlab {
-  const buffer = src.buffer.slice(0);
-  const bytesPerChannel = src.sampleCount * Float32Array.BYTES_PER_ELEMENT;
-  const view = (idx: number) => new Float32Array(buffer, idx * bytesPerChannel, src.sampleCount);
-
-  return {
-    buffer,
-    sampleCount: src.sampleCount,
-    sampleRate_Hz: src.sampleRate_Hz,
-    duration_s: src.duration_s,
-    time_s: view(0),
-    stroke_m: view(1),
-    strokePct: view(2),
-    shaftVel_mps: view(3),
-    wheelTravel_m: view(4),
-    terrainZ_m: view(5),
-    sprungZ_m: view(6),
-    unsprungZ_m: view(7),
-    sprungAccG: view(8),
-    springForce_N: view(9),
-    dampingForce_N: view(10),
-    hboForce_N: view(11),
-    tyreForce_N: view(12),
-    rockerAngle_rad: view(13),
-  };
-}
 
 function collectUniqueBuffers(slab: TelemetrySlab, curves: StaticCurveData): Transferable[] {
   const buffers = new Set<Transferable>([slab.buffer]);
@@ -83,6 +71,7 @@ export class PhysicsRequestHandler {
   private stepper: LiveSimulationStepper | null = null;
   private timerId: ReturnType<typeof setInterval> | null = null;
   private lastTickMs = 0;
+  private sentCurves: StaticCurveData | null = null;
 
   constructor(private readonly emit: EmitResponse) {}
 
@@ -110,6 +99,7 @@ export class PhysicsRequestHandler {
   public stopLive(): void {
     this.stopTimer();
     this.stepper = null;
+    this.sentCurves = null;
   }
 
   private handleLive(msg: Exclude<PhysicsRequest, { type: 'PRECOMPUTE_RUN' }>): void {
@@ -184,22 +174,21 @@ export class PhysicsRequestHandler {
   }
 
   private emitLiveTick(stepper: LiveSimulationStepper): void {
-    const packet = stepper.getPacket();
-    const traceSlab = cloneTelemetrySlab(packet.traceSlab);
-    // Transfer ONLY the cloned trace buffer; the stepper keeps its own slab and curves
+    const curves = stepper.getCurves();
+    const curvesChanged = curves !== this.sentCurves;
+    this.sentCurves = curves;
+    const trace = stepper.takeTraceBatch();
     this.emit(
       {
-        type: 'LIVE_TICK',
+        type: 'LIVE_DELTA',
         staticSag: stepper.getStaticSag(),
-        curves: stepper.getCurves(),
-        packet: {
-          timestamp_s: packet.timestamp_s,
-          latest: { ...packet.latest },
-          traceSampleCount: packet.traceSampleCount,
-          traceSlab,
-        },
+        curves: curvesChanged ? curves : undefined,
+        timestamp_s: stepper.getSimTime_s(),
+        latest: { ...stepper.getLatestSample() },
+        trace,
       },
-      [traceSlab.buffer],
+      // The curves are cloned, not transferred: the stepper keeps using them
+      [trace.samples.buffer],
     );
   }
 }

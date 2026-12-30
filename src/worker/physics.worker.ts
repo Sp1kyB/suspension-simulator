@@ -6,11 +6,10 @@
  * Source of Truth: implementation_plan.md §1.2, §3.2
  */
 
-import type { WorkerResponse } from '../types/contracts';
-import { type PhysicsRequest, PhysicsRequestHandler } from './requestHandler';
+import { type PhysicsRequest, PhysicsRequestHandler, type PhysicsResponse } from './requestHandler';
 
 interface WorkerScopeMinimal {
-  postMessage(message: WorkerResponse, transfer?: Transferable[]): void;
+  postMessage(message: PhysicsResponse, transfer?: Transferable[]): void;
   onmessage: ((ev: MessageEvent<PhysicsRequest>) => void) | null;
 }
 

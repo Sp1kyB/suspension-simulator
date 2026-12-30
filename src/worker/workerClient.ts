@@ -9,14 +9,21 @@
  * Source of Truth: implementation_plan.md §1.2, §3.2
  */
 
+import { createLiveTraceWindow } from '../physics/solvers';
 import type {
   LiveDropConfig,
   LiveDynoConfig,
+  StaticCurveData,
   SuspensionTuningParams,
   TrailRunConfig,
   WorkerResponse,
 } from '../types/contracts';
-import { type PhysicsRequest, PhysicsRequestHandler } from './requestHandler';
+import {
+  type LiveDeltaResponse,
+  type PhysicsRequest,
+  PhysicsRequestHandler,
+  type PhysicsResponse,
+} from './requestHandler';
 
 export type RunCompleteResponse = Extract<WorkerResponse, { type: 'RUN_COMPLETE' }>;
 export type LiveTickResponse = Extract<WorkerResponse, { type: 'LIVE_TICK' }>;
@@ -30,6 +37,7 @@ export interface PrecomputeJob {
 
 /** `job` holds the inputs that produced `msg`; during a drag they lag behind the current dials. */
 export type RunCompleteListener = (msg: RunCompleteResponse, job: PrecomputeJob) => void;
+/** The packet's trace is a view into a reused buffer: copy whatever must outlive the next tick. */
 export type LiveTickListener = (msg: LiveTickResponse) => void;
 export type WorkerErrorListener = (msg: WorkerErrorResponse) => void;
 
@@ -84,6 +92,9 @@ export class PhysicsWorkerClient {
   private pendingPatch: PendingPatch | null = null;
   private flushHandle: number | null = null;
   private liveSession: LiveSession | null = null;
+  /** Live trace and curves, rebuilt here from the changes the worker sends. */
+  private readonly liveTrace = createLiveTraceWindow();
+  private liveCurves: StaticCurveData | null = null;
 
   private readonly runCompleteListeners = new Set<RunCompleteListener>();
   private readonly liveTickListeners = new Set<LiveTickListener>();
@@ -246,7 +257,7 @@ export class PhysicsWorkerClient {
     const worker = new Worker(new URL('./physics.worker.ts', import.meta.url), {
       type: 'module',
     });
-    worker.onmessage = (ev: MessageEvent<WorkerResponse>) => {
+    worker.onmessage = (ev: MessageEvent<PhysicsResponse>) => {
       this.handleResponse(ev.data);
     };
     worker.onerror = (ev: ErrorEvent) => {
@@ -349,7 +360,7 @@ export class PhysicsWorkerClient {
     this.worker.postMessage(msg);
   }
 
-  private handleResponse(msg: WorkerResponse): void {
+  private handleResponse(msg: PhysicsResponse): void {
     if (this.disposed) {
       return;
     }
@@ -369,14 +380,12 @@ export class PhysicsWorkerClient {
         break;
       }
 
-      case 'LIVE_TICK': {
+      case 'LIVE_DELTA': {
         if (this.liveSession) {
           // Messages arrive in order, so a tick after an error comes from a newer, healthy session
           this.liveSession.lost = false;
         }
-        for (const listener of this.liveTickListeners) {
-          listener(msg);
-        }
+        this.applyLiveDelta(msg);
         break;
       }
 
@@ -397,6 +406,28 @@ export class PhysicsWorkerClient {
         this.emitError(msg);
         break;
       }
+    }
+  }
+
+  private applyLiveDelta(msg: LiveDeltaResponse): void {
+    this.liveTrace.applyBatch(msg.trace);
+    this.liveCurves = msg.curves ?? this.liveCurves;
+    if (!this.liveCurves) {
+      return;
+    }
+    const tick: LiveTickResponse = {
+      type: 'LIVE_TICK',
+      staticSag: msg.staticSag,
+      curves: this.liveCurves,
+      packet: {
+        timestamp_s: msg.timestamp_s,
+        latest: msg.latest,
+        traceSampleCount: this.liveTrace.count,
+        traceSlab: this.liveTrace.viewSlab(),
+      },
+    };
+    for (const listener of this.liveTickListeners) {
+      listener(tick);
     }
   }
 

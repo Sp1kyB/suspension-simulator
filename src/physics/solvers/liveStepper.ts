@@ -12,7 +12,6 @@ import type {
   StaticSagResult,
   SuspensionTuningParams,
   TelemetrySampleCursor,
-  TelemetrySlab,
 } from '../../types/contracts';
 import {
   type ExtendedSuspensionShaftPort,
@@ -21,18 +20,19 @@ import {
 } from '../components';
 import { SUSPENSION_MODELS } from '../constants/oemSpecs';
 import { createKinematicsAdapterForPlatform } from '../kinematics';
-import {
-  BASE_PHYSICS_DT_S,
-  OUTPUT_SAMPLE_RATE_HZ,
-  QuarterBikeSolver,
-  allocateTelemetrySlab,
-} from './quarterBikeSolver';
+import { type LiveTraceBatch, LiveTraceWindow } from './liveTraceWindow';
+import { BASE_PHYSICS_DT_S, OUTPUT_SAMPLE_RATE_HZ, QuarterBikeSolver } from './quarterBikeSolver';
 import { computeStaticCurves, solveStaticSag, solveUnloadedTopOutStroke } from './staticSagSolver';
 
 /** Maximum wall-clock step [s] to survive browser tab-switching without spiral-of-death spikes. */
 export const MAX_LIVE_DT_WALL_S = 0.05; // 50 ms
 export const LIVE_TRACE_WINDOW_S = 5.0;
 const LIVE_TRACE_SAMPLES = Math.round(LIVE_TRACE_WINDOW_S * OUTPUT_SAMPLE_RATE_HZ); // 2500
+
+/** Empty trace window, for the stepper and for whoever reassembles its batches. */
+export function createLiveTraceWindow(): LiveTraceWindow {
+  return new LiveTraceWindow(LIVE_TRACE_SAMPLES, OUTPUT_SAMPLE_RATE_HZ);
+}
 
 export type LiveMode = 'liveDrop' | 'liveDyno';
 
@@ -64,8 +64,7 @@ export class LiveSimulationStepper {
   private accumulator_s = 0;
   private sampleStepCounter = 0;
 
-  private readonly traceSlab: TelemetrySlab;
-  private traceCount = 0;
+  private readonly trace = createLiveTraceWindow();
 
   private readonly latest: TelemetrySampleCursor = {
     time_s: 0,
@@ -106,17 +105,12 @@ export class LiveSimulationStepper {
 
     this.staticSag = solveStaticSag(tuning);
     this.curves = computeStaticCurves(tuning);
-    this.traceSlab = allocateTelemetrySlab(
-      LIVE_TRACE_SAMPLES,
-      OUTPUT_SAMPLE_RATE_HZ,
-      LIVE_TRACE_WINDOW_S,
-    );
 
     if (mode === 'liveDrop') {
       this.triggerDrop(dropConfig.dropHeight_m);
     } else {
       this.evaluateDyno();
-      this.pushTraceSample();
+      this.trace.push(this.latest);
     }
   }
 
@@ -180,12 +174,12 @@ export class LiveSimulationStepper {
     this.accumulator_s = 0;
     this.sampleStepCounter = 0;
     this.dynoPhase_rad = 0;
-    this.traceCount = 0;
+    this.trace.reset();
 
     // z_u = h_drop, z_s = h_drop - deltaZw_topout, v_s = v_u = 0
     this.solver.setState(clampedHeight_m - deltaZwTopOut_m, 0, clampedHeight_m, 0, 0);
     this.solver.writeTelemetrySample(this.latest);
-    this.pushTraceSample();
+    this.trace.push(this.latest);
   }
 
   /**
@@ -219,7 +213,7 @@ export class LiveSimulationStepper {
 
       if (this.sampleStepCounter >= stepsPerSample) {
         this.sampleStepCounter = 0;
-        this.pushTraceSample();
+        this.trace.push(this.latest);
       }
     }
 
@@ -267,55 +261,18 @@ export class LiveSimulationStepper {
     out.airborne = false;
   }
 
-  private pushTraceSample(): void {
-    const slab = this.traceSlab;
-    let idx: number;
-
-    if (this.traceCount < LIVE_TRACE_SAMPLES) {
-      idx = this.traceCount;
-      this.traceCount += 1;
-    } else {
-      // Shift chronologically by 1 sample (zero allocation; copyWithin is native memmove)
-      slab.time_s.copyWithin(0, 1);
-      slab.stroke_m.copyWithin(0, 1);
-      slab.strokePct.copyWithin(0, 1);
-      slab.shaftVel_mps.copyWithin(0, 1);
-      slab.wheelTravel_m.copyWithin(0, 1);
-      slab.terrainZ_m.copyWithin(0, 1);
-      slab.sprungZ_m.copyWithin(0, 1);
-      slab.unsprungZ_m.copyWithin(0, 1);
-      slab.sprungAccG.copyWithin(0, 1);
-      slab.springForce_N.copyWithin(0, 1);
-      slab.dampingForce_N.copyWithin(0, 1);
-      slab.hboForce_N.copyWithin(0, 1);
-      slab.tyreForce_N.copyWithin(0, 1);
-      slab.rockerAngle_rad.copyWithin(0, 1);
-      idx = LIVE_TRACE_SAMPLES - 1;
-    }
-
-    const s = this.latest;
-    slab.time_s[idx] = s.time_s;
-    slab.stroke_m[idx] = s.stroke_m;
-    slab.strokePct[idx] = s.strokePct;
-    slab.shaftVel_mps[idx] = s.shaftVel_mps;
-    slab.wheelTravel_m[idx] = s.wheelTravel_m;
-    slab.terrainZ_m[idx] = s.terrainZ_m;
-    slab.sprungZ_m[idx] = s.sprungZ_m;
-    slab.unsprungZ_m[idx] = s.unsprungZ_m;
-    slab.sprungAccG[idx] = s.sprungAccG;
-    slab.springForce_N[idx] = s.springForce_N;
-    slab.dampingForce_N[idx] = s.dampingForce_N;
-    slab.hboForce_N[idx] = s.hboForce_N;
-    slab.tyreForce_N[idx] = s.tyreForce_N;
-    slab.rockerAngle_rad[idx] = s.rockerAngle_rad;
+  /** Trace samples added since the previous call, for streaming. */
+  public takeTraceBatch(): LiveTraceBatch {
+    return this.trace.takeBatch();
   }
 
+  /** Full-window packet. Its trace is a view, valid only until the next advance or drop. */
   public getPacket(): LiveTelemetryPacket {
     return {
       timestamp_s: this.simTime_s,
       latest: this.latest,
-      traceSampleCount: this.traceCount,
-      traceSlab: this.traceSlab,
+      traceSampleCount: this.trace.count,
+      traceSlab: this.trace.viewSlab(),
     };
   }
 }
