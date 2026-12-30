@@ -82,8 +82,8 @@
 | [`ISS-027`](#iss-027) | `P1` | Testing · Gate 1 | Stability test checks only `8` correlated cases on `29er` (missed `ISS-002` crash) | `CL-014` | `v1.0.1` | `[x]` |
 | [`ISS-028`](#iss-028) | `P1` | Testing · Gate 2 | Gate 2 test mocks `uPlot` & omits real App, 3D canvas, worker, store & rig invariants | `IT-015`, `CL-016` | `v1.0.1` | `[x]` |
 | [`ISS-029`](#iss-029) | `P2` | Worker · Concurrency | In-flight `RUN_COMPLETE` overwrites `staticSag` after switching to Live mode | `IT-005` | `v1.0.2` | `[x]` |
-| [`ISS-030`](#iss-030) | `P2` | 3D · Camera & Lighting | Full Bike wheels clip edges, Drop Test spawns above frame & dark frame low contrast | `IT-007`, `CL-069` | `v1.0.2` | `[ ]` |
-| [`ISS-031`](#iss-031) | `P2` | 3D · Camera | Isolated Fox 38 steerer, dials, and dropouts cropped at top and bottom | `CL-029` | `v1.0.2` | `[ ]` |
+| [`ISS-030`](#iss-030) | `P2` | 3D · Camera & Lighting | Full Bike wheels clip edges, Drop Test spawns above frame & dark frame low contrast | `IT-007`, `CL-069` | `v1.0.2` | `[x]` |
+| [`ISS-031`](#iss-031) | `P2` | 3D · Camera | Isolated Fox 38 steerer, dials, and dropouts cropped at top and bottom | `CL-029` | `v1.0.2` | `[x]` |
 | [`ISS-032`](#iss-032) | `P2` | Physics · Live Mode | Live Dyno shaker frequency changes cause a phase discontinuity jump | `IT-009`, `CL-041` | `v1.0.2` | `[ ]` |
 | [`ISS-033`](#iss-033) | `P2` | Charts · Playback | Ghost dot freezes at stale Trail Run position and keeps drawing in Live mode | `CL-020` | `v1.0.2` | `[x]` |
 | [`ISS-034`](#iss-034) | `P2` | Web UI · KPI | `KpiTelemetryStrip` colors all metrics as "lower is better" (sag, travel, packing) | `IT-011`, `CL-023` | `v1.0.2` | `[x]` |
@@ -99,7 +99,7 @@
 | [`ISS-044`](#iss-044) | `P2` | Web UI · A11y | Unlabeled tuning sliders, missing `aria-pressed`, and removed focus outlines | `CL-047` | `v1.0.2` | `[x]` |
 | [`ISS-045`](#iss-045) | `P2` | 3D Models | Fox 38 lacks rebound dials; internal air tokens invisible with no cutaway/indicator | `CL-049` | `v1.1.0` | `[ ]` |
 | [`ISS-046`](#iss-046) | `P2` | 3D Models | Float X2 LSC and LSR dials lack pointer marks, hiding rotation | `CL-050` | `v1.1.0` | `[ ]` |
-| [`ISS-047`](#iss-047) | `P2` | 3D Models | Full Bike passive end uses hard-coded setup instead of user's `perPlatformTuning` | `CL-051` | `v1.0.2` | `[ ]` |
+| [`ISS-047`](#iss-047) | `P2` | 3D Models | Full Bike passive end uses hard-coded setup instead of user's `perPlatformTuning` | `CL-051` | `v1.0.2` | `[x]` |
 | [`ISS-048`](#iss-048) | `P2` | Testing · Physics | Golden feel LSR pogo test passes even with rebound fully closed (and opens HSR) | `CL-015` | `v1.0.2` | `[ ]` |
 | [`ISS-049`](#iss-049) | `P2` | Testing · Physics | Token progression test circular on matched sag & misses `0→3` token baseline | `CL-037` | `v1.0.2` | `[ ]` |
 | [`ISS-050`](#iss-050) | `P2` | Testing · Physics | Golden LSR packing & HSC separation tests run on GRIP X2 only | `CL-038` | `v1.0.2` | `[ ]` |
@@ -375,7 +375,7 @@
 
 ### ISS-030
 - **Title:** Full Bike wheels clip edges, Drop Test spawns above frame & dark frame low contrast
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `e3de4b4`
 - **Sources / Evidence:** `IT-007` + `CL-069` (`FIX-12`) · Runtime, reproduced in both audits
 - **Affected Files:** `src/scene/SimViewportCanvas.tsx:29-37,103-108`
 - **Problem & Details:** Resting Full Bike tires clip the left/right canvas edges at `1440×900`, `1.2–2.0 m` Drop Tests spawn the bike above the static camera frustum (`Y = 1.54–2.34 m` vs. `target.y = 0.48 m`) so it only appears right before touchdown, and the dark frame blends into the near-black background.
@@ -383,7 +383,7 @@
 
 ### ISS-031
 - **Title:** Isolated Fox 38 steerer, dials, and dropouts cropped at top and bottom
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `e3de4b4`
 - **Sources / Evidence:** `CL-029` (`FIX-12`) · Runtime, reproduced by lead
 - **Affected Files:** `src/scene/SimViewportCanvas.tsx:39-43`
 - **Problem & Details:** Default camera framing for Isolated Fox 38 crops the steerer tube, top-cap dials, and lower dropouts vertically.
@@ -511,7 +511,7 @@
 
 ### ISS-047
 - **Title:** Full Bike passive end uses hard-coded setup instead of user's `perPlatformTuning`
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `e3de4b4`
 - **Sources / Evidence:** `CL-051` (`FIX-11`) · Static audit
 - **Affected Files:** `src/scene/rigs/FullBikeEnduroRig.tsx:589-592,758-762`
 - **Problem & Details:** When viewing a rear shock in Full Bike mode, the passive front fork renders with hard-coded defaults (always GRIP2) rather than reflecting the user's stored setup for that platform.
@@ -782,3 +782,4 @@
 | 2026-12-30 | Cluster 1F: resolved ISS-016, ISS-017, ISS-018, ISS-019 (model: sonnet+opus, commit `5451e08`). One-row top bar with no overflow at 1280/1440, Fox 38 crown fixed, terrain-relative heave, analytic pitch from both axles. |
 | 2026-12-30 | Cluster 1G: resolved ISS-027, ISS-028, ISS-053 (model: opus+haiku, commit `326b577`). Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app (npm run test:e2e), README claims made accurate. |
 | 2026-12-30 | Cluster WS-F: resolved ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 (model: sonnet, commit `5a59d69`). Late replies can't overwrite Live state, ghost dot hidden in Live, KPI colours by target, sag line redraws, 3D error boundary, a11y labels and focus. |
+| 2026-12-30 | Cluster WS-G: resolved ISS-030, ISS-031, ISS-047 (model: sonnet, commit `e3de4b4`). Camera fitted to model bounds and aspect, lighter frame, passive end uses stored tuning. |

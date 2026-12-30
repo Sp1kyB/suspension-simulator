@@ -2,6 +2,12 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-030, ISS-031, ISS-047 (`e3de4b4`), cluster WS-G. Camera fitted to model bounds and aspect, lighter frame, passive end uses stored tuning.
+- **Verification:** Tests 165 passed (165); typecheck and build pass.
+- **Gotchas:** Passive rear with fork active is always Float X2 (product decision). Window resize refits the camera and resets manual orbit.
+- **Next:** WS-H (ISS-032, 036, 038, 039, 048-052, 058).
+
+## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 (`5a59d69`), cluster WS-F. Late replies can't overwrite Live state, ghost dot hidden in Live, KPI colours by target, sag line redraws, 3D error boundary, a11y labels and focus.
 - **Verification:** Tests 153 passed (153); typecheck and build pass.
 - **Gotchas:** Silent WebGL context loss has no fallback UI (untested).
@@ -24,9 +30,3 @@
 - **Verification:** Tests 117 passed (117); typecheck and build pass.
 - **Gotchas:** Baseline A ghost traces still draw across mismatched platform/scenario; only deltas are guarded.
 - **Next:** Cluster 1F (3D geometry, grounding, layout).
-
-## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 (`249684d`), cluster 1D. One-in-flight worker queue with latest-wins, live pause keeps the session, crash recovery, hot loop 20-40% faster.
-- **Verification:** Tests 102 passed (102); typecheck and build pass.
-- **Gotchas:** Trail solve is 20-50 ms, not 1.2-2.5 ms (docs corrected). PAUSE_LIVE/RESUME_LIVE are private to src/worker/requestHandler.ts, outside the frozen contract.
-- **Next:** Cluster 1E (inputs, Baseline A, scrubbing).
