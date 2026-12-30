@@ -10,6 +10,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 Documentation corrections since `v1.1.0`. No simulator behaviour changes.
 
+### Added
+- [Physics and maths review of `v1.1.0`](./docs/audits/physics-review-v1.1.0.md), with its findings filed as issues [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) under the new `physics` label.
+- [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): a full-bike solver with both ends active, a rider model and a basic terrain floor. Not built yet.
+
+### Changed
+- All audit reports now live in [`docs/audits/`](./docs/audits/README.md), and all plan documents in [`docs/plan/`](./docs/plan/).
+
 ### Fixed
 - README, physics reference, blueprint and guides corrected against the code: test counts, solver step rates, telemetry sizes, linkage figures, dependency versions, file tree and gate status.
 - Changelog: PR #85 commits listed, a description for every `v1.1.0` commit, and size figures for merge commits.
@@ -26,12 +33,16 @@ Documentation corrections since `v1.1.0`. No simulator behaviour changes.
 | `5938d21` | `docs(release)` | Point README at the issue index | 1 file (`+1/-1`) | Corrected the description of the `docs/ISSUE_TRACKER.md` link. |
 | `8c960b7` | `merge` | Merge PR #85 from `Sp1kyB/claude/project-thread-pquedg` | 8 files (`+206/-806`) | Merged the `v1.1.0` release paperwork into `main`. |
 | `c812a59` | `docs` | Correct docs, changelog and versioning policy after full repo audit | 15 files (`+217/-173`) | Corrected the pages listed above against the code and commit history, and added a page icon to `index.html`. |
+| `d3b507e` | `docs(changelog)` | List the audit commit | 1 file (`+1/-0`) | Added the `c812a59` row. |
+| `1de462c` | `merge` | Merge PR #86 from `Sp1kyB/claude/project-thread-ryq05l` | 15 files (`+218/-173`) | Merged the documentation corrections into `main`. |
+| `f529f75` | `docs(audits)` | Add physics review and move all audits to `docs/audits` | 24 files (`+383/-4`) | Added the review, its check scripts and the `v1.0.0` screenshots, and moved the two earlier audit pages. |
+| `ed8fb65` | `docs(cr)` | Plan full-bike solver, rider model and terrain floor; move plans to `docs/plan` | 13 files (`+205/-42`) | Added the Milestone 6 plan, tasks, decisions and gate. The one test that reads the blueprint now imports it from its new path. |
 
 ### Planned
 
-Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
+Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
 
-- **Coupled 4-DOF Half-Bike Solver:** Upgrade rigid-body integrator behind `ChassisDynamicsSolver` for simultaneous front + rear dynamics, chassis pitch, and wheelbase phase delay.
+- **Full-Bike Solver, Rider Model & Terrain Floor:** Now [Milestone 6](./docs/plan/full-bike-rider-terrain.md).
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
 
