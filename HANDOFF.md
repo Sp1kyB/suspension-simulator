@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
+- **Completed:** `M2-05` (`a3d9daf`) — Implemented all 5 deterministic trail scenarios (`brakingBumps`, `squareEdgeHits`, `bigDrop`, `bermsGOuts`, `mixedEnduro`) with 5-point Simpson contact-patch filter (`65 mm` 29er / `63 mm` mullet rear) and hysteresis-debounced KPI calculator.
+- **Key Files:** `src/physics/tracks/scenarios.ts`, `src/physics/kpi/computeKpis.ts`, `tests/physics/scenariosAndKpis.test.ts`.
+- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/scenariosAndKpis.test.ts` (4/4 tests passed).
+- **Gotchas / Locked Decisions:** `src/types/**` untouched. Zero-alloc `sampleTerrainInto` provided for RK4 inner loops; bottom-out counter arms below `90%` and triggers at `>= 98%` stroke.
+- **Unblocked Next:** `M2-06` (static sag root-finder, `1000/4000 Hz` adaptive RK4, 2-DOF quarter-bike solver & Live stepper).
+
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
 - **Completed:** `M2-04` (`e468f5f`) — Implemented `C^∞` zero-anchored dual-slope hydraulic damper (with bleed cross-talk & fixed RC2T HSR), Stribeck/bushing friction, quadratic MCU end-stops, unilateral softplus tyre contact, and unified `SuspensionShaftPort`.
 - **Key Files:** `src/physics/components/{damper,endStopsAndFriction,tyreContact,shaftPort,index}.ts`, `tests/physics/dampersAndTyre.test.ts`.
 - **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/dampersAndTyre.test.ts` (7/7 tests passed).
@@ -29,11 +36,5 @@
 - **Gotchas / Locked Decisions:** `src/types/**` untouched. `oemSpecs.ts` re-exports frozen `src/data/models.ts` tables so physics modules import solely from `src/physics/constants/**`. `frameGeometry.ts` derives `lCs_mm`, `lSs_mm`, `lRfRss_mm`, `lRfSu_mm`, `lShock0_mm`, `axU_mm`, `axN_mm` via `Math.hypot` and dot products at init for machine-precision closure.
 - **Unblocked Next:** `M2-02` (closed-form 4-bar Horst-link solver, 512-node Hermite LUT, kinematics adapter & Gate 3b closure test).
 
-## [2026-12-30] Agent: Antigravity (Gemini) | Branch: `main`
-- **Completed:** Change Request — Added dual `[29er | Mullet]` wheel-setup selector (`WheelSetupId = '29er' | 'mullet'`) & Change Request governance protocol.
-- **Key Files:** `Plan.md`, `implementation_plan.md`, `docs/DECISIONS_AND_RISKS.md`, `src/types/suspension.ts`, `src/data/models.ts`, `TASKS.md`, `AGENTS.md`, `docs/WORKFLOW.md`.
-- **Verification:** OEM lookup verified (Santa Cruz Nomad V6 Size L High MX: `63.8°` HTA, `443 mm` CS, `27 mm` BB drop, `1269 mm` WB); `npx tsc --noEmit` green.
-- **Gotchas / Locked Decisions:** `src/types/suspension.ts` received authorized additive `WheelSetupId` + `wheelSetup` (default `'29er'`), automatically re-exported by `contracts.ts`. Mullet offsets (`0.353 m` rear radius, `(-435, +9) mm` `P_axle0`, `5.20 kg` `m_u,r`, `0.063 m` `L_patch,r`) tagged `[CALIBRATED ESTIMATE]`.
-- **Unblocked Next:** `M2-01` (OEM physics constants & dual `29er`/`mullet` frame geometry in `src/physics/constants/**`).
 
 
