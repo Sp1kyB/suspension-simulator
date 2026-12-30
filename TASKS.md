@@ -22,7 +22,7 @@ Source Blueprint: [implementation_plan.md](./implementation_plan.md) §5 · Work
 | `M2-04` | $C^\infty$ zero-anchored dual-slope damper (cross-talk, fixed RC2T HSR), Stribeck/bushing friction, MCU bumpers & unilateral tyre (`P1.3b`) | `src/physics/components/damper.ts`, `endStopsAndFriction.ts`, `tyreContact.ts`, `tests/physics/dampersAndTyre.test.ts` | `npx vitest run tests/physics/dampersAndTyre.test.ts` | Carbon / Opus | `[x]` | Antigravity / `e468f5f` |
 | `M2-05` | 5 deterministic trail scenarios ($z_r(d) + g_{\text{ext}}(t)$ + per-setup `L_patch,r`: `65 mm` 29er / `63 mm` mullet) & hysteresis KPI calculator (`P1.4`) | `src/physics/tracks/scenarios.ts`, `src/physics/kpi/computeKpis.ts`, `tests/physics/scenariosAndKpis.test.ts` | `npx vitest run tests/physics/scenariosAndKpis.test.ts` | Neon / Sonnet | `[x]` | Antigravity / `a3d9daf` |
 | `M2-06` | Isothermal static sag root-finder, `1000/4000 Hz` adaptive RK4, 2-DOF quarter-bike solver & `dt_wall <= 50ms` Live stepper (`P1.5`) | `src/physics/solvers/**` | `npx tsc --noEmit` | Carbon / Opus | `[x]` | Antigravity / `b195d12` |
-| `M2-07` | **Verification Gate 1:** Extreme dial + `2.0 m` drop stability (`0` NaNs), `4×` dt convergence (`< 1%`) & golden physics feel (`P1.6`) | `tests/physics/stabilityAndConvergence.test.ts`, `tests/physics/goldenPhysicsFeel.test.ts` | `npx vitest run tests/physics tests/kinematics` | Carbon / Opus | `[~]` | — |
+| `M2-07` | **Verification Gate 1:** Extreme dial + `2.0 m` drop stability (`0` NaNs), `4×` dt convergence (`< 1%`) & golden physics feel (`P1.6`) | `tests/physics/stabilityAndConvergence.test.ts`, `tests/physics/goldenPhysicsFeel.test.ts` | `npx vitest run tests/physics tests/kinematics` | Carbon / Opus | `[x]` | Antigravity / `70aea20` |
 
 ---
 
