@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (sonnet+opus) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-016, ISS-017, ISS-018, ISS-019 (`5451e08`), cluster 1F. One-row top bar with no overflow at 1280/1440, Fox 38 crown fixed, terrain-relative heave, analytic pitch from both axles.
+- **Verification:** Tests 140 passed (140); typecheck and build pass.
+- **Gotchas:** Live Dyno moves the Full Bike chassis now; default Full Bike camera still clips the rear wheel (ISS-030). types/telemetry.ts comment still says pitch = 0 (needs sign-off).
+- **Next:** Cluster 1G (Gate 1/2 verification, README).
+
 ## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 (`54375c5`), cluster 1E. Weight field commits on blur, Baseline A is one trail snapshot with context, N/A for bench/live KPIs, scrub pauses playback.
 - **Verification:** Tests 117 passed (117); typecheck and build pass.
@@ -24,9 +30,3 @@
 - **Verification:** Tests 70 passed (70); typecheck and build pass.
 - **Gotchas:** 95/115 kg can still bottom out at HBO 5. Rear spring curve and HBO 5 dyno curve may exceed locked chart axes (check in ISS-065/066).
 - **Next:** Cluster 1C (air sag, KPIs, scenarios).
-
-## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-001, ISS-005, ISS-006 (`090f288`), cluster 1A. Charts survive platform switches; rocker angle follows shock stroke on the bench; Trail Run/Full Bike force In-Frame.
-- **Verification:** Tests 55 passed (55); typecheck and build pass.
-- **Gotchas:** Test DOM shim now lives in tests/helpers/minimalDomShim.ts.
-- **Next:** Cluster 1B (end-stop, RK4 stability, HBO).

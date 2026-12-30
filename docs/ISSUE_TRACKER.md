@@ -68,10 +68,10 @@
 | [`ISS-013`](#iss-013) | `P1` | Physics · Coil | Super Deluxe Coil HBO `1–5` cuts bumper force only `6%` and still bottoms out twice | `CL-013` | `v1.0.1` | `[x]` |
 | [`ISS-014`](#iss-014) | `P1` | Physics · Convergence | Convergence fails on `8/176` mass/speed runs (up to `23.1%` RMS `g` error vs. `32 kHz`) | `CL-017` | `v1.0.1` | `[x]` |
 | [`ISS-015`](#iss-015) | `P1` | Perf · Physics | Trail solve takes `67–132 ms` (`93 ms` browser) vs. `1.2–2.5 ms` documented target | `CL-030` | `v1.0.1` | `[x]` |
-| [`ISS-016`](#iss-016) | `P1` | Web UI · Layout | `1280×800` & `1440×900` Live viewport overflow, truncated KPI/Pin labels & topbar wrap | `IT-003`, `CL-048` | `v1.0.1` | `[ ]` |
-| [`ISS-017`](#iss-017) | `P1` | 3D Geometry | Fox 38 crown bridge rotated `90°` perpendicular to stanchions | `IT-004` | `v1.0.1` | `[ ]` |
-| [`ISS-018`](#iss-018) | `P1` | 3D · Playback | Terrain height lifts Full Bike off static ground plane & out of frame (`IN CONTACT` hover) | `CL-027` | `v1.0.1` | `[ ]` |
-| [`ISS-019`](#iss-019) | `P1` | 3D · Playback | Full Bike pitch fixed at `0`; passive tyre hovers `18.8 mm` or sinks `28.9 mm` at sag | `CL-028` | `v1.0.1` | `[ ]` |
+| [`ISS-016`](#iss-016) | `P1` | Web UI · Layout | `1280×800` & `1440×900` Live viewport overflow, truncated KPI/Pin labels & topbar wrap | `IT-003`, `CL-048` | `v1.0.1` | `[x]` |
+| [`ISS-017`](#iss-017) | `P1` | 3D Geometry | Fox 38 crown bridge rotated `90°` perpendicular to stanchions | `IT-004` | `v1.0.1` | `[x]` |
+| [`ISS-018`](#iss-018) | `P1` | 3D · Playback | Terrain height lifts Full Bike off static ground plane & out of frame (`IN CONTACT` hover) | `CL-027` | `v1.0.1` | `[x]` |
+| [`ISS-019`](#iss-019) | `P1` | 3D · Playback | Full Bike pitch fixed at `0`; passive tyre hovers `18.8 mm` or sinks `28.9 mm` at sag | `CL-028` | `v1.0.1` | `[x]` |
 | [`ISS-020`](#iss-020) | `P1` | Web UI · Input | Rider weight input clamps on every keystroke, breaking multi-digit typing | `IT-008`, `CL-018` | `v1.0.1` | `[x]` |
 | [`ISS-021`](#iss-021) | `P1` | Web UI · Store | Pinning Baseline A in Live mode pairs live buffer with stale Trail KPIs | `CL-019` | `v1.0.1` | `[x]` |
 | [`ISS-022`](#iss-022) | `P1` | Web UI · Telemetry | Live Dyno `1:1` shows `-1.0%` sag on Float X2 & keeps stale Trail KPI cards visible | `IT-010`, `CL-021` | `v1.0.1` | `[x]` |
@@ -259,7 +259,7 @@
 
 ### ISS-016
 - **Title:** `1280×800` & `1440×900` Live viewport overflow, truncated KPI/Pin labels & topbar wrap
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `5451e08`
 - **Sources / Evidence:** `IT-003` + `CL-048` (`FIX-12`) · Runtime, reproduced in both audits
 - **Affected Files:** `src/ui/styles.css:40-86`, `src/ui/TopControlBar.tsx`
 - **Problem & Details:** At minimum desktop viewport (`1280×800`), the shell overflows vertically (`923 px > 800 px`, pushing KPI row & bottom chart below the fold) and horizontally (clipping header controls and right half of all 3 uPlot charts). At `1440×900`, switching to Live mode causes horizontal overflow, and pinning Baseline A wraps the top bar to two rows. Additionally, KPI and baseline labels truncate (`"BOTTOM-O…"`, `"PACKING OF…"`). Root causes include `.dashboard-col-right` lacking `min-width: 0`, overly wide grid `minmax(...)` floors, and rigid header/chart widths. *(Note: `CL-048` observed label truncation and topbar wrap without full-page scroll overflow in its viewport pass; `IT-003` observed outer overflow in Trail `1280×800` and Live `1440×900`.)*
@@ -267,7 +267,7 @@
 
 ### ISS-017
 - **Title:** Fox 38 crown bridge rotated `90°` perpendicular to stanchions
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `5451e08`
 - **Sources / Evidence:** `IT-004` · Runtime, reproduced in browser audit
 - **Affected Files:** `src/scene/rigs/Fox38ProceduralRig.tsx:59-63`
 - **Problem & Details:** In `Isolated` (and `Full Bike`) view on `Fox 38`, the black crown bridge protrudes front-to-back perpendicular to the two stanchions because stanchions sit along lateral `Z` while `BoxGeometry` assigns the wide span to `X` instead of `Z`.
@@ -275,7 +275,7 @@
 
 ### ISS-018
 - **Title:** Terrain height lifts Full Bike off static ground plane & out of frame (`IN CONTACT` hover)
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `5451e08`
 - **Sources / Evidence:** `CL-027` (`FIX-11`) · Runtime, reproduced by lead
 - **Affected Files:** `src/telemetry/playbackController.ts:581`, `src/scene/rigs/FullBikeEnduroRig.tsx:472-480`
 - **Problem & Details:** World terrain elevation (`terrainZ_m`) moves the bike vertically while the rendered ground plane stays fixed at `0`. On `Big Drop` and default `Mixed Enduro` (heave up to `+1.32 m`), the bike floats in mid-air or exits the top of the frame while the HUD reports `"IN CONTACT"`.
@@ -283,7 +283,7 @@
 
 ### ISS-019
 - **Title:** Full Bike pitch fixed at `0`; passive tyre hovers `18.8 mm` or sinks `28.9 mm` at sag
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `5451e08`
 - **Sources / Evidence:** `CL-028` (`FIX-11`) · Runtime, audit probe
 - **Affected Files:** `src/telemetry/playbackController.ts:582`
 - **Problem & Details:** Because chassis pitch is hardcoded to `0` and heave is computed from the active end alone, the passive end fails to sit flush on `z = 0`: at static sag, Fox 38 view leaves the rear tyre `18.8 mm` airborne and Float X2 view pushes the front tyre `28.9 mm` underground.
@@ -779,3 +779,4 @@
 | 2026-12-30 | Cluster 1C: resolved ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 (model: opus, commit `c1e4049`). Air charge anchored at static sag, full-rate peak/RMS g, spatial mixedEnduro, Table C base damping honoured. |
 | 2026-12-30 | Cluster 1D: resolved ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 (model: opus, commit `249684d`). One-in-flight worker queue with latest-wins, live pause keeps the session, crash recovery, hot loop 20-40% faster. |
 | 2026-12-30 | Cluster 1E: resolved ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 (model: sonnet, commit `54375c5`). Weight field commits on blur, Baseline A is one trail snapshot with context, N/A for bench/live KPIs, scrub pauses playback. |
+| 2026-12-30 | Cluster 1F: resolved ISS-016, ISS-017, ISS-018, ISS-019 (model: sonnet+opus, commit `5451e08`). One-row top bar with no overflow at 1280/1440, Fox 38 crown fixed, terrain-relative heave, analytic pitch from both axles. |
