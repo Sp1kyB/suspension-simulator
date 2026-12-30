@@ -13,6 +13,7 @@ Read in this exact precedence order (do not re-read full spec sections outside y
 3. **Directory Fence:** Only modify files inside your assigned track/scope plus `TASKS.md` and `HANDOFF.md`. If a task requires changing `src/types/**`, **STOP and ask the user first**.
 4. **No Spec Guessing:** Never invent OEM specs. Flag any empirical constant as `[CALIBRATED ESTIMATE]` and log it in `docs/DECISIONS_AND_RISKS.md`.
 5. **Zero-Re-Render Rule:** Playback loops (`requestAnimationFrame` / R3F `useFrame` / physics stepping) must never trigger React state commits or Zustand `setState` calls.
+- **Change Requests:** Never apply ad-hoc scope tweaks directly in code; propagate all mid-build changes top-down through `Plan.md` -> `implementation_plan.md` -> `TASKS.md` -> `HANDOFF.md` first (see `docs/WORKFLOW.md`).
 
 ## 3. Mandatory 5-Step Stop-and-Wait Handoff Contract
 You are NOT done until all 5 steps are complete:

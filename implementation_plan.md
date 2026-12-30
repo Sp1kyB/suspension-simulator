@@ -228,7 +228,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | `P_rf` | Rocker–Frame Pivot (Seat Tube) | `(-75.0, +279.7)` | Fixed on Front Triangle |
 | `P_sl` | Lower Shock Eyelet Mount | `(-13.4342, +103.0305)` | Fixed on Front Triangle |
 | `P_horst0` | Horst Chainstay–Seatstay Pivot ($s=0$) | `(-426.0, +14.0)` | Orbits `P_main` at $L_{\text{cs}} = 374.0922\text{ mm}$ |
-| `P_axle0` | Rear Wheel Axle ($s=0$) | `(-440.0, +28.0)` | Rigidly attached to Seatstay (`AX_U = +1.6412 mm`, `AX_N = +19.7314 mm`) |
+| `P_axle0` | Rear Wheel Axle ($s=0$) | `29er`: `(-440.0, +28.0)` · `mullet`: `(-435.0, +9.0)` | Rigidly attached to Seatstay (`29er`: `AX_U = +1.6412 mm`, `AX_N = +19.7314 mm`; `mullet`: derived from `P_axle0` at init preserving `344 mm` BB height) |
 | `P_rss0` | Rocker–Seatstay Pivot ($s=0$) | `(-210.0, +269.2)` | Rigidly attached to Rocker ($L_{\text{rf,rss}} = 135.4077\text{ mm}$) & Seatstay ($L_{\text{ss}} = 334.3397\text{ mm}$) |
 | `P_su0` | Upper Shock Eyelet on Rocker ($s=0$) | `(-27.5, +332.6)` | Rigidly attached to Rocker ($L_{\text{rf,su}} = 71.0958\text{ mm}$, exact $E_0 = 230.0000\text{ mm}$) |
 
@@ -241,7 +241,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
    $$d = \|\mathbf{P}_{\text{rss}} - \mathbf{P}_{\text{main}}\|, \quad a = \frac{L_{\text{cs}}^2 - L_{\text{ss}}^2 + d^2}{2d}, \quad h = \sqrt{L_{\text{cs}}^2 - a^2}$$
    $$\mathbf{P}_{\text{horst}} = \mathbf{P}_{\text{main}} + \frac{a}{d}(\mathbf{P}_{\text{rss}} - \mathbf{P}_{\text{main}}) + \frac{h}{d}\begin{bmatrix}-(y_{\text{rss}} - y_{\text{main}}) \\ +(x_{\text{rss}} - x_{\text{main}})\end{bmatrix}$$
 3. Reconstruct Rear Axle $\mathbf{P}_{\text{axle}} = \mathbf{P}_{\text{horst}} + \text{AX\_U}\,\hat{\mathbf{u}}_{\text{ss}} + \text{AX\_N}\,\hat{\mathbf{n}}_{\text{ss}}$ from seatstay unit vector $\hat{\mathbf{u}}_{\text{ss}} = (\mathbf{P}_{\text{rss}} - \mathbf{P}_{\text{horst}})/L_{\text{ss}}$, and compute exact shock eye-to-eye $E(\Delta\theta_r) = \|\mathbf{P}_{\text{su}} - \mathbf{P}_{\text{sl}}\|$ and stroke $s = 230.0 - E(\Delta\theta_r)$.
-4. **Pre-verified Performance:** At initialization, tabulate 512 cubic-Hermite nodes mapping $\Delta z_w = y_{\text{axle}} - 28.0 \leftrightarrow (s, LR(s), \Delta\theta_r, \text{pivots})$:
+4. **Pre-verified Performance (`29er` baseline; `mullet` derived identically from `P_axle0`):** At initialization, tabulate 512 cubic-Hermite nodes mapping $\Delta z_w = y_{\text{axle}} - y_{\text{axle},0} \leftrightarrow (s, LR(s), \Delta\theta_r, \text{pivots})$:
    - $s = 0.00\text{ mm}$: $E = 230.000\text{ mm}$, $\Delta z_w = 0.00\text{ mm}$, **$LR = 2.804:1$**
    - $s = 19.50\text{ mm}$ (`30%` sag): $E = 210.500\text{ mm}$, $\Delta z_w = 52.92\text{ mm}$, **$LR = 2.607:1$**
    - $s = 32.50\text{ mm}$ (`50%` stroke): $E = 197.500\text{ mm}$, $\Delta z_w = 85.90\text{ mm}$, **$LR = 2.467:1$**
@@ -269,18 +269,22 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 
 ### 2.9 Verified OEM & Calibrated Parameter Tables
 
-#### Table A — Global Enduro Chassis, Mass & Tyre Constants (29er Size L Reference)
+#### Table A — Global Enduro Chassis, Mass & Tyre Constants (Dual Wheel-Setup Profiles: `29er` | `mullet`)
 
-| Parameter | Symbol | Canonical Value | Verification Status & Source / Target |
-| :--- | :--- | :--- | :--- |
-| Head-Tube Angle | $\theta_{\text{HTA}}$ | `63.9°` (`1.1153 rad`) | `[VERIFIED OEM]` Specialized Enduro S4 (`63.9°`) / Santa Cruz Megatower V2 (`63.8°`) |
-| Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `[VERIFIED OEM]` Specialized Enduro & Megatower V2 published geometry |
-| Complete Bike Mass | $m_{\text{bike}}$ | `15.5 kg` | `[VERIFIED]` Enduro build w/ Fox 38, 230×65 shock, dual-ply tyres |
-| Default Rider Mass (+ Gear) | $m_{\text{rider}}$ (+$m_{\text{gear}}$) | `75.0 kg` (`+3.5 kg` gear) | UI slider `45–120 kg` (`100–265 lbs`); gear offset aligns naked weight to kitted load |
-| Static Weight Split (Front / Rear) | $w_f / w_r$ | `39.0%` Front / `61.0%` Rear | `[CALIBRATED ESTIMATE]` Neutral trail stance matching Fox/RS front & rear sag charts simultaneously |
-| Unsprung Mass (Front / Rear) | $m_{u,f} / m_{u,r}$ | `3.85 kg` / `5.35 kg` | `[VERIFIED]` Component breakdown (Fox 38 lowers `1.15 kg` + 29" wheel/tyre/rotor; rear + ½ swingarm) |
-| Tyre Radial Stiffness (Front / Rear) | $k_{t,f} / k_{t,r}$ | `85,000 N/m` / `95,000 N/m` | `[VERIFIED]` Literature range `20–160 N/mm` (DIVA-Portal / Padova MTB pneumatic lab tests @ 23/26 PSI) |
-| Tyre Vertical Damping (Front / Rear) | $c_{t,f} / c_{t,r}$ | `165 N·s/m` / `195 N·s/m` | `[CALIBRATED ESTIMATE]` Targets MTB tyre drop-bounce COR $e \approx 0.65$ ($\zeta_t \approx 0.14$) |
+| Parameter | Symbol | `29er` Profile (Default: `29" F / 29" R`) | `mullet` Profile (Dedicated MX: `29" F / 27.5" R`) | Verification Status & Source / Target |
+| :--- | :--- | :--- | :--- | :--- |
+| Reference Production Frame | — | Specialized Enduro S4 / Santa Cruz Megatower V2 | Santa Cruz Nomad V6 Size L (High flip-chip) | `[VERIFIED OEM]` Published Size L / S4 geometry (`63.8°` HTA, `443 mm` CS, `27 mm` BB drop, `1269 mm` WB) |
+| Head-Tube Angle | $\theta_{\text{HTA}}$ | `63.9°` (`1.1153 rad`) | `63.9°` (`1.1153 rad`) *(preserves fork frame baseline; Nomad V6 High = `63.8°`)* | `[VERIFIED OEM]` Specialized Enduro S4 (`63.9°`) / Megatower V2 / Nomad V6 (`63.8°`) |
+| Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `1269 mm` / `435 mm` offset *(Nomad V6 High: `443 mm` CS, `27 mm` drop)* / `344 mm` BB height | `[VERIFIED OEM]` Enduro S4, Megatower V2 & Nomad V6 High; `P_axle0 = (-435.0, +9.0) mm` `[CALIBRATED ESTIMATE]` |
+| Unloaded Rear Axle Offset | `P_axle0` | `(-440.0, +28.0) mm` | `(-435.0, +9.0) mm` *(preserves `344 mm` BB height w/ `353 mm` rear radius)* | `29er` `[VERIFIED OEM]`; `mullet` `[CALIBRATED ESTIMATE]` |
+| Front / Rear Wheel Rolling Radius | $R_{w,f} / R_{w,r}$ | `0.372 m` / `0.372 m` (`29" / 29"`) | `0.372 m` / `0.353 m` (`29" / 27.5"`, `~19 mm` smaller) | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
+| Contact-Patch Filter Length | $L_{\text{patch},f} / L_{\text{patch},r}$ | `0.065 m` / `0.065 m` | `0.065 m` / `0.063 m` | `29er` `[VERIFIED]`; `mullet` `L_{\text{patch},r}` `[CALIBRATED ESTIMATE]` |
+| Complete Bike Mass | $m_{\text{bike}}$ | `15.5 kg` | `15.35 kg` (`-0.15 kg` rear wheel/tyre) | `29er` `[VERIFIED]`; `mullet` delta `[CALIBRATED ESTIMATE]` |
+| Default Rider Mass (+ Gear) | $m_{\text{rider}}$ (+$m_{\text{gear}}$) | `75.0 kg` (`+3.5 kg` gear) | `75.0 kg` (`+3.5 kg` gear) | UI slider `45–120 kg` (`100–265 lbs`); gear offset aligns naked weight to kitted load |
+| Static Weight Split (Front / Rear) | $w_f / w_r$ | `39.0%` Front / `61.0%` Rear | `39.0%` Front / `61.0%` Rear | `[CALIBRATED ESTIMATE]` Neutral trail stance matching Fox/RS front & rear sag charts simultaneously |
+| Unsprung Mass (Front / Rear) | $m_{u,f} / m_{u,r}$ | `3.85 kg` / `5.35 kg` | `3.85 kg` / `5.20 kg` (`-0.15 kg` 27.5" wheel/tyre) | `29er` `[VERIFIED]`; `mullet` `m_{u,r}` `[CALIBRATED ESTIMATE]` |
+| Tyre Radial Stiffness (Front / Rear) | $k_{t,f} / k_{t,r}$ | `85,000 N/m` / `95,000 N/m` | `85,000 N/m` / `95,000 N/m` | `[VERIFIED]` Literature range `20–160 N/mm` (DIVA-Portal / Padova MTB pneumatic lab tests @ 23/26 PSI) |
+| Tyre Vertical Damping (Front / Rear) | $c_{t,f} / c_{t,r}$ | `165 N·s/m` / `195 N·s/m` | `165 N·s/m` / `195 N·s/m` | `[CALIBRATED ESTIMATE]` Targets MTB tyre drop-bounce COR $e \approx 0.65$ ($\zeta_t \approx 0.14$) |
 
 #### Table B — Suspension Spring, Volume, Click & Limit Specifications
 
@@ -363,7 +367,7 @@ suspension-simulator/
 │   │   │   ├── Fox38ProceduralRig.tsx       # Parametric lowers, 38mm Kashima/black stanchions, cutaway-ready token stack
 │   │   │   ├── FloatX2ProceduralRig.tsx     # EVOL stepped sleeve, piggyback reservoir, HSC/LSC/HSR/LSR anodized dials
 │   │   │   ├── SuperDeluxeCoilRig.tsx       # Dynamic helical coil deformation, preload collar, piggyback + HBO dial
-│   │   │   └── FullBikeEnduroRig.tsx        # Articulated front triangle, chainstay, seatstay, rocker, wheels, sagged passive end
+│   │   │   └── FullBikeEnduroRig.tsx        # Articulated front triangle, chainstay, seatstay, rocker, dual 29er/mullet wheels flush on z=0, sagged passive end
 │   │   └── hooks/
 │   │       └── useImperativeRigSync.ts      # R3F useFrame hook reading playbackController directly into Object3D matrices
 │   ├── charts/                       # Canvas-based uPlot charts with locked component domains
@@ -465,7 +469,7 @@ In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{
 ```text
 +----------------------------------------------------------------------------------------------------------------------+
 | [MTB SUSPENSION LAB]   Component: (•) Fox 38 170mm  ( ) Fox Float X2 230x65  ( ) RS Super Deluxe Coil 230x65         |
-| Mode: [Trail Run | Live Dyno/Drop]   Rider: [ 75.0 ] [kg|lb] -> SAG: 19.3% (32.9 mm)   [Pin Baseline A] [Reset OEM]  |
+| Mode: [Trail Run | Live Dyno/Drop]   Wheels: [29er | Mullet]   Rider: [ 75.0 ] [kg|lb] -> SAG: 19.3% (32.9 mm)  [Pin A] |
 +---------------------------------------------------+-----------------------------------+------------------------------+
 | 3D VIEWPORT (WebGL / Procedural Three.js)         | CONTEXT-AWARE TUNING CONTROLS     | SPRING FORCE vs. STROKE      |
 | +-----------------------------------------------+ |                                   | Fixed: X[0..170mm] Y[0..6kN] |
