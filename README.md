@@ -20,8 +20,8 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 
 | Platform | Stroke / Sizing | Spring Architecture | Damper Adjusters (Clicks Out from Closed) |
 | :--- | :--- | :--- | :--- |
-| **Fox 38 Performance Elite — GRIP2** *(2021–2024)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (`50–140 PSI`, `0–5 × 10 cc` tokens) | `8` HSC · `16` LSC · `8` HSR · `16` LSR |
-| **Fox 38 Performance Elite — GRIP X2** *(2025+)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (in-view damper variant toggle) | `8` HSC · `18` LSC · `8` HSR · `16` LSR |
+| **Fox 38 Factory — GRIP2** *(2021–2024)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (`50–140 PSI`, `0–5 × 10 cc` tokens) | `8` HSC · `16` LSC · `8` HSR · `16` LSR |
+| **Fox 38 Factory — GRIP X2** *(2025+)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (in-view damper variant toggle) | `8` HSC · `18` LSC · `8` HSR · `16` LSR |
 | **Fox Float X2** *(MY2021–2025)* | `230×65 mm` rear shock | Twin-Tube EVOL Air (`100–300 PSI`, `0–4 × 0.25 in³` spacers) | `8` HSC · `16` LSC · `8` HSR · `16` LSR |
 | **RockShox Super Deluxe Coil Ultimate RC2T** *(MY2023+)* | `230×65 mm` rear shock | Steel Coil (`300–650 lbs/in` in `50 lb` steps, `2–5` preload turns) | `5-pos` HSC & LSC · `20` LSR · fixed HSR · `5-pos` HBO |
 
@@ -107,3 +107,7 @@ Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/D
 - [Full-Bike, Rider & Terrain Plan](./docs/plan/full-bike-rider-terrain.md) — Milestone 6, planned and not built.
 - [CAD Models & Linkage Toggle Plan](./docs/plan/hybrid-cad-rigs-and-linkage.md) — Milestone 7, planned and not built.
 - [Audits](./docs/audits/README.md) — Every audit report, its evidence and the matching GitHub Issues.
+
+## Licence
+
+All rights reserved. No open-source licence is granted; see [LICENSE](./LICENSE).

@@ -8,14 +8,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Documentation corrections since `v1.1.0`. No simulator behaviour changes.
+Documentation, test and repository changes since `v1.1.0`. No simulator behaviour changes.
 
 ### Added
+- [`LICENSE`](./LICENSE): all rights reserved, no open-source licence ([#81](https://github.com/Sp1kyB/suspension-simulator/issues/81)).
+- Golden tests: closing low-speed compression cuts dive in a 0.2-0.4 s compression for every damper, wheel setup and 75-115 kg rider. The slight extra dive on the berm course for heavier riders comes from the rollers overlapping the berm load and is expected ([#47](https://github.com/Sp1kyB/suspension-simulator/issues/47)).
 - [Physics and maths review of `v1.1.0`](./docs/audits/physics-review-v1.1.0.md), with its findings filed as issues [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) under the new `physics` label.
 - [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): a full-bike solver with both ends active, a rider model and a basic terrain floor. Not built yet.
 - [Plan for Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md): hybrid Draco `.glb` CAD suspension & bike rigs plus a `[4-Bar Horst | 6-Bar Enduro]` linkage toggle. Not built yet.
 
 ### Changed
+- Docs now name the Fox 38 as the Factory trim, matching the app and its Kashima 3D model ([#80](https://github.com/Sp1kyB/suspension-simulator/issues/80)).
 - All audit reports now live in [`docs/audits/`](./docs/audits/README.md), and all plan documents in [`docs/plan/`](./docs/plan/).
 
 ### Fixed

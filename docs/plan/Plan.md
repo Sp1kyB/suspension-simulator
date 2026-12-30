@@ -15,7 +15,7 @@ Build an interactive simulation that demonstrates the physical behaviour and int
 ### 2. Suspension Models to Support
 The physics engine and UI must dynamically adapt to three real-world reference platforms (4 configurations), using verified stroke lengths, click ranges, and spring mechanics:
 
-1. **Fox 38 Performance Elite (Air Fork — `170 mm` travel):**
+1. **Fox 38 Factory (Air Fork — `170 mm` travel):**
    - Must support **both GRIP2 (2021–2024, 16-click LSC) and GRIP X2 (2025+, 18-click LSC)** dampers via an in-view **Damper Variant toggle** inside the Fox 38 view (so users can A/B compare both dampers without cluttering the main selector).
    - Positive/negative (EVOL NA2) air spring, volume spacers (`0–5` tokens, `10.0 cc`), independent HSC (`8`), LSC (`16`/`18`), HSR (`8`), and LSR (`16`).
 2. **Fox Float X2 (Air Rear Shock — `230×65 mm` metric, MY2021–2025 Twin-Tube EVOL):**
