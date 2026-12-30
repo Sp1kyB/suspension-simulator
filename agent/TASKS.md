@@ -3,6 +3,8 @@
 Legend: `[ ]` Todo | `[~]` In Progress | `[x]` Done | `[!]` Blocked
 Source Blueprint: [docs/implementation_plan.md](../docs/implementation_plan.md) §5 · Workflow Rules: [AGENTS.md](./AGENTS.md)
 
+All `18` milestone tasks are done. Work after `v1.0.0` is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues). Entries below record each task as it was built.
+
 ---
 
 ## Milestone 1: Foundation & Frozen Contracts

@@ -2,13 +2,34 @@
 
 All notable changes to the **MTB Suspension Simulator** are documented in this file.
 
-The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Each version links to its GitHub Release.
 
 ---
 
 ## [Unreleased]
 
-Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-PLAN.md) and [agent/TASKS.md](./agent/TASKS.md):
+Documentation corrections since `v1.1.0`. No simulator behaviour changes.
+
+### Fixed
+- README, physics reference, blueprint and guides corrected against the code: test counts, solver step rates, telemetry sizes, linkage figures, dependency versions, file tree and gate status.
+- Changelog: PR #85 commits listed, a description for every `v1.1.0` commit, and size figures for merge commits.
+- Two Fox click settings that disagree with Fox's manuals are recorded as [open discrepancies](./docs/DECISIONS_AND_RISKS.md#open-oem-discrepancies); the simulator values are unchanged.
+- Versioning policy describes GitHub Releases and post-`1.0.0` SemVer.
+- A missing page icon logged a 404 in the browser console, which failed the Playwright smoke tests in full Chromium.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `d54ab5b` | `chore(release)` | v1.1.0 — versioned changelog, audit findings moved to GitHub Issues | 8 files (`+247/-805`) | Bumped `package.json` to `1.1.0`, wrote the `v1.1.0` entry, cut `docs/ISSUE_TRACKER.md` down to an index, and ignored `assets-raw/` and local Claude settings. |
+| `056e139` | `docs(release)` | Make PR #9 the whole of v1.1.0 | 3 files (`+44/-86`) | Moved the `v1.1.0` boundary to the PR #9 merge commit in the changelog, versioning policy and handoff log. |
+| `5938d21` | `docs(release)` | Point README at the issue index | 1 file (`+1/-1`) | Corrected the description of the `docs/ISSUE_TRACKER.md` link. |
+| `8c960b7` | `merge` | Merge PR #85 from `Sp1kyB/claude/project-thread-pquedg` | 8 files (`+206/-806`) | Merged the `v1.1.0` release paperwork into `main`. |
+| `c812a59` | `docs` | Correct docs, changelog and versioning policy after full repo audit | 15 files (`+217/-173`) | Corrected the pages listed above against the code and commit history, and added a page icon to `index.html`. |
+
+### Planned
+
+Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
 
 - **Coupled 4-DOF Half-Bike Solver:** Upgrade rigid-body integrator behind `ChassisDynamicsSolver` for simultaneous front + rear dynamics, chassis pitch, and wheelbase phase delay.
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
@@ -18,7 +39,7 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 
 ## [1.1.0] — 2026-12-30
 
-**Audit remediation ([PR #9](https://github.com/Sp1kyB/suspension-simulator/pull/9)).** Tag `v1.1.0` belongs on its merge commit, `afd7225`; `package.json` reads `1.1.0` from the release commit that follows. Resolves 69 of the 75 audit findings, tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit).
+**Audit remediation ([PR #9](https://github.com/Sp1kyB/suspension-simulator/pull/9)).** Released at its merge commit, `afd7225`; `package.json` was bumped to `1.1.0` afterwards in [PR #85](https://github.com/Sp1kyB/suspension-simulator/pull/85). The tracker import and the first three fixes (ISS-001, ISS-005, ISS-006) reached `main` just before it, through [PR #8](https://github.com/Sp1kyB/suspension-simulator/pull/8). Resolves 69 of the 75 audit findings, tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit).
 
 ### Added
 - Playwright smoke tests against the real app: `npm run test:e2e` ([ISS-028](https://github.com/Sp1kyB/suspension-simulator/issues/37)).
@@ -73,41 +94,41 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 
 ### Commit-by-Commit Log
 
-| Short SHA | Type | Summary | Files Touched / Stats |
-| :--- | :--- | :--- | :--- |
-| `3a9bfdd` | `docs` | Add v1.0.0 audit issue tracker (`ISS-001..ISS-018`) | 2 files (`+285/-0`) |
-| `4445f8b` | `other` | Added Issue Tracker After Audit | 1 file (`+187/-0`) |
-| `a3ca329` | `docs(tracker)` | Import unified 75-issue tracker from local copy | 1 file (`+719/-227`) |
-| `090f288` | `fix(1A)` | Resolve ISS-001, ISS-005, ISS-006 | 9 files (`+989/-748`) |
-| `10f9e91` | `docs(tracker)` | Mark ISS-001, ISS-005, ISS-006 resolved (090f288) | 2 files (`+13/-27`) |
-| `2ad1d66` | `fix(1B)` | Resolve ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 | 8 files (`+406/-76`) |
-| `ae4f2ec` | `docs(tracker)` | Mark ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 resolved (2ad1d66) | 2 files (`+19/-19`) |
-| `c1e4049` | `fix(1C)` | Resolve ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 | 15 files (`+553/-288`) |
-| `cdb3e9f` | `docs(tracker)` | Mark ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 resolved (c1e4049) | 2 files (`+19/-19`) |
-| `249684d` | `fix(1D)` | Resolve ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 | 21 files (`+1086/-532`) |
-| `e2e2005` | `docs(tracker)` | Mark ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 resolved (249684d) | 2 files (`+17/-17`) |
-| `54375c5` | `fix(1E)` | Resolve ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 | 12 files (`+489/-71`) |
-| `8d20a73` | `docs(tracker)` | Mark ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 resolved (54375c5) | 2 files (`+17/-17`) |
-| `5451e08` | `fix(1F)` | Resolve ISS-016, ISS-017, ISS-018, ISS-019 | 9 files (`+410/-32`) |
-| `ab77dd2` | `docs(tracker)` | Mark ISS-016, ISS-017, ISS-018, ISS-019 resolved (5451e08) | 2 files (`+15/-14`) |
-| `326b577` | `fix(1G)` | Resolve ISS-027, ISS-028, ISS-053 | 11 files (`+761/-205`) |
-| `81d0e90` | `docs(tracker)` | Mark ISS-027, ISS-028, ISS-053 resolved (326b577) | 2 files (`+13/-12`) |
-| `f8219c6` | `merge` | Merge pull request #8 from Sp1kyB/fix/audit-remediation | 11 files (`+1715/-996`) |
-| `5a59d69` | `fix(WS-F)` | Resolve ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 | 15 files (`+519/-45`) |
-| `ede63e1` | `docs(tracker)` | Mark ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 resolved (5a59d69) | 2 files (`+19/-18`) |
-| `e3de4b4` | `fix(WS-G)` | Resolve ISS-030, ISS-031, ISS-047 | 7 files (`+483/-83`) |
-| `8ca0fdd` | `docs(tracker)` | Mark ISS-030, ISS-031, ISS-047 resolved (e3de4b4) | 2 files (`+13/-12`) |
-| `bbcecf7` | `fix(WS-H)` | Resolve ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 | 16 files (`+490/-189`) |
-| `d9d3235` | `docs(tracker)` | Mark ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 resolved (bbcecf7) | 2 files (`+27/-26`) |
-| `6da913f` | `fix(WS-I)` | Resolve ISS-055, ISS-056, ISS-057, ISS-070 | 9 files (`+155/-361`) |
-| `3875bd7` | `docs(tracker)` | Mark ISS-055, ISS-056, ISS-057, ISS-070 resolved (6da913f) | 2 files (`+15/-14`) |
-| `8adf8da` | `fix(WS-J)` | Resolve ISS-040, ISS-041, ISS-069 | 11 files (`+617/-139`) |
-| `e0ff963` | `docs(tracker)` | Mark ISS-040, ISS-041, ISS-069 resolved (8adf8da) | 2 files (`+13/-12`) |
-| `d2a2511` | `fix(WS-K)` | Resolve ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 | 21 files (`+829/-78`) |
-| `6c4ec0f` | `docs(tracker)` | Mark ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 resolved (d2a2511) | 2 files (`+33/-32`) |
-| `9ad3a71` | `chore(WS-K)` | Add lint script and engines, drop --passWithNoTests (ISS-072, LICENSE pending) | 4 files (`+1307/-64`) |
-| `9aeecbe` | `docs(tracker)` | Record ISS-072 partial fix and final handoff | 2 files (`+10/-8`) |
-| `afd7225` | `merge` | Merge pull request #9 from Sp1kyB/fix/audit-remediation | 83 files (`+8028/-2076`) |
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `3a9bfdd` | `docs` | Add v1.0.0 audit issue tracker (`ISS-001..ISS-018`) | 2 files (`+285/-0`) | Added `docs/ISSUE_TRACKER.md` and linked it from the README. |
+| `4445f8b` | `docs` | Added Issue Tracker After Audit | 1 file (`+187/-0`) | Added the raw audit report, `docs/Claude-issue-tracker.md`. |
+| `a3ca329` | `docs(tracker)` | Import unified 75-issue tracker from local copy | 1 file (`+719/-227`) | Merged the two audits into one 75-item list in `docs/ISSUE_TRACKER.md`. |
+| `090f288` | `fix(1A)` | Resolve ISS-001, ISS-005, ISS-006 | 9 files (`+989/-748`) | Charts survive a model switch, the rocker follows shock stroke on the bench, and Trail Run and Full Bike always use the In-Frame rig. |
+| `10f9e91` | `docs(tracker)` | Mark ISS-001, ISS-005, ISS-006 resolved (090f288) | 2 files (`+13/-27`) | Updated issue statuses and the handoff log for `090f288`. |
+| `2ad1d66` | `fix(1B)` | Resolve ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 | 8 files (`+406/-76`) | Predictive substepping, a softer documented backstop, stiffer rear bumpers, recalibrated coil HBO, and energy and NaN tests over 768 dial corners. |
+| `ae4f2ec` | `docs(tracker)` | Mark ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 resolved (2ad1d66) | 2 files (`+19/-19`) | Updated issue statuses and the handoff log for `2ad1d66`. |
+| `c1e4049` | `fix(1C)` | Resolve ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 | 15 files (`+553/-288`) | Air charge anchored at static sag, peak and RMS g at full solver rate, Mixed Enduro laid out by distance, and Table C base damping honoured. |
+| `cdb3e9f` | `docs(tracker)` | Mark ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 resolved (c1e4049) | 2 files (`+19/-19`) | Updated issue statuses and the handoff log for `c1e4049`. |
+| `249684d` | `fix(1D)` | Resolve ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 | 21 files (`+1086/-532`) | Worker runs one solve at a time and keeps only the newest request, pausing Live keeps the session, crashes recover, and the solver loop is 20-40% faster. |
+| `e2e2005` | `docs(tracker)` | Mark ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 resolved (249684d) | 2 files (`+17/-17`) | Updated issue statuses and the handoff log for `249684d`. |
+| `54375c5` | `fix(1E)` | Resolve ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 | 12 files (`+489/-71`) | Rider weight commits on blur, Baseline A is a single trail snapshot, bench and Live KPIs show N/A, and scrubbing pauses playback. |
+| `8d20a73` | `docs(tracker)` | Mark ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 resolved (54375c5) | 2 files (`+17/-17`) | Updated issue statuses and the handoff log for `54375c5`. |
+| `5451e08` | `fix(1F)` | Resolve ISS-016, ISS-017, ISS-018, ISS-019 | 9 files (`+410/-32`) | One-row top bar with no overflow at 1280 and 1440 px, Fox 38 crown turned the right way, and bike height and pitch solved from both axles. |
+| `ab77dd2` | `docs(tracker)` | Mark ISS-016, ISS-017, ISS-018, ISS-019 resolved (5451e08) | 2 files (`+15/-14`) | Updated issue statuses and the handoff log for `5451e08`. |
+| `326b577` | `fix(1G)` | Resolve ISS-027, ISS-028, ISS-053 | 11 files (`+761/-205`) | Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app, and corrected README claims. |
+| `81d0e90` | `docs(tracker)` | Mark ISS-027, ISS-028, ISS-053 resolved (326b577) | 2 files (`+13/-12`) | Updated issue statuses and the handoff log for `326b577`. |
+| `f8219c6` | `merge` | Merge pull request #8 from Sp1kyB/fix/audit-remediation | 11 files (`+1715/-996`) | Merged the tracker import and the first fix batch (`090f288`) into `main`. |
+| `5a59d69` | `fix(WS-F)` | Resolve ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 | 15 files (`+519/-45`) | Late replies cannot overwrite Live state, the ghost dot hides in Live, KPI colours follow targets, the sag line redraws, and a 3D error fallback and accessibility labels were added. |
+| `ede63e1` | `docs(tracker)` | Mark ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 resolved (5a59d69) | 2 files (`+19/-18`) | Updated issue statuses and the handoff log for `5a59d69`. |
+| `e3de4b4` | `fix(WS-G)` | Resolve ISS-030, ISS-031, ISS-047 | 7 files (`+483/-83`) | Camera fits the model and window shape, the frame is lighter in colour, and the passive end uses your stored tuning. |
+| `8ca0fdd` | `docs(tracker)` | Mark ISS-030, ISS-031, ISS-047 resolved (e3de4b4) | 2 files (`+13/-12`) | Updated issue statuses and the handoff log for `e3de4b4`. |
+| `bbcecf7` | `fix(WS-H)` | Resolve ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 | 16 files (`+490/-189`) | Continuous shaker phase, rounded square edges, firmer Float X2 closed LSC, strict non-finite checks, and tighter golden, energy and tolerance tests. ISS-038 is fixed at 75 kg only and stays open. |
+| `d9d3235` | `docs(tracker)` | Mark ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 resolved (bbcecf7) | 2 files (`+27/-26`) | Updated issue statuses and the handoff log for `bbcecf7`. |
+| `6da913f` | `fix(WS-I)` | Resolve ISS-055, ISS-056, ISS-057, ISS-070 | 9 files (`+155/-361`) | Added the CI workflow, moved to Vitest 5 (npm audit findings from 3 to 0), and synced stale docs. |
+| `3875bd7` | `docs(tracker)` | Mark ISS-055, ISS-056, ISS-057, ISS-070 resolved (6da913f) | 2 files (`+15/-14`) | Updated issue statuses and the handoff log for `6da913f`. |
+| `8adf8da` | `fix(WS-J)` | Resolve ISS-040, ISS-041, ISS-069 | 11 files (`+617/-139`) | Live trace uses a ring buffer and small delta messages (8.9 MB/s to 28 kB/s), trace redraws are throttled, and the bundle is split into chunks under 500 kB. |
+| `e0ff963` | `docs(tracker)` | Mark ISS-040, ISS-041, ISS-069 resolved (8adf8da) | 2 files (`+13/-12`) | Updated issue statuses and the handoff log for `8adf8da`. |
+| `d2a2511` | `fix(WS-K)` | Resolve ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 | 21 files (`+829/-78`) | 3D detail and clearance, chart markers and labels, smooth air-spring and tyre force transitions, damping-ratio documentation, and wide-screen sidebar layout. |
+| `6c4ec0f` | `docs(tracker)` | Mark ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 resolved (d2a2511) | 2 files (`+33/-32`) | Updated issue statuses and the handoff log for `d2a2511`. |
+| `9ad3a71` | `chore(WS-K)` | Add lint script and engines, drop --passWithNoTests (ISS-072, LICENSE pending) | 4 files (`+1307/-64`) | Added ESLint and `npm run lint` (also in CI), a Node `engines` range, and made an empty test run fail. |
+| `9aeecbe` | `docs(tracker)` | Record ISS-072 partial fix and final handoff | 2 files (`+10/-8`) | Recorded that only `LICENSE` remains on ISS-072 and wrote the handoff entry. |
+| `afd7225` | `merge` | Merge pull request #9 from Sp1kyB/fix/audit-remediation | 83 files (`+8028/-2076`) | Merged the remaining audit fixes into `main`. This commit is `v1.1.0`. |
 
 ---
 
@@ -136,9 +157,9 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 | `5ef5781` | `feat(M5-02)` | Add Gate 2 zero-commit Profiler and `dt_wall` tab-switch tests | 1 file (`+1177`) | Added `tests/zeroCommitPlayback.test.tsx` with in-file Node DOM shim, `uplot` mock, 300-frame 0-commit tests, `5 s`/`10 s` tab-switch clamps, and ghost preservation checks. |
 | `9a8090d` | `chore(M5-02)` | Update `TASKS.md` and `HANDOFF.md` | 2 files (`+9/-8`) | Marked `M5-02` complete (`5ef5781`) and recorded handoff state. |
 | `d6c9003` | `chore(M5-03)` | Complete Milestone 5 final release sign-off and audit | 2 files (`+8/-7`) | Recorded final release sign-off (`typecheck`, `41/41` tests, `vite build`, `< 4.0 ms` frame budget, responsive layout audit). |
-| `332bddf` | `merge` | Merge remote-tracking branch 'origin/main' into feat/sim-implementation | Merge commit | Release close-out on `main`. |
-| `03c2d23` | `chore(release)` | V1.0.0 — sync TASKS.md, fix changelog SHAs, bump version & docs | 7 files (`+139/-88`) | Release close-out on `main`. |
-| `87cb54b` | `merge` | Merge pull request #7 from Sp1kyB/feat/sim-implementation | 10 files (`+1475/-126`) | Release close-out on `main`. |
+| `332bddf` | `merge` | Merge remote-tracking branch 'origin/main' into feat/sim-implementation | Merge commit (no file changes) | Brought `main` at `9a82da0` (PR #6) into the feature branch before release. |
+| `03c2d23` | `chore(release)` | v1.0.0 — sync `TASKS.md`, fix changelog SHAs, bump version & docs | 7 files (`+139/-88`) | Bumped `package.json` to `1.0.0`, corrected commit SHAs in `CHANGELOG.md` and `agent/TASKS.md`, and updated the README, roadmap and versioning table. |
+| `87cb54b` | `merge` | Merge PR #7 from `Sp1kyB/feat/sim-implementation` | 10 files (`+1475/-126`) | Merged Milestone 5 into `main`. This commit is `v1.0.0`. |
 
 ---
 
@@ -165,7 +186,7 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 | `0bef3a9` | `docs` | Align task numbering to `M1-01`–`M5-03` | 2 files (`+65/-60`) | Synchronized IDs across `agent/TASKS.md` and `docs/implementation_plan.md`. |
 | `828dd8c` | `feat(M4-02)` | Add R3F viewport shell, articulated Full-Bike Enduro rig, and imperative `useFrame` sync | 4 files (`+1037`) | Added `SimViewportCanvas.tsx` (+190), `useImperativeRigSync.ts` (+44), `index.ts` (+19), and `FullBikeEnduroRig.tsx` (+784). |
 | `0e45e6f` | `chore(M4-02)` | Update `TASKS.md` and `HANDOFF.md` | 2 files (`+16/-14`) | Marked `M4-02` and Milestone 4 complete. |
-| `9a82da0` | `merge` | Merge PR #6 from `Sp1kyB/feat/sim-implementation` | Merge commit | Merged Milestone 4 procedural 3D rigs and viewport shell into `main`. |
+| `9a82da0` | `merge` | Merge PR #6 from `Sp1kyB/feat/sim-implementation` | 11 files (`+2424/-72`) | Merged Milestone 4 procedural 3D rigs and viewport shell into `main`. |
 
 ---
 
@@ -250,7 +271,7 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 | `369167c` | `chore(M2-05)` | Update `TASKS.md` and `HANDOFF.md` | 2 files (`+9/-8`) | Marked `M2-05` complete (`80d48b1`) and recorded handoff state. |
 | `ab63ed0` | `feat(M2-06)` | Implement static sag root-finder, adaptive RK4 2-DOF solver, and live stepper | 4 files (`+1011`) | Added `src/physics/solvers/index.ts` (+7), `liveStepper.ts` (+307), `quarterBikeSolver.ts` (+517), and `staticSagSolver.ts` (+180). |
 | `6319562` | `chore(M2-06)` | Update `TASKS.md` and `HANDOFF.md` | 2 files (`+9/-8`) | Marked `M2-06` complete (`ab63ed0`) and recorded handoff state. |
-| `43503a6` | `feat(M2-07)` | Complete Verification Gate 1 stability, convergence, and golden physics suite | 7 files (`+451/-20`) | Added `tests/physics/goldenPhysicsFeel.test.ts` (+166) and `stabilityAndConvergence.test.ts` (+223); updated `airSpring.ts` (+10/-2), `endStopsAndFriction.ts` (+35/-7), `shaftPort.ts` (+2/-2), `liveStepper.ts` (+2/-2), and `quarterBikeSolver.ts` (+12/-8) with solid-stop walls, exact PE tails, `16×` RK4 substepping, and accumulator epsilon. |
+| `43503a6` | `feat(M2-07)` | Complete Verification Gate 1 stability, convergence, and golden physics suite | 7 files (`+451/-20`) | Added `tests/physics/goldenPhysicsFeel.test.ts` (+166) and `stabilityAndConvergence.test.ts` (+223); updated `airSpring.ts` (+10/-2), `endStopsAndFriction.ts` (+36/-6), `shaftPort.ts` (+2/-2), `liveStepper.ts` (+2/-2), and `quarterBikeSolver.ts` (+12/-8) with solid-stop walls, exact PE tails, `16×` RK4 substepping, and accumulator epsilon. |
 | `ad9f66d` | `chore(M2-07)` | Update `TASKS.md` and `HANDOFF.md` | 2 files (`+8/-7`) | Marked `M2-07` and Verification Gate 1 complete (`43503a6`) and recorded handoff state. |
 
 ---
@@ -277,10 +298,18 @@ Planned post-MVP extensions tracked in [DEVELOPMENT-PLAN.md](./docs/DEVELOPMENT-
 | `4b339bb` | `chore` | Initial repository setup | 2 files (`+47`) | Added `.gitignore` (+44) and `README.md` (+3). |
 | `cb1820c` | `docs` | Add project spec, blueprint, ADRs, and risk register | 4 files (`+802/-2`) | Added `Plan.md` (+96), `docs/DECISIONS_AND_RISKS.md` (+75), `implementation_plan.md` (+594), and expanded `README.md` (+37/-2). |
 | `119caad` | `docs` | Add Claude + Antigravity multi-agent governance, task board, and workflow playbook | 6 files (`+166`) | Added `AGENTS.md` (+23), `CLAUDE.md` (+3), `HANDOFF.md` (+9), `TASKS.md` (+52), `docs/WORKFLOW.md` (+75), and updated `README.md` (+4). |
-| `10ece73` | `merge` | Merge PR #1 from `Sp1kyB/docs/stake-1-architecture-and-plan` | Merge commit | Merged Stake 1 project specification, engineering blueprint, ADRs, and risk register. |
+| `10ece73` | `merge` | Merge PR #1 from `Sp1kyB/docs/stake-1-architecture-and-plan` | 9 files (`+968/-2`) | Merged Stake 1 project specification, engineering blueprint, ADRs, and risk register. |
 | `089d190` | `docs` | Expand README to showcase physics model, architecture, OEM specs, and verification gates | 1 file (`+108/-26`) | Reworked `README.md` to highlight the physics model, architecture, OEM specs, and verification gates. |
-| `d790425` | `merge` | Merge PR #2 from `Sp1kyB/docs/stake-1-architecture-and-plan` | Merge commit | Merged expanded `README.md` documentation. |
+| `d790425` | `merge` | Merge PR #2 from `Sp1kyB/docs/stake-1-architecture-and-plan` | 1 file (`+108/-26`) | Merged expanded `README.md` documentation. |
 | `f98e333` | `feat(M1-01)` | Scaffold Vite 6 + React 19 + R3F v9 + uPlot + Zustand v5 + Vitest 3 workspace | 7 files (`+3140`) | Added `index.html` (+12), `package-lock.json` (+3027), `package.json` (+31), `src/App.tsx` (+22), `src/main.tsx` (+14), `tsconfig.json` (+21), and `vite.config.ts` (+13). |
 | `51afa59` | `feat(M1-02)` | Freeze shared TS contracts, 2-DOF/4-DOF ports, SoA `TelemetrySlab`, Worker RPC & OEM model configs | 5 files (`+891`) | Added `src/data/models.ts` (+354), `src/types/contracts.ts` (+128), `src/types/suspension.ts` (+210), `src/types/telemetry.ts` (+148), and `src/types/terrain.ts` (+51). |
 | `5599fba` | `chore(M1)` | Update `TASKS.md` and `HANDOFF.md` for `M1-01` and `M1-02` | 2 files (`+9/-2`) | Marked `M1-01` (`f98e333`) and `M1-02` (`51afa59`) complete and logged handoff state. |
-| `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | Merge commit | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
+| `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
+
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v1.1.0...main
+[1.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.1.0
+[1.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.0.0
+[0.4.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v0.4.0
+[0.3.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v0.3.0
+[0.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v0.2.0
+[0.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v0.1.0

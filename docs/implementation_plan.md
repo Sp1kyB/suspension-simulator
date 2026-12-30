@@ -1,6 +1,6 @@
 # Implementation Plan — Interactive MTB Suspension Simulator
 
-> **Status:** Complete Engineering Blueprint — Ready for Sign-Off (Production code implemented through `M5-03`; see `agent/TASKS.md`).
+> **Status:** Engineering Blueprint, implemented through `M5-03` and updated for the `v1.1.0` audit fixes (see `agent/TASKS.md` and `CHANGELOG.md`).
 > **Source of Truth:** [Plan.md](./Plan.md) · **ADRs, Risk Register & Governance:** [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md)
 > **Development Paradigm:** Contract-first, multi-agent parallel architecture with explicit `[Carbon]`, `[Neon]`, and `[Helium]` model routing tags across every implementation task.
 
@@ -29,7 +29,7 @@ Before locking the mathematical and software architecture, `Plan.md` was audited
 
 4. **Pre-Solved Closed-Loop 4-Bar Horst-Link Geometry (`230×65 mm` Closure):**
    - *Trap:* Arbitrary 4-bar coordinates or simple swingarm arcs either detach shock eyelets in 3D, pass through toggle singularities, or inflect mid-stroke.
-   - *Resolution:* Analytically solved 2D circle–circle intersection Horst-link + rocker coordinates (Section 2.7) achieving exact `230.000 mm` unloaded → `165.000 mm` compressed eye-to-eye, pin-to-pin drift $< 10^{-12}\text{ mm}$, strictly monotonic progressive leverage $LR(s): 2.804 \to 2.216$, and `161.4 mm` vertical rear-wheel travel.
+   - *Resolution:* Analytically solved 2D circle–circle intersection Horst-link + rocker coordinates (Section 2.7) achieving exact `230.000 mm` unloaded → `165.000 mm` compressed eye-to-eye, pin-to-pin drift $< 10^{-12}\text{ mm}$, strictly monotonic progressive leverage $LR(s): 2.805 \to 2.217$, and `161.5 mm` vertical rear-wheel travel.
 
 5. **Isothermal Static Sag ($\gamma_{\text{static}} = 1.0$) vs. Polytropic Dynamic Cycling ($\gamma_{\text{dyn}} = 1.20$):**
    - *Trap:* Computing static sag with dynamic $\gamma = 1.20$ under-predicts sag because real suspension equilibrates thermally with ambient aluminum walls over seconds after rider mounting.
@@ -56,11 +56,11 @@ All versions below were verified against npm peer-dependency constraints to avoi
 | `zustand` | `^5.0.0` | React 19 compatible store (`import { create } from 'zustand'`, `useShallow`) holding **only** low-frequency tuning configuration, active scenario, and pinned A/B summary structs—never high-frequency playback `t` or physics state. |
 | `vite` / `@vitejs/plugin-react` | `^6.0.0` / `^4.3.0` | Native ES-module Web Worker bundling (`new Worker(new URL('./physics.worker.ts', import.meta.url), { type: 'module' })`) and instant HMR. |
 | `typescript` | `^5.7.0` | Strict typing (`strict: true`, `noUncheckedIndexedAccess: true`) across SI unit branded types, worker RPC messages, and SoA telemetry buffers. |
-| `vitest` | `^3.0.0` | Headless deterministic physics stress tests, RK4 convergence checks, linkage closure sweeps, and React `<Profiler>` zero-commit assertions integrated natively with Vite 6. |
+| `vitest` | `^5.1.2` | Headless deterministic physics stress tests, RK4 convergence checks, linkage closure sweeps, and React `<Profiler>` zero-commit assertions integrated natively with Vite 6. |
 
 ### 1.2 Web Worker & Hybrid Execution Runtime Strategy
 
-To guarantee `<4 ms` main-thread JS frame budgets and zero GC churn while running a `1,000–4,000 Hz` stiff solver:
+To guarantee `<4 ms` main-thread JS frame budgets and zero GC churn while running a `1,000–8,000 Hz` stiff solver:
 
 1. **Dedicated Module Web Worker (`physics.worker.ts`):**
    - Runs 100% of ODE integration, static sag root-finding, and KPI reduction off the main UI thread in pure TypeScript with pre-allocated `Float64Array` state registers (zero heap allocations inside the RK4 inner loop).
@@ -68,18 +68,18 @@ To guarantee `<4 ms` main-thread JS frame budgets and zero GC churn while runnin
 
 2. **Mode A — Trail Run Mode (Pre-Computed Deterministic Slab):**
    - Whenever any tuning slider, rider weight, or trail scenario changes (debounced via `requestAnimationFrame` coalescing so rapid slider drags dispatch at most 1 job per frame; one solve is in flight at a time and only the newest waiting job is kept, so every finished solve is shown):
-     - Worker solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via 40-iteration bracketed Brent/bisection in `<0.05 ms`.
-     - Worker integrates the full `8.0–12.0 s` trail scenario at `1,000 Hz` (with `4,000 Hz` adaptive substepping in stiff zones), downsampling output telemetry to `500 Hz` into a contiguous **Struct-of-Arrays (SoA) `Float32Array` slab** (`~12 channels × 5,000 samples × 4 bytes ≈ 240 KB`).
-     - Total compute wall time in V8: **`~20–50 ms`** measured on the `8–12 s` runs (Node 22 warm median `22–35 ms`; Chromium worker `24–48 ms`). A Mixed Enduro run needs `~130,000` derivative evaluations, so the original `1.2–2.5 ms` target (`< 20 ns` each) is not reachable at this step rate. The buffer is transferred (`postMessage(msg, [slab.buffer])`) to the main thread's `TelemetryStore`.
-   - **Playback & Scrubbing:** Main-thread `PlaybackClock` advances `playheadTime` inside a single master `requestAnimationFrame` loop (synchronised with R3F's `useFrame`), performing O(1) index lookup + linear interpolation into the SoA slab to update Three.js `Object3D` matrices and `uPlot` Canvas 2D operating dots with **0 React commits**.
-   - **A/B Ghost Pinning:** Clicking *"Pin Baseline (A)"* simply clones/retains a reference to the current `240 KB` `TelemetrySlab` and `RunKpiSummary` as `pinnedBaselineSlab`—zero recomputation required.
+     - Worker solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via 60-iteration bracketed bisection in `<0.05 ms`.
+     - Worker integrates the full `8.0–12.0 s` trail scenario at `1,000 Hz` (with `4,000–8,000 Hz` adaptive substepping in stiff zones), downsampling output telemetry to `500 Hz` into a contiguous **Struct-of-Arrays (SoA) `Float32Array` slab** (`14` channels × `4,000–6,000` samples × `4` bytes = `224–336 KB`).
+     - Total compute wall time in V8: **`~20–50 ms`** measured on the `8–12 s` runs (Node 22 warm median `22–35 ms`; Chromium worker `24–48 ms`). A Mixed Enduro run needs `~130,000` derivative evaluations, so the original `1.2–2.5 ms` target (`< 20 ns` each) is not reachable at this step rate. The buffer is transferred (`postMessage(msg, [slab.buffer])`) to the main thread's `PlaybackController`.
+   - **Playback & Scrubbing:** The main-thread `PlaybackController` advances the playhead inside a single master `requestAnimationFrame` loop (synchronised with R3F's `useFrame`), performing O(1) index lookup + linear interpolation into the SoA slab to update Three.js `Object3D` matrices and `uPlot` Canvas 2D operating dots with **0 React commits**.
+   - **A/B Ghost Pinning:** Clicking *"Pin Baseline (A)"* clones the current `TelemetrySlab` and `RunKpiSummary` as the baseline—zero recomputation required.
 
 3. **Mode B — Live Dyno / Drop Test Mode (Real-Time Streaming Ring Buffer):**
    - Worker runs an asynchronous fixed-timestep accumulator loop (`1,000 Hz` physics ticks) driven by high-resolution `performance.now()` deltas, **clamped to $\Delta t_{\text{wall}} \le 50\text{ ms}$** so backgrounding the browser tab simply pauses simulation time rather than causing spiral-of-death catch-up spikes.
    - Live dial changes (`LSC`, `HSC`, `LSR`, `HSR`, `HBO`, `PSI`, `Shaker Hz/Amp`) post lightweight `PATCH_PARAMS` messages that mutate active solver coefficients in-place on the very next `1 ms` tick **without resetting state vector $\mathbf{y}$**.
    - Pausing the shaker sends `PAUSE_LIVE` / `RESUME_LIVE` (private to `src/worker`): time stands still, `PATCH_PARAMS` still updates curves and pose, and resuming continues from the paused timestamp. Any live error ends the session, and a crashed worker is respawned; the next live action rebuilds the session.
    - Clicking **Drop Trigger (`0.5–2.0 m`)** injects an atomic `TRIGGER_DROP` state reset ($z_u = h_{\text{drop}}$, $z_s = h_{\text{drop}} - \Delta z_{w,\text{topout}}$, $\dot{z}_s = \dot{z}_u = 0$, where $\Delta z_{w,\text{topout}} \le 0$ is the unloaded top-out bumper rest offset).
-   - At `60 Hz`, the worker posts a compact recycled double-buffered `LiveTelemetryPacket` (latest state + trailing `5.0 s` rolling trace chunk) back to the main thread, keeping GC allocations strictly zero.
+   - At `60 Hz`, the worker posts a compact delta (latest state, only the new trace samples, and the static curves after a parameter patch) back to the main thread, where `PhysicsWorkerClient` rebuilds the full `5.0 s` trace window. GC behaviour is not verified.
 
 ---
 
@@ -119,7 +119,7 @@ Define relative vertical wheel-to-chassis compression $\Delta z_w \triangleq z_u
    $$MR_{\text{fork}} \equiv \sin\theta_{\text{HTA}} = 0.89803, \qquad s = \frac{\Delta z_w}{\sin\theta_{\text{HTA}}}, \qquad v_s = \frac{\Delta \dot{z}_w}{\sin\theta_{\text{HTA}}}$$
    By virtual work ($F_{w,\text{susp}}\,\delta(\Delta z_w) = F_{\text{shaft}}\,\delta s$), the vertical wheel-rate suspension reaction is $F_{w,\text{susp}} = \frac{F_{\text{shaft}}}{\sin\theta_{\text{HTA}}}$ (representing the combined vertical projection of axial spring/damper force $F_{\text{shaft}}\sin\theta_{\text{HTA}}$ and stanchion bushing normal reaction $N_{\text{bush}}\cos\theta_{\text{HTA}}$, where $N_{\text{bush}} = |F_{\text{tyre}}|\cos\theta_{\text{HTA}}$ drives PTFE bushing friction $\mu_b N_{\text{bush}}$). At static equilibrium ($F_{w,\text{susp}} = m_{s,f} g_0$), required axial fork force is $F_{\text{shaft}}(s_{\text{sag}}, 0) = m_{s,f} g_0 \sin\theta_{\text{HTA}}$.
 3. **`In-Frame Rear Linkage` Rig (Closed-Loop 4-Bar Horst-Link):**
-   From the exact 4-bar kinematic mapping $s = \Phi_{\text{link}}(\Delta z_w)$ with progressive leverage ratio $LR(s) \triangleq \frac{\mathrm{d}(\Delta z_w)}{\mathrm{d}s} \in [2.217,\, 2.804]$:
+   From the exact 4-bar kinematic mapping $s = \Phi_{\text{link}}(\Delta z_w)$ with progressive leverage ratio $LR(s) \triangleq \frac{\mathrm{d}(\Delta z_w)}{\mathrm{d}s} \in [2.217,\, 2.805]$:
    $$MR_{\text{rear}}(s) = LR(s), \qquad s = \Phi_{\text{link}}(\Delta z_w), \qquad v_s = \frac{\Delta \dot{z}_w}{LR(s)}$$
 
 #### Unified 2-DOF Quarter-Bike ODE System:
@@ -260,12 +260,12 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
    $$\mathbf{P}_{\text{horst}} = \mathbf{P}_{\text{main}} + \frac{a}{d}(\mathbf{P}_{\text{rss}} - \mathbf{P}_{\text{main}}) + \frac{h}{d}\begin{bmatrix}-(y_{\text{rss}} - y_{\text{main}}) \\ +(x_{\text{rss}} - x_{\text{main}})\end{bmatrix}$$
 3. Reconstruct Rear Axle $\mathbf{P}_{\text{axle}} = \mathbf{P}_{\text{horst}} + \text{AX\_U}\,\hat{\mathbf{u}}_{\text{ss}} + \text{AX\_N}\,\hat{\mathbf{n}}_{\text{ss}}$ from seatstay unit vector $\hat{\mathbf{u}}_{\text{ss}} = (\mathbf{P}_{\text{rss}} - \mathbf{P}_{\text{horst}})/L_{\text{ss}}$, and compute exact shock eye-to-eye $E(\Delta\theta_r) = \|\mathbf{P}_{\text{su}} - \mathbf{P}_{\text{sl}}\|$ and stroke $s = 230.0 - E(\Delta\theta_r)$.
 4. **Pre-verified Performance (`29er` baseline; `mullet` derived identically from `P_axle0`):** At initialization, tabulate 512 cubic-Hermite nodes mapping $\Delta z_w = y_{\text{axle}} - y_{\text{axle},0} \leftrightarrow (s, LR(s), \Delta\theta_r, \text{pivots})$:
-   - $s = 0.00\text{ mm}$: $E = 230.000\text{ mm}$, $\Delta z_w = 0.00\text{ mm}$, **$LR = 2.804:1$**
-   - $s = 19.50\text{ mm}$ (`30%` sag): $E = 210.500\text{ mm}$, $\Delta z_w = 52.92\text{ mm}$, **$LR = 2.607:1$**
-   - $s = 32.50\text{ mm}$ (`50%` stroke): $E = 197.500\text{ mm}$, $\Delta z_w = 85.90\text{ mm}$, **$LR = 2.467:1$**
+   - $s = 0.00\text{ mm}$: $E = 230.000\text{ mm}$, $\Delta z_w = 0.00\text{ mm}$, **$LR = 2.805:1$**
+   - $s = 19.50\text{ mm}$ (`30%` sag): $E = 210.500\text{ mm}$, $\Delta z_w = 52.91\text{ mm}$, **$LR = 2.608:1$**
+   - $s = 32.50\text{ mm}$ (`50%` stroke): $E = 197.500\text{ mm}$, $\Delta z_w = 85.89\text{ mm}$, **$LR = 2.467:1$**
    - $s = 52.00\text{ mm}$ (`80%` HBO onset): $E = 178.000\text{ mm}$, $\Delta z_w = 132.22\text{ mm}$, **$LR = 2.294:1$**
-   - $s = 65.00\text{ mm}$ (`100%` bottom-out): $E = 165.000\text{ mm}$, $\Delta z_w = 161.48\text{ mm}$, **$LR = 2.217:1$**
-   - Maximum pin-to-pin length error across `0–100%`: **`1.14 × 10⁻¹³ mm`**.
+   - $s = 65.00\text{ mm}$ (`100%` bottom-out): $E = 165.000\text{ mm}$, $\Delta z_w = 161.50\text{ mm}$, **$LR = 2.217:1$**
+   - Maximum pin-to-pin length error across `0–100%`: **`2.3 × 10⁻¹³ mm`**.
 
 ### 2.8 Numerical Integration, Stabilisation & Diagnostic KPI Equations
 
@@ -295,7 +295,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | :--- | :--- | :--- | :--- | :--- |
 | Reference Production Frame | — | Specialized Enduro S4 / Santa Cruz Megatower V2 | Santa Cruz Nomad V6 Size L (High flip-chip) | `[VERIFIED OEM]` Published Size L / S4 geometry (`63.8°` HTA, `443 mm` CS, `27 mm` BB drop, `1269 mm` WB) |
 | Head-Tube Angle | $\theta_{\text{HTA}}$ | `63.9°` (`1.1153 rad`) | `63.9°` (`1.1153 rad`) *(preserves fork frame baseline; Nomad V6 High = `63.8°`)* | `[VERIFIED OEM]` Specialized Enduro S4 (`63.9°`) / Megatower V2 / Nomad V6 (`63.8°`) |
-| Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `1269 mm` / `435 mm` offset *(Nomad V6 High: `443 mm` CS, `27 mm` drop)* / `344 mm` BB height | `[VERIFIED OEM]` Enduro S4, Megatower V2 & Nomad V6 High; `P_axle0 = (-435.0, +9.0) mm` `[CALIBRATED ESTIMATE]` |
+| Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `1269 mm` / `435 mm` offset *(Nomad V6 High: `443 mm` CS, `27 mm` drop)* / `344 mm` BB height | `[VERIFIED OEM]` `29er` blends Megatower V2 Size L High (`1266` / `440 mm`) with Enduro S4 low BB (`63.9°`, `28 mm` drop); `mullet` is Nomad V6 High; `P_axle0 = (-435.0, +9.0) mm` `[CALIBRATED ESTIMATE]` |
 | Unloaded Rear Axle Offset | `P_axle0` | `(-440.0, +28.0) mm` | `(-435.0, +9.0) mm` *(preserves `344 mm` BB height w/ `353 mm` rear radius)* | `29er` `[VERIFIED OEM]`; `mullet` `[CALIBRATED ESTIMATE]` |
 | Front / Rear Wheel Rolling Radius | $R_{w,f} / R_{w,r}$ | `0.372 m` / `0.372 m` (`29" / 29"`) | `0.372 m` / `0.353 m` (`29" / 27.5"`, `~19 mm` smaller) | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
 | Contact-Patch Filter Length | $L_{\text{patch},f} / L_{\text{patch},r}$ | `0.065 m` / `0.065 m` | `0.065 m` / `0.063 m` | `29er` `[VERIFIED]`; `mullet` `L_{\text{patch},r}` `[CALIBRATED ESTIMATE]` |
@@ -316,13 +316,13 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **Tokens / Preload Range** | `0–5` tokens (`2` stock) | `0–5` tokens (`2` stock) | `0–4` tokens (`1` stock) | `2.0–5.0 turns` (`1.0 mm/turn`, `2.0` stock) | `[VERIFIED OEM]` Fox NA2 / X2 & RS Manual |
 | **Token Volume $V_{\text{tok}}$** | `10.0 cc` (`234-44-189`) | `10.0 cc` (`234-44-189`) | `4.097 cc` (`0.25 in³`, `233-00-240`) | N/A | `[VERIFIED OEM]` Fox Parts Drawings |
 | **Air Bore $D_{\text{pos}}$ / $A_{\text{pos}}$** | `30.836 mm` / `746.78 mm²` | `30.836 mm` / `746.78 mm²` | `40.64 mm` / `1297.17 mm²` | N/A | `[VERIFIED OEM]` Fox `1.214"` & `1.600"` sleeves |
-| **Negative Area $A_{\text{neg}}$** | `668.24 mm²` (`10 mm` rod) | `668.24 mm²` (`10 mm` rod) | `845.00 mm²` (EVOL stepped) | N/A | Fox 38 `[VERIFIED OEM]`; X2 `[CALIBRATED ESTIMATE]` (29.7% sag @ 185 PSI) |
+| **Negative Area $A_{\text{neg}}$** | `668.24 mm²` (`10 mm` rod) | `668.24 mm²` (`10 mm` rod) | `845.00 mm²` (EVOL stepped) | N/A | Fox 38 `[VERIFIED OEM]`; X2 `[CALIBRATED ESTIMATE]` (29.6% sag @ 185 PSI) |
 | **Base Volumes $V_{\text{pos,base}} / V_{\text{neg},0}$** | `182.0 cc` / `40.0 cc` | `182.0 cc` / `40.0 cc` | `113.0 cc` / `42.0 cc` | N/A | `[CALIBRATED ESTIMATE]` (`19.3%` & `29.6%` sag @ 75kg; X2 `0 → 3` tokens `> 35%` ramp) |
 | **Dimple Port $s_{\text{eq}}$ & $\gamma_{\text{dyn}}$** | `3.0 mm`, $\gamma = 1.20$ | `3.0 mm`, $\gamma = 1.20$ | `2.5 mm`, $\gamma = 1.20$ | N/A | `[CALIBRATED ESTIMATE]` |
 | **HSC Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! |
+| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 range is disputed, see [open discrepancies](./DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
 | **HSR Clicks (Base @ 75kg)** | `8 clicks` (`6 out`) | `8 clicks` (`6 out`) | `8 clicks` (`4 out`) | **Hidden / Fixed Factory Shim** | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`8 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks |
+| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`8 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. GRIP2 base clicks and Float X2 range are disputed, see [open discrepancies](./DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
 | **External HBO Dial** | None | None | None | **`5 positions`** (`Pos 3` base, last `20%` stroke) | `[VERIFIED OEM]` RS Super Deluxe Coil RC2T |
 | **Seal Breakaway / Dynamic** | `26 N` / `16 N` (+$\mu_b N_b$) | `26 N` / `16 N` (+$\mu_b N_b$) | `28 N` / `18 N` | `16 N` / `11 N` | `[CALIBRATED ESTIMATE]` SKF/Shockcraft `15–40 N` |
 | **Bottom-Out Bumper ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$)** | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `56 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `54 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` MCU durometer curve |
@@ -343,7 +343,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 
 ## 3. System Architecture & Data Flow
 
-### 3.1 Module Boundaries & Proposed File Tree
+### 3.1 Module Boundaries & File Tree
 
 ```text
 suspension-simulator/
@@ -352,17 +352,23 @@ suspension-simulator/
 ├── tsconfig.json
 ├── vite.config.ts
 ├── src/
-│   ├── types/
-│   │   └── contracts.ts              # FROZEN FIRST: Branded SI types, SuspensionConfig, TelemetrySlab, WorkerRPC, 2-DOF/4-DOF Ports
+│   ├── types/                        # FROZEN FIRST
+│   │   ├── contracts.ts              # 2-DOF/4-DOF ports & worker RPC; re-exports the files below
+│   │   ├── suspension.ts             # Branded SI types, model specs & tuning parameters
+│   │   ├── telemetry.ts              # TelemetrySlab, KPI & pose types
+│   │   └── terrain.ts                # Trail scenario types
+│   ├── data/
+│   │   └── models.ts                 # Table A/B/C model specs, defaults & scenario metadata
 │   ├── physics/                      # Pure deterministic TS (zero DOM / React / Three imports — runs in Worker & Vitest)
 │   │   ├── constants/
-│   │   │   ├── oemSpecs.ts           # Verified Table A/B/C presets, click ranges, rider-weight lookup interpolators
+│   │   │   ├── oemSpecs.ts           # Unit constants, wheel-setup chassis profiles, rider-weight recommendations
 │   │   │   └── frameGeometry.ts      # 29er Enduro geometry & exact 4-bar Horst-link pivot coordinates
 │   │   ├── components/
 │   │   │   ├── airSpring.ts          # EVOL polytropic/isothermal dual-chamber + transfer dimple + tokens
 │   │   │   ├── coilSpring.ts         # Hooke's law + preload + 5-position velocity/position-sensitive HBO
 │   │   │   ├── damper.ts             # Dual-slope (C0 at v=0) LSC/HSC/LSR/HSR + cross-talk + fixed RC2T HSR
 │   │   │   ├── endStopsAndFriction.ts# MCU progressive bumpers + Stribeck seal & PTFE bushing friction
+│   │   │   ├── shaftPort.ts          # Composes spring, damper, end stops & friction into SuspensionShaftPort
 │   │   │   └── tyreContact.ts        # Softplus-gated non-adhesive unilateral Kelvin-Voigt contact
 │   │   ├── kinematics/
 │   │   │   ├── horstLinkSolver.ts    # Closed-form circle-circle 4-bar solver + 512-node Hermite table
@@ -372,18 +378,22 @@ suspension-simulator/
 │   │   ├── solvers/
 │   │   │   ├── staticSagSolver.ts    # Isothermal (gamma=1.0) bracketed root finder
 │   │   │   ├── quarterBikeSolver.ts  # 2-DOF ChassisDynamicsSolver with 1000 Hz base + adaptive substepped RK4
+│   │   │   ├── liveTraceWindow.ts    # 5 s ring buffer for the live trace
 │   │   │   └── liveStepper.ts        # Real-time Drop & Dyno Shaker fixed-step accumulator (dt_wall <= 50ms)
 │   │   └── kpi/
 │   │       └── computeKpis.ts        # Sag, Peak %, Hysteresis Bottom-Out Counter, Packing, Peak/RMS g
 │   ├── worker/
-│   │   ├── physics.worker.ts         # Web Worker entry handling PRECOMPUTE_RUN, START_LIVE, PATCH_PARAMS, TRIGGER_DROP
+│   │   ├── physics.worker.ts         # Web Worker entry
+│   │   ├── requestHandler.ts         # Handles requests & live session (shared with the no-Worker fallback)
 │   │   └── workerClient.ts           # Main-thread typed RPC bridge & request coalescer
 │   ├── telemetry/
 │   │   └── playbackController.ts     # Non-React singleton: owns active/ghost TelemetrySlabs, playhead clock & subscriber callbacks
 │   ├── store/
 │   │   └── useSimConfigStore.ts      # Zustand v5 store: low-frequency UI settings, A/B KPI summary structs ONLY
 │   ├── scene/                        # Procedural Three.js / R3F v9 (zero React re-renders during playback)
-│   │   ├── SimViewportCanvas.tsx     # R3F <Canvas>, lights, OrbitControls, camera framing
+│   │   ├── SimViewportCanvas.tsx     # R3F <Canvas>, lights, OrbitControls
+│   │   ├── cameraFraming.ts          # Fits the camera to the model bounds & aspect
+│   │   ├── ViewportErrorBoundary.tsx # Fallback view that keeps playback running if WebGL fails
 │   │   ├── rigs/
 │   │   │   ├── Fox38ProceduralRig.tsx       # Parametric lowers, 38mm Kashima/black stanchions, cutaway-ready token stack
 │   │   │   ├── FloatX2ProceduralRig.tsx     # EVOL stepped sleeve, piggyback reservoir, HSC/LSC/HSR/LSR anodized dials
@@ -404,11 +414,16 @@ suspension-simulator/
 │   │   └── KpiTelemetryStrip.tsx     # 5 KPI cards with delta comparison badges against Pinned Baseline A
 │   ├── App.tsx
 │   └── main.tsx
+├── e2e/                              # Playwright smoke tests against the production build
 └── tests/
-    ├── stabilityAndConvergence.test.ts # Risk Gate 1: 0%/100% dial extremes + 2m flat drop + 4x dt convergence (<1%)
-    ├── kinematicsClosure.test.ts       # Risk Gate 3b: 0-100% 4-bar sweep (<1e-6 mm pin error, 230->165mm eye closure)
-    ├── goldenPhysicsFeel.test.ts       # Risk Gate 3a: Tokens vs PSI, LSR packing, HSC vs LSC, HBO bottom-out assertions
-    └── zeroCommitPlayback.test.tsx     # Risk Gate 2: React <Profiler> 0-commit assertion during 300-frame 60fps playback
+    ├── physics/
+    │   ├── stabilityAndConvergence.test.ts # Risk Gate 1: 0%/100% dial extremes + 2m flat drop + 4x dt convergence (<1%)
+    │   ├── goldenPhysicsFeel.test.ts       # Risk Gate 3a: Tokens vs PSI, LSR packing, HSC vs LSC, HBO bottom-out assertions
+    │   └── ...                             # Springs, dampers, scenarios/KPIs, end stops, solver regressions
+    ├── kinematics/
+    │   └── kinematicsClosure.test.ts       # Risk Gate 3b: 0-100% 4-bar sweep (<1e-6 mm pin error, 230->165mm eye closure)
+    ├── zeroCommitPlayback.test.tsx         # Risk Gate 2: React <Profiler> 0-commit assertion during 300-frame 60fps playback
+    └── ...                                 # Worker client, live session, charts, scene & UI regressions
 ```
 
 ### 3.2 Zero-React-Re-Render 60 fps Synchronization Pipeline
@@ -420,7 +435,7 @@ flowchart LR
     Store -->|"KPI Summary & Static Curve Arrays"| KPICards["KpiTelemetryStrip"]
   end
 
-  subgraph WebWorker["Dedicated Physics Web Worker (1000–4000 Hz RK4)"]
+  subgraph WebWorker["Dedicated Physics Web Worker (1000–8000 Hz RK4)"]
     Solver["Substepped RK4 + 4-Bar Kinematics"]
     LiveLoop["Live Accumulator (dt_wall <= 50ms)"]
   end
@@ -435,7 +450,7 @@ flowchart LR
   Store -->|"Coalesced RPC"| Solver
   Store -->|"PATCH_PARAMS / TRIGGER_DROP"| LiveLoop
   Solver -->|"Transferable ArrayBuffer (~20-50 ms solve)"| Slab
-  LiveLoop -->|"60 Hz Double-Buffered Packet"| Slab
+  LiveLoop -->|"60 Hz Delta Packet"| Slab
   RAF -->|"O(1) SoA Lerp"| Slab
   RAF -->|"Direct Matrix/Uniform Mutation"| ThreeRig
   RAF -->|"Canvas 2D clearRect + arc()"| CanvasOverlay
@@ -498,7 +513,7 @@ In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{
 | |                                               | | [ GRIP2 (21-24) | • GRIP X2 25+ ] | 6000|                   /    |
 | |             __o                               | | --------------------------------- |     |                 ./     |
 | |           _ \<_     Active: Fox 38 (170mm)    | | SPRING SETUP (Air: NA2 EVOL)      | 3000|            ..--/ (B)   |
-| |          (_)/(_)    Passive Rear: 29.7% Sag   | | Air Pressure: [===•====]  89 PSI  |     |     ..--(•)---'  (A)   |
+| |          (_)/(_)    Passive Rear: 29.6% Sag   | | Air Pressure: [===•====]  89 PSI  |     |     ..--(•)---'  (A)   |
 | |         ~~~~~~~~~~~~                          | |   (Range: 50 - 140 PSI)           |    0+------------------------|
 | |                                               | | Volume Tokens: [0][1][•2][3][4][5]|     0      50     100   170mm|
 | |  Live Stroke:  68.4 mm (40.2%)                | |   (10.0 cc/tok | Stock: 2)        |                              |
@@ -516,11 +531,11 @@ In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{
 | +---------+ +---------+ +---------+ +-----------+ |    (Hidden) + HBO: [1][2][•3][4][5]|                              |
 | |STATIC   | |PEAK     | |BOTTOM-  | |PACKING    | |    Final 20% Stroke Hydraulic BO] |                              |
 | |SAG      | |TRAVEL   | |OUTS     | |OFFSET     | +-----------------------------------+------------------------------+
-| | 19.3 %  | | 91.4 %  | |   0     | | +3.8 %    | | TRAVEL (%) & TERRAIN z_r vs. TIME (Fixed Y: 0..100% Stroke)    |
+| | 19.3 %  | | 96.7 %  | |   0     | | +6.1 %    | | TRAVEL (%) & TERRAIN z_r vs. TIME (Fixed Y: 0..100% Stroke)    |
 | |(32.9mm) | |(-6.2% A)| | (-2 A)  | |(-4.1% A)  | | 100% |======================================== Bottom-Out (98%)  |
 | +---------+ +---------+ +---------+ +-----------+ |  75% |          /\        ..          /\                         |
 | +-----------------------------------------------+ |  50% |   /\    /  \      /  \        /  \    <- Travel % (Solid) |
-| |CHASSIS HARSHNESS: Peak 11.6 g    | RMS 1.09g| |  20% |--/--\--/----\----/----\------/----\-- <- Static Sag Line  |
+| |CHASSIS HARSHNESS: Peak 11.2 g    | RMS 1.08g| |  20% |--/--\--/----\----/----\------/----\-- <- Static Sag Line  |
 | +-----------------------------------------------+ |   0% +..~~~~..~~~~~~....~~~~~~......~~~~~~.. <- Terrain z_r(t)   |
 |                                                   |      0.0s      3.0s      6.0s     ^4.8s    9.0s            12.0s |
 +---------------------------------------------------+------------------------------------------------------------------+
@@ -560,7 +575,7 @@ flowchart TD
 ### 5.2 Milestone-by-Milestone Build Plan & Model Delegation Tags
 
 #### Milestone 1 — Foundation & Frozen Type Contracts
-- **`M1-01` `[Helium]` Scaffold Vite 6 + React 19 + TS 5.7 + Vitest 3 Workspace:** Create `package.json` using the exact Section 1.1 version matrix, strict `tsconfig.json`, `vite.config.ts`, and verify clean `npm install` with zero `ERESOLVE` warnings.
+- **`M1-01` `[Helium]` Scaffold Vite 6 + React 19 + TS 5.7 + Vitest Workspace:** Create `package.json` using the exact Section 1.1 version matrix, strict `tsconfig.json`, `vite.config.ts`, and verify clean `npm install` with zero `ERESOLVE` warnings.
 - **`M1-02` `[Carbon]` Author & Freeze `src/types/contracts.ts`:** Define branded SI types, `SuspensionPlatformId`, `DamperVariantId`, `SuspensionParams`, `TelemetrySlab` SoA schema, `WorkerRequest` / `WorkerResponse` discriminated unions, and the 2-DOF/4-DOF `SuspensionShaftPort` + `FrameKinematicsPort` + `ChassisDynamicsSolver` interfaces.
 
 #### Milestone 2 — Headless 2-DOF Physics Engine, 4-Bar Kinematics & Gate 1
@@ -591,7 +606,7 @@ flowchart TD
 *(Can execute in parallel with Milestone 4 against frozen `contracts.ts`)*
 
 - **Worker & Zero-Commit Telemetry Pipeline:**
-  - **`M3-01` `[Neon]` Build Physics Web Worker & Coalesced RPC Bridge (`physics.worker.ts`, `workerClient.ts`):** Handle transferable `TelemetrySlab` pre-computation (`<3 ms`) and `60 Hz` double-buffered Live Dyno/Drop streaming with zero per-tick allocations.
+  - **`M3-01` `[Neon]` Build Physics Web Worker & Coalesced RPC Bridge (`physics.worker.ts`, `workerClient.ts`):** Handle transferable `TelemetrySlab` pre-computation (`~20–50 ms`) and `60 Hz` Live Dyno/Drop delta streaming.
   - **`M3-02` `[Neon]` Build Imperative `PlaybackController` & `useSimConfigStore.ts` (`src/telemetry/`, `src/store/`):** Implement play/pause/slow-mo (`0.1×–1.0×`), timeline scrubbing, A/B baseline slab pinning, and Zustand UI configuration store.
 
 - **Fixed-Axis `uPlot` Canvas Charts & Engineering Dashboard UI:**
@@ -616,7 +631,7 @@ flowchart TD
 > **VERIFICATION GATES 2 & 3 (Final Release Sign-Off):**
 > - **Automated Commands:**
 >   - `npm run typecheck` (`tsc --noEmit` $\to$ 0 errors)
->   - `npx vitest run` (All 4 test suites pass 100%)
+>   - `npx vitest run` (the whole suite passes)
 >   - `npm run build` (Clean Vite production bundle)
 > - **Performance & UX Pass Criteria (Section 6 Risk 2):**
 >   1. **Zero React Commits During Steady Playback:** React `<Profiler onRender>` records **`0` commits** across `5.0 s` (`300` frames) of active Trail Run playback and Live Dyno Shaker oscillation.
