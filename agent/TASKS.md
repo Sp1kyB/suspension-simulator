@@ -87,5 +87,5 @@ Specification: [hybrid-cad-rigs-and-linkage.md](../docs/plan/hybrid-cad-rigs-and
 - [x] #47: short-compression LSC golden test (`22bf1da`).
 - [x] #80 and #81: Factory trim naming and `LICENSE` (`566fe67`).
 - [x] #93, #94, #97: air exponent `1.3`, coil gas force `~108 N`, Fox 38 base volume `195 cc` (`8243d9d`).
-- [x] #87, #95: GRIP2 base rebound LSR `6` / HSR `5` with stock damping unchanged; Float X2 pressure and click range retagged (commit pending).
+- [x] #87, #95: GRIP2 base rebound LSR `6` / HSR `5` with stock damping unchanged; Float X2 pressure and click range retagged (`2f178cf`).
 - [ ] #90: researched; not built. The owner wants it left open.
