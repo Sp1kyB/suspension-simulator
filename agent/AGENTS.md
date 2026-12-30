@@ -2,8 +2,8 @@
 
 ## 1. Source of Truth Hierarchy
 Read in this exact precedence order (do not re-read full spec sections outside your assigned scope):
-1. `docs/Plan.md` — Product requirements, confirmed constraints, and risk gates.
-2. `docs/implementation_plan.md` — Technical blueprint, equations, OEM specs, and architecture.
+1. `docs/plan/Plan.md` — Product requirements, confirmed constraints, and risk gates.
+2. `docs/plan/implementation_plan.md` — Technical blueprint, equations, OEM specs, and architecture.
 3. `agent/TASKS.md` — Live atomic task board (source of truth for progress and verify gates).
 4. `agent/HANDOFF.md` — Latest cross-agent baton state and gotchas (top entry first).
 
@@ -13,7 +13,7 @@ Read in this exact precedence order (do not re-read full spec sections outside y
 3. **Directory Fence:** Only modify files inside your assigned track/scope plus `agent/TASKS.md` and `agent/HANDOFF.md`. If a task requires changing `src/types/**`, **STOP and ask the user first**.
 4. **No Spec Guessing:** Never invent OEM specs. Flag any empirical constant as `[CALIBRATED ESTIMATE]` and log it in `docs/DECISIONS_AND_RISKS.md`.
 5. **Zero-Re-Render Rule:** Playback loops (`requestAnimationFrame` / R3F `useFrame` / physics stepping) must never trigger React state commits or Zustand `setState` calls.
-- **Change Requests:** Never apply ad-hoc scope tweaks directly in code; propagate all mid-build changes top-down through `docs/Plan.md` -> `docs/implementation_plan.md` -> `agent/TASKS.md` -> `agent/HANDOFF.md` first (see `agent/WORKFLOW.md`).
+- **Change Requests:** Never apply ad-hoc scope tweaks directly in code; propagate all mid-build changes top-down through `docs/plan/Plan.md` -> `docs/plan/implementation_plan.md` -> `agent/TASKS.md` -> `agent/HANDOFF.md` first (see `agent/WORKFLOW.md`).
 
 ## 3. Mandatory 5-Step Stop-and-Wait Handoff Contract
 You are NOT done until all 5 steps are complete:

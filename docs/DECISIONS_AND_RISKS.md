@@ -1,7 +1,7 @@
 # Architectural Decisions, Risk Register & Governance
 
 > **Scope:** Consolidated record of all product/architecture decisions (from initial audit + `/plan` engineering review), rejected alternatives, mandatory verification gates, `[CALIBRATED ESTIMATE]` parameter ledger, and Antigravity multi-agent governance.
-> **Companion Docs:** [README.md](../README.md) · [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md)
+> **Companion Docs:** [README.md](../README.md) · [Plan.md](./plan/Plan.md) · [implementation_plan.md](./plan/implementation_plan.md)
 
 ---
 
@@ -18,6 +18,14 @@
 | **ADR-P5** | **True-to-Life RockShox Super Deluxe Coil Ultimate RC2T** — Expose `5-pos` HSC/LSC, `20-click` LSR, hide HSR (fixed internal shim), and expose `5-pos` external HBO. | Mirrors actual RC2T hardware accurately and teaches velocity/position-sensitive hydraulic bottom-out. *(Threshold climb switch `T` deferred post-MVP.)* | Generic uniform 4-way (HSC/LSC/HSR/LSR) UI across all platforms. |
 | **ADR-P6** | **Desktop-First Dashboard (`≥1280×800`) & Fixed-Axis Canvas Charts** — Lock chart axes to per-platform physical domains using Canvas 2D (`uPlot` + overlay). | High-density engineering telemetry + WebGL needs desktop width; locked axes keep A/B shifts visually honest (out-of-range forces show an edge indicator instead of auto-scaling). | Mobile/tablet responsive layouts; React SVG charting (`Recharts`/`Visx`); auto-scaling axes. |
 | **ADR-P7** | **Dual Wheel-Setup Profiles (`29er` \| `mullet`)** — Support Full 29er (`29" F / 29" R`, default) and Dedicated Mullet/MX (`29" F / 27.5" R`, Santa Cruz Nomad V6 Size L High reference) via a Top Control Bar segmented toggle. | Enables direct A/B ghost comparisons of 29" vs. 27.5" rear wheel geometry, unsprung mass, and contact-patch filtering while rendering both wheel radii to scale flush on `z = 0`. | Hardcoding a single 29er-only chassis geometry table. |
+
+### Milestone 6 Decisions (Planned, From the `v1.1.0` Physics Review)
+
+| ID | Decision | Rationale | Rejected Alternatives |
+| :--- | :--- | :--- | :--- |
+| **ADR-P8** | **Always Simulate Both Ends; Selection Only Changes the Graphs** — In-frame runs solve the fork and the fitted shock together. Replaces the single-end part of ADR-P2; the `1:1` bench stays single-end. | A frozen end is not how a bike behaves, and choosing what to look at should not change the physics ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)). | Two separate single-end solves (both ends move, but frame pitch and coupling stay wrong). |
+| **ADR-P9** | **Rider on Sprung Legs and Arms** — One rider mass with height and pitch, joined at pedals and bars. Built together with ADR-P8. | A rigid rider overstates impact travel: Square-Edge fork peak is `71%` rigid against `35%` in the review's reference model ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). | Rigid rider (current); full jointed-body model (many more constants, no public data to set them). |
+| **ADR-P10** | **Basic Terrain Floor From the Graph's Own Profile** — One plain surface in Full Bike view, at true scale, built from the solver's terrain function. Replaces the "no 3D trail" rule. | Shows what each wheel is hitting, and cannot disagree with the graph because both read the same function. | Modelled trail with scenery; keeping a flat ground plane. |
 
 ### Engineering & Numerical Architecture Decisions (From `/plan` Audit)
 
@@ -39,6 +47,7 @@
 | Risk ID | Risk Description | Engineering Mitigation | Mandatory Verification Gate (Pass/Fail) |
 | :--- | :--- | :--- | :--- |
 | **R-01** | **Numerical Instability & End-Stop / Contact Explosions** (`NaN`, ringing, adhesive tyre suction, drop-start top-out snap, tab-switch `dt` spike). | `1,000 Hz` RK4 + `4,000 Hz` local stiff substepping (`8,000 Hz` at a solid backstop); zero-anchored smooth damping knee (force $C^0$ at $v = 0$) `h̃_δ(v, v_k)`; softplus non-adhesive tyre contact `F_tyre ≥ 0`; `tanh` Stribeck friction; pre-solved unloaded `s_topout` for drops; `s_g ≤ 0.992 S_max` gas clamp; `dt_wall ≤ 50 ms` Live Mode clamp. | **Gate 1 (`stabilityAndConvergence.test.ts`):**<br>• `0` `NaN`/`Infinity` across all 4 models × `0%`/`100%` dial extremes × `2.0 m` flat drop (`54–115 kg`).<br>• Bounded stroke `s ∈ [-5 mm, S_max + 2 mm]` & monotonic post-impact energy decay (`t > t_impact + 0.15 s`).<br>• `< 1.0%` peak stroke & RMS `g` error vs. uniform `4,000 Hz` reference. |
+| **R-01b** | **Full-Bike Model Wrong or Unstable (Milestone 6)**: rider constants are estimates, and six coupled motions add stiffness. | Reuse the tested component laws and substep tiers; check against both the current solver and an independent reference model. | **Gate 4** ([full-bike-rider-terrain.md §9](./plan/full-bike-rider-terrain.md#9-verification-gate-4)). |
 | **R-02** | **60 fps Performance Collapse (WebGL + 3 Live Charts)** from React re-renders or per-frame Three.js/GC allocations. | Strict two-tier state split (Zustand = config only; `PlaybackController` = non-React SoA slab); R3F `useFrame` imperative matrix/uniform updates (shader/buffer-attribute helical coil, never rebuild `TubeGeometry`); `uPlot` + lightweight overlay `<canvas>`. | **Gate 2 (`zeroCommitPlayback.test.tsx` + DevTools Profile):**<br>• React `<Profiler>` records **`0` commits** across 300 frames (`5.0 s`) of active Trail Run & Live Dyno playback.<br>• **`< 4.0 ms`** average JS frame time at `60 fps` with zero sawtooth GC spikes.<br>• `10 s` simulated tab backgrounding causes zero blowup; `Isolated ↔ Full Bike` toggle preserves state & ghost A. |
 | **R-03a** | **Physically Unrealistic Tuning "Feel"** (unclear token ramp-up, missing LSR packing, blurred HSC/LSC separation, fork HTA `24%` projection error). | Exact virtual-work fork projection `MR = sin(63.9°)`; isothermal static sag (`γ = 1.0`) vs. dynamic polytropic (`γ = 1.20`); calibrated damping envelopes (ratios and their stiffness basis in implementation_plan §2.9 Table C); `65 mm` contact-patch terrain filter. | **Gate 3a (`goldenPhysicsFeel.test.ts`):**<br>• `+3` tokens at matched sag (`< 0.5%` sag delta) → `> 35%` higher `90%`-stroke force & lower Big Drop bottom-out.<br>• Closed LSR on Braking Bumps → `I_pack > +5%`; open LSR on Big Drop → rebound overshoot (`pogo`).<br>• Closed HSC spikes Square-Edge force `> 2.5×` more than Berms/G-Outs; closed LSC reduces Berm mid-stroke dive.<br>• RC2T HBO `Pos 1 → 5` cuts drop bottom-out without altering `< 75%` stroke force. |
 | **R-03b** | **3D Rear-Linkage Detachment / Clipping** from approximated swingarm/rocker rotations or truncated rocker sweep. | Exact analytical 2D circle–circle 4-bar Horst-link solver sweeping `Δθ_r ∈ [-1.02, 0] rad`; derive invariant link lengths & axle projections (`AX_U`, `AX_N`) at runtime via `Math.hypot` / dot products. | **Gate 3b (`kinematicsClosure.test.ts`):**<br>• `1,000`-point `0–100%` sweep asserts pin-to-pin length drift **`< 1e-6 mm`**.<br>• Exact shock E2E `230.000 → 165.000 mm` and strictly decreasing `LR(s): 2.80 ± 0.02 → 2.21 ± 0.02`. |
@@ -47,7 +56,7 @@
 
 ## 3. `[CALIBRATED ESTIMATE]` Parameter Ledger
 
-Verified OEM specs (`[VERIFIED OEM]` — Fox `ridefox.com`, SRAM/RockShox manuals, Specialized Enduro S4 / Megatower V2 geometry, DIVA-Portal/Padova tyre lab stiffness) are locked in [implementation_plan.md §2.9](./implementation_plan.md#29-verified-oem--calibrated-parameter-tables). The following parameters are **explicitly marked `[CALIBRATED ESTIMATE]`** and must be validated/tuned exclusively during Phase 1 against **Gate 1** and **Gate 3a** (never disguised as OEM datasheet facts):
+Verified OEM specs (`[VERIFIED OEM]` — Fox `ridefox.com`, SRAM/RockShox manuals, Specialized Enduro S4 / Megatower V2 geometry, DIVA-Portal/Padova tyre lab stiffness) are locked in [implementation_plan.md §2.9](./plan/implementation_plan.md#29-verified-oem--calibrated-parameter-tables). The following parameters are **explicitly marked `[CALIBRATED ESTIMATE]`** and must be validated/tuned exclusively during Phase 1 against **Gate 1** and **Gate 3a** (never disguised as OEM datasheet facts):
 
 | Parameter Group | Current Calibrated Values | Calibration Target / Acceptance Check |
 | :--- | :--- | :--- |
@@ -63,6 +72,15 @@ Verified OEM specs (`[VERIFIED OEM]` — Fox `ridefox.com`, SRAM/RockShox manual
 | **Mixed Enduro Course Layout** | Chatter `7.5–26.25 m`, berm `30–43.5 m`, roots `47.25–63.75 m` (hits at `48.0 / 53.25 / 58.5 m`), `1.2 m` drop lip at `67.5 m` with a `0.1 m` face, flat `1.2 m` deck before it. | Reproduces the §2.3 segment times at `7.5 m/s`; hit spacing and impact speed scale with rider speed. |
 | **Mullet (`27.5"` Rear) Offset Constants** | `rearWheelRadius_m = 0.353 m` (`~19 mm` smaller than `29"`), `P_axle0 = (-435.0, +9.0) mm` (preserving `344 mm` BB height & `63.9°` HTA), `m_u,r = 5.20 kg` (`-0.15 kg` wheel/tyre delta), `L_patch,r = 0.063 m`. | Aligns with verified Santa Cruz Nomad V6 Size L High MX geometry (`63.8°` HTA, `443 mm` CS, `27 mm` BB drop, `1269 mm` WB) and renders both wheels flush on `z = 0`. |
 
+### Planned Rider & Full-Bike Constants (Milestone 6)
+
+Not in the code yet. Values and sources are in [full-bike-rider-terrain.md](./plan/full-bike-rider-terrain.md).
+
+| Parameter Group | Planned Values, all `[CALIBRATED ESTIMATE]` | Acceptance Check |
+| :--- | :--- | :--- |
+| **Rider Body** | `0.943` of kitted rider mass; `2.75 Hz`; damping ratio `0.35`; legs/arms `85/15%`; hands `0.50 m` ahead of the pedals; pitch inertia `8 kg·m²` | Gate 4 checks 2, 3 and 5. No rider measurement is available to confirm the values. |
+| **Frame Body** | Centre `0.15 m` ahead of the bottom bracket; pitch inertia `0.9 kg·m²` | Gate 4 checks 1 and 2. |
+
 ### Open OEM Discrepancies
 
 Found when the `[VERIFIED OEM]` values were compared with Fox's published manuals after `v1.1.0`. The simulator still uses the values on the left, because changing them alters default behaviour.
@@ -77,7 +95,7 @@ Found when the `[VERIFIED OEM]` values were compared with Fox's published manual
 ## 4. Antigravity Model Routing & Multi-Agent Workflow Governance
 
 ### Model Delegation Policy
-Tasks in [implementation_plan.md §5.2](./implementation_plan.md#52-milestone-by-milestone-build-plan--model-delegation-tags) carry explicit model-tier tags:
+Tasks in [implementation_plan.md §5.2](./plan/implementation_plan.md#52-milestone-by-milestone-build-plan--model-delegation-tags) carry explicit model-tier tags:
 - **`[Carbon]` (Lead Architect / Complex Physics & Integration):** Frozen contracts (`contracts.ts`), 4-bar Horst-link kinematics, spring/damper/tyre physics math, adaptive RK4 solver, Gate 1 test suite, Full-Bike 3D rig synchronization, and Phase 3 system integration.
 - **`[Neon]` (Core Subsystems & Performance-Critical UI):** Trail scenario generators & KPIs, Web Worker RPC + `PlaybackController` / Zustand store, procedural isolated 3D rigs, fixed-axis `uPlot` + 60 fps Canvas overlays, and Gate 2 zero-commit profiler tests.
 - **`[Helium]` (Scaffolding, Data Transcription & Standard UI):** Vite/React/Vitest scaffolding, OEM constant table transcription (`oemSpecs.ts`, `frameGeometry.ts`), desktop dashboard layout/controls (`src/ui/**`), and production build smoke checks.

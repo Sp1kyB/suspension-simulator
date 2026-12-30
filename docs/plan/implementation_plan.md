@@ -1,7 +1,7 @@
 # Implementation Plan — Interactive MTB Suspension Simulator
 
 > **Status:** Engineering Blueprint, implemented through `M5-03` and updated for the `v1.1.0` audit fixes (see `agent/TASKS.md` and `CHANGELOG.md`).
-> **Source of Truth:** [Plan.md](./Plan.md) · **ADRs, Risk Register & Governance:** [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md)
+> **Source of Truth:** [Plan.md](./Plan.md) · **ADRs, Risk Register & Governance:** [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md)
 > **Development Paradigm:** Contract-first, multi-agent parallel architecture with explicit `[Carbon]`, `[Neon]`, and `[Helium]` model routing tags across every implementation task.
 
 ---
@@ -36,7 +36,7 @@ Before locking the mathematical and software architecture, `Plan.md` was audited
    - *Resolution:* Solve static equilibrium isothermally ($\gamma_{\text{static}} = 1.0$) to establish baseline sag and chamber equilibrium pressures, then integrate dynamic trail/drop motion polytropically ($\gamma_{\text{dyn}} = 1.20$) with continuous transfer-dimple equalization across $0 \le s \le s_{\text{eq}}$.
 
 6. **Zero-Rewrite 2-DOF → 4-DOF Upgrade Boundary:**
-   - *Resolution:* Decouple all force laws behind a pure **1D Shaft Port** `(s, v_s) -> ShaftForceBreakdown` and a **Kinematics Transmission Adapter** `(chassisPose, wheelZ) <-> (s, J, pivots2D)`. Upgrading from 2-DOF Quarter-Bike heave to 4-DOF Half-Bike heave + pitch (`z_cg, theta_pitch, z_uf, z_ur` with wheelbase phase delay $\tau_{\text{wb}} = L_{\text{wb}} / v_{\text{rider}}$) replaces only the rigid-body chassis integrator.
+   - *Resolution:* Decouple all force laws behind a pure **1D Shaft Port** `(s, v_s) -> ShaftForceBreakdown` and a **Kinematics Transmission Adapter** `(chassisPose, wheelZ) <-> (s, J, pivots2D)`. Upgrading from 2-DOF Quarter-Bike heave to 4-DOF Half-Bike heave + pitch (`z_cg, theta_pitch, z_uf, z_ur` with wheelbase phase delay $\tau_{\text{wb}} = L_{\text{wb}} / v_{\text{rider}}$) replaces only the rigid-body chassis integrator. Milestone 6 extends this to 6-DOF with a moving rider, planned in [full-bike-rider-terrain.md](./full-bike-rider-terrain.md).
 
 ---
 
@@ -137,7 +137,7 @@ $$m_u \ddot{z}_u = -F_{w,\text{susp}}(s, v_s) + F_{\text{tyre}}\big(z_r(t) - z_u
   The code accumulates the phase tick by tick, $\varphi \leftarrow (\varphi + 2\pi f_{\text{shaker}} \Delta t) \bmod 2\pi$, and uses $\sin\varphi$, $\cos\varphi$. At constant frequency this equals the formula above; when the frequency slider moves, the stroke stays continuous and the shaft speed scales with $f_{\text{shaker}}$.
   Directly evaluates $F_{\text{shaft}}(s(t), v_s(t))$ to trace live hysteretic shock-dyno loops while dials are adjusted in real time.
 
-### 2.3 Non-Visual Terrain Profiles $z_r(d)$ & External G-Load Channel $g_{\text{ext}}(t)$
+### 2.3 Terrain Profiles $z_r(d)$ & External G-Load Channel $g_{\text{ext}}(t)$
 
 Given rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default `7.5 m/s` = `27 km/h`), horizontal distance is $d(t) = v_{\text{rider}} t$ and terrain vertical velocity is $\dot{z}_r(t) = v_{\text{rider}} \frac{\mathrm{d}z_r}{\mathrm{d}d}$ (evaluated analytically or via central difference over wheel-radius contact-patch envelope filter $L_{\text{patch}} = 0.065\text{ m}$ so sharp square edges have finite physical wheel roll-over slope rather than Dirac-delta $\infty$ velocity):
 
@@ -320,9 +320,9 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **Base Volumes $V_{\text{pos,base}} / V_{\text{neg},0}$** | `182.0 cc` / `40.0 cc` | `182.0 cc` / `40.0 cc` | `113.0 cc` / `42.0 cc` | N/A | `[CALIBRATED ESTIMATE]` (`19.3%` & `29.6%` sag @ 75kg; X2 `0 → 3` tokens `> 35%` ramp) |
 | **Dimple Port $s_{\text{eq}}$ & $\gamma_{\text{dyn}}$** | `3.0 mm`, $\gamma = 1.20$ | `3.0 mm`, $\gamma = 1.20$ | `2.5 mm`, $\gamma = 1.20$ | N/A | `[CALIBRATED ESTIMATE]` |
 | **HSC Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 range is disputed, see [open discrepancies](./DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
+| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 range is disputed, see [open discrepancies](../DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
 | **HSR Clicks (Base @ 75kg)** | `8 clicks` (`6 out`) | `8 clicks` (`6 out`) | `8 clicks` (`4 out`) | **Hidden / Fixed Factory Shim** | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`8 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. GRIP2 base clicks and Float X2 range are disputed, see [open discrepancies](./DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
+| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`8 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. GRIP2 base clicks and Float X2 range are disputed, see [open discrepancies](../DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
 | **External HBO Dial** | None | None | None | **`5 positions`** (`Pos 3` base, last `20%` stroke) | `[VERIFIED OEM]` RS Super Deluxe Coil RC2T |
 | **Seal Breakaway / Dynamic** | `26 N` / `16 N` (+$\mu_b N_b$) | `26 N` / `16 N` (+$\mu_b N_b$) | `28 N` / `18 N` | `16 N` / `11 N` | `[CALIBRATED ESTIMATE]` SKF/Shockcraft `15–40 N` |
 | **Bottom-Out Bumper ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$)** | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `56 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `54 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` MCU durometer curve |
@@ -496,7 +496,7 @@ export interface ChassisDynamicsSolver {
 }
 ```
 
-In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{ chassisHeave_m, chassisPitch_rad, frontStroke_m, rearRockerAngle_rad, rearPivots }`. In 2-DOF MVP, the unselected suspension end holds its isothermal `staticSag` value and `chassisHeave_m` / `chassisPitch_rad` are solved in closed form from both axle positions so both tyres share the active wheel's ground clearance (zero in contact); in 4-DOF, all four fields animate simultaneously without changing a single mesh or bone in the rig.
+In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{ chassisHeave_m, chassisPitch_rad, frontStroke_m, rearRockerAngle_rad, rearPivots }`. In 2-DOF MVP, the unselected suspension end holds its isothermal `staticSag` value and `chassisHeave_m` / `chassisPitch_rad` are solved in closed form from both axle positions so both tyres share the active wheel's ground clearance (zero in contact); in 4-DOF, all four fields animate simultaneously without changing a single mesh or bone in the rig. That is planned in [full-bike-rider-terrain.md](./full-bike-rider-terrain.md).
 
 ---
 
@@ -637,3 +637,9 @@ flowchart TD
 >   1. **Zero React Commits During Steady Playback:** React `<Profiler onRender>` records **`0` commits** across `5.0 s` (`300` frames) of active Trail Run playback and Live Dyno Shaker oscillation.
 >   2. **Frame Budget & GC Stability:** Chrome DevTools Performance recording over `10 s` simultaneous 3D Full Bike articulation + 3 live `uPlot` operating dots shows **`< 4.0 ms` average JS frame execution time** at `60 fps` and zero sawtooth major-GC pauses.
 >   3. **Tab-Switch & Mode-Switch Integrity:** Backgrounding the browser tab for `10 s` during Live Dyno / Drop Mode produces zero solver blowup (`dt_wall` clamped to `50 ms`), and toggling `Isolated ↔ Full Bike` 3D view preserves active physics state and pinned A/B ghost traces without drift.
+
+---
+
+#### Milestone 6 — Full-Bike Solver, Rider Model & Terrain Floor *(planned)*
+
+The specification, tasks and Verification Gate 4 are in [full-bike-rider-terrain.md](./full-bike-rider-terrain.md).

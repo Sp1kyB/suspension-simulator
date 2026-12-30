@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-fo8mov`
+- **Completed:** physics review of `v1.1.0`, issues #88–#97 (plus #47, #87), audits moved to `docs/audits/`, plan documents moved to `docs/plan/`, change request adding Milestone 6 (full bike, rider, terrain floor). Plan only: nothing is built.
+- **Key files:** `docs/audits/**`, `docs/plan/**` (new: `full-bike-rider-terrain.md`), `docs/DECISIONS_AND_RISKS.md`, `agent/TASKS.md`.
+- **Verification:** 239 unit tests passed on `8c960b7`; no `src/**` change since. One test import path follows the moved plan file; that test, lint and typecheck pass.
+- **Gotchas:** rider constants are estimates. `docs/audits/physics-review-scripts/half.mjs` is the reference model for Gate 4.
+- **Next:** review of the plan. Do not start `M6-01` until the owner says so and approves changing `src/types/**`.
+
 ## [2026-12-30] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-ryq05l`
 - **Completed:** full GitHub audit: docs checked against the code, changelog against every commit, plus releases, issues, PRs and CI.
 - **Key files:** `README.md`, `CHANGELOG.md`, `docs/**`, `agent/**`, `index.html` (page icon).
@@ -24,9 +31,3 @@
 - **Verification:** Tests 239 passed (239); typecheck and build pass.
 - **Gotchas:** Table C ratios are 0.37-0.52 compression and 0.75-1.08 rebound on the stated basis (old targets 0.31-0.35 / 0.68-0.72), damping not retuned. Bumper hysteresis no longer in telemetry.
 - **Next:** ISS-072, then final report.
-
-## [2026-12-30] Agent: Claude remediation lead (opus+sonnet) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-040, ISS-041, ISS-069 (`8adf8da`), cluster WS-J. Ring-buffer live trace with delta messages (8.9 MB/s to 28 kB/s), throttled trace chart redraws, bundle split under 500 kB per chunk.
-- **Verification:** Tests 218 passed (218); typecheck and build pass.
-- **Gotchas:** packet.traceSlab is a view valid only until the next tick. Bundle split improves caching, not first load.
-- **Next:** WS-K (ISS-045, 046, 059-068, 072).

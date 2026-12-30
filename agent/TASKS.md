@@ -1,7 +1,7 @@
 # Task Board — MTB Suspension Simulator
 
 Legend: `[ ]` Todo | `[~]` In Progress | `[x]` Done | `[!]` Blocked
-Source Blueprint: [docs/implementation_plan.md](../docs/implementation_plan.md) §5 · Workflow Rules: [AGENTS.md](./AGENTS.md)
+Source Blueprint: [docs/plan/implementation_plan.md](../docs/plan/implementation_plan.md) §5 · Workflow Rules: [AGENTS.md](./AGENTS.md)
 
 All `18` milestone tasks are done. Work after `v1.0.0` is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues). Entries below record each task as it was built.
 
@@ -52,3 +52,20 @@ All `18` milestone tasks are done. Work after `v1.0.0` is tracked in [GitHub Iss
 | `M5-01` | End-to-end wiring: Trail Run, A/B ghosting, Live Dyno/Drop Test & `Isolated ↔ Full Bike` single-frame lockstep | `src/App.tsx`, `src/ui/DashboardLayout.tsx` | `npm run typecheck && npm run build` | Carbon / Opus | `[x]` | Antigravity / `6feda5c` |
 | `M5-02` | **Verification Gate 2:** React `<Profiler>` `0`-commit 300-frame playback test & `5 s` tab-switch `dt_wall` clamp test | `tests/zeroCommitPlayback.test.tsx` | `npx vitest run tests/zeroCommitPlayback.test.tsx` | Neon / Sonnet | `[x]` | Antigravity / `5ef5781` |
 | `M5-03` | Final release sign-off: full test suite, production bundle & `1280×800–2560×1440` `< 4 ms` frame-budget smoke audit | `package.json` (scripts check only) | `npm run typecheck && npx vitest run && npm run build` | Helium / Sonnet | `[x]` | Antigravity / `d6c9003` |
+
+---
+
+## Milestone 6: Full-Bike Solver, Rider Model & Terrain Floor (Planned)
+Specification: [full-bike-rider-terrain.md](../docs/plan/full-bike-rider-terrain.md). Run in order; `M6-07` and `M6-08` can run side by side but both touch `FullBikeEnduroRig.tsx`.
+
+| ID | Task | Scope / Files | Verify Gate | Recommended Model | Status | Owner / Commit |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `M6-01` | Add the full-bike, rider and both-ends contracts (plan §7). **Blocked:** owner must approve changing `src/types/**` | `src/types/**` | `npm run typecheck` | Carbon / Opus | `[!]` | — |
+| `M6-02` | `FullBikeSolver` with the rider locked to the frame, rear terrain delay (plan §2–3, [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)) | `src/physics/solvers/fullBikeSolver.ts`, `tests/physics/fullBikeSolver.test.ts` | `npx vitest run tests/physics/fullBikeSolver.test.ts` (Gate 4: 1, 3, 4) | Carbon / Opus | `[ ]` | — |
+| `M6-03` | Rider on sprung legs and arms (plan §4, [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)) | `src/physics/components/riderBody.ts`, `src/physics/solvers/fullBikeSolver.ts`, `src/physics/constants/oemSpecs.ts`, `tests/physics/riderModel.test.ts` | `npx vitest run tests/physics/riderModel.test.ts` (Gate 4: 2, 3, 5) | Carbon / Opus | `[ ]` | — |
+| `M6-04` | Live Drop Test on the full bike; Live Dyno stays single-end | `src/physics/solvers/liveStepper.ts`, `tests/physics/fullBikeLive.test.ts` | `npx vitest run tests/physics/fullBikeLive.test.ts` | Carbon / Opus | `[ ]` | — |
+| `M6-05` | Worker messages and KPIs for both ends, plus rider g | `src/worker/**`, `src/physics/kpi/**`, `tests/fullBikeWorker.test.ts` | `npx vitest run tests/fullBikeWorker.test.ts tests/workerClient.test.ts` (Gate 4: 8, solve time) | Neon / Sonnet | `[ ]` | — |
+| `M6-06` | Selector changes only graphs, dials and cards; store the fitted shock; pose from the solver; pins keep both ends; remove the old messages (types approval from `M6-01`) | `src/store/**`, `src/telemetry/**`, `src/ui/**`, `src/charts/**`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/worker/**`, `src/types/contracts.ts`, `tests/selectionOnlyChangesGraphs.test.tsx` | `npx vitest run tests/selectionOnlyChangesGraphs.test.tsx tests/zeroCommitPlayback.test.tsx tests/fullBikeGrounding.test.tsx` (Gate 4: 6, 8) | Carbon / Opus | `[ ]` | — |
+| `M6-07` | Basic terrain floor matching the graph (plan §6) | `src/scene/TerrainFloor.tsx`, `src/scene/SimViewportCanvas.tsx`, `src/scene/hooks/useImperativeRigSync.ts`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `tests/terrainFloor.test.tsx` | `npx vitest run tests/terrainFloor.test.tsx tests/viewportFraming.test.tsx` (Gate 4: 7) | Neon / Sonnet | `[ ]` | — |
+| `M6-08` | Simple rider figure driven by rider height and pitch | `src/scene/rigs/RiderFigure.tsx`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `tests/riderFigure.test.tsx` | `npx vitest run tests/riderFigure.test.tsx` (feet and hands within `1 mm` of pedals and bars) | Neon / Sonnet | `[ ]` | — |
+| `M6-09` | Recheck golden scenarios on the new model, retune estimates only, update docs and changelog | `src/physics/constants/oemSpecs.ts`, `src/data/models.ts`, `tests/**`, `docs/**`, `README.md`, `CHANGELOG.md` | `npm run lint && npm test && npm run build && npm run test:e2e` | Carbon / Opus | `[ ]` | — |

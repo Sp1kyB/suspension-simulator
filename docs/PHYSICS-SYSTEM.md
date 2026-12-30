@@ -1,7 +1,7 @@
 # Physics System Reference — MTB Suspension Simulator
 
 > **Scope:** Complete mathematical and numerical reference for the deterministic 2-DOF quarter-bike suspension engine, closed-loop 4-bar Horst-link kinematics, trail scenarios, KPIs, and verified/calibrated parameters.
-> **Companion Docs:** [README.md](../README.md) · [DEVELOPMENT-PLAN.md](./DEVELOPMENT-PLAN.md) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) · [implementation_plan.md](./implementation_plan.md)
+> **Companion Docs:** [README.md](../README.md) · [DEVELOPMENT-PLAN.md](./plan/DEVELOPMENT-PLAN.md) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) · [implementation_plan.md](./plan/implementation_plan.md)
 
 ---
 
@@ -54,6 +54,7 @@ export interface ChassisDynamicsSolver {
 ```
 
 - **MVP 2-DOF:** State vector $[z_s, \dot{z}_s, z_u, \dot{z}_u]$; the active end articulates while the unselected end holds its isothermal `staticSag` value.
+- **Planned (Milestone 6):** the full-bike model adds rider height and pitch to the vector below and becomes 6-DOF. See [full-bike-rider-terrain.md](./plan/full-bike-rider-terrain.md).
 - **Future 4-DOF:** State vector $[z_{\text{cg}}, \dot{z}_{\text{cg}}, \theta_{\text{pitch}}, \dot{\theta}_{\text{pitch}}, z_{u,f}, \dot{z}_{u,f}, z_{u,r}, \dot{z}_{u,r}]$ with $\Delta z_{w,f} = z_{u,f} - (z_{\text{cg}} + L_f \sin\theta_{\text{pitch}})$ and rear terrain phase delay $z_r(d - L_{\text{wb}})$.
 
 ---
@@ -110,7 +111,7 @@ At static equilibrium ($g_{\text{ext}} = 0$, zero velocity), $F_{\text{shaft}}(s
     - **`8,000 Hz`** if $s$ or $s + v_s\Delta t/4$ lies past a solid backstop ($s > S_{\max}$ or $s < -3\text{ mm}$);
     - **`4,000 Hz`** (`STIFF_SUBSTEPS = 4`) if the reachable interval touches $|\delta_t| < 0.004\text{ m}$ (`STIFF_TYRE_BAND_M`), $s < 0.04\,S_{\max}$ (`STIFF_STROKE_LOW_FRACTION`), $s > 0.78\,S_{\max}$ (`STIFF_STROKE_HIGH_FRACTION`) or $|v_s| < 0.015\text{ m/s}$ (`STIFF_SHAFT_VEL_BAND_MPS`);
     - **`1,000 Hz`** otherwise.
-- **Solid Backstops:** A $C^1$ quadratic contact outside `[-3 mm, S_max]` bounds extreme overloads only (see §2.5C of [implementation_plan.md](./implementation_plan.md)). It holds `2.0 m` / `115 kg` drops inside `[-5 mm, S_max + 2 mm]`; stock `75 kg` hits at the default `7.5 m/s` are arrested by the MCU bumper.
+- **Solid Backstops:** A $C^1$ quadratic contact outside `[-3 mm, S_max]` bounds extreme overloads only (see §2.5C of [implementation_plan.md](./plan/implementation_plan.md)). It holds `2.0 m` / `115 kg` drops inside `[-5 mm, S_max + 2 mm]`; stock `75 kg` hits at the default `7.5 m/s` are arrested by the MCU bumper.
 - **Safety Guards:** `Number.isFinite` checks on all 4 stage derivatives and velocity clamping to $|v_s| \le 25\text{ m/s}$.
 
 ---
