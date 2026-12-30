@@ -5,8 +5,8 @@ Every audit of the simulator, newest first. Findings are tracked in [GitHub Issu
 | Audit | Version | Contents |
 | :--- | :--- | :--- |
 | Physics and maths review | `v1.1.0` | [Report](./physics-review-v1.1.0.md) · [check scripts](./physics-review-scripts/README.md) · [open `physics` issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=is%3Aopen+label%3Aphysics) |
-| Code, UI and physics audit | `v1.0.0` | [Raw report](./Claude-issue-tracker.md) · [index of its 75 findings](./ISSUE_TRACKER.md) · [screenshots](./v1.0.0-evidence/) |
+| Code, UI and physics audit | `v1.0.0` | [Raw report](./Claude-issue-tracker.md) · [earlier Antigravity report](./antigravity-v1.0.0-audit.md) · [index of all 75 findings](./ISSUE_TRACKER.md) · [screenshots](./v1.0.0-evidence/) |
 
-The `ISS` numbers in the raw `v1.0.0` report and its screenshots are its own. They do not match the audit IDs in the index or in GitHub Issues.
+The `ISS` numbers in the raw `v1.0.0` reports and screenshots are each report's own. They do not match the audit IDs in the index or in GitHub Issues.
 
 Put new audits in this folder, add a row above, and open one GitHub issue per finding with the `audit` label.
