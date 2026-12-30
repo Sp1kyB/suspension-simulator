@@ -289,34 +289,38 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.lastSprungAccG = k1[1]! / GRAVITY_MPS2;
   }
 
-  private isStiffRegime(t_s: number): boolean {
+  private getSubstepCount(t_s: number): number {
     if (this.disableAdaptiveSubstepping) {
-      return false;
+      return 1;
     }
     const zS = this.state[0]!;
     const vS = this.state[1]!;
     const zU = this.state[2]!;
     const vU = this.state[3]!;
 
+    const kin = this.kinematics.solveFromWheelCompression(zU - zS, vU - vS, false);
+    if (kin.stroke_m > this.maxStroke_m - 0.001 || kin.stroke_m < -0.0025) {
+      return 16;
+    }
+
     this.sampleTerrainAt(t_s);
     const deltaT = this.terrainScratch.elevation_m - zU;
     if (Math.abs(deltaT) < 0.004) {
-      return true;
+      return STIFF_SUBSTEPS;
     }
-    const kin = this.kinematics.solveFromWheelCompression(zU - zS, vU - vS, false);
     if (
       kin.stroke_m < 0.04 * this.maxStroke_m ||
       kin.stroke_m > 0.78 * this.maxStroke_m ||
       Math.abs(kin.shaftVel_mps) < 0.015
     ) {
-      return true;
+      return STIFF_SUBSTEPS;
     }
-    return false;
+    return 1;
   }
 
-  /** Advance state by dt_s using adaptive 1000/4000 Hz RK4 (§2.8). */
+  /** Advance state by dt_s using adaptive 1000/4000 Hz RK4 (16x on mechanical solid-stop walls) (§2.8). */
   public stepRK4(t_s: number, dt_s: number): void {
-    const substeps = this.isStiffRegime(t_s) ? STIFF_SUBSTEPS : 1;
+    const substeps = this.getSubstepCount(t_s);
     const h = dt_s / substeps;
     let t = t_s;
     for (let s = 0; s < substeps; s++) {
