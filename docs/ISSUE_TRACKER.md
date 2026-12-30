@@ -79,8 +79,8 @@
 | [`ISS-024`](#iss-024) | `P1` | Worker · Resilience | Unrecoverable Live mode freeze after worker error ("Drop Now" stops responding) | `CL-024` | `v1.0.1` | `[x]` |
 | [`ISS-025`](#iss-025) | `P1` | Web UI · Worker | Paused Live shaker stops worker; dial/model edits ignored & resume resets to `t=0` | `CL-025` | `v1.0.1` | `[x]` |
 | [`ISS-026`](#iss-026) | `P1` | Web UI · Transport | Timeline scrubber does not pause playback while dragging thumb | `CL-026` | `v1.0.1` | `[x]` |
-| [`ISS-027`](#iss-027) | `P1` | Testing · Gate 1 | Stability test checks only `8` correlated cases on `29er` (missed `ISS-002` crash) | `CL-014` | `v1.0.1` | `[ ]` |
-| [`ISS-028`](#iss-028) | `P1` | Testing · Gate 2 | Gate 2 test mocks `uPlot` & omits real App, 3D canvas, worker, store & rig invariants | `IT-015`, `CL-016` | `v1.0.1` | `[ ]` |
+| [`ISS-027`](#iss-027) | `P1` | Testing · Gate 1 | Stability test checks only `8` correlated cases on `29er` (missed `ISS-002` crash) | `CL-014` | `v1.0.1` | `[x]` |
+| [`ISS-028`](#iss-028) | `P1` | Testing · Gate 2 | Gate 2 test mocks `uPlot` & omits real App, 3D canvas, worker, store & rig invariants | `IT-015`, `CL-016` | `v1.0.1` | `[x]` |
 | [`ISS-029`](#iss-029) | `P2` | Worker · Concurrency | In-flight `RUN_COMPLETE` overwrites `staticSag` after switching to Live mode | `IT-005` | `v1.0.2` | `[ ]` |
 | [`ISS-030`](#iss-030) | `P2` | 3D · Camera & Lighting | Full Bike wheels clip edges, Drop Test spawns above frame & dark frame low contrast | `IT-007`, `CL-069` | `v1.0.2` | `[ ]` |
 | [`ISS-031`](#iss-031) | `P2` | 3D · Camera | Isolated Fox 38 steerer, dials, and dropouts cropped at top and bottom | `CL-029` | `v1.0.2` | `[ ]` |
@@ -105,7 +105,7 @@
 | [`ISS-050`](#iss-050) | `P2` | Testing · Physics | Golden LSR packing & HSC separation tests run on GRIP X2 only | `CL-038` | `v1.0.2` | `[ ]` |
 | [`ISS-051`](#iss-051) | `P2` | Testing · Physics | Energy decay test allows `+0.05 J/ms` vs. `7e-10 J` measured numerical noise | `CL-039` | `v1.0.2` | `[ ]` |
 | [`ISS-052`](#iss-052) | `P2` | Testing · Physics | Loose tolerances in `springs`, `kinematicsClosure`, and `scenariosAndKpis` tests | `CL-040` | `v1.0.2` | `[ ]` |
-| [`ISS-053`](#iss-053) | `P2` | Docs · Accuracy | `README.md` prematurely claims "Gates 1–3 Passed" and "locked 60 fps" | `CL-031` | `v1.0.1` | `[ ]` |
+| [`ISS-053`](#iss-053) | `P2` | Docs · Accuracy | `README.md` prematurely claims "Gates 1–3 Passed" and "locked 60 fps" | `CL-031` | `v1.0.1` | `[x]` |
 | [`ISS-054`](#iss-054) | `P2` | Docs · Governance | Five wall constants & `16×` substep tier untagged (`[CALIBRATED ESTIMATE]`, Rule 4) | `CL-032` | `v1.0.1` | `[x]` |
 | [`ISS-055`](#iss-055) | `P2` | Docs · Accuracy | `implementation_plan.md` wireframe `~3.18 g` peak contradicts `12.25 g` default run | `CL-036` | `v1.0.2` | `[ ]` |
 | [`ISS-056`](#iss-056) | `P2` | Repo · CI | Missing `.github/` CI workflow enforcing typecheck, tests, and build on PRs | `CL-057` | `v1.0.2` | `[ ]` |
@@ -347,7 +347,7 @@
 
 ### ISS-027
 - **Title:** Stability test checks only `8` correlated cases on `29er` (missed `ISS-002` crash)
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `326b577`
 - **Sources / Evidence:** `CL-014` (`FIX-08`) · Runtime, audit probe
 - **Affected Files:** `tests/physics/stabilityAndConvergence.test.ts:47-51`
 - **Problem & Details:** Gate 1 is supposed to prove zero `NaN`/`Infinity` across every corner combination and wheel size, but currently only tests `8` correlated cases per damper on `29er`, missing the `ISS-002` crash completely.
@@ -355,7 +355,7 @@
 
 ### ISS-028
 - **Title:** Gate 2 test mocks `uPlot` & omits real App, 3D canvas, worker, store & rig invariants
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `326b577`
 - **Sources / Evidence:** `IT-015` + `CL-016` (`FIX-09`) · Static audit (both trackers)
 - **Affected Files:** `tests/zeroCommitPlayback.test.tsx:82,812,908,940-942`; untested `src/worker/workerClient.ts`, `src/store/useSimConfigStore.ts`, `src/scene/rigs/**`
 - **Problem & Details:** Gate 2 only mounts `DashboardLayout` with a mocked `uPlot`, excluding `App`, the Web Worker, the 3D canvas, real frame-time budgets (`< 4 ms`), and scrub assertions. Consequently, `ISS-001` (blank charts) and 3D regressions were invisible to automated tests. Core state/worker/rig modules also lack unit tests.
@@ -559,7 +559,7 @@
 
 ### ISS-053
 - **Title:** `README.md` prematurely claims "Gates 1–3 Passed" and "locked 60 fps"
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.1` · Resolved in `326b577`
 - **Sources / Evidence:** `CL-031` (`FIX-13`) · Runtime, reproduced by lead
 - **Affected Files:** `README.md:5,13`
 - **Problem & Details:** Public README asserts all verification gates passed and locked `60 fps`, while full Gate 1 fails (`ISS-002`, `ISS-014`) and Gate 2 never tested the 3D view (`ISS-028`; `HANDOFF.md:9` still lists DevTools verification as open).
@@ -780,3 +780,4 @@
 | 2026-12-30 | Cluster 1D: resolved ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 (model: opus, commit `249684d`). One-in-flight worker queue with latest-wins, live pause keeps the session, crash recovery, hot loop 20-40% faster. |
 | 2026-12-30 | Cluster 1E: resolved ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 (model: sonnet, commit `54375c5`). Weight field commits on blur, Baseline A is one trail snapshot with context, N/A for bench/live KPIs, scrub pauses playback. |
 | 2026-12-30 | Cluster 1F: resolved ISS-016, ISS-017, ISS-018, ISS-019 (model: sonnet+opus, commit `5451e08`). One-row top bar with no overflow at 1280/1440, Fox 38 crown fixed, terrain-relative heave, analytic pitch from both axles. |
+| 2026-12-30 | Cluster 1G: resolved ISS-027, ISS-028, ISS-053 (model: opus+haiku, commit `326b577`). Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app (npm run test:e2e), README claims made accurate. |

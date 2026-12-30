@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (opus+haiku) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-027, ISS-028, ISS-053 (`326b577`), cluster 1G. Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app (npm run test:e2e), README claims made accurate.
+- **Verification:** Tests 143 passed (143); typecheck and build pass.
+- **Gotchas:** Wave 1 (v1.0.1) complete. Real-GPU 60 fps and GC pauses still unverified; no CI yet (ISS-056).
+- **Next:** Wave 2: WS-F (ISS-029, 033, 034, 035, 043, 044).
+
 ## [2026-12-30] Agent: Claude remediation lead (sonnet+opus) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-016, ISS-017, ISS-018, ISS-019 (`5451e08`), cluster 1F. One-row top bar with no overflow at 1280/1440, Fox 38 crown fixed, terrain-relative heave, analytic pitch from both axles.
 - **Verification:** Tests 140 passed (140); typecheck and build pass.
@@ -24,9 +30,3 @@
 - **Verification:** Tests 85 passed (85); typecheck and build pass.
 - **Gotchas:** Calibration side effects to review: fork hangs ~5 mm short of top-out in the air; air springs softer deep (Fox 38 12 m/s square-edge peak g 40 to 82); HBO 5 is now 48000.
 - **Next:** Cluster 1D (worker flow, solve speed).
-
-## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 (`2ad1d66`), cluster 1B. Predictive substepping, softer documented backstop, stiffer rear bumpers, recalibrated coil HBO; 768-corner energy/NaN tests.
-- **Verification:** Tests 70 passed (70); typecheck and build pass.
-- **Gotchas:** 95/115 kg can still bottom out at HBO 5. Rear spring curve and HBO 5 dyno curve may exceed locked chart axes (check in ISS-065/066).
-- **Next:** Cluster 1C (air sag, KPIs, scenarios).
