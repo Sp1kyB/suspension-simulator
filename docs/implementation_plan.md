@@ -148,7 +148,9 @@ Given rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default
 4. **Berms / G-Outs (Tests Mid-Stroke Air/Coil Support & LSC Platform):**
    - Smooth long-wavelength rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) coupled with two sustained centrifugal cornering pulses in $g_{\text{ext}}(t)$ peaking at $+1.35\,g$ (`duration` $1.4\text{ s}$ each, half-sine bell envelope) that load suspension at low shaft velocity ($|v_s| < 0.18\text{ m/s}$).
 5. **Mixed Enduro Trail Run (Full-Spectrum Benchmark, `12.0 s`):**
-   - Concatenates High-Speed Chatter ($1.0\text{–}3.5\text{ s}$) $\to$ Sustained `1.2 g` Berm ($4.0\text{–}5.8\text{ s}$) $\to$ Square-Edge Root Garden ($6.3\text{–}8.5\text{ s}$) $\to$ `1.2 m` Drop-to-Flat Recovery ($9.0\text{–}12.0\text{ s}$).
+   - Fixed course in distance (layout `[CALIBRATED ESTIMATE]`; times are at the default `7.5 m/s`): High-Speed Chatter ($d \in [7.5, 26.25]\text{ m}$, `40 mm` / `0.55 m`, $1.0\text{–}3.5\text{ s}$) $\to$ `1.2 g` Berm with `180 mm` roller ($d \in [30, 43.5]\text{ m}$, $4.0\text{–}5.8\text{ s}$) $\to$ Square-Edge Root Garden ($d \in [47.25, 63.75]\text{ m}$, `55 / 80 / 105 mm` hits at $48.0, 53.25, 58.5\text{ m}$, $6.3\text{–}8.5\text{ s}$) $\to$ `1.2 m` Drop-to-Flat Recovery (lip at $d = 67.5\text{ m}$, `0.1 m` face, $9.0\text{–}12.0\text{ s}$).
+   - The whole course before the lip sits on a flat deck at $z_r = 1.2\text{ m}$ (as in Big Drop), so there is no takeoff ramp or kicker. The berm load envelope follows distance; its `1.2 g` peak does not scale with speed.
+   - The run is always `12.0 s`, so the lip is only reached at `5.7 m/s` or faster.
 
 ### 2.4 Unilateral Tyre Contact Mechanics
 
@@ -178,6 +180,9 @@ Clamp gas-law evaluation stroke to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max}
   $$P_{\text{pos}}(s_g) = P_{\text{neg}}(s_g) = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_g}\right)^{\!\gamma}$$
 - **Isolated Compression Zone ($s_g > s_{\text{eq}}$):** The piston seal passes the dimple at $P_{\text{eq}} = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_{\text{eq}}}\right)^{\!\gamma}$:
   $$P_{\text{pos}}(s_g) = P_{\text{eq}} \left(\frac{V_{\text{pos},0} - A_{\text{pos}} s_{\text{eq}}}{V_{\text{pos},0} - A_{\text{pos}} s_g}\right)^{\!\gamma}, \qquad P_{\text{neg}}(s_g) = P_{\text{eq}} \left(\frac{V_{\text{neg},0} + A_{\text{neg}} s_{\text{eq}}}{V_{\text{neg},0} + A_{\text{neg}} s_g}\right)^{\!\gamma}$$
+- **Dynamic Charge Anchored at Static Sag:** The equations here describe gas settled at top-out. A run instead starts with gas settled at the isothermal static sag stroke $s_{\text{sag}}$, so each sealed chamber's polytropic constant is fixed there:
+  $$P_j(s_g) = P_j^{\gamma=1}(s_{\text{sag}}) \left(\frac{V_j(s_{\text{sag}})}{V_j(s_g)}\right)^{\!\gamma_{\text{dyn}}}, \qquad j \in \{\text{pos}, \text{neg}\}$$
+  Dynamic and static forces are then identical at $s_{\text{sag}}$: runs start in equilibrium and settle back to the displayed sag. Extending past the port mixes both chambers at constant internal energy, $P_{\text{mix}} = (P_{\text{pos}} V_{\text{pos}} + P_{\text{neg}} V_{\text{neg}}) / V_{\text{tot}}$ at $s_{\text{eq}}$. If $s_{\text{sag}} \le s_{\text{eq}}$, the common port pressure is anchored instead. The force remains a single-valued function of stroke; re-charging of the chambers on each port crossing is not modelled.
 - **Net Axial Gas Spring Force ($C^0$-exact across $s = s_{\text{eq}}$, smoothed over $\pm 0.5\text{ mm}$ dimple width via cubic `smoothstep` for $C^1$ stiffness continuity):**
   $$F_{\text{air}}(s) = P_{\text{pos}}(s_g)\,A_{\text{pos}} - P_{\text{neg}}(s_g)\,A_{\text{neg}} - P_{\text{atm}}\,A_{\text{eff}}$$
 
@@ -208,14 +213,15 @@ Define the smooth ramp $r_\delta(x) \triangleq \frac{1}{2}\left(x + \sqrt{x^2 + 
 
 **Click-to-Coefficient Interpolation & Damper Architecture Fidelity:**
 For any adjuster with $n_{\text{out}} \in [0, N_{\max}]$ clicks from closed (note: for RC2T's 5-position detents $d \in \{-2, -1, 0, +1, +2\}$ from open `-2` to firm `+2`, $n_{\text{out}} = 2 - d \in \{4, 3, 2, 1, 0\}$ with $N_{\max} = 4$), define normalised firmness $\alpha \triangleq 1 - \frac{n_{\text{out}}}{N_{\max}} \in [0, 1]$ ($\alpha = 0$ fully open, $\alpha = 1$ fully closed):
-$$c(\alpha) = c_{\text{open}} + (c_{\text{closed}} - c_{\text{open}})\,\alpha^{1.15}, \qquad v_{\text{knee}}(\alpha) = v_{\text{knee,open}} + (v_{\text{knee,closed}} - v_{\text{knee,open}})\,\alpha$$
+$$c(\alpha) = c_{\text{open}} + (c_{\text{closed}} - c_{\text{open}})\,\alpha^{p}, \qquad p = \frac{\ln\!\big[(c_{\text{base}} - c_{\text{open}}) / (c_{\text{closed}} - c_{\text{open}})\big]}{\ln \alpha_{\text{base}}}, \qquad v_{\text{knee}}(\alpha) = v_{\text{knee,open}} + (v_{\text{knee,closed}} - v_{\text{knee,open}})\,\alpha$$
+The exponent $p$ is derived per channel, with $\alpha_{\text{base}}$ the firmness of the Table B base click setting, so every adjuster passes exactly through its Table C open, base and closed values.
 To capture real hydraulic bleed-vs-shim cross-talk (`GRIP2` 20 mm VVC has `κ_ct = 0.18` LSC-to-HSC bleed interaction, whereas `GRIP X2` 24 mm 23-shim base valve reduces cross-talk to `κ_ct = 0.05`, and twin-tube `Float X2` / decoupled `RC2T` have `κ_ct = 0.03`):
 $$c_{\text{HSC,eff}}(\alpha_{\text{HSC}}, \alpha_{\text{LSC}}) = c_{\text{HSC}}(\alpha_{\text{HSC}}) \cdot \big(1 + \kappa_{\text{ct}}\,\alpha_{\text{LSC}}\big)$$
 
 #### B. RockShox Super Deluxe RC2T 5-Position Hydraulic Bottom Out (HBO)
 Active **exclusively** on the Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, active needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
 $$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks out`, `Position 5` = closed / `0 clicks out`) selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 40000\}\text{ N}\cdot\text{s/m}$.
+where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks out`, `Position 5` = closed / `0 clicks out`) selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 48000\}\text{ N}\cdot\text{s/m}$.
 
 #### C. Regularised Stribeck Seal Stiction & Fork Bushing Friction
 With smooth velocity threshold $v_{\text{fric}} = 0.003\text{ m/s}$ (`3 mm/s`) and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
@@ -272,6 +278,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
      *(Positive values `+8%` indicate packing down into mid-stroke; near `0%` indicates balanced recovery).*
   5. **Chassis Acceleration / Harshness (`Peak g` & `RMS g`):**
      $$a_{\text{peak},g} = \max_{t} \frac{|\ddot{z}_s(t)|}{g_0}, \qquad a_{\text{RMS},g} = \sqrt{\frac{1}{T} \int_0^T \left(\frac{\ddot{z}_s(t)}{g_0}\right)^{\!2} \mathrm{d}t}$$
+     Both are accumulated at every integration substep (RMS by time-weighted trapezoid), not from the `500 Hz` telemetry, which misses short impact spikes.
 
 ### 2.9 Verified OEM & Calibrated Parameter Tables
 
@@ -321,7 +328,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.31$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=0.69$) | `240 → 400 → 700` ($v_k: 0.25 \to 0.50$) | `0.18` (20mm VVC) |
 | **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.35$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `460 → 920 → 1650` ($\zeta=0.72$) | `230 → 380 → 720` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
 | **Fox Float X2** | `1900 → 3100 → 6200` ($\zeta=0.31$) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.68$) | `1600 → 2800 → 4800` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
-| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.34$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.70$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..40000`) |
+| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.34$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.70$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..48000`) |
 
 ---
 

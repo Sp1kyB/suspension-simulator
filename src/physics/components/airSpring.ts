@@ -18,8 +18,20 @@ import {
 export const DIMPLE_BLEND_HALF_WIDTH_M = 0.0005;
 
 const MIN_VOLUME_M3 = 1e-12;
+const BLEND_ENERGY_INTERVALS = 16;
 
 export type AirGammaMode = 'static' | 'dynamic';
+
+/**
+ * Polytropic gas charge for one exponent: P * V^gamma of each connected volume.
+ * `equalised` applies while the transfer port joins both chambers, `pos` / `neg` once it is sealed.
+ */
+interface GasCharge {
+  readonly gamma: number;
+  readonly equalised: number;
+  readonly pos: number;
+  readonly neg: number;
+}
 
 export interface AirSpringModel {
   readonly spec: AirSpringSpec;
@@ -33,6 +45,8 @@ export interface AirSpringModel {
   readonly aNeg_m2: number;
   readonly aEff_m2: number;
   readonly sEq_m: number;
+  /** Stroke at which the dynamic charge matches isothermal chamber pressures [m] (static sag). */
+  readonly anchorStroke_m: number;
   /** Zero-allocation evaluation using isothermal (static) or polytropic (dynamic) exponent. */
   evaluate(stroke_m: number, gammaMode: AirGammaMode): number;
   /** Zero-allocation evaluation using an explicit thermodynamic exponent gamma. */
@@ -51,67 +65,18 @@ function smoothstep01(t: number): number {
 }
 
 /**
- * Evaluate EVOL dual-chamber air spring axial force [N] (+F resists compression).
- * Pre-validates positive chamber volume against volume-spacer over-fill and clamps
- * gas-law stroke to [0, 0.992 * maxStroke_m] to prevent zero-volume singularities.
- */
-function evalAirForceCore(
-  stroke_m: number,
-  maxGasStroke_m: number,
-  p0_Pa: number,
-  vPos0_m3: number,
-  vNeg0_m3: number,
-  vTot0_m3: number,
-  aPos_m2: number,
-  aNeg_m2: number,
-  aEff_m2: number,
-  sEq_m: number,
-  pEq_Pa: number,
-  vPosEq_m3: number,
-  vNegEq_m3: number,
-  gamma: number,
-): number {
-  const sG = clamp(stroke_m, 0, maxGasStroke_m);
-  const lo = sEq_m - DIMPLE_BLEND_HALF_WIDTH_M;
-  const hi = sEq_m + DIMPLE_BLEND_HALF_WIDTH_M;
-  const atmForce_N = ATMOSPHERIC_PRESSURE_PA * aEff_m2;
-
-  if (sG <= lo) {
-    const vTot = Math.max(MIN_VOLUME_M3, vTot0_m3 - aEff_m2 * sG);
-    const p = p0_Pa * Math.pow(vTot0_m3 / vTot, gamma);
-    return p * aEff_m2 - atmForce_N;
-  }
-
-  if (sG >= hi) {
-    const vPos = Math.max(MIN_VOLUME_M3, vPos0_m3 - aPos_m2 * sG);
-    const vNeg = Math.max(MIN_VOLUME_M3, vNeg0_m3 + aNeg_m2 * sG);
-    const pPos = pEq_Pa * Math.pow(vPosEq_m3 / vPos, gamma);
-    const pNeg = pEq_Pa * Math.pow(vNegEq_m3 / vNeg, gamma);
-    return pPos * aPos_m2 - pNeg * aNeg_m2 - atmForce_N;
-  }
-
-  // Cubic smoothstep blend over s_eq ± 0.5 mm for C^1 stiffness continuity
-  const vTot = Math.max(MIN_VOLUME_M3, vTot0_m3 - aEff_m2 * sG);
-  const fEq = p0_Pa * Math.pow(vTot0_m3 / vTot, gamma) * aEff_m2 - atmForce_N;
-
-  const vPos = Math.max(MIN_VOLUME_M3, vPos0_m3 - aPos_m2 * sG);
-  const vNeg = Math.max(MIN_VOLUME_M3, vNeg0_m3 + aNeg_m2 * sG);
-  const pPos = pEq_Pa * Math.pow(vPosEq_m3 / vPos, gamma);
-  const pNeg = pEq_Pa * Math.pow(vNegEq_m3 / vNeg, gamma);
-  const fIso = pPos * aPos_m2 - pNeg * aNeg_m2 - atmForce_N;
-
-  const w = smoothstep01((sG - lo) / (2 * DIMPLE_BLEND_HALF_WIDTH_M));
-  return fEq * (1 - w) + fIso * w;
-}
-
-/**
  * Create a precomputed, zero-allocation EVOL air spring model for RK4 stepping.
+ *
+ * `anchorStroke_m` is the stroke at which the gas has settled to ambient temperature (the static sag
+ * stroke in a ridden bike). Each chamber's dynamic P * V^gamma is fixed there, so dynamic and
+ * isothermal forces are identical at the anchor (§0.5, §2.5A). The default 0 anchors at top-out.
  */
 export function createAirSpringModel(
   spec: AirSpringSpec,
   maxStroke_m: number,
   psi: number,
   volumeTokens: number,
+  anchorStroke_m = 0,
 ): AirSpringModel {
   const clampedPsi = clamp(psi, spec.minPsi, spec.maxPsi);
   const clampedTokens = clamp(volumeTokens, spec.minTokens, spec.maxTokens);
@@ -127,96 +92,113 @@ export function createAirSpringModel(
   const aNeg_m2 = spec.negArea_mm2 * M2_PER_MM2;
   const aEff_m2 = aPos_m2 - aNeg_m2;
   const sEq_m = spec.dimpleEqStroke_mm * M_PER_MM;
+  // Clamping gas-law stroke below maxStroke_m prevents a zero-volume singularity
   const maxGasStroke_m = AIR_STROKE_CLAMP_FRACTION * maxStroke_m;
+  const atmForce_N = ATMOSPHERIC_PRESSURE_PA * aEff_m2;
+  const blendLo_m = sEq_m - DIMPLE_BLEND_HALF_WIDTH_M;
+  const blendHi_m = sEq_m + DIMPLE_BLEND_HALF_WIDTH_M;
 
-  // Precompute dimple-crossing state for both static (isothermal) and dynamic (polytropic) exponents
-  const vTotEq_m3 = Math.max(MIN_VOLUME_M3, vTot0_m3 - aEff_m2 * sEq_m);
-  const vPosEq_m3 = Math.max(MIN_VOLUME_M3, vPos0_m3 - aPos_m2 * sEq_m);
-  const vNegEq_m3 = Math.max(MIN_VOLUME_M3, vNeg0_m3 + aNeg_m2 * sEq_m);
+  const posVolume = (s_m: number) => Math.max(MIN_VOLUME_M3, vPos0_m3 - aPos_m2 * s_m);
+  const negVolume = (s_m: number) => Math.max(MIN_VOLUME_M3, vNeg0_m3 + aNeg_m2 * s_m);
+  const totalVolume = (s_m: number) => Math.max(MIN_VOLUME_M3, vTot0_m3 - aEff_m2 * s_m);
 
-  const gammaStatic = spec.gammaStatic;
-  const gammaDynamic = spec.gammaDynamic;
-  const pEqStatic_Pa = p0_Pa * Math.pow(vTot0_m3 / vTotEq_m3, gammaStatic);
-  const pEqDynamic_Pa = p0_Pa * Math.pow(vTot0_m3 / vTotEq_m3, gammaDynamic);
+  // Isothermal chamber pressures at the anchor
+  const sA_m = clamp(anchorStroke_m, 0, maxGasStroke_m);
+  const pEqStatic_Pa = (p0_Pa * vTot0_m3) / totalVolume(sEq_m);
+  const pEqualAnchor_Pa = (p0_Pa * vTot0_m3) / totalVolume(sA_m);
+  const pPosAnchor_Pa = (pEqStatic_Pa * posVolume(sEq_m)) / posVolume(sA_m);
+  const pNegAnchor_Pa = (pEqStatic_Pa * negVolume(sEq_m)) / negVolume(sA_m);
+
+  function createCharge(gamma: number): GasCharge {
+    let equalised = pEqualAnchor_Pa * Math.pow(totalVolume(sA_m), gamma);
+    let pos = pPosAnchor_Pa * Math.pow(posVolume(sA_m), gamma);
+    let neg = pNegAnchor_Pa * Math.pow(negVolume(sA_m), gamma);
+    if (sA_m <= blendLo_m) {
+      // Anchored with the port open: both chambers seal at the common port pressure
+      const pSeal_Pa = equalised * Math.pow(totalVolume(sEq_m), -gamma);
+      pos = pSeal_Pa * Math.pow(posVolume(sEq_m), gamma);
+      neg = pSeal_Pa * Math.pow(negVolume(sEq_m), gamma);
+    } else if (sA_m >= blendHi_m) {
+      // Anchored sealed: extending past the port mixes both chambers at constant internal energy
+      const pPos_Pa = pos * Math.pow(posVolume(sEq_m), -gamma);
+      const pNeg_Pa = neg * Math.pow(negVolume(sEq_m), -gamma);
+      const pMix_Pa =
+        (pPos_Pa * posVolume(sEq_m) + pNeg_Pa * negVolume(sEq_m)) / totalVolume(sEq_m);
+      equalised = pMix_Pa * Math.pow(totalVolume(sEq_m), gamma);
+    }
+    return { gamma, equalised, pos, neg };
+  }
+
+  function equalisedForce(s_m: number, c: GasCharge): number {
+    return c.equalised * Math.pow(totalVolume(s_m), -c.gamma) * aEff_m2 - atmForce_N;
+  }
+
+  function sealedForce(s_m: number, c: GasCharge): number {
+    return (
+      c.pos * Math.pow(posVolume(s_m), -c.gamma) * aPos_m2 -
+      c.neg * Math.pow(negVolume(s_m), -c.gamma) * aNeg_m2 -
+      atmForce_N
+    );
+  }
+
+  /** Axial force [N] (+F resists compression); constant outside [0, maxGasStroke_m]. */
+  function forceFromCharge(stroke_m: number, c: GasCharge): number {
+    const sG = clamp(stroke_m, 0, maxGasStroke_m);
+    if (sG <= blendLo_m) return equalisedForce(sG, c);
+    if (sG >= blendHi_m) return sealedForce(sG, c);
+    // Cubic smoothstep blend over s_eq ± 0.5 mm for C^1 stiffness continuity
+    const w = smoothstep01((sG - blendLo_m) / (2 * DIMPLE_BLEND_HALF_WIDTH_M));
+    return equalisedForce(sG, c) * (1 - w) + sealedForce(sG, c) * w;
+  }
+
+  const staticCharge = createCharge(spec.gammaStatic);
+  const dynamicCharge = createCharge(spec.gammaDynamic);
 
   function evaluateWithGamma(stroke_m: number, gamma: number): number {
-    const pEq_Pa =
-      gamma === gammaStatic
-        ? pEqStatic_Pa
-        : gamma === gammaDynamic
-          ? pEqDynamic_Pa
-          : p0_Pa * Math.pow(vTot0_m3 / vTotEq_m3, gamma);
-    return evalAirForceCore(
-      stroke_m,
-      maxGasStroke_m,
-      p0_Pa,
-      vPos0_m3,
-      vNeg0_m3,
-      vTot0_m3,
-      aPos_m2,
-      aNeg_m2,
-      aEff_m2,
-      sEq_m,
-      pEq_Pa,
-      vPosEq_m3,
-      vNegEq_m3,
-      gamma,
-    );
+    const charge =
+      gamma === spec.gammaStatic
+        ? staticCharge
+        : gamma === spec.gammaDynamic
+          ? dynamicCharge
+          : createCharge(gamma);
+    return forceFromCharge(stroke_m, charge);
   }
 
   function evaluate(stroke_m: number, gammaMode: AirGammaMode): number {
-    if (gammaMode === 'static') {
-      return evalAirForceCore(
-        stroke_m,
-        maxGasStroke_m,
-        p0_Pa,
-        vPos0_m3,
-        vNeg0_m3,
-        vTot0_m3,
-        aPos_m2,
-        aNeg_m2,
-        aEff_m2,
-        sEq_m,
-        pEqStatic_Pa,
-        vPosEq_m3,
-        vNegEq_m3,
-        gammaStatic,
-      );
+    return forceFromCharge(stroke_m, gammaMode === 'static' ? staticCharge : dynamicCharge);
+  }
+
+  /** Integral of c * V^-gamma dV from vFrom to vTo. */
+  function polytropicWork(c: number, gamma: number, vFrom: number, vTo: number): number {
+    if (gamma === 1) return c * Math.log(vTo / vFrom);
+    return (c * (Math.pow(vTo, 1 - gamma) - Math.pow(vFrom, 1 - gamma))) / (1 - gamma);
+  }
+
+  /** Simpson integral of the blended force from blendLo_m to s_m. */
+  function blendEnergy(s_m: number, c: GasCharge): number {
+    const h = (s_m - blendLo_m) / BLEND_ENERGY_INTERVALS;
+    let sum = forceFromCharge(blendLo_m, c) + forceFromCharge(s_m, c);
+    for (let i = 1; i < BLEND_ENERGY_INTERVALS; i++) {
+      sum += (i % 2 === 1 ? 4 : 2) * forceFromCharge(blendLo_m + i * h, c);
     }
-    return evalAirForceCore(
-      stroke_m,
-      maxGasStroke_m,
-      p0_Pa,
-      vPos0_m3,
-      vNeg0_m3,
-      vTot0_m3,
-      aPos_m2,
-      aNeg_m2,
-      aEff_m2,
-      sEq_m,
-      pEqDynamic_Pa,
-      vPosEq_m3,
-      vNegEq_m3,
-      gammaDynamic,
-    );
+    return (sum * h) / 3;
   }
 
   function evaluatePotentialEnergy(stroke_m: number, gammaMode: AirGammaMode): number {
-    if (stroke_m < 0) {
-      // evaluate(s) is constant F(0) for s < 0
-      return evaluate(0, gammaMode) * stroke_m;
+    const c = gammaMode === 'static' ? staticCharge : dynamicCharge;
+    const sG = clamp(stroke_m, 0, maxGasStroke_m);
+    // Force is constant outside the gas-law stroke range
+    let pe = forceFromCharge(sG, c) * (stroke_m - sG);
+    const sOpen_m = Math.min(sG, blendLo_m);
+    pe -= polytropicWork(c.equalised, c.gamma, totalVolume(0), totalVolume(sOpen_m));
+    pe -= atmForce_N * sOpen_m;
+    if (sG > blendLo_m) {
+      pe += blendEnergy(Math.min(sG, blendHi_m), c);
     }
-    const target = clamp(stroke_m, 0, maxGasStroke_m);
-    const steps = 64;
-    const ds = target / steps;
-    let sum = 0.5 * (evaluate(0, gammaMode) + evaluate(target, gammaMode));
-    for (let i = 1; i < steps; i++) {
-      sum += evaluate(i * ds, gammaMode);
-    }
-    let pe = sum * ds;
-    if (stroke_m > maxGasStroke_m) {
-      // evaluate(s) is constant F(maxGasStroke_m) past the gas clamp
-      pe += evaluate(maxGasStroke_m, gammaMode) * (stroke_m - maxGasStroke_m);
+    if (sG > blendHi_m) {
+      pe -= polytropicWork(c.pos, c.gamma, posVolume(blendHi_m), posVolume(sG));
+      pe -= polytropicWork(c.neg, c.gamma, negVolume(blendHi_m), negVolume(sG));
+      pe -= atmForce_N * (sG - blendHi_m);
     }
     return pe;
   }
@@ -233,6 +215,7 @@ export function createAirSpringModel(
     aNeg_m2,
     aEff_m2,
     sEq_m,
+    anchorStroke_m: sA_m,
     evaluate,
     evaluateWithGamma,
     evaluatePotentialEnergy,
@@ -240,7 +223,7 @@ export function createAirSpringModel(
 }
 
 /**
- * Pure functional EVOL dual-chamber air spring evaluation [N].
+ * Pure functional EVOL dual-chamber air spring evaluation [N], charged at top-out.
  * Use `createAirSpringModel` inside tight RK4 loops to avoid repeated precomputation.
  */
 export function evaluateAirSpringForce(

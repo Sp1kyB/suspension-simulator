@@ -174,3 +174,36 @@ describe('M2-03: Coil Spring & 5-Position HBO', () => {
     expect(evaluateHboForce(0.062, 1.5, superDeluxe.maxStroke_m, 5, null)).toBe(0);
   });
 });
+
+describe('ISS-008 — dynamic air charge anchored at static sag', () => {
+  // Anchors inside the open-port zone, inside the ±0.5 mm blend, and with the port sealed
+  const anchors_m = [0, 0.001, 0.0028, 0.0033, 0.0193, 0.045];
+
+  it('matches the isothermal force at the anchor and is stiffer than isothermal beyond it', () => {
+    for (const model of [fox38, floatX2]) {
+      const spec = model.spring as AirSpringSpec;
+      for (const anchor_m of anchors_m) {
+        const m = createAirSpringModel(spec, model.maxStroke_m, spec.defaultPsi75kg, 1, anchor_m);
+        const label = `${model.id} @ ${anchor_m}`;
+        expect(m.evaluate(anchor_m, 'dynamic') - m.evaluate(anchor_m, 'static'), label).toBeCloseTo(0, 6);
+        const deep_m = anchor_m + 0.015;
+        expect(m.evaluate(deep_m, 'dynamic'), label).toBeGreaterThan(m.evaluate(deep_m, 'static'));
+      }
+    }
+  });
+
+  it('stores exactly the work done by the anchored force over the whole stroke', () => {
+    for (const model of [fox38, floatX2]) {
+      const spec = model.spring as AirSpringSpec;
+      const m = createAirSpringModel(spec, model.maxStroke_m, spec.defaultPsi75kg, 1, 0.02);
+      const h = 1e-6;
+      for (let s = -0.002; s < model.maxStroke_m + 0.002; s += 0.00023) {
+        for (const mode of ['static', 'dynamic'] as const) {
+          const slope =
+            (m.evaluatePotentialEnergy(s + h, mode) - m.evaluatePotentialEnergy(s - h, mode)) / (2 * h);
+          expect(Math.abs(slope - m.evaluate(s, mode)), `${model.id} ${mode} ${s}`).toBeLessThan(0.1);
+        }
+      }
+    }
+  });
+});

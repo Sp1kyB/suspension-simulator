@@ -6,11 +6,18 @@
 
 import type {
   ShaftForceBreakdown,
+  SuspensionModelSpec,
   SuspensionPlatformId,
   SuspensionShaftPort,
   SuspensionTuningParams,
 } from '../../types/contracts';
-import { getDamperSpec } from '../constants/oemSpecs';
+import {
+  GRAVITY_MPS2,
+  SUSPENSION_MODELS,
+  computeSprungMass_kg,
+  getDamperSpec,
+} from '../constants/oemSpecs';
+import { createKinematicsAdapterForPlatform } from '../kinematics';
 import { type AirGammaMode, type AirSpringModel, createAirSpringModel } from './airSpring';
 import {
   type CoilSpringModel,
@@ -67,6 +74,60 @@ export function createMutableShaftForceBreakdown(): MutableShaftForceBreakdown {
   };
 }
 
+const SAG_BISECTION_ITERATIONS = 60;
+
+/**
+ * Solve the static sag stroke [m] for a given static spring force law via 60-iteration bisection:
+ *   F_spring(s_sag) + F_endstop(s_sag, 0) - MR(s_sag) * m_s * g_0 = 0
+ */
+export function solveSagStroke_m(
+  tuning: SuspensionTuningParams,
+  springForce_N: (stroke_m: number) => number,
+): number {
+  const model = SUSPENSION_MODELS[tuning.platformId];
+  const kinematics = createKinematicsAdapterForPlatform(
+    tuning.platformId,
+    tuning.rigMode,
+    tuning.wheelSetup,
+  );
+  const sprungWeight_N =
+    computeSprungMass_kg(model.end, tuning.riderMass_kg, tuning.wheelSetup) * GRAVITY_MPS2;
+
+  const residual = (s_m: number): number =>
+    springForce_N(s_m) +
+    evaluateEndStopForce(s_m, 0, model.endStops) -
+    kinematics.solveFromStroke(s_m, 0, false).motionRatio * sprungWeight_N;
+
+  let lo = -0.005;
+  let hi = model.maxStroke_m * 1.05;
+  // Spring outpushes the rider even at lo: clamp at top-out. Rider overpowers hi: clamp there.
+  if (residual(lo) >= 0) return lo;
+  if (residual(hi) <= 0) return hi;
+
+  for (let i = 0; i < SAG_BISECTION_ITERATIONS; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (residual(mid) < 0) {
+      lo = mid;
+    } else {
+      hi = mid;
+    }
+  }
+  return 0.5 * (lo + hi);
+}
+
+/** Air spring whose dynamic gas charge is anchored at this tuning's isothermal static sag (§0.5). */
+function createSagAnchoredAirSpring(
+  tuning: SuspensionTuningParams,
+  model: SuspensionModelSpec,
+): AirSpringModel | null {
+  const { spring, maxStroke_m } = model;
+  if (spring.type !== 'air') return null;
+  const { airPsi, volumeTokens } = tuning;
+  const unanchored = createAirSpringModel(spring, maxStroke_m, airPsi, volumeTokens);
+  const sag_m = solveSagStroke_m(tuning, (s_m) => unanchored.evaluate(s_m, 'static'));
+  return createAirSpringModel(spring, maxStroke_m, airPsi, volumeTokens, sag_m);
+}
+
 /**
  * Create a 1D SuspensionShaftPort from tuning parameters.
  * Decouples spring/damper/HBO/friction physics from both 2-DOF Quarter-Bike and future 4-DOF Half-Bike.
@@ -76,10 +137,7 @@ export function createSuspensionShaftPort(
   gammaMode: AirGammaMode = 'dynamic',
 ): ExtendedSuspensionShaftPort {
   let { model, damper } = getDamperSpec(tuning.platformId, tuning.damperVariantId);
-  let airSpringModel: AirSpringModel | null =
-    model.spring.type === 'air'
-      ? createAirSpringModel(model.spring, model.maxStroke_m, tuning.airPsi, tuning.volumeTokens)
-      : null;
+  let airSpringModel = createSagAnchoredAirSpring(tuning, model);
   let coilSpringModel: CoilSpringModel | null =
     model.spring.type === 'coil'
       ? createCoilSpringModel(model.spring, tuning.coilRate_lbIn, tuning.coilPreloadTurns)
@@ -148,15 +206,7 @@ export function createSuspensionShaftPort(
     model = resolved.model;
     damper = resolved.damper;
     endStops = model.endStops;
-    airSpringModel =
-      model.spring.type === 'air'
-        ? createAirSpringModel(
-            model.spring,
-            model.maxStroke_m,
-            nextTuning.airPsi,
-            nextTuning.volumeTokens,
-          )
-        : null;
+    airSpringModel = createSagAnchoredAirSpring(nextTuning, model);
     coilSpringModel =
       model.spring.type === 'coil'
         ? createCoilSpringModel(

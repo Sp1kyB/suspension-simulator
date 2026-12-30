@@ -4,7 +4,12 @@
  * Source of Truth: implementation_plan.md §2.6A
  */
 
-import type { DamperSpec, SuspensionTuningParams } from '../../types/contracts';
+import type {
+  ClickDialSpec,
+  DamperChannelEnvelope,
+  DamperSpec,
+  SuspensionTuningParams,
+} from '../../types/contracts';
 import { clicksOutToFirmness, interpolateDamperChannel } from '../constants/oemSpecs';
 
 export interface DamperCoefficients {
@@ -43,6 +48,13 @@ export function zeroAnchoredKnee(v: number, vKnee: number, delta: number): numbe
   return smoothRamp(v - vKnee, delta) - smoothRamp(-vKnee, delta);
 }
 
+/** Coefficient, knee speed and firmness of one adjuster at `clicksOut` from closed. */
+function resolveChannel(envelope: DamperChannelEnvelope, dial: ClickDialSpec, clicksOut: number) {
+  const alpha = clicksOutToFirmness(clicksOut, dial.maxClicksOut);
+  const baseAlpha = clicksOutToFirmness(dial.defaultClicksOut, dial.maxClicksOut);
+  return { alpha, ...interpolateDamperChannel(envelope, alpha, baseAlpha) };
+}
+
 /**
  * Resolve click positions to continuous dual-slope coefficients including bleed-vs-shim cross-talk.
  */
@@ -53,13 +65,9 @@ export function resolveDamperCoefficients(
     'lscClicksOut' | 'hscClicksOut' | 'lsrClicksOut' | 'hsrClicksOut'
   >,
 ): DamperCoefficients {
-  const alphaLsc = clicksOutToFirmness(tuning.lscClicksOut, spec.lsc.maxClicksOut);
-  const alphaHsc = clicksOutToFirmness(tuning.hscClicksOut, spec.hsc.maxClicksOut);
-  const alphaLsr = clicksOutToFirmness(tuning.lsrClicksOut, spec.lsr.maxClicksOut);
-
-  const lsc = interpolateDamperChannel(spec.lscEnvelope, alphaLsc);
-  const hsc = interpolateDamperChannel(spec.hscEnvelope, alphaHsc);
-  const lsr = interpolateDamperChannel(spec.lsrEnvelope, alphaLsr);
+  const lsc = resolveChannel(spec.lscEnvelope, spec.lsc, tuning.lscClicksOut);
+  const hsc = resolveChannel(spec.hscEnvelope, spec.hsc, tuning.hscClicksOut);
+  const lsr = resolveChannel(spec.lsrEnvelope, spec.lsr, tuning.lsrClicksOut);
 
   let alphaHsr = 0;
   let cHsr_Ns_m: number;
@@ -71,19 +79,18 @@ export function resolveDamperCoefficients(
       cHsr_Ns_m = spec.hsrEnvelope.fixed_Ns_m;
       vKneeR_mps = spec.hsrEnvelope.knee_mps;
     } else {
-      const hsr = interpolateDamperChannel(spec.hsrEnvelope, 0.5);
-      cHsr_Ns_m = hsr.coeff_Ns_m;
-      vKneeR_mps = hsr.knee_mps;
+      cHsr_Ns_m = spec.hsrEnvelope.base_Ns_m;
+      vKneeR_mps = 0.5 * (spec.hsrEnvelope.kneeOpen_mps + spec.hsrEnvelope.kneeClosed_mps);
     }
   } else {
-    alphaHsr = clicksOutToFirmness(tuning.hsrClicksOut, spec.hsr.maxClicksOut);
-    const hsr = interpolateDamperChannel(spec.hsrEnvelope, alphaHsr);
+    const hsr = resolveChannel(spec.hsrEnvelope, spec.hsr, tuning.hsrClicksOut);
+    alphaHsr = hsr.alpha;
     cHsr_Ns_m = hsr.coeff_Ns_m;
     vKneeR_mps = hsr.knee_mps;
   }
 
   // LSC-to-HSC bleed-vs-shim cross-talk (§2.6A)
-  const cHscEff_Ns_m = hsc.coeff_Ns_m * (1 + spec.crossTalkKappa * alphaLsc);
+  const cHscEff_Ns_m = hsc.coeff_Ns_m * (1 + spec.crossTalkKappa * lsc.alpha);
 
   return {
     cLsc_Ns_m: lsc.coeff_Ns_m,
@@ -94,9 +101,9 @@ export function resolveDamperCoefficients(
     cHsr_Ns_m,
     vKneeR_mps,
     kneeBlend_mps: spec.kneeBlend_mps,
-    alphaLsc,
-    alphaHsc,
-    alphaLsr,
+    alphaLsc: lsc.alpha,
+    alphaHsc: hsc.alpha,
+    alphaLsr: lsr.alpha,
     alphaHsr,
     crossTalkKappa: spec.crossTalkKappa,
   };

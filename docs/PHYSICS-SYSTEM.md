@@ -130,6 +130,9 @@ Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ to prevent 
   $$P_{\text{pos}}(s_g) = P_{\text{neg}}(s_g) = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_g}\right)^{\!\gamma}$$
 - **Isolated Compression Zone ($s_g > s_{\text{eq}}$):** With $P_{\text{eq}} = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_{\text{eq}}}\right)^{\!\gamma}$:
   $$P_{\text{pos}}(s_g) = P_{\text{eq}} \left(\frac{V_{\text{pos},0} - A_{\text{pos}} s_{\text{eq}}}{V_{\text{pos},0} - A_{\text{pos}} s_g}\right)^{\!\gamma}, \qquad P_{\text{neg}}(s_g) = P_{\text{eq}} \left(\frac{V_{\text{neg},0} + A_{\text{neg}} s_{\text{eq}}}{V_{\text{neg},0} + A_{\text{neg}} s_g}\right)^{\!\gamma}$$
+- **Dynamic Charge Anchored at Static Sag:** The equations here describe gas settled at top-out. A run instead starts with gas settled at the isothermal static sag stroke $s_{\text{sag}}$, so each sealed chamber's polytropic constant is fixed there:
+  $$P_j(s_g) = P_j^{\gamma=1}(s_{\text{sag}}) \left(\frac{V_j(s_{\text{sag}})}{V_j(s_g)}\right)^{\!\gamma_{\text{dyn}}}, \qquad j \in \{\text{pos}, \text{neg}\}$$
+  Dynamic and static forces are then identical at $s_{\text{sag}}$: runs start in equilibrium and settle back to the displayed sag. Extending past the port mixes both chambers at constant internal energy, $P_{\text{mix}} = (P_{\text{pos}} V_{\text{pos}} + P_{\text{neg}} V_{\text{neg}}) / V_{\text{tot}}$ at $s_{\text{eq}}$. If $s_{\text{sag}} \le s_{\text{eq}}$, the common port pressure is anchored instead. The force remains a single-valued function of stroke; re-charging of the chambers on each port crossing is not modelled.
 - **Net Axial Air Force** (cubic `smoothstep` across $\pm 0.5\text{ mm}$ dimple width for $C^1$ continuity):
   $$F_{\text{air}}(s) = P_{\text{pos}}(s_g)\,A_{\text{pos}} - P_{\text{neg}}(s_g)\,A_{\text{neg}} - P_{\text{atm}}\,A_{\text{eff}}$$
 
@@ -160,7 +163,8 @@ Using smooth ramp $r_\delta(x) \triangleq \frac{1}{2}(x + \sqrt{x^2 + \delta^2})
   $$F_{\text{damp}}(-u) = -\Big[c_{\text{LSR}}\,u + (c_{\text{HSR}} - c_{\text{LSR}})\,\tilde{h}_{\delta_v}(u,\, v_{\text{knee},r})\Big]$$
 
 **Click Interpolation & Bleed Cross-Talk:** For normalised firmness $\alpha \triangleq 1 - n_{\text{out}} / N_{\max} \in [0, 1]$ (RC2T detents $d \in \{-2..+2\}$ map via $n_{\text{out}} = 2 - d$, $N_{\max} = 4$):
-$$c(\alpha) = c_{\text{open}} + (c_{\text{closed}} - c_{\text{open}})\,\alpha^{1.15}, \qquad v_{\text{knee}}(\alpha) = v_{\text{knee,open}} + (v_{\text{knee,closed}} - v_{\text{knee,open}})\,\alpha$$
+$$c(\alpha) = c_{\text{open}} + (c_{\text{closed}} - c_{\text{open}})\,\alpha^{p}, \qquad p = \frac{\ln\!\big[(c_{\text{base}} - c_{\text{open}}) / (c_{\text{closed}} - c_{\text{open}})\big]}{\ln \alpha_{\text{base}}}, \qquad v_{\text{knee}}(\alpha) = v_{\text{knee,open}} + (v_{\text{knee,closed}} - v_{\text{knee,open}})\,\alpha$$
+The exponent $p$ is derived per channel, with $\alpha_{\text{base}}$ the firmness of the base click setting, so every adjuster passes exactly through its calibrated open, base and closed values.
 $$c_{\text{HSC,eff}}(\alpha_{\text{HSC}}, \alpha_{\text{LSC}}) = c_{\text{HSC}}(\alpha_{\text{HSC}}) \cdot \big(1 + \kappa_{\text{ct}}\,\alpha_{\text{LSC}}\big)$$
 
 Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences: `0.18` (Fox 38 GRIP2 20 mm VVC), `0.05` (Fox 38 GRIP X2 24 mm 23-shim base valve), and `0.03` (twin-tube Float X2 / decoupled RC2T). RC2T HSR is fixed to a factory internal shim (`2600 N·s/m`, $v_k = 0.14\text{ m/s}$).
@@ -169,7 +173,7 @@ Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences
 
 Active exclusively on Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
 $$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 40000\}\text{ N}\cdot\text{s/m}$.
+where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 48000\}\text{ N}\cdot\text{s/m}$.
 
 ### 7.3 Stribeck Seal Stiction & Fork PTFE Bushing Drag
 
@@ -225,14 +229,14 @@ Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0,
 | **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 asymmetric steep-onset hits (`0.055`, `0.085`, `0.115 m`), logistic rise $\sigma = 0.045\text{ m}$ |
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
 | **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses (`1.4 s` each) |
-| **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`) |
+| **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
 
 **KPI Definitions:**
 1. **Static Sag (`mm` & `%`):** Isothermal ($\gamma = 1.0$) equilibrium root $s_{\text{sag}}$; $\text{Sag}_{\%} = 100 \cdot s_{\text{sag}} / S_{\max}$.
 2. **Peak Travel Used (`%`):** $100 \cdot \max_t s(t) / S_{\max}$.
 3. **Bottom-Out Count:** Hysteresis-debounced excursions crossing $s(t) \ge 0.98\,S_{\max}$ (re-arms below $0.90\,S_{\max}$).
 4. **Packing Indicator (`%` stroke):** $I_{\text{pack}} = \frac{1}{|\mathcal{W}_{\text{hit}}|} \int_{\mathcal{W}_{\text{hit}}} \frac{s(t) - s_{\text{sag}}}{S_{\max}} \cdot 100\,\mathrm{d}t$.
-5. **Chassis Harshness (`Peak g` & `RMS g`):** $a_{\text{peak},g} = \max_t |\ddot{z}_s(t)|/g_0$ and $a_{\text{RMS},g} = \sqrt{\frac{1}{T}\int_0^T (\ddot{z}_s(t)/g_0)^2\,\mathrm{d}t}$.
+5. **Chassis Harshness (`Peak g` & `RMS g`):** $a_{\text{peak},g} = \max_t |\ddot{z}_s(t)|/g_0$ and $a_{\text{RMS},g} = \sqrt{\frac{1}{T}\int_0^T (\ddot{z}_s(t)/g_0)^2\,\mathrm{d}t}$, accumulated at every integration substep.
 
 ---
 
@@ -268,7 +272,7 @@ Full source citations and rationale for every empirical constant are maintained 
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{LSR}}$ `[Open→Base→Closed]` | `480→880→1600` | `460→920→1650` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSR}}$ `[Open→Base→Closed]` | `240→400→700` | `230→380→720` | `1600→2800→4800` | **Fixed:** `2600` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..40000` | `[CALIBRATED ESTIMATE]` |
+| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..48000` | `[CALIBRATED ESTIMATE]` |
 | Seal Breakaway / Dynamic | `26 N / 16 N` | `26 N / 16 N` | `28 N / 18 N` | `16 N / 11 N` | `[CALIBRATED ESTIMATE]` |
 | Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `1.3e8`, `2e5` | `54 mm`, `1.3e8`, `2e5` | `[CALIBRATED ESTIMATE]` |
 | Top-Out MCU ($k_{\text{to}}, c_{\text{to}}$) | `6.25e7`, `5e4` | `6.25e7`, `5e4` | `1.5e8`, `1.2e5` | `1.5e8`, `1.2e5` | `[CALIBRATED ESTIMATE]` |

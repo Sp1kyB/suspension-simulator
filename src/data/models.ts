@@ -231,7 +231,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
           defaultPosition: 3,
           onsetFraction: 0.80,
           activeLength_m: 0.013,
-          coeffsByPosition_Ns_m: [1000, 3500, 8500, 18000, 40000], // [CALIBRATED ESTIMATE] Pos 5 prevents the 75 kg Big Drop bottom-out
+          coeffsByPosition_Ns_m: [1000, 3500, 8500, 18000, 48000], // [CALIBRATED ESTIMATE] Pos 5 prevents the 75 kg Big Drop bottom-out
           verification: 'CALIBRATED_ESTIMATE',
         },
         lscEnvelope: { open_Ns_m: 2200, base_Ns_m: 3400, closed_Ns_m: 5400, kneeOpen_mps: 0.09, kneeClosed_mps: 0.18 },

@@ -34,7 +34,7 @@ import {
   getUnsprungMass_kg,
 } from '../constants/oemSpecs';
 import { type KinematicsAdapter, createKinematicsAdapterForPlatform } from '../kinematics';
-import { computeRunKpis } from '../kpi/computeKpis';
+import { type ChassisAccelerationStats, computeRunKpis } from '../kpi/computeKpis';
 import { getScenarioHitWindows, sampleTerrainInto } from '../tracks/scenarios';
 import { computeStaticCurves, solveStaticSag } from './staticSagSolver';
 
@@ -120,6 +120,13 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
 
   private currentTime_s = 0;
   private lastSprungAccG = 0;
+  // Full-rate |a_s| statistics since the last setState (time-weighted, substeps vary in length)
+  private accPeakAbsG = 0;
+  private accSquareIntegral = 0;
+  private accPrevSquare = 0;
+  private accPrevTime_s = 0;
+  private accStartTime_s = 0;
+  private accHasSample = false;
   // Shaft/tyre kinematics of the latest derivative evaluation (stage 1 feeds substep selection)
   // [stroke_m, shaftVel_mps, shaftAcc_mps2, tyreDefl_m, tyreDeflVel_mps]
   private readonly evalScratch = new Float64Array(5);
@@ -170,6 +177,9 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.state[3] = vU_mps;
     this.currentTime_s = t_s;
     this.lastSprungAccG = 0;
+    this.accPeakAbsG = 0;
+    this.accSquareIntegral = 0;
+    this.accHasSample = false;
   }
 
   /** Initialize resting at isothermal static sag on a given starting terrain elevation [m]. */
@@ -282,6 +292,32 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.evalScratch[4] = deltaTDot;
   }
 
+  /** Add the sprung acceleration in `k1`, evaluated at the current state and time t_s. */
+  private recordAcceleration(t_s: number): void {
+    const accG = this.k1[1]! / GRAVITY_MPS2;
+    const square = accG * accG;
+    this.accPeakAbsG = Math.max(this.accPeakAbsG, Math.abs(accG));
+    if (this.accHasSample) {
+      this.accSquareIntegral += 0.5 * (this.accPrevSquare + square) * (t_s - this.accPrevTime_s);
+    } else {
+      this.accStartTime_s = t_s;
+      this.accHasSample = true;
+    }
+    this.accPrevSquare = square;
+    this.accPrevTime_s = t_s;
+  }
+
+  /** Peak and RMS chassis acceleration over every substep since the last setState (§2.8). */
+  public getAccelerationStats(): ChassisAccelerationStats {
+    this.evalDerivatives(this.state, this.currentTime_s, this.k1);
+    this.recordAcceleration(this.currentTime_s);
+    const elapsed_s = this.currentTime_s - this.accStartTime_s;
+    return {
+      peakAbsG: this.accPeakAbsG,
+      rmsG: elapsed_s > 0 ? Math.sqrt(this.accSquareIntegral / elapsed_s) : this.accPeakAbsG,
+    };
+  }
+
   /** Complete one RK4 step of size h_s. Stage 1 must already be evaluated into `k1` at (state, t_s). */
   private finishRk4Substep(t_s: number, h_s: number): void {
     const y = this.state;
@@ -351,6 +387,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
   public stepRK4(t_s: number, dt_s: number): void {
     if (this.disableAdaptiveSubstepping) {
       this.evalDerivatives(this.state, t_s, this.k1);
+      this.recordAcceleration(t_s);
       this.finishRk4Substep(t_s, dt_s);
     } else {
       const tick_s = dt_s / WALL_SUBSTEPS;
@@ -358,6 +395,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       while (done < WALL_SUBSTEPS) {
         const t = t_s + done * tick_s;
         this.evalDerivatives(this.state, t, this.k1);
+        this.recordAcceleration(t);
         const ticks = Math.min(this.selectSubstepTicks(dt_s), WALL_SUBSTEPS - done);
         this.finishRk4Substep(t, ticks * tick_s);
         done += ticks;
@@ -544,7 +582,13 @@ export function runTrailSimulation(
   }
 
   const hitWindows = getScenarioHitWindows(trailConfig.scenarioId, trailConfig.riderSpeed_mps);
-  const kpis = computeRunKpis(slab, staticSag, model.maxStroke_m, hitWindows);
+  const kpis = computeRunKpis(
+    slab,
+    staticSag,
+    model.maxStroke_m,
+    hitWindows,
+    solver.getAccelerationStats(),
+  );
   const t1 = typeof performance !== 'undefined' ? performance.now() : Date.now();
 
   return {

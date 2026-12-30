@@ -12,6 +12,7 @@ import type {
 import {
   createSuspensionShaftPort,
   evaluateEndStopForce,
+  solveSagStroke_m,
   solveStaticTyreDeflection,
 } from '../components';
 import {
@@ -27,8 +28,7 @@ const BISECTION_ITERATIONS = 60;
 const STATIC_CURVE_SAMPLES = 129;
 
 /**
- * Solve isothermal (gamma_static = 1.0) static equilibrium sag via 60-iteration bisection:
- *   F_spring(s_sag) + F_endstop(s_sag, 0) - MR(s_sag) * m_s * g_0 = 0
+ * Solve isothermal (gamma_static = 1.0) static equilibrium sag and the matching chassis pose.
  */
 export function solveStaticSag(tuning: SuspensionTuningParams): StaticSagResult {
   const model = SUSPENSION_MODELS[tuning.platformId];
@@ -44,46 +44,10 @@ export function solveStaticSag(tuning: SuspensionTuningParams): StaticSagResult 
   const mU_kg = getUnsprungMass_kg(model.end, tuning.wheelSetup);
   const kTyre_N_m =
     model.end === 'front' ? chassis.tyreStiffnessFront_N_m : chassis.tyreStiffnessRear_N_m;
-  const sprungWeight_N = mS_kg * GRAVITY_MPS2;
 
-  const residual = (s_m: number): number => {
-    const kin = kinematics.solveFromStroke(s_m, 0, false);
-    const fSpring = shaftPort.evaluateSpringOnly(s_m, 'static');
-    const fEndStop = evaluateEndStopForce(s_m, 0, model.endStops);
-    return fSpring + fEndStop - kin.motionRatio * sprungWeight_N;
-  };
-
-  let lo = -0.005;
-  let hi = model.maxStroke_m * 1.05;
-  let fLo = residual(lo);
-  let fHi = residual(hi);
-
-  // If even at lo the spring pushes harder than rider weight, clamp at top-out equilibrium
-  if (fLo >= 0) {
-    hi = lo;
-  } else if (fHi <= 0) {
-    // Extremely heavy rider / softest spring: clamp at upper bound
-    lo = hi;
-  } else {
-    for (let i = 0; i < BISECTION_ITERATIONS; i++) {
-      const mid = 0.5 * (lo + hi);
-      const fMid = residual(mid);
-      if (fMid === 0) {
-        lo = mid;
-        hi = mid;
-        break;
-      }
-      if (fMid < 0) {
-        lo = mid;
-        fLo = fMid;
-      } else {
-        hi = mid;
-        fHi = fMid;
-      }
-    }
-  }
-
-  const staticSag_m = 0.5 * (lo + hi);
+  const staticSag_m = solveSagStroke_m(tuning, (s_m) =>
+    shaftPort.evaluateSpringOnly(s_m, 'static'),
+  );
   const staticSagPct = (staticSag_m / model.maxStroke_m) * 100;
   const kinAtSag = kinematics.solveFromStroke(staticSag_m, 0, false);
   const wheelSag_m = kinematics.solveWheelTravelFromStroke(staticSag_m);
@@ -118,12 +82,11 @@ export function solveUnloadedTopOutStroke(tuning: SuspensionTuningParams): numbe
     shaftPort.evaluateSpringOnly(s_m, 'dynamic') + evaluateEndStopForce(s_m, 0, model.endStops);
 
   let lo = -0.015;
-  let hi = 0.005;
+  // Springs push outward at s = 0, so the top-out root is at s <= 0. Searching above 0 could find a
+  // second root where a sag-anchored air spring dips just past the transfer port.
+  let hi = 0;
   if (residual(lo) >= 0) {
     return lo;
-  }
-  if (residual(hi) <= 0) {
-    return hi;
   }
 
   for (let i = 0; i < BISECTION_ITERATIONS; i++) {
