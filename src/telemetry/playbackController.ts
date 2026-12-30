@@ -590,10 +590,15 @@ export class PlaybackController {
     } else {
       this.bikePose.frontStroke_m = this.passiveEndSag_m;
       this.bikePose.rearStroke_m = this.currentSample.stroke_m;
-      this.bikePose.rearRockerAngle_rad = this.currentSample.rockerAngle_rad;
-      this.bikePose.rearPivots_mm = lut.evaluatePivotsAtRockerAngle(
-        this.currentSample.rockerAngle_rad,
-      );
+      // 1:1 bench telemetry carries no linkage angle (rocker = 0): derive it from shock stroke so
+      // the 4-bar closes onto the drawn shock (ISS-005).
+      const isDirectBench =
+        this.mode === 'liveDyno' || this.activeTuning?.rigMode === 'directBench';
+      const rockerAngle_rad = isDirectBench
+        ? lut.evaluateFromStrokeMm(this.currentSample.stroke_m * 1000).rockerAngle_rad
+        : this.currentSample.rockerAngle_rad;
+      this.bikePose.rearRockerAngle_rad = rockerAngle_rad;
+      this.bikePose.rearPivots_mm = lut.evaluatePivotsAtRockerAngle(rockerAngle_rad);
     }
   }
 

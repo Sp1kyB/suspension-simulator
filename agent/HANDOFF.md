@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-001, ISS-005, ISS-006 (`090f288`), cluster 1A. Charts survive platform switches; rocker angle follows shock stroke on the bench; Trail Run/Full Bike force In-Frame.
+- **Verification:** Tests 55 passed (55); typecheck and build pass.
+- **Gotchas:** Test DOM shim now lives in tests/helpers/minimalDomShim.ts.
+- **Next:** Cluster 1B (end-stop, RK4 stability, HBO).
+
 ## [2026-12-30] Agent: Antigravity (Gemini Helium) | Branch: `feat/sim-implementation`
 - **Completed:** `M5-03` (audit-pass, no code edits) — **Milestone 5 (`M5-01`–`M5-03`) & ALL TASKS (`M1-01`–`M5-03`) COMPLETE.** Final release sign-off, `package.json` scripts check, `1280×800–2560×1440` responsive CSS audit, full test suite, production bundle, and `< 4.0 ms` frame-budget smoke check all passed.
 - **Key Files:** Audited `package.json`, `src/ui/styles.css` (zero source/config changes; `src/types/**`, `src/data/models.ts` untouched).
@@ -28,24 +34,3 @@
 - **Verification:** `npx tsc --noEmit` (0 errors) and `npm run build` (clean Vite bundle, 224.46 kB).
 - **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, `src/physics/**`, `src/App.tsx`, and `src/ui/**` untouched. `useImperativeRigSync` drives `playbackController.tick(delta)` and mutates rig handles directly inside `useFrame` (0 React/Zustand commits). Wheel torus major radius subtracts `TYRE_TUBE_RADIUS_M` (`0.032 m`) so both `372 mm` (29") and `353 mm` (27.5") tyres sit flush on `Y=0`. Stopped cleanly at last M4 task per user instruction.
 - **Unblocked Next:** `M5-01` (end-to-end wiring: Trail Run, A/B ghosting, Live Dyno/Drop & `Isolated ↔ Full Bike` lockstep).
-
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
-- **Completed:** `M4-01` (`0933311`) — Built isolated procedural Three.js rigs (`Fox38ProceduralRig`, `FloatX2ProceduralRig`, `SuperDeluxeCoilRig`) plus shared `rigTypes.ts` dimensions/palette (`ProceduralRigHandle`).
-- **Key Files:** `src/scene/rigs/{rigTypes.ts,Fox38ProceduralRig.tsx,FloatX2ProceduralRig.tsx,SuperDeluxeCoilRig.tsx}`.
-- **Verification:** `npx tsc --noEmit` passed with 0 errors.
-- **Gotchas / Locked Decisions:** Added `import type {} from '@react-three/fiber'` in `rigTypes.ts` to activate R3F v9 `JSX.IntrinsicElements` without runtime side effects. Super Deluxe coil uses pre-allocated `Float32Array` vertices/normals with outward `(a, d, b)` winding for zero-GC analytic helix compression. `src/types/**`, `src/data/models.ts`, `src/physics/**`, `src/App.tsx`, and `src/ui/**` untouched.
-- **Unblocked Next:** `M4-02` (R3F viewport shell, articulated Full-Bike Enduro rig & `useFrame` imperative sync).
-
-
-
-
-
-
-
-
-
-
-
-
-
-

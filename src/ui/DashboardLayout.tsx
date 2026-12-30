@@ -113,7 +113,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
               ) : (
                 <span className="baseline-pill" style={{ pointerEvents: 'none' }}>
                   <span className="baseline-pill__text">
-                    Rig: {simulationMode === 'liveDyno' ? '1:1 Direct Bench' : 'In-Frame'} ·{' '}
+                    Rig: {rigMode === 'directBench' ? '1:1 Direct Bench' : 'In-Frame'} ·{' '}
                     {wheelSetup === 'mullet' ? 'Mullet' : '29er'}
                   </span>
                 </span>
