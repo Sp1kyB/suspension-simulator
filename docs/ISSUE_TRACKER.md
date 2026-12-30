@@ -97,8 +97,8 @@
 | [`ISS-042`](#iss-042) | `P2` | Perf · Physics | Per-stage object allocations in `kinematicsAdapter` RK4 loop & per-frame pivot objects | `CL-045` | `v1.0.2` | `[x]` |
 | [`ISS-043`](#iss-043) | `P2` | Code · Resilience | Playback clock coupled solely to 3D canvas with no ErrorBoundary fallback | `CL-054` | `v1.0.2` | `[x]` |
 | [`ISS-044`](#iss-044) | `P2` | Web UI · A11y | Unlabeled tuning sliders, missing `aria-pressed`, and removed focus outlines | `CL-047` | `v1.0.2` | `[x]` |
-| [`ISS-045`](#iss-045) | `P2` | 3D Models | Fox 38 lacks rebound dials; internal air tokens invisible with no cutaway/indicator | `CL-049` | `v1.1.0` | `[ ]` |
-| [`ISS-046`](#iss-046) | `P2` | 3D Models | Float X2 LSC and LSR dials lack pointer marks, hiding rotation | `CL-050` | `v1.1.0` | `[ ]` |
+| [`ISS-045`](#iss-045) | `P2` | 3D Models | Fox 38 lacks rebound dials; internal air tokens invisible with no cutaway/indicator | `CL-049` | `v1.1.0` | `[x]` |
+| [`ISS-046`](#iss-046) | `P2` | 3D Models | Float X2 LSC and LSR dials lack pointer marks, hiding rotation | `CL-050` | `v1.1.0` | `[x]` |
 | [`ISS-047`](#iss-047) | `P2` | 3D Models | Full Bike passive end uses hard-coded setup instead of user's `perPlatformTuning` | `CL-051` | `v1.0.2` | `[x]` |
 | [`ISS-048`](#iss-048) | `P2` | Testing · Physics | Golden feel LSR pogo test passes even with rebound fully closed (and opens HSR) | `CL-015` | `v1.0.2` | `[x]` |
 | [`ISS-049`](#iss-049) | `P2` | Testing · Physics | Token progression test circular on matched sag & misses `0→3` token baseline | `CL-037` | `v1.0.2` | `[x]` |
@@ -111,20 +111,20 @@
 | [`ISS-056`](#iss-056) | `P2` | Repo · CI | Missing `.github/` CI workflow enforcing typecheck, tests, and build on PRs | `CL-057` | `v1.0.2` | `[x]` |
 | [`ISS-057`](#iss-057) | `P2` | Repo · Security | `npm audit` reports `2` critical & `1` moderate vulnerabilities in Vitest dev chain | `CL-058` | `v1.0.2` | `[x]` |
 | [`ISS-058`](#iss-058) | `P3` | Physics · Edge Case | `staticSagSolver` omits `model.maxStroke_m` on `evaluateEndStopForce` | `IT-012` | `v1.0.2` | `[x]` |
-| [`ISS-059`](#iss-059) | `P3` | Physics · Polish | Air spring dimple blend creates small negative-stiffness notch (`0.5–1.6 N`) | `CL-060` | `v1.1.0` | `[ ]` |
-| [`ISS-060`](#iss-060) | `P3` | Physics · Docs | Damper zero-velocity slope jump contradicts `C-infinity` wording in docs/comments | `CL-061` | `v1.1.0` | `[ ]` |
-| [`ISS-061`](#iss-061) | `P3` | Physics · Polish | Tyre contact cutoff introduces small `0.4 N` step (`15 N` at `5 m/s` closing speed) | `CL-062` | `v1.1.0` | `[ ]` |
-| [`ISS-062`](#iss-062) | `P3` | Physics · Docs | Table C damping ratios do not state their stiffness basis | `CL-063` | `v1.1.0` | `[ ]` |
-| [`ISS-063`](#iss-063) | `P3` | 3D Models | Super Deluxe Coil self-intersects past `~53 mm` & bumper enters body past `~34 mm` | `CL-064` | `v1.1.0` | `[ ]` |
-| [`ISS-064`](#iss-064) | `P3` | 3D Models | Fox 38 arch touches crown near full travel; GRIP2 vs. GRIP X2 visual diff too subtle | `CL-065` | `v1.1.0` | `[ ]` |
-| [`ISS-065`](#iss-065) | `P3` | Charts · Polish | Out-of-range ghost dot clamped to chart border with no edge marker | `CL-066` | `v1.1.0` | `[ ]` |
-| [`ISS-066`](#iss-066) | `P3` | Charts · Polish | Spring chart dot includes bumper damping omitted by curve, lifting off near bottom-out | `CL-067` | `v1.1.0` | `[ ]` |
-| [`ISS-067`](#iss-067) | `P3` | Charts · Polish | `TravelTraceChart` `SAG` label under trace, last time tick clipped, low-contrast ghost | `CL-068` | `v1.1.0` | `[ ]` |
-| [`ISS-068`](#iss-068) | `P3` | Web UI · Layout | At `2560 px`, sidebar stretches wide and leaves half its vertical height empty | `CL-070` | `v1.1.0` | `[ ]` |
+| [`ISS-059`](#iss-059) | `P3` | Physics · Polish | Air spring dimple blend creates small negative-stiffness notch (`0.5–1.6 N`) | `CL-060` | `v1.1.0` | `[x]` |
+| [`ISS-060`](#iss-060) | `P3` | Physics · Docs | Damper zero-velocity slope jump contradicts `C-infinity` wording in docs/comments | `CL-061` | `v1.1.0` | `[x]` |
+| [`ISS-061`](#iss-061) | `P3` | Physics · Polish | Tyre contact cutoff introduces small `0.4 N` step (`15 N` at `5 m/s` closing speed) | `CL-062` | `v1.1.0` | `[x]` |
+| [`ISS-062`](#iss-062) | `P3` | Physics · Docs | Table C damping ratios do not state their stiffness basis | `CL-063` | `v1.1.0` | `[x]` |
+| [`ISS-063`](#iss-063) | `P3` | 3D Models | Super Deluxe Coil self-intersects past `~53 mm` & bumper enters body past `~34 mm` | `CL-064` | `v1.1.0` | `[x]` |
+| [`ISS-064`](#iss-064) | `P3` | 3D Models | Fox 38 arch touches crown near full travel; GRIP2 vs. GRIP X2 visual diff too subtle | `CL-065` | `v1.1.0` | `[x]` |
+| [`ISS-065`](#iss-065) | `P3` | Charts · Polish | Out-of-range ghost dot clamped to chart border with no edge marker | `CL-066` | `v1.1.0` | `[x]` |
+| [`ISS-066`](#iss-066) | `P3` | Charts · Polish | Spring chart dot includes bumper damping omitted by curve, lifting off near bottom-out | `CL-067` | `v1.1.0` | `[x]` |
+| [`ISS-067`](#iss-067) | `P3` | Charts · Polish | `TravelTraceChart` `SAG` label under trace, last time tick clipped, low-contrast ghost | `CL-068` | `v1.1.0` | `[x]` |
+| [`ISS-068`](#iss-068) | `P3` | Web UI · Layout | At `2560 px`, sidebar stretches wide and leaves half its vertical height empty | `CL-070` | `v1.1.0` | `[x]` |
 | [`ISS-069`](#iss-069) | `P3` | Perf · Build | Production bundle `index-*.js` is `1,310.40 kB` (Vite `>500 kB` warning) | `IT-014`, `CL-072` | `v1.1.0` | `[x]` |
 | [`ISS-070`](#iss-070) | `P3` | Docs · Hygiene | Stale Gate 2/M3 notes, commit SHAs, file tree, M4 UI placeholder & `HANDOFF` whitespace | `IT-016`, `CL-055`, `CL-056`, `CL-072` | `v1.0.2` | `[x]` |
 | [`ISS-071`](#iss-071) | `P3` | Consistency · Branding | Naming & finish mismatch: `Performance Elite` (docs) vs. `Factory` / Kashima (code/3D) | `IT-017`, `CL-071` | `v1.0.2` | `[ ]` |
-| [`ISS-072`](#iss-072) | `P3` | Repo · Tooling | `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `CL-059` | `v1.1.0` | `[ ]` |
+| [`ISS-072`](#iss-072) | `P3` | Repo · Tooling | `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `CL-059` | `v1.1.0` | `[~]` |
 | [`ISS-073`](#iss-073) | `P3` | Code · Types | Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* | `CL-052` | `v2.0` | `[ ]` |
 | [`ISS-074`](#iss-074) | `P3` | Code · Architecture | Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `CL-053` | `v2.0` | `[ ]` |
 | [`ISS-075`](#iss-075) | `P3` | Repo · Git History | Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links | `IT-018` | Backlog | `[ ]` |
@@ -496,7 +496,7 @@
 
 ### ISS-045
 - **Title:** Fox 38 lacks rebound dials; internal air tokens invisible with no cutaway/indicator
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-049` (`FIX-12`) · Static audit
 - **Affected Files:** `src/scene/rigs/Fox38ProceduralRig.tsx:12-20,283-307`, `src/scene/rigs/FloatX2ProceduralRig.tsx:292-316`
 - **Problem & Details:** Adjusting Fox 38 rebound dials produces no visual feedback because rebound adjusters are not modeled, and volume spacers/tokens sit inside opaque tubes with no cutaway toggle or visual indicator.
@@ -504,7 +504,7 @@
 
 ### ISS-046
 - **Title:** Float X2 LSC and LSR dials lack pointer marks, hiding rotation
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-050` (`FIX-12`) · Static audit
 - **Affected Files:** `src/scene/rigs/FloatX2ProceduralRig.tsx:273-275,287-289`
 - **Problem & Details:** Rotating Float X2 LSC/LSR adjusters cannot be perceived because the cylindrical dial meshes lack contrasting pointer notches or indicator marks.
@@ -612,7 +612,7 @@
 
 ### ISS-059
 - **Title:** Air spring dimple blend creates small negative-stiffness notch (`0.5–1.6 N`)
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-060` (`FIX-06`) · Runtime, audit probe
 - **Affected Files:** `src/physics/components/airSpring.ts:93-104`
 - **Problem & Details:** Transfer-port dimple smoothing introduces a tiny local negative-stiffness notch (`0.5 N` on Fox 38, `1.6 N` on Float X2).
@@ -620,7 +620,7 @@
 
 ### ISS-060
 - **Title:** Damper zero-velocity slope jump contradicts `C-infinity` wording in docs/comments
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-061` (`FIX-13`) · Runtime, audit probe
 - **Affected Files:** `src/physics/components/damper.ts:148-159`
 - **Problem & Details:** Because compression and rebound slopes differ asymmetrically at `v = 0` (`1,072 → 471 N·s/m` on GRIP X2), the piecewise §2.6A formula is `C^0` (not `C^∞`) at zero velocity.
@@ -628,7 +628,7 @@
 
 ### ISS-061
 - **Title:** Tyre contact cutoff introduces small `0.4 N` step (`15 N` at `5 m/s` closing speed)
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-062` (`FIX-06`) · Runtime, audit probe
 - **Affected Files:** `src/physics/components/tyreContact.ts:23-25`
 - **Problem & Details:** The smooth-contact cutoff truncates slightly early, leaving a `0.4 N` static step (`15 N` at `5 m/s` closing speed); no adhesion artifact was observed.
@@ -636,7 +636,7 @@
 
 ### ISS-062
 - **Title:** Table C damping ratios do not state their stiffness basis
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-063` (`FIX-06`) · Runtime, audit probe
 - **Affected Files:** `src/data/models.ts:86-106`, `docs/implementation_plan.md`
 - **Problem & Details:** Using tangent air-spring rate at sag produces damping ratios of `~0.43 / 1.07` vs. Table C's `0.31 / 0.69` for GRIP2 because the table does not specify which effective spring rate (`k_eq`) was used.
@@ -644,7 +644,7 @@
 
 ### ISS-063
 - **Title:** Super Deluxe Coil self-intersects past `~53 mm` & bumper enters body past `~34 mm`
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-064` (`FIX-12`) · Static audit
 - **Affected Files:** `src/scene/rigs/SuperDeluxeCoilRig.tsx:23,27-28,163-167,424-428`
 - **Problem & Details:** Under deep compression, procedural coil turns interpenetrate past `~53 mm` stroke and the MCU bumper clips into the shock body past `~34 mm`.
@@ -652,7 +652,7 @@
 
 ### ISS-064
 - **Title:** Fox 38 arch touches crown near full travel; GRIP2 vs. GRIP X2 visual diff too subtle
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-065` (`FIX-12`) · Static audit
 - **Affected Files:** `src/scene/rigs/Fox38ProceduralRig.tsx:332-338,375-381`
 - **Problem & Details:** Near full `170 mm` bottom-out, the lower-leg arch clips the crown, and visual cues distinguishing GRIP2 from GRIP X2 top caps are barely noticeable.
@@ -660,7 +660,7 @@
 
 ### ISS-065
 - **Title:** Out-of-range ghost dot clamped to chart border with no edge marker
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-066` (`FIX-12`) · Static audit
 - **Affected Files:** `src/charts/uPlotTheme.ts:157`
 - **Problem & Details:** When Baseline A's operating dot exceeds chart bounds, it clamps silently to the plot edge without an out-of-range arrow/indicator marker (unlike the active dot).
@@ -668,7 +668,7 @@
 
 ### ISS-066
 - **Title:** Spring chart dot includes bumper damping omitted by curve, lifting off near bottom-out
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-067` (`FIX-12`) · Static audit
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts:368`
 - **Problem & Details:** Because the telemetry spring-force channel includes velocity-dependent bumper damping while the static spring curve is zero-velocity, the live operating dot lifts visibly above the curve near bottom-out.
@@ -676,7 +676,7 @@
 
 ### ISS-067
 - **Title:** `TravelTraceChart` `SAG` label under trace, last time tick clipped, low-contrast ghost
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-068` (`FIX-12`) · Runtime, reproduced by lead
 - **Affected Files:** `src/charts/TravelTraceChart.tsx`, `src/charts/uPlotTheme.ts`
 - **Problem & Details:** The `"SAG"` text label gets obscured beneath the travel curve, the rightmost x-axis time tick is clipped, and the ghost line blends into nearby traces.
@@ -684,7 +684,7 @@
 
 ### ISS-068
 - **Title:** At `2560 px`, sidebar stretches wide and leaves half its vertical height empty
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `d2a2511`
 - **Sources / Evidence:** `CL-070` (`FIX-12`) · Runtime, reproduced by lead
 - **Affected Files:** `src/ui/styles.css`
 - **Problem & Details:** On ultra-wide (`2560 px`) monitors, the center tuning sidebar grows unnecessarily wide while leaving dead vertical whitespace below controls.
@@ -716,7 +716,7 @@
 
 ### ISS-072
 - **Title:** `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE`
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[~]` In Progress · `v1.1.0`
 - **Sources / Evidence:** `CL-059` (`FIX-13`) · Static audit
 - **Affected Files:** `package.json:11`, `LICENSE` *(missing)*
 - **Problem & Details:** `package.json` passes `--passWithNoTests` (allowing a misconfigured/empty test run to succeed silently) and omits a `lint` script, Node `engines` constraint, and repository `LICENSE`.
@@ -787,3 +787,4 @@
 | 2026-12-30 | Cluster WS-H: resolved ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 (model: opus, commit `bbcecf7`). Continuous shaker phase, rounded square edges, Float X2 closed LSC 10000, strict non-finite check, hardened golden/energy/tolerance tests. ISS-038 partial (75 kg only). |
 | 2026-12-30 | Cluster WS-I: resolved ISS-055, ISS-056, ISS-057, ISS-070 (model: sonnet+haiku, commit `6da913f`). CI workflow, vitest 5 (npm audit 3 to 0), stale docs synced. |
 | 2026-12-30 | Cluster WS-J: resolved ISS-040, ISS-041, ISS-069 (model: opus+sonnet, commit `8adf8da`). Ring-buffer live trace with delta messages (8.9 MB/s to 28 kB/s), throttled trace chart redraws, bundle split under 500 kB per chunk. |
+| 2026-12-30 | Cluster WS-K: resolved ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 (model: sonnet, commit `d2a2511`). 3D, chart, physics-continuity and sidebar polish, with out-of-range markers on fixed axes. |

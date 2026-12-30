@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 (`d2a2511`), cluster WS-K. 3D, chart, physics-continuity and sidebar polish, with out-of-range markers on fixed axes.
+- **Verification:** Tests 239 passed (239); typecheck and build pass.
+- **Gotchas:** Table C ratios are 0.37-0.52 compression and 0.75-1.08 rebound on the stated basis (old targets 0.31-0.35 / 0.68-0.72), damping not retuned. Bumper hysteresis no longer in telemetry.
+- **Next:** ISS-072, then final report.
+
 ## [2026-12-30] Agent: Claude remediation lead (opus+sonnet) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-040, ISS-041, ISS-069 (`8adf8da`), cluster WS-J. Ring-buffer live trace with delta messages (8.9 MB/s to 28 kB/s), throttled trace chart redraws, bundle split under 500 kB per chunk.
 - **Verification:** Tests 218 passed (218); typecheck and build pass.
@@ -24,9 +30,3 @@
 - **Verification:** Tests 165 passed (165); typecheck and build pass.
 - **Gotchas:** Passive rear with fork active is always Float X2 (product decision). Window resize refits the camera and resets manual orbit.
 - **Next:** WS-H (ISS-032, 036, 038, 039, 048-052, 058).
-
-## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 (`5a59d69`), cluster WS-F. Late replies can't overwrite Live state, ghost dot hidden in Live, KPI colours by target, sag line redraws, 3D error boundary, a11y labels and focus.
-- **Verification:** Tests 153 passed (153); typecheck and build pass.
-- **Gotchas:** Silent WebGL context loss has no fallback UI (untested).
-- **Next:** WS-G (ISS-030, 031, 047).
