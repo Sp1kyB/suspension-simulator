@@ -19,9 +19,22 @@ import type {
 } from '../../types/contracts';
 import { getFrameGeometry } from '../constants/frameGeometry';
 import { M_PER_MM, SUSPENSION_MODELS } from '../constants/oemSpecs';
-import { type HorstLinkHermiteLut, getHorstLinkLut } from './horstLinkSolver';
+import {
+  type HorstLinkHermiteLut,
+  createHorstLinkLutSample,
+  getHorstLinkLut,
+} from './horstLinkSolver';
 
 const MM_PER_M = 1e3;
+
+/** Caller-owned scalar kinematics state for allocation-free RK4 stages (no pivots). */
+export type KinematicsScratch = {
+  -readonly [K in keyof Omit<KinematicsEvalResult, 'pivots2D_mm'>]: KinematicsEvalResult[K];
+};
+
+export function createKinematicsScratch(): KinematicsScratch {
+  return { stroke_m: 0, shaftVel_mps: 0, motionRatio: 1, rockerAngle_rad: 0 };
+}
 
 export interface KinematicsAdapter extends FrameKinematicsPort {
   readonly end: SuspensionEnd;
@@ -36,6 +49,12 @@ export interface KinematicsAdapter extends FrameKinematicsPort {
     deltaZwVel_mps: number,
     includePivots?: boolean,
   ): KinematicsEvalResult;
+  /** Allocation-free scalar `solveFromWheelCompression` writing into caller-owned `out`. */
+  solveFromWheelCompressionInto(
+    deltaZw_m: number,
+    deltaZwVel_mps: number,
+    out: KinematicsScratch,
+  ): void;
   /** Map 1D shaft stroke [m] -> vertical wheel-to-chassis compression deltaZw [m]. */
   solveWheelTravelFromStroke(stroke_m: number): number;
   /** Map 1D shaft stroke [m] and shaft speed [m/s] -> full kinematics state. */
@@ -81,18 +100,27 @@ export function createDirectBenchKinematicsAdapter(
   end: SuspensionEnd = 'front',
   wheelSetup: WheelSetupId = '29er',
 ): KinematicsAdapter {
+  function solveFromWheelCompressionInto(
+    deltaZw_m: number,
+    deltaZwVel_mps: number,
+    out: KinematicsScratch,
+  ): void {
+    out.stroke_m = deltaZw_m;
+    out.shaftVel_mps = deltaZwVel_mps;
+    out.motionRatio = 1.0;
+    out.rockerAngle_rad = 0.0;
+  }
+
   return {
     end,
     rigMode: 'directBench',
     wheelSetup,
     solveFromWheelCompression(deltaZw_m: number, deltaZwVel_mps: number): KinematicsEvalResult {
-      return {
-        stroke_m: deltaZw_m,
-        shaftVel_mps: deltaZwVel_mps,
-        motionRatio: 1.0,
-        rockerAngle_rad: 0.0,
-      };
+      const out = createKinematicsScratch();
+      solveFromWheelCompressionInto(deltaZw_m, deltaZwVel_mps, out);
+      return out;
     },
+    solveFromWheelCompressionInto,
     solveWheelTravelFromStroke(stroke_m: number): number {
       return stroke_m;
     },
@@ -133,6 +161,17 @@ export function createForkKinematicsAdapter(
   const cosHta = Math.cos(hta_rad);
   const invSinHta = 1 / sinHta;
 
+  function solveFromWheelCompressionInto(
+    deltaZw_m: number,
+    deltaZwVel_mps: number,
+    out: KinematicsScratch,
+  ): void {
+    out.stroke_m = deltaZw_m * invSinHta;
+    out.shaftVel_mps = deltaZwVel_mps * invSinHta;
+    out.motionRatio = sinHta;
+    out.rockerAngle_rad = 0.0;
+  }
+
   return {
     end: 'front',
     rigMode: 'inFrame',
@@ -141,13 +180,11 @@ export function createForkKinematicsAdapter(
     sinHta,
     cosHta,
     solveFromWheelCompression(deltaZw_m: number, deltaZwVel_mps: number): KinematicsEvalResult {
-      return {
-        stroke_m: deltaZw_m * invSinHta,
-        shaftVel_mps: deltaZwVel_mps * invSinHta,
-        motionRatio: sinHta,
-        rockerAngle_rad: 0.0,
-      };
+      const out = createKinematicsScratch();
+      solveFromWheelCompressionInto(deltaZw_m, deltaZwVel_mps, out);
+      return out;
     },
+    solveFromWheelCompressionInto,
     solveWheelTravelFromStroke(stroke_m: number): number {
       return stroke_m * sinHta;
     },
@@ -185,6 +222,19 @@ export function createRearHorstLinkKinematicsAdapter(
   wheelSetup: WheelSetupId = '29er',
 ): RearHorstLinkKinematicsAdapter {
   const lut = getHorstLinkLut(wheelSetup);
+  const lutScratch = createHorstLinkLutSample();
+
+  function solveFromWheelCompressionInto(
+    deltaZw_m: number,
+    deltaZwVel_mps: number,
+    out: KinematicsScratch,
+  ): void {
+    lut.evaluateFromWheelTravelInto(deltaZw_m * MM_PER_M, lutScratch);
+    out.stroke_m = lutScratch.stroke_mm * M_PER_MM;
+    out.shaftVel_mps = deltaZwVel_mps / lutScratch.leverageRatio;
+    out.motionRatio = lutScratch.leverageRatio;
+    out.rockerAngle_rad = lutScratch.rockerAngle_rad;
+  }
 
   return {
     end: 'rear',
@@ -196,28 +246,14 @@ export function createRearHorstLinkKinematicsAdapter(
       deltaZwVel_mps: number,
       includePivots = true,
     ): KinematicsEvalResult {
-      const sample = lut.evaluateFromWheelTravelMm(deltaZw_m * MM_PER_M);
-      const motionRatio = sample.leverageRatio;
-      const stroke_m = sample.stroke_mm * M_PER_MM;
-      const shaftVel_mps = deltaZwVel_mps / motionRatio;
-
+      const out = createKinematicsScratch();
+      solveFromWheelCompressionInto(deltaZw_m, deltaZwVel_mps, out);
       if (!includePivots) {
-        return {
-          stroke_m,
-          shaftVel_mps,
-          motionRatio,
-          rockerAngle_rad: sample.rockerAngle_rad,
-        };
+        return out;
       }
-
-      return {
-        stroke_m,
-        shaftVel_mps,
-        motionRatio,
-        rockerAngle_rad: sample.rockerAngle_rad,
-        pivots2D_mm: lut.evaluatePivotsAtRockerAngle(sample.rockerAngle_rad),
-      };
+      return { ...out, pivots2D_mm: lut.evaluatePivotsAtRockerAngle(out.rockerAngle_rad) };
     },
+    solveFromWheelCompressionInto,
     solveWheelTravelFromStroke(stroke_m: number): number {
       return lut.solveWheelTravelFromStrokeMm(stroke_m * MM_PER_M) * M_PER_MM;
     },

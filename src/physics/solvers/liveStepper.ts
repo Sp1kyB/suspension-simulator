@@ -154,6 +154,10 @@ export class LiveSimulationStepper {
     this.dynoShaftPort.patchTuning(tuning);
     this.staticSag = solveStaticSag(tuning);
     this.curves = computeStaticCurves(tuning);
+    if (this.mode === 'liveDyno') {
+      // Show the new setup at the current instant, also while the session is paused
+      this.evaluateDynoAtTime(this.simTime_s);
+    }
   }
 
   /** Atomic Live Drop Test reset from unloaded top-out equilibrium at height h_drop [0.5..2.0 m]. */

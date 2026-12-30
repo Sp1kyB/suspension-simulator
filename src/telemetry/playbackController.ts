@@ -7,7 +7,12 @@
  */
 
 import { getDefaultTuningForPlatform } from '../data/models';
-import { getHorstLinkLut } from '../physics/kinematics/horstLinkSolver';
+import {
+  type MutableHorstLinkPivots,
+  createHorstLinkLutSample,
+  createHorstLinkPivots,
+  getHorstLinkLut,
+} from '../physics/kinematics/horstLinkSolver';
 import { solveStaticSag } from '../physics/solvers/staticSagSolver';
 import type {
   BikePoseSnapshot,
@@ -19,6 +24,7 @@ import type {
   SuspensionTuningParams,
   TelemetrySampleCursor,
   TelemetrySlab,
+  WheelSetupId,
 } from '../types/contracts';
 
 export type DataChangeReason = 'trailRun' | 'curves' | 'baseline' | 'liveTrace';
@@ -261,6 +267,12 @@ export class PlaybackController {
     rearStroke_m: 0,
     rearRockerAngle_rad: 0,
     rearPivots_mm: undefined,
+  };
+
+  private readonly lutScratch = createHorstLinkLutSample();
+  private readonly rearPivots: Readonly<Record<WheelSetupId, MutableHorstLinkPivots>> = {
+    '29er': createHorstLinkPivots('29er'),
+    mullet: createHorstLinkPivots('mullet'),
   };
 
   private readonly frameView: {
@@ -581,12 +593,13 @@ export class PlaybackController {
     this.bikePose.chassisHeave_m = this.currentSample.sprungZ_m;
     this.bikePose.chassisPitch_rad = 0;
 
+    let rockerAngle_rad: number;
+
     if (isFrontActive) {
       this.bikePose.frontStroke_m = this.currentSample.stroke_m;
       this.bikePose.rearStroke_m = this.passiveEndSag_m;
-      const passiveSample = lut.evaluateFromStrokeMm(this.passiveEndSag_m * 1000);
-      this.bikePose.rearRockerAngle_rad = passiveSample.rockerAngle_rad;
-      this.bikePose.rearPivots_mm = lut.evaluatePivotsAtRockerAngle(passiveSample.rockerAngle_rad);
+      lut.evaluateFromStrokeInto(this.passiveEndSag_m * 1000, this.lutScratch);
+      rockerAngle_rad = this.lutScratch.rockerAngle_rad;
     } else {
       this.bikePose.frontStroke_m = this.passiveEndSag_m;
       this.bikePose.rearStroke_m = this.currentSample.stroke_m;
@@ -594,12 +607,18 @@ export class PlaybackController {
       // the 4-bar closes onto the drawn shock (ISS-005).
       const isDirectBench =
         this.mode === 'liveDyno' || this.activeTuning?.rigMode === 'directBench';
-      const rockerAngle_rad = isDirectBench
-        ? lut.evaluateFromStrokeMm(this.currentSample.stroke_m * 1000).rockerAngle_rad
-        : this.currentSample.rockerAngle_rad;
-      this.bikePose.rearRockerAngle_rad = rockerAngle_rad;
-      this.bikePose.rearPivots_mm = lut.evaluatePivotsAtRockerAngle(rockerAngle_rad);
+      if (isDirectBench) {
+        lut.evaluateFromStrokeInto(this.currentSample.stroke_m * 1000, this.lutScratch);
+        rockerAngle_rad = this.lutScratch.rockerAngle_rad;
+      } else {
+        rockerAngle_rad = this.currentSample.rockerAngle_rad;
+      }
     }
+
+    const pivots = this.rearPivots[wheelSetup];
+    lut.evaluatePivotsInto(rockerAngle_rad, pivots);
+    this.bikePose.rearRockerAngle_rad = rockerAngle_rad;
+    this.bikePose.rearPivots_mm = pivots;
   }
 
   private syncFrameViewAndNotify(): void {

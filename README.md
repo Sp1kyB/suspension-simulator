@@ -31,7 +31,7 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 
 ## Physics Summary
 
-- **Hybrid Simulation Modes:** Pre-computed deterministic **Trail Runs** (solved in `< 2.5 ms` inside a Web Worker for instant scrubbing and exact A/B overlays) alongside an interactive **Live Dyno / Drop Test** mode with a manual drop trigger (`0.5–2.0 m`) and direct bench shaker (`0.5–15 Hz`).
+- **Hybrid Simulation Modes:** Pre-computed deterministic **Trail Runs** (solved in about `20–50 ms` inside a Web Worker for instant scrubbing and exact A/B overlays) alongside an interactive **Live Dyno / Drop Test** mode with a manual drop trigger (`0.5–2.0 m`) and direct bench shaker (`0.5–15 Hz`).
 - **Adaptive Substepped RK4:** Integrates a 2-DOF quarter-bike model at `1,000 Hz` base resolution and automatically subdivides to `4,000 Hz` across tyre contact transitions, stiction bands, and top-out/bottom-out regions (with mechanical solid-stop protection on extreme drops).
 - **Realistic Air & Coil Springs:** Dual-chamber EVOL air springs solve static sag isothermally and cycle dynamically using polytropic compression across a transfer-port dimple with volume-token progression. Coil shocks combine linear Hooke's law and preload with a velocity- and position-sensitive 5-position Hydraulic Bottom Out (HBO) circuit.
 - **Smooth Dual-Slope Damping & Friction:** Separates low- and high-speed compression/rebound with damper-specific bleed cross-talk, Stribeck seal stiction, fork stanchion bushing drag under braking/impact shear, and polyurethane top-out/bottom-out bumpers.

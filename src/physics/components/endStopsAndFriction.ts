@@ -122,9 +122,13 @@ export function evaluateFrictionForce(
     return 0;
   }
   const ratio = shaftVel_mps / spec.vBreakaway_mps;
+  const ratioSq = ratio * ratio;
+  // Both cut-offs are below double rounding: exp(-50) ~ 2e-22, and tanh(x) === 1 for x > 20
+  const stribeck = ratioSq > 50 ? 0 : Math.exp(-ratioSq);
   const mag =
     spec.sealDynamic_N +
-    (spec.sealBreakaway_N - spec.sealDynamic_N) * Math.exp(-(ratio * ratio)) +
+    (spec.sealBreakaway_N - spec.sealDynamic_N) * stribeck +
     spec.bushingMu * Math.abs(normalLoad_N);
-  return mag * Math.tanh(shaftVel_mps / spec.vFric_mps);
+  const x = shaftVel_mps / spec.vFric_mps;
+  return mag * (x > 20 ? 1 : x < -20 ? -1 : Math.tanh(x));
 }

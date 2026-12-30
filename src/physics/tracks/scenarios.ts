@@ -43,8 +43,12 @@ function squareEdgeBump(
     return 0;
   }
   // Logistic rise centered slightly after onset for finite steep edge
-  const k = 4.0 / riseWidth_m;
-  const zRise = 1.0 / (1.0 + Math.exp(-k * (d - onset_m)));
+  const x = (4.0 / riseWidth_m) * (d - onset_m);
+  // More than 45 logistic widths before the edge the rise is < 3e-20: skip the exponential
+  if (x < -45) {
+    return 0;
+  }
+  const zRise = 1.0 / (1.0 + Math.exp(-x));
   if (d <= crestEnd) {
     return height_m * zRise;
   }

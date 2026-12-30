@@ -33,7 +33,11 @@ import {
   computeSprungMass_kg,
   getUnsprungMass_kg,
 } from '../constants/oemSpecs';
-import { type KinematicsAdapter, createKinematicsAdapterForPlatform } from '../kinematics';
+import {
+  type KinematicsAdapter,
+  createKinematicsAdapterForPlatform,
+  createKinematicsScratch,
+} from '../kinematics';
 import { type ChassisAccelerationStats, computeRunKpis } from '../kpi/computeKpis';
 import { getScenarioHitWindows, sampleTerrainInto } from '../tracks/scenarios';
 import { computeStaticCurves, solveStaticSag } from './staticSagSolver';
@@ -116,7 +120,10 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
   private readonly k3 = new Float64Array(4);
   private readonly k4 = new Float64Array(4);
   private readonly forceScratch = createMutableShaftForceBreakdown();
+  private readonly kinScratch = createKinematicsScratch();
+  // Terrain depends on time alone, so one sample serves every evaluation at the same instant
   private readonly terrainScratch = { elevation_m: 0, velocity_mps: 0, externalG: 0 };
+  private terrainScratchTime_s = Number.NaN;
 
   private currentTime_s = 0;
   private lastSprungAccG = 0;
@@ -204,6 +211,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const model = SUSPENSION_MODELS[tuning.platformId];
     const chassis = WHEEL_SETUP_CHASSIS_PROFILES[tuning.wheelSetup];
     this.wheelSetup = tuning.wheelSetup;
+    this.terrainScratchTime_s = Number.NaN; // contact patch length follows the wheel setup
     this.sprungMass_kg = computeSprungMass_kg(model.end, tuning.riderMass_kg, tuning.wheelSetup);
     this.unsprungMass_kg = getUnsprungMass_kg(model.end, tuning.wheelSetup);
     this.kTyre_N_m =
@@ -219,6 +227,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
   }
 
   private sampleTerrainAt(t_s: number): void {
+    if (t_s === this.terrainScratchTime_s) return;
+    this.terrainScratchTime_s = t_s;
     if (this.terrainMode === 'trail' && this.trailConfig) {
       sampleTerrainInto(
         this.trailConfig.scenarioId,
@@ -257,7 +267,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     // 2. Kinematics & bushing normal load (zero-alloc, no pivot coords in RK4 stages)
     const deltaZw = zU - zS;
     const deltaZwVel = vU - vS;
-    const kin = this.kinematics.solveFromWheelCompression(deltaZw, deltaZwVel, false);
+    const kin = this.kinScratch;
+    this.kinematics.solveFromWheelCompressionInto(deltaZw, deltaZwVel, kin);
     const shaftVelClamped =
       kin.shaftVel_mps > MAX_SHAFT_SPEED_MPS
         ? MAX_SHAFT_SPEED_MPS
@@ -318,8 +329,11 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     };
   }
 
-  /** Complete one RK4 step of size h_s. Stage 1 must already be evaluated into `k1` at (state, t_s). */
-  private finishRk4Substep(t_s: number, h_s: number): void {
+  /**
+   * Complete one RK4 step of size h_s ending at tEnd_s. Stage 1 must already be evaluated into `k1`
+   * at (state, t_s). tEnd_s must equal the next step's start time so its terrain sample is reused.
+   */
+  private finishRk4Substep(t_s: number, h_s: number, tEnd_s: number): void {
     const y = this.state;
     const yt = this.yTmp;
     const k1 = this.k1;
@@ -335,7 +349,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.evalDerivatives(yt, t_s + halfH, k3);
 
     for (let i = 0; i < 4; i++) yt[i] = y[i]! + h_s * k3[i]!;
-    this.evalDerivatives(yt, t_s + h_s, k4);
+    this.evalDerivatives(yt, tEnd_s, k4);
 
     const h6 = h_s / 6;
     for (let i = 0; i < 4; i++) {
@@ -388,7 +402,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     if (this.disableAdaptiveSubstepping) {
       this.evalDerivatives(this.state, t_s, this.k1);
       this.recordAcceleration(t_s);
-      this.finishRk4Substep(t_s, dt_s);
+      this.finishRk4Substep(t_s, dt_s, t_s + dt_s);
     } else {
       const tick_s = dt_s / WALL_SUBSTEPS;
       let done = 0;
@@ -397,8 +411,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
         this.evalDerivatives(this.state, t, this.k1);
         this.recordAcceleration(t);
         const ticks = Math.min(this.selectSubstepTicks(dt_s), WALL_SUBSTEPS - done);
-        this.finishRk4Substep(t, ticks * tick_s);
         done += ticks;
+        this.finishRk4Substep(t, ticks * tick_s, t_s + done * tick_s);
       }
     }
     this.currentTime_s = t_s + dt_s;
@@ -420,7 +434,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const fTyre = evaluateTyreForce(deltaT, vR - vU, this.kTyre_N_m, this.cTyre_Ns_m);
 
     const deltaZw = zU - zS;
-    const kin = this.kinematics.solveFromWheelCompression(deltaZw, vU - vS, false);
+    const kin = this.kinScratch;
+    this.kinematics.solveFromWheelCompressionInto(deltaZw, vU - vS, kin);
     const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre);
     this.shaftPort.evaluateInto(kin.stroke_m, kin.shaftVel_mps, normalLoad_N, this.forceScratch);
 
@@ -464,7 +479,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const fTyre = evaluateTyreForce(deltaT, vR - vU, this.kTyre_N_m, this.cTyre_Ns_m);
 
     const deltaZw = zU - zS;
-    const kin = this.kinematics.solveFromWheelCompression(deltaZw, vU - vS, false);
+    const kin = this.kinScratch;
+    this.kinematics.solveFromWheelCompressionInto(deltaZw, vU - vS, kin);
     const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre);
     this.shaftPort.evaluateInto(kin.stroke_m, kin.shaftVel_mps, normalLoad_N, this.forceScratch);
 
@@ -500,7 +516,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const zU = this.state[2]!;
     const vU = this.state[3]!;
 
-    const kin = this.kinematics.solveFromWheelCompression(zU - zS, vU - vS, false);
+    const kin = this.kinScratch;
+    this.kinematics.solveFromWheelCompressionInto(zU - zS, vU - vS, kin);
     const ke = 0.5 * this.sprungMass_kg * vS * vS + 0.5 * this.unsprungMass_kg * vU * vU;
     const peGrav =
       this.sprungMass_kg * GRAVITY_MPS2 * zS + this.unsprungMass_kg * GRAVITY_MPS2 * zU;

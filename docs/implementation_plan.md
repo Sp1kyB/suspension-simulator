@@ -67,16 +67,17 @@ To guarantee `<4 ms` main-thread JS frame budgets and zero GC churn while runnin
    - Uses standard transferable `ArrayBuffer` slabs (rather than requiring `SharedArrayBuffer`, avoiding COOP/COEP static-hosting deployment friction while remaining drop-in compatible with `SharedArrayBuffer` ring buffers).
 
 2. **Mode A — Trail Run Mode (Pre-Computed Deterministic Slab):**
-   - Whenever any tuning slider, rider weight, or trail scenario changes (debounced via `requestAnimationFrame` coalescing so rapid slider drags dispatch at most 1 job per frame):
+   - Whenever any tuning slider, rider weight, or trail scenario changes (debounced via `requestAnimationFrame` coalescing so rapid slider drags dispatch at most 1 job per frame; one solve is in flight at a time and only the newest waiting job is kept, so every finished solve is shown):
      - Worker solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via 40-iteration bracketed Brent/bisection in `<0.05 ms`.
      - Worker integrates the full `8.0–12.0 s` trail scenario at `1,000 Hz` (with `4,000 Hz` adaptive substepping in stiff zones), downsampling output telemetry to `500 Hz` into a contiguous **Struct-of-Arrays (SoA) `Float32Array` slab** (`~12 channels × 5,000 samples × 4 bytes ≈ 240 KB`).
-     - Total compute wall time in V8: **`~1.2–2.5 ms`**. The buffer is transferred (`postMessage(msg, [slab.buffer])`) to the main thread's `TelemetryStore`.
+     - Total compute wall time in V8: **`~20–50 ms`** measured on the `8–12 s` runs (Node 22 warm median `22–35 ms`; Chromium worker `24–48 ms`). A Mixed Enduro run needs `~130,000` derivative evaluations, so the original `1.2–2.5 ms` target (`< 20 ns` each) is not reachable at this step rate. The buffer is transferred (`postMessage(msg, [slab.buffer])`) to the main thread's `TelemetryStore`.
    - **Playback & Scrubbing:** Main-thread `PlaybackClock` advances `playheadTime` inside a single master `requestAnimationFrame` loop (synchronised with R3F's `useFrame`), performing O(1) index lookup + linear interpolation into the SoA slab to update Three.js `Object3D` matrices and `uPlot` Canvas 2D operating dots with **0 React commits**.
    - **A/B Ghost Pinning:** Clicking *"Pin Baseline (A)"* simply clones/retains a reference to the current `240 KB` `TelemetrySlab` and `RunKpiSummary` as `pinnedBaselineSlab`—zero recomputation required.
 
 3. **Mode B — Live Dyno / Drop Test Mode (Real-Time Streaming Ring Buffer):**
    - Worker runs an asynchronous fixed-timestep accumulator loop (`1,000 Hz` physics ticks) driven by high-resolution `performance.now()` deltas, **clamped to $\Delta t_{\text{wall}} \le 50\text{ ms}$** so backgrounding the browser tab simply pauses simulation time rather than causing spiral-of-death catch-up spikes.
    - Live dial changes (`LSC`, `HSC`, `LSR`, `HSR`, `HBO`, `PSI`, `Shaker Hz/Amp`) post lightweight `PATCH_PARAMS` messages that mutate active solver coefficients in-place on the very next `1 ms` tick **without resetting state vector $\mathbf{y}$**.
+   - Pausing the shaker sends `PAUSE_LIVE` / `RESUME_LIVE` (private to `src/worker`): time stands still, `PATCH_PARAMS` still updates curves and pose, and resuming continues from the paused timestamp. Any live error ends the session, and a crashed worker is respawned; the next live action rebuilds the session.
    - Clicking **Drop Trigger (`0.5–2.0 m`)** injects an atomic `TRIGGER_DROP` state reset ($z_u = h_{\text{drop}}$, $z_s = h_{\text{drop}} - \Delta z_{w,\text{topout}}$, $\dot{z}_s = \dot{z}_u = 0$, where $\Delta z_{w,\text{topout}} \le 0$ is the unloaded top-out bumper rest offset).
    - At `60 Hz`, the worker posts a compact recycled double-buffered `LiveTelemetryPacket` (latest state + trailing `5.0 s` rolling trace chunk) back to the main thread, keeping GC allocations strictly zero.
 
@@ -426,7 +427,7 @@ flowchart LR
 
   Store -->|"Coalesced RPC"| Solver
   Store -->|"PATCH_PARAMS / TRIGGER_DROP"| LiveLoop
-  Solver -->|"Transferable ArrayBuffer (<2.5 ms)"| Slab
+  Solver -->|"Transferable ArrayBuffer (~20-50 ms solve)"| Slab
   LiveLoop -->|"60 Hz Double-Buffered Packet"| Slab
   RAF -->|"O(1) SoA Lerp"| Slab
   RAF -->|"Direct Matrix/Uniform Mutation"| ThreeRig

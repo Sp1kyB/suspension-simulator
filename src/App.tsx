@@ -23,6 +23,13 @@ function buildLiveStructuralKey(
   return `${mode}|${tuning.platformId}|${tuning.damperVariantId}|${tuning.wheelSetup}|${tuning.rigMode}`;
 }
 
+function clearWorkerError(): void {
+  const state = useSimConfigStore.getState();
+  if (state.workerError !== null) {
+    state.setWorkerError(null);
+  }
+}
+
 export default function App() {
   const simulationMode = useSimConfigStore((s) => s.simulationMode);
   const tuning = useSimConfigStore((s) => s.tuning);
@@ -42,21 +49,25 @@ export default function App() {
   useEffect(() => {
     const client = getPhysicsWorkerClient();
 
-    const unsubRunComplete = client.onRunComplete((msg) => {
+    const unsubRunComplete = client.onRunComplete((msg, job) => {
       const state = useSimConfigStore.getState();
       if (state.simulationMode === 'trailRun') {
         playbackController.ingestTrailRun({
           slab: msg.slab,
           curves: msg.curves,
           staticSag: msg.staticSag,
-          tuning: state.tuning,
+          tuning: job.tuning,
         });
       }
       state.setRunResult({
-        staticSag: msg.staticSag,
+        // Mid-drag results lag the dials; the store already holds the sag of the current tuning
+        staticSag: job.tuning === state.tuning ? msg.staticSag : state.staticSag,
         kpis: msg.kpis,
         computeTime_ms: msg.computeTime_ms,
       });
+      if (client.hasPendingPrecompute()) {
+        state.setIsComputing(true);
+      }
     });
 
     // Zero-Commit Rule: NEVER invoke React or Zustand setState inside 60 Hz onLiveTick.
@@ -74,7 +85,11 @@ export default function App() {
     });
 
     const unsubError = client.onError((msg) => {
-      useSimConfigStore.getState().setWorkerError(msg.message);
+      const state = useSimConfigStore.getState();
+      state.setWorkerError(msg.message);
+      if (client.hasPendingPrecompute()) {
+        state.setIsComputing(true);
+      }
     });
 
     return () => {
@@ -108,26 +123,23 @@ export default function App() {
 
     lastTrailJobRef.current = null;
 
-    if (simulationMode === 'liveDyno' && !liveDynoRunning) {
-      if (activeLiveKeyRef.current !== null) {
-        client.stopLive();
-        activeLiveKeyRef.current = null;
-      }
-      return;
-    }
+    // Any live edit rebuilds a session lost to an error, so its message no longer applies
+    clearWorkerError();
 
     const nextLiveKey = buildLiveStructuralKey(simulationMode, tuning);
     if (activeLiveKeyRef.current !== nextLiveKey) {
       const currentLiveDrop = useSimConfigStore.getState().liveDrop;
       client.startLive(simulationMode, tuning, currentLiveDrop, liveDyno);
       activeLiveKeyRef.current = nextLiveKey;
-      return;
+    } else {
+      client.patchLiveParams(tuning, liveDyno);
     }
-
-    client.patchLiveParams(tuning, liveDyno);
+    // A paused shaker keeps its session so dial and model edits still reach the curves and pose
+    client.setLivePaused(simulationMode === 'liveDyno' && !liveDynoRunning);
   }, [simulationMode, tuning, trail, liveDyno, liveDynoRunning]);
 
   const handleTriggerDrop = useCallback((dropHeight_m: number) => {
+    clearWorkerError();
     getPhysicsWorkerClient().triggerDrop(dropHeight_m);
   }, []);
 

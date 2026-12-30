@@ -37,7 +37,8 @@ export interface DamperModel {
 
 /** Smooth C^∞ ramp r_delta(x) = 0.5 * (x + sqrt(x^2 + delta^2)). */
 export function smoothRamp(x: number, delta: number): number {
-  return 0.5 * (x + Math.hypot(x, delta));
+  // Math.sqrt, not Math.hypot: hypot is several times slower and x is far from overflow
+  return 0.5 * (x + Math.sqrt(x * x + delta * delta));
 }
 
 /**

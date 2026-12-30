@@ -61,14 +61,15 @@ export interface ChassisDynamicsSolver {
 ## 3. Hybrid Execution Modes
 
 1. **Trail Run Mode (Pre-Computed Deterministic Slab):**
-   - Parameter edits dispatch an rAF-coalesced job to a dedicated ES-module Web Worker (`src/worker/physics.worker.ts`).
+   - Parameter edits dispatch an rAF-coalesced job to a dedicated ES-module Web Worker (`src/worker/physics.worker.ts`). One solve runs at a time; the newest waiting edit starts as soon as it returns, so drags update continuously.
    - Solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via bracketed root-finding (`< 0.05 ms`).
-   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`~240 KB`, total wall time `~1.2–2.5 ms`).
+   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`~240 KB`, measured wall time `~20–50 ms`).
    - Enables instant timeline scrubbing, exact A/B ghost alignment, and upfront KPI readouts.
 
 2. **Live Dyno / Drop Test Mode (Real-Time Interactive Accumulator):**
    - Runs a fixed `1,000 Hz` accumulator inside the Web Worker driven by `performance.now()` deltas clamped to **`dt_wall <= 50 ms`** so tab-switching pauses simulation time rather than triggering catch-up spikes.
    - Live dial changes send `PATCH_PARAMS` to mutate solver coefficients in-place on the next `1 ms` tick **without resetting state vector $\mathbf{y}$**.
+   - Pausing the shaker freezes simulation time but keeps the session: patches still refresh curves and pose, and resuming continues from the paused timestamp. After a solver error or worker crash, the next live action rebuilds the session.
    - **Live Drop Test (`0.5–2.0 m`):** Pre-solves unloaded top-out equilibrium $s_{\text{topout}} \le 0$ and injects free-fall $z_u(0) = h_{\text{drop}}$, $z_s(0) = h_{\text{drop}} - \Delta z_{w,\text{topout}}$, $\dot{z}_s(0) = \dot{z}_u(0) = 0$.
    - **Live Dyno Shaker (`1:1 Direct Bench`):** Clamps $z_s \equiv 0$ and drives shaft stroke kinematically around `40%` mid-stroke bias ($s_0 = 0.40\,S_{\max}$) at user frequency $f_{\text{shaker}} \in [0.5, 15.0]\text{ Hz}$ and amplitude $A_{\text{shaker}} \in [2, 35]\text{ mm}$ (fork) or $[1, 20]\text{ mm}$ (rear shock):
      $$s(t) = \text{clamp}\big(s_0 + A_{\text{shaker}} \sin(2\pi f_{\text{shaker}} t),\, 0.001\,S_{\max},\, 0.995\,S_{\max}\big), \qquad v_s(t) = 2\pi f_{\text{shaker}} A_{\text{shaker}} \cos(2\pi f_{\text{shaker}} t)$$
