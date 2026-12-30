@@ -25,6 +25,7 @@ Documentation corrections since `v1.1.0`. No simulator behaviour changes.
 | `056e139` | `docs(release)` | Make PR #9 the whole of v1.1.0 | 3 files (`+44/-86`) | Moved the `v1.1.0` boundary to the PR #9 merge commit in the changelog, versioning policy and handoff log. |
 | `5938d21` | `docs(release)` | Point README at the issue index | 1 file (`+1/-1`) | Corrected the description of the `docs/ISSUE_TRACKER.md` link. |
 | `8c960b7` | `merge` | Merge PR #85 from `Sp1kyB/claude/project-thread-pquedg` | 8 files (`+206/-806`) | Merged the `v1.1.0` release paperwork into `main`. |
+| `c812a59` | `docs` | Correct docs, changelog and versioning policy after full repo audit | 15 files (`+217/-173`) | Corrected the pages listed above against the code and commit history, and added a page icon to `index.html`. |
 
 ### Planned
 
