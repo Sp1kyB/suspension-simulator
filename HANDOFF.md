@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
+- **Completed:** `M3-02` (`6be40bd`) — Implemented non-React `PlaybackController` singleton (play/pause/rate/scrub, O(1) SoA interpolation, cloned A/B ghost baselines, passive-end 3D pose) and low-frequency Zustand v5 store (`useSimConfigStore`) with `wheelSetup: '29er' | 'mullet'`, ADR-02 rig decoupling, and instant static sag.
+- **Key Files:** `src/telemetry/playbackController.ts`, `src/store/useSimConfigStore.ts`.
+- **Verification:** `npx tsc --noEmit` passed with 0 errors.
+- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched. `PlaybackController` uses pre-allocated cursors and never touches React/Zustand; `pinCurrentAsBaseline` clones slab/curve buffers so A/B ghosts survive wheel-setup and damper swaps.
+- **Unblocked Next:** `M3-03` (3 fixed-axis `uPlot` charts + 60 fps imperative Canvas 2D overlays).
+
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
 - **Completed:** `M3-01` (`4ce1612`) — Built dedicated ES-module physics Web Worker (`physics.worker.ts`) and rAF-coalesced typed RPC bridge (`workerClient.ts`) with transferable `TelemetrySlab` buffers, stale `requestId` filtering, and Node/Vitest inline fallback.
 - **Key Files:** `src/worker/physics.worker.ts`, `src/worker/workerClient.ts`, `src/worker/index.ts`.
 - **Verification:** `npx tsc --noEmit` passed with 0 errors.
@@ -29,12 +36,6 @@
 - **Gotchas / Locked Decisions:** `src/types/**` untouched. Zero-alloc `sampleTerrainInto` provided for RK4 inner loops; bottom-out counter arms below `90%` and triggers at `>= 98%` stroke.
 - **Unblocked Next:** `M2-06` (static sag root-finder, `1000/4000 Hz` adaptive RK4, 2-DOF quarter-bike solver & Live stepper).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
-- **Completed:** `M2-04` (`e468f5f`) — Implemented `C^∞` zero-anchored dual-slope hydraulic damper (with bleed cross-talk & fixed RC2T HSR), Stribeck/bushing friction, quadratic MCU end-stops, unilateral softplus tyre contact, and unified `SuspensionShaftPort`.
-- **Key Files:** `src/physics/components/{damper,endStopsAndFriction,tyreContact,shaftPort,index}.ts`, `tests/physics/dampersAndTyre.test.ts`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/dampersAndTyre.test.ts` (7/7 tests passed).
-- **Gotchas / Locked Decisions:** `src/types/**` untouched. `createSuspensionShaftPort` exposes zero-alloc `evaluateInto`, `evaluatePotentialEnergy`, and `patchTuning` for live dial updates without resetting state.
-- **Unblocked Next:** `M2-05` (5 trail scenarios & hysteresis KPI calculator), then `M2-06` (static sag root-finder, adaptive RK4, 2-DOF solver & live stepper).
 
 
 
