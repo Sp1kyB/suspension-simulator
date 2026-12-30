@@ -1,8 +1,8 @@
 # Issue Tracker
 
-Issues are tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues). The `v1.0.0` audit findings carry the [`audit` label](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit), and their full write-ups live there. File new issues there, not in this file.
+Issues are tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues). Audit findings carry the [`audit` label](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit), and their full write-ups live there. File new issues there, not in this file.
 
-This page is a snapshot taken at `v1.1.0` that maps audit IDs to issue numbers. Release notes are in [CHANGELOG.md](../CHANGELOG.md). The raw audit report, [Claude-issue-tracker.md](./Claude-issue-tracker.md), is historical: its statuses are out of date and its `ISS` numbers do not match the IDs below.
+This page is a snapshot taken at `v1.1.0` that maps the `v1.0.0` audit IDs to issue numbers. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The raw audit report, [Claude-issue-tracker.md](./Claude-issue-tracker.md), is historical: its statuses are out of date and its `ISS` numbers do not match the IDs below.
 
 ## Open (6)
 

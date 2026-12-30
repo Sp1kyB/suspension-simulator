@@ -1,0 +1,47 @@
+/* eslint-disable @typescript-eslint/no-unused-vars -- one-off audit script */
+// Independent coupled model: frame heave+pitch, front+rear unsprung, optional sprung rider (heave+pitch on legs/arms).
+import * as P from './phys.mjs';
+const g=9.80665,L=1.266,xR=-0.44,xF=0.826;
+export function buildEnd(t){const m=P.SUSPENSION_MODELS[t.platformId],end=m.end,c=P.WHEEL_SETUP_CHASSIS_PROFILES['29er'];
+ const kin=P.createKinematicsAdapterForPlatform(t.platformId,'inFrame','29er');
+ return {t,end,Smax:m.maxStroke_m,kin,scr:P.createKinematicsScratch(),port:P.createSuspensionShaftPort(t),fs:P.createMutableShaftForceBreakdown(),mu:P.getUnsprungMass_kg(end),ms:P.computeSprungMass_kg(end,t.riderMass_kg),kt:end==='front'?c.tyreStiffnessFront_N_m:c.tyreStiffnessRear_N_m,ct:end==='front'?165:195,sag:P.solveStaticSag(t),x:end==='front'?xF:xR}}
+export function run({front,rear,scenario,v=7.5,DI=null,rider=null,dur,h=1/8000,lag=true,rate=500,terr=null}){
+ const F=buildEnd(front),R=buildEnd(rear);const M=F.ms+R.ms;const xc=(F.ms*xF+R.ms*xR)/M;const aF=xF-xc,aR=xR-xc;
+ const mode=rider?'rider':'rigid';
+ let mf,If,lF,lR,mr,Ir,xr,xfr,lleg,larm,rleg,rarm,kl,cl,ka,ca;
+ if(!rider){mf=M;If=DI*M*(aF*-aR);lF=aF;lR=aR;}
+ else{mr=rider.m;mf=M-mr;xfr=rider.xf;xr=(M*xc-mf*xfr)/mr;If=rider.If;Ir=rider.Ir;lF=xF-xfr;lR=xR-xfr;lleg=0-xfr;larm=rider.xh-xfr;rleg=0-xr;rarm=rider.xh-xr;({kl,cl,ka,ca}=rider);}
+ const tau=L/v; const tf={elevation_m:0,velocity_mps:0,externalG:0},tr={...tf};
+ const samp=(tt,end,o)=>{if(terr){const d=v*Math.max(0,tt);o.elevation_m=terr.z(d);o.velocity_mps=v*terr.dz(d);o.externalG=P.evaluateExternalG(scenario,Math.max(0,tt),v,end);return}P.sampleTerrainInto(scenario,Math.max(0,tt),v,end,"29er",o)};
+ samp(0,'front',tf);const z0=tf.elevation_m;
+ // state: zf,th,zuF,zuR,zr,phi + velocities; coordinates are displacement of frame at axle stations relative to quarter-bike equilibrium
+ const n=6;const y=new Float64Array(12);
+ y[0]=0;y[2]=z0+F.sag.eqUnsprungZ_m;y[3]=z0+R.sag.eqUnsprungZ_m;
+ const off={F:z0+F.sag.eqSprungZ_m,R:z0+R.sag.eqSprungZ_m};
+ let Fh0=0,Fl0=0; if(rider){Fh0=mr*g*(xr)/(rider.xh);Fl0=mr*g-Fh0;}
+ const o={};
+ function der(t,y,d){samp(t,'front',tf);samp(lag?t-tau:t,'rear',tr);
+  for(let i=0;i<n;i++)d[i]=y[n+i];
+  const end=(E,ter,lx,zu,vu,offE)=>{const zs=offE+y[0]+lx*y[1],vs=y[6]+lx*y[7];const ft=P.evaluateTyreForce(ter.elevation_m-zu,ter.velocity_mps-vu,E.kt,E.ct);E.kin.solveFromWheelCompressionInto(zu-zs,vu-vs,E.scr);E.port.evaluateInto(E.scr.stroke_m,E.scr.shaftVel_mps,E.kin.computeBushingNormalLoad(ft),E.fs);E.fw=E.fs.total_N/E.scr.motionRatio;E.ft=ft;E.s=E.scr.stroke_m;E.v=E.scr.shaftVel_mps;return (ft-E.fw)/E.mu-g};
+  d[8]=end(F,tf,lF,y[2],y[8],off.F);d[9]=end(R,tr,lR,y[3],y[9],off.R);
+  const gF=F.ms*g*tf.externalG,gR=R.ms*g*tr.externalG; // same external load input as the app, per end
+  let Fz=F.fw+R.fw-mf*g,Mz=F.fw*lF+R.fw*lR;
+  if(!rider){Fz-=gF+gR;Mz-=gF*lF+gR*lR;}
+  else{const leg=Math.max(-Infinity,Fl0-kl*((y[4]+rleg*y[5])-(y[0]+lleg*y[1]))-cl*((y[10]+rleg*y[11])-(y[6]+lleg*y[7])));const L1=Math.max(0,leg);
+   const arm=Fh0-ka*((y[4]+rarm*y[5])-(y[0]+larm*y[1]))-ca*((y[10]+rarm*y[11])-(y[6]+larm*y[7]));
+   const gT=gF+gR; const fr=mr/M; Fz-=L1+arm+gT*(1-fr);Mz-=L1*lleg+arm*larm; // braking/cornering load shared by mass
+   if(gF||gR){const Mex=(gF*(xF-xc)+gR*(xR-xc));Mz-=Mex;}
+   d[10]=(L1+arm-mr*g-gT*fr)/mr;d[11]=(L1*rleg+arm*rarm)/Ir;}
+  d[6]=Fz/mf;d[7]=Mz/If;
+ }
+ const N=Math.round(dur/h),k1=new Float64Array(12),k2=new Float64Array(12),k3=new Float64Array(12),k4=new Float64Array(12),yt=new Float64Array(12);
+ const every=Math.round(1/(rate*h));const out={t:[],sF:[],sR:[],vF:[],vR:[],aF:[],aR:[],ar:[],th:[],tyF:[],tyR:[]};
+ let pk={aF:0,aR:0,ar:0};
+ for(let i=0;i<=N;i++){const t=i*h;der(t,y,k1);const accF=(k1[6]+lF*k1[7])/g,accR=(k1[6]+lR*k1[7])/g,ar=(k1[10]||0)/g;pk.aF=Math.max(pk.aF,Math.abs(accF));pk.aR=Math.max(pk.aR,Math.abs(accR));pk.ar=Math.max(pk.ar,Math.abs(ar));
+  if(i%every===0){out.t.push(t);out.sF.push(F.s/F.Smax*100);out.sR.push(R.s/R.Smax*100);out.vF.push(F.v);out.vR.push(R.v);out.aF.push(accF);out.aR.push(accR);out.ar.push(ar);out.th.push(y[1]*180/Math.PI);out.tyF.push(F.ft);out.tyR.push(R.ft)}
+  for(let j=0;j<12;j++)yt[j]=y[j]+h/2*k1[j];der(t+h/2,yt,k2);for(let j=0;j<12;j++)yt[j]=y[j]+h/2*k2[j];der(t+h/2,yt,k3);for(let j=0;j<12;j++)yt[j]=y[j]+h*k3[j];der(t+h,yt,k4);
+  for(let j=0;j<12;j++)y[j]+=h/6*(k1[j]+2*k2[j]+2*k3[j]+k4[j]);}
+ return {...out,pk,F,R};}
+export const riderNom=(fz=2.75,zeta=0.35,If=0.9,Ir=8)=>{const m=74;const k=m*(2*Math.PI*fz)**2;return{m,xf:0.15,If,Ir,xh:0.5,kl:k*0.85,cl:2*zeta*Math.sqrt(k*m)*0.85,ka:k*0.15,ca:2*zeta*Math.sqrt(k*m)*0.15}};
+export const max=a=>a.reduce((p,x)=>Math.max(p,x),-1e9),min=a=>a.reduce((p,x)=>Math.min(p,x),1e9);
+export {P};
