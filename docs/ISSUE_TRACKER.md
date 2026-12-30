@@ -81,13 +81,13 @@
 | [`ISS-026`](#iss-026) | `P1` | Web UI · Transport | Timeline scrubber does not pause playback while dragging thumb | `CL-026` | `v1.0.1` | `[x]` |
 | [`ISS-027`](#iss-027) | `P1` | Testing · Gate 1 | Stability test checks only `8` correlated cases on `29er` (missed `ISS-002` crash) | `CL-014` | `v1.0.1` | `[x]` |
 | [`ISS-028`](#iss-028) | `P1` | Testing · Gate 2 | Gate 2 test mocks `uPlot` & omits real App, 3D canvas, worker, store & rig invariants | `IT-015`, `CL-016` | `v1.0.1` | `[x]` |
-| [`ISS-029`](#iss-029) | `P2` | Worker · Concurrency | In-flight `RUN_COMPLETE` overwrites `staticSag` after switching to Live mode | `IT-005` | `v1.0.2` | `[ ]` |
+| [`ISS-029`](#iss-029) | `P2` | Worker · Concurrency | In-flight `RUN_COMPLETE` overwrites `staticSag` after switching to Live mode | `IT-005` | `v1.0.2` | `[x]` |
 | [`ISS-030`](#iss-030) | `P2` | 3D · Camera & Lighting | Full Bike wheels clip edges, Drop Test spawns above frame & dark frame low contrast | `IT-007`, `CL-069` | `v1.0.2` | `[ ]` |
 | [`ISS-031`](#iss-031) | `P2` | 3D · Camera | Isolated Fox 38 steerer, dials, and dropouts cropped at top and bottom | `CL-029` | `v1.0.2` | `[ ]` |
 | [`ISS-032`](#iss-032) | `P2` | Physics · Live Mode | Live Dyno shaker frequency changes cause a phase discontinuity jump | `IT-009`, `CL-041` | `v1.0.2` | `[ ]` |
-| [`ISS-033`](#iss-033) | `P2` | Charts · Playback | Ghost dot freezes at stale Trail Run position and keeps drawing in Live mode | `CL-020` | `v1.0.2` | `[ ]` |
-| [`ISS-034`](#iss-034) | `P2` | Web UI · KPI | `KpiTelemetryStrip` colors all metrics as "lower is better" (sag, travel, packing) | `IT-011`, `CL-023` | `v1.0.2` | `[ ]` |
-| [`ISS-035`](#iss-035) | `P2` | Charts | `SpringCurveChart` sag line misses redraw in Live when weight/wheel changes sag | `CL-046` | `v1.0.2` | `[ ]` |
+| [`ISS-033`](#iss-033) | `P2` | Charts · Playback | Ghost dot freezes at stale Trail Run position and keeps drawing in Live mode | `CL-020` | `v1.0.2` | `[x]` |
+| [`ISS-034`](#iss-034) | `P2` | Web UI · KPI | `KpiTelemetryStrip` colors all metrics as "lower is better" (sag, travel, packing) | `IT-011`, `CL-023` | `v1.0.2` | `[x]` |
+| [`ISS-035`](#iss-035) | `P2` | Charts | `SpringCurveChart` sag line misses redraw in Live when weight/wheel changes sag | `CL-046` | `v1.0.2` | `[x]` |
 | [`ISS-036`](#iss-036) | `P2` | Physics · Scenarios | Square-edge hits produce ~2× spec shaft velocities (`8.7–8.9` fork / `3.6 m/s` shock) | `CL-033` | `v1.0.2` | `[ ]` |
 | [`ISS-037`](#iss-037) | `P2` | Physics · Scenarios | `mixedEnduro` has undocumented ramp at `8.3 s` overlapping root garden before drop | `CL-034` | `v1.0.2` | `[x]` |
 | [`ISS-038`](#iss-038) | `P2` | Physics · OEM | Closing LSC does not reduce berm dive on Float X2 (`63.82%` open vs. `63.97%` closed) | `CL-035` | `v1.0.2` | `[ ]` |
@@ -95,8 +95,8 @@
 | [`ISS-040`](#iss-040) | `P2` | Perf · Worker | Live trace `copyWithin` shifts at `500 Hz` & clones `140 KB` + curves at `60 Hz` | `IT-013`, `CL-043` | `v1.1.0` | `[ ]` |
 | [`ISS-041`](#iss-041) | `P2` | Perf · Charts | `TravelTraceChart` rebuilds full trace `60×/s` in Live & allocates ghost array per frame | `CL-044` | `v1.1.0` | `[ ]` |
 | [`ISS-042`](#iss-042) | `P2` | Perf · Physics | Per-stage object allocations in `kinematicsAdapter` RK4 loop & per-frame pivot objects | `CL-045` | `v1.0.2` | `[x]` |
-| [`ISS-043`](#iss-043) | `P2` | Code · Resilience | Playback clock coupled solely to 3D canvas with no ErrorBoundary fallback | `CL-054` | `v1.0.2` | `[ ]` |
-| [`ISS-044`](#iss-044) | `P2` | Web UI · A11y | Unlabeled tuning sliders, missing `aria-pressed`, and removed focus outlines | `CL-047` | `v1.0.2` | `[ ]` |
+| [`ISS-043`](#iss-043) | `P2` | Code · Resilience | Playback clock coupled solely to 3D canvas with no ErrorBoundary fallback | `CL-054` | `v1.0.2` | `[x]` |
+| [`ISS-044`](#iss-044) | `P2` | Web UI · A11y | Unlabeled tuning sliders, missing `aria-pressed`, and removed focus outlines | `CL-047` | `v1.0.2` | `[x]` |
 | [`ISS-045`](#iss-045) | `P2` | 3D Models | Fox 38 lacks rebound dials; internal air tokens invisible with no cutaway/indicator | `CL-049` | `v1.1.0` | `[ ]` |
 | [`ISS-046`](#iss-046) | `P2` | 3D Models | Float X2 LSC and LSR dials lack pointer marks, hiding rotation | `CL-050` | `v1.1.0` | `[ ]` |
 | [`ISS-047`](#iss-047) | `P2` | 3D Models | Full Bike passive end uses hard-coded setup instead of user's `perPlatformTuning` | `CL-051` | `v1.0.2` | `[ ]` |
@@ -367,7 +367,7 @@
 
 ### ISS-029
 - **Title:** In-flight `RUN_COMPLETE` overwrites `staticSag` after switching to Live mode
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `5a59d69`
 - **Sources / Evidence:** `IT-005` · Static/code audit
 - **Affected Files:** `src/App.tsx:46-59`
 - **Problem & Details:** Switching from Trail Run to Live mode while a trail solve is still in flight allows the late `RUN_COMPLETE` handler to invoke `state.setRunResult(...)` outside the `simulationMode === 'trailRun'` guard, overwriting `staticSag` with stale values.
@@ -399,7 +399,7 @@
 
 ### ISS-033
 - **Title:** Ghost dot freezes at stale Trail Run position and keeps drawing in Live mode
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `5a59d69`
 - **Sources / Evidence:** `CL-020` (`FIX-03`) · Runtime, reproduced by lead
 - **Affected Files:** `src/telemetry/playbackController.ts:436,602-610`
 - **Problem & Details:** When switching to Live mode with Baseline A active, the ghost operating dot freezes at the old trail timestamp and continues rendering on live charts.
@@ -407,7 +407,7 @@
 
 ### ISS-034
 - **Title:** `KpiTelemetryStrip` colors all metrics as "lower is better" (sag, travel, packing)
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `5a59d69`
 - **Sources / Evidence:** `IT-011` + `CL-023` (`FIX-10`) · Static audit (both trackers)
 - **Affected Files:** `src/ui/KpiTelemetryStrip.tsx:67-86`
 - **Problem & Details:** Every KPI delta uses `lowerIsBetter = true`, so dropping rear sag from `29.7%` to `18.0%` (far outside `25–33%`), using less travel, or increasing negative packing all display green ("better").
@@ -415,7 +415,7 @@
 
 ### ISS-035
 - **Title:** `SpringCurveChart` sag line misses redraw in Live when weight/wheel changes sag
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `5a59d69`
 - **Sources / Evidence:** `CL-046` (`FIX-03`) · Static audit
 - **Affected Files:** `src/charts/SpringCurveChart.tsx:241-248`
 - **Problem & Details:** In Live mode, changing rider weight or wheel size alters static sag without changing the spring force-vs-stroke curve, so the chart's change-detection skips redrawing the `SAG` vertical line.
@@ -479,7 +479,7 @@
 
 ### ISS-043
 - **Title:** Playback clock coupled solely to 3D canvas with no ErrorBoundary fallback
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `5a59d69`
 - **Sources / Evidence:** `CL-054` (`FIX-09`) · Static audit
 - **Affected Files:** `src/scene/SimViewportCanvas.tsx:181`
 - **Problem & Details:** Playback time advancement runs strictly inside the R3F `useFrame` loop with no React `ErrorBoundary`. If WebGL context loss or a 3D exception occurs, the entire viewport crashes and all charts stop animating.
@@ -487,7 +487,7 @@
 
 ### ISS-044
 - **Title:** Unlabeled tuning sliders, missing `aria-pressed`, and removed focus outlines
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `5a59d69`
 - **Sources / Evidence:** `CL-047` (`FIX-10`) · Static audit
 - **Affected Files:** `src/ui/TuningSidebar.tsx:73,145,227`, `src/ui/TransportAndLiveBar.tsx:103`, `src/ui/styles.css:195,583`
 - **Problem & Details:** Tuning sliders lack accessible labels (`aria-label`/`htmlFor`), toggle buttons lack `aria-pressed`, and CSS removes native focus outlines without a `:focus-visible` replacement, impairing keyboard and screen-reader usability.
@@ -781,3 +781,4 @@
 | 2026-12-30 | Cluster 1E: resolved ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 (model: sonnet, commit `54375c5`). Weight field commits on blur, Baseline A is one trail snapshot with context, N/A for bench/live KPIs, scrub pauses playback. |
 | 2026-12-30 | Cluster 1F: resolved ISS-016, ISS-017, ISS-018, ISS-019 (model: sonnet+opus, commit `5451e08`). One-row top bar with no overflow at 1280/1440, Fox 38 crown fixed, terrain-relative heave, analytic pitch from both axles. |
 | 2026-12-30 | Cluster 1G: resolved ISS-027, ISS-028, ISS-053 (model: opus+haiku, commit `326b577`). Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app (npm run test:e2e), README claims made accurate. |
+| 2026-12-30 | Cluster WS-F: resolved ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 (model: sonnet, commit `5a59d69`). Late replies can't overwrite Live state, ghost dot hidden in Live, KPI colours by target, sag line redraws, 3D error boundary, a11y labels and focus. |

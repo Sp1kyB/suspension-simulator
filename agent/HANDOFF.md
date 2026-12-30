@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 (`5a59d69`), cluster WS-F. Late replies can't overwrite Live state, ghost dot hidden in Live, KPI colours by target, sag line redraws, 3D error boundary, a11y labels and focus.
+- **Verification:** Tests 153 passed (153); typecheck and build pass.
+- **Gotchas:** Silent WebGL context loss has no fallback UI (untested).
+- **Next:** WS-G (ISS-030, 031, 047).
+
 ## [2026-12-30] Agent: Claude remediation lead (opus+haiku) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-027, ISS-028, ISS-053 (`326b577`), cluster 1G. Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app (npm run test:e2e), README claims made accurate.
 - **Verification:** Tests 143 passed (143); typecheck and build pass.
@@ -24,9 +30,3 @@
 - **Verification:** Tests 102 passed (102); typecheck and build pass.
 - **Gotchas:** Trail solve is 20-50 ms, not 1.2-2.5 ms (docs corrected). PAUSE_LIVE/RESUME_LIVE are private to src/worker/requestHandler.ts, outside the frozen contract.
 - **Next:** Cluster 1E (inputs, Baseline A, scrubbing).
-
-## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 (`c1e4049`), cluster 1C. Air charge anchored at static sag, full-rate peak/RMS g, spatial mixedEnduro, Table C base damping honoured.
-- **Verification:** Tests 85 passed (85); typecheck and build pass.
-- **Gotchas:** Calibration side effects to review: fork hangs ~5 mm short of top-out in the air; air springs softer deep (Fox 38 12 m/s square-edge peak g 40 to 82); HBO 5 is now 48000.
-- **Next:** Cluster 1D (worker flow, solve speed).
