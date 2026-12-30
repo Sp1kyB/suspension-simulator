@@ -27,7 +27,7 @@ The physics engine and UI must dynamically adapt to three real-world reference p
 ---
 
 ### 3. Physics & Simulation Requirements
-Design a deterministic, physically grounded suspension model decoupled from the rendering frame rate (`1,000 Hz` base RK4 with `4,000 Hz` adaptive substepping in stiff zones):
+Design a deterministic, physically grounded suspension model decoupled from the rendering frame rate (`1,000 Hz` base RK4 with `4,000 Hz` adaptive substepping in stiff zones, `8,000 Hz` at a solid backstop):
 
 - **DOF Scope & Upgrade Path:**
   - **Phase 1 / MVP:** Start with a **single-end 2-DOF quarter-bike model** (sprung rider/frame mass + unsprung wheel/lower mass with tyre compliance) so tuning effects on the selected component are isolated and clear.
@@ -86,7 +86,7 @@ All OEM specs and physics constants are tracked in [implementation_plan.md §2.9
 2. **Air Spring Geometry & Thermodynamics:** Verified air bore/rod areas; internal dead volumes (`V_pos_base`, `V_neg0`), `s_eq`, and `γ_dyn = 1.20` logged as `[CALIBRATED ESTIMATE]` pending Phase 1 validation.
 3. **Shock Dyno Force-Velocity Envelopes:** Verified fork vs. shock velocity regimes and seal friction bounds; specific open/closed slopes, knee speeds, cross-talk `κ_ct`, and HBO coefficients logged as `[CALIBRATED ESTIMATE]` pending Gate 1 golden-scenario tuning.
 4. **Enduro Geometry & Mass Constants (Dual `29er` / `mullet`):** Verified `29er` baseline (`63.9°` HTA, `1266 mm` wheelbase, `440 mm` chainstay, `28 mm` BB drop — Specialized Enduro S4 / Megatower V2) and dedicated `mullet` MX reference (`63.8°` HTA, `1269 mm` wheelbase, `443 mm` chainstay, `27 mm` BB drop — Santa Cruz Nomad V6 Size L High); `mullet` rolling radius (`0.353 m`), rear unsprung mass (`5.20 kg`), and contact patch (`0.063 m`), plus weight split (`39/61%`) and tyre damping (`165/195 N·s/m`), are logged as `[CALIBRATED ESTIMATE]`.
-5. **React / Three.js Version Compatibility:** Verified React 19 + R3F v9 + Drei v10 + Zustand v5 + uPlot 1.6.31 (no `@types/uplot`) + Vite 6 + Vitest 3.
+5. **React / Three.js Version Compatibility:** Verified React 19 + R3F v9 + Drei v10 + Zustand v5 + uPlot 1.6.31 (no `@types/uplot`) + Vite 6 + Vitest 3 (upgraded to Vitest 5 in `v1.1.0`).
 
 ---
 

@@ -10,7 +10,7 @@
 
 Mountain bike suspension tuning is deeply non-linear and coupled: adding volume tokens ramps up end-stroke progression without ruining small-bump compliance; closing low-speed rebound (LSR) causes **packing down** across stutter bumps; opening rebound too far causes **pogoing** after drops; and low- vs. high-speed compression (LSC vs. HSC) govern completely different shaft velocity regimes (berm G-outs vs. square-edge root hits).
 
-This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–4,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and a **procedural 3D component & articulated 4-bar bike viewport** designed to render at `60 fps` with no React commits during playback (real-GPU frame rate is not yet verified).
+This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–8,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and a **procedural 3D component & articulated 4-bar bike viewport** designed to render at `60 fps` with no React commits during playback (real-GPU frame rate is not yet verified).
 
 ---
 
@@ -32,10 +32,10 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 ## Physics Summary
 
 - **Hybrid Simulation Modes:** Pre-computed deterministic **Trail Runs** (solved in about `20–50 ms` inside a Web Worker for instant scrubbing and exact A/B overlays) alongside an interactive **Live Dyno / Drop Test** mode with a manual drop trigger (`0.5–2.0 m`) and direct bench shaker (`0.5–15 Hz`).
-- **Adaptive Substepped RK4:** Integrates a 2-DOF quarter-bike model at `1,000 Hz` base resolution and automatically subdivides to `4,000 Hz` across tyre contact transitions, stiction bands, and top-out/bottom-out regions (with mechanical solid-stop protection on extreme drops).
+- **Adaptive Substepped RK4:** Integrates a 2-DOF quarter-bike model at `1,000 Hz` base resolution and automatically subdivides to `4,000 Hz` across tyre contact transitions, stiction bands, and top-out/bottom-out regions, and to `8,000 Hz` when an extreme hit reaches a solid backstop.
 - **Realistic Air & Coil Springs:** Dual-chamber EVOL air springs solve static sag isothermally and cycle dynamically using polytropic compression across a transfer-port dimple with volume-token progression. Coil shocks combine linear Hooke's law and preload with a velocity- and position-sensitive 5-position Hydraulic Bottom Out (HBO) circuit.
 - **Smooth Dual-Slope Damping & Friction:** Separates low- and high-speed compression/rebound with damper-specific bleed cross-talk, Stribeck seal stiction, fork stanchion bushing drag under braking/impact shear, and polyurethane top-out/bottom-out bumpers.
-- **Closed-Loop 4-Bar Rear Kinematics & Unilateral Tyre Contact:** Drives rear shocks through an exact analytical Horst-link linkage (`230 → 165 mm` eye-to-eye, progressive `2.804 → 2.217:1` leverage ratio) with non-adhesive tyre contact and an external vertical G-load channel for sustained berms and G-outs.
+- **Closed-Loop 4-Bar Rear Kinematics & Unilateral Tyre Contact:** Drives rear shocks through an exact analytical Horst-link linkage (`230 → 165 mm` eye-to-eye, progressive `2.805 → 2.217:1` leverage ratio) with non-adhesive tyre contact and an external vertical G-load channel for sustained berms and G-outs.
 
 For full governing equations, numerical tolerances, kinematic tables, and OEM/calibrated parameters, see [docs/PHYSICS-SYSTEM.md](./docs/PHYSICS-SYSTEM.md).
 
@@ -44,7 +44,7 @@ For full governing equations, numerical tolerances, kinematic tables, and OEM/ca
 ## Repository Structure
 
 ```text
-mtb-suspension-simulator/
+suspension-simulator/
 ├── src/
 │   ├── types/          # Frozen shared TypeScript contracts & 2-DOF/4-DOF ports
 │   ├── data/           # Model metadata & UI preset definitions
@@ -55,8 +55,10 @@ mtb-suspension-simulator/
 │   ├── charts/         # Fixed-axis uPlot charts + 60 fps Canvas 2D operating-dot overlays
 │   ├── ui/             # Desktop engineering dashboard, tuning controls & KPI strip
 │   └── scene/          # Procedural Three.js / R3F rigs, full-bike Enduro rig & viewport
-├── tests/              # Headless Vitest physics, kinematics & stability suites
-├── docs/               # Physics reference, roadmap, ADRs & archived specs
+├── tests/              # Vitest physics, kinematics, worker, UI & scene suites
+├── e2e/                # Playwright smoke tests against the production build
+├── docs/               # Physics reference, roadmap, ADRs, specs & issue index
+├── .github/workflows/  # CI: lint, typecheck, tests, build & smoke tests
 └── agent/              # Multi-agent workflow, operating rules, task board & handoff log
 ```
 
@@ -64,10 +66,14 @@ mtb-suspension-simulator/
 
 ## Quick Start
 
+Requires Node `22.12+` (or `24`, `26+`; see `engines` in `package.json`).
+
 ```bash
 npm install
 npm run dev      # Start local Vite dev server
+npm run lint     # ESLint
 npm test         # Run headless Vitest test suites
+npx playwright install chromium  # Once per machine, before the smoke tests
 npm run test:e2e # Run Playwright smoke tests (headless, software WebGL)
 npm run build    # Typecheck (tsc --noEmit) and build production bundle
 ```
@@ -78,12 +84,12 @@ npm run build    # Typecheck (tsc --noEmit) and build production bundle
 
 What is verified today, and what is not:
 
-- **`npm run test`:** `143` Vitest tests pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
+- **`npm test`:** `239` Vitest tests in `22` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
 - **`npm run test:e2e`:** `8` Playwright smoke tests pass under headless software WebGL. They assert average main-thread JS time below `4 ms` per frame; measured about `1–2 ms`.
 - **Trail solve time:** about `20–50 ms` inside the Web Worker.
 - **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.
 - **Gate 3 (golden feel and kinematics):** the Gate 3 test files are part of the Vitest suite, but Gates 1–3 are not declared passed.
-- **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`), but no run has completed yet.
+- **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`), but no run has passed yet: those so far were cancelled or are still queued.
 
 Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Open work is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues).
 
@@ -95,5 +101,7 @@ Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/D
 - [Development Plan & Architecture](./docs/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 roadmap (`18/18` tasks complete), and post-MVP extensions.
 - [Agent-Assisted Development Guide](./agent/AGENT-DEVELOPMENT.md) — How programming with agents works in this repo, directory fences, handoff contract, and verification gates.
 - [Changelog](./CHANGELOG.md) — Release notes and version history.
-- [Versioning Policy](./docs/VERSIONING.md) — Semantic versioning rules and milestone tag conventions.
+- [Versioning Policy](./docs/VERSIONING.md) — Semantic versioning rules and how releases are published.
+- [Decisions & Risk Register](./docs/DECISIONS_AND_RISKS.md) — ADRs, gate pass criteria, and the calibrated-parameter ledger.
+- [Product Requirements](./docs/Plan.md) and [Implementation Blueprint](./docs/implementation_plan.md) — Original specification and engineering design.
 - [Issue index](./docs/ISSUE_TRACKER.md) — Audit IDs mapped to GitHub Issues.

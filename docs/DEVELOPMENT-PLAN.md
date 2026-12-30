@@ -28,7 +28,7 @@ flowchart LR
     Store --> KPICards["5 KPI Telemetry Cards (A/B Deltas)"]
   end
 
-  subgraph Worker["Dedicated Physics Web Worker (1000–4000 Hz RK4)"]
+  subgraph Worker["Dedicated Physics Web Worker (1000–8000 Hz RK4)"]
     Solver["Deterministic Trail Solver (~20-50 ms)"]
     LiveLoop["Live Accumulator (dt_wall <= 50 ms)"]
   end
@@ -43,7 +43,7 @@ flowchart LR
   Store -->|"Coalesced RPC"| Solver
   Store -->|"PATCH_PARAMS / TRIGGER_DROP"| LiveLoop
   Solver -->|"Zero-Copy Transfer"| Slab
-  LiveLoop -->|"60 Hz Double-Buffered Packet"| Slab
+  LiveLoop -->|"60 Hz Delta Packet"| Slab
   RAF -->|"O(1) Lerp"| Slab
   RAF -->|"Direct Matrix / Uniform Mutation"| ThreeRig
   RAF -->|"Canvas 2D Overlay (<0.15 ms)"| Canvas
@@ -56,7 +56,7 @@ flowchart LR
 
 ## 3. Verified Tech Stack
 
-All versions are pinned to avoid React 19 / R3F v9 / Zustand v5 peer-dependency conflicts:
+Version ranges are chosen to avoid React 19 / R3F v9 / Zustand v5 peer-dependency conflicts:
 
 | Package | Version | Role |
 | :--- | :--- | :--- |
@@ -68,7 +68,9 @@ All versions are pinned to avoid React 19 / R3F v9 / Zustand v5 peer-dependency 
 | `zustand` | `^5.0.0` | Low-frequency config store (`useShallow`) |
 | `vite` / `@vitejs/plugin-react` | `^6.0.0` / `^4.3.0` | Native ES-module Web Worker bundling & HMR |
 | `typescript` | `^5.7.0` | Strict typing (`strict: true`, `noUncheckedIndexedAccess: true`) |
-| `vitest` | `^3.0.0` | Headless deterministic physics, kinematics & React profiler tests |
+| `vitest` | `^5.1.2` | Headless deterministic physics, kinematics & React profiler tests (needs Node `22.12+`) |
+| `@playwright/test` | `1.63.0` | Browser smoke tests against the production build |
+| `eslint` / `typescript-eslint` | `10.17.0` / `8.79.0` | Linting (`npm run lint`) |
 
 ---
 
@@ -82,7 +84,7 @@ All versions are pinned to avoid React 19 / R3F v9 / Zustand v5 peer-dependency 
 | **M4 — Procedural 3D & Full-Bike Rig** | Isolated Fox 38 / Float X2 / Super Deluxe Coil rigs + articulated 4-bar Enduro bike & `useFrame` sync | **Done** (`2/2`) | `M4-01`–`M4-02` |
 | **M5 — Integration, Live Mode & Release** | End-to-end Trail/Live/A-B wiring, **Gate 2** (`0`-commit 300-frame profiler test), bundle & `< 4 ms` frame audit | **Done** (`3/3`) | `M5-01`–`M5-03` |
 
-Live task statuses, commit hashes, and verification commands are tracked in [agent/TASKS.md](../agent/TASKS.md).
+Task commit hashes and verification commands are in [agent/TASKS.md](../agent/TASKS.md). Work after `v1.0.0` is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues), and what is verified today is in the [README](../README.md#verification-status).
 
 ---
 

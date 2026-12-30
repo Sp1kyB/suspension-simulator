@@ -6,14 +6,13 @@ See [CHANGELOG.md](../CHANGELOG.md) for the detailed per-version summary of feat
 
 ## Versioning Scheme
 
-The project follows **pre-1.0 Semantic Versioning (`0.x.y`)** while the MVP is under active development:
+Since `1.0.0` the project follows standard [Semantic Versioning](https://semver.org/spec/v2.0.0.html), `MAJOR.MINOR.PATCH`:
 
-- **Major (`0`)** — Pre-1.0 MVP phase; internal APIs, physics models, and UI layout may evolve between milestones.
-- **Minor (`x`)** — Incremented once per completed milestone (`0.<milestone>.0`).
-- **Patch (`y`)** — Reserved for hotfixes, verification fixes, or documentation/build patches between milestone releases (`0.<milestone>.<patch>`).
-- **`1.0.0`** — Reserved for the full MVP release upon completion of Milestone 5, **Verification Gate 2**, and final release sign-off.
+- **Major** — Incompatible changes, such as a new contract in `src/types/**` or the planned 4-DOF solver.
+- **Minor** — New features or changes to simulated behaviour.
+- **Patch** — Bug fixes, documentation and build changes.
 
-After `1.0.0`, the project transitions to standard SemVer (`MAJOR.MINOR.PATCH`).
+Before `1.0.0`, the minor number followed the milestone (`0.<milestone>.0`), and `1.0.0` marked the end of Milestone 5.
 
 ## Version History & Milestone Mapping
 
@@ -24,50 +23,25 @@ After `1.0.0`, the project transitions to standard SemVer (`MAJOR.MINOR.PATCH`).
 | `v0.3.0` | Released (pre-1.0) | Milestone 3 — Worker, State, Telemetry & UI | `M3-01`–`M3-04` | `8b38ef7` | 2026-12-30 |
 | `v0.4.0` | Released (pre-1.0) | Milestone 4 — Procedural 3D Rigs | `M4-01`–`M4-02` | `9a82da0` (`0e45e6f`, PR #6) | 2026-12-30 |
 | `v1.0.0` | Released (Full MVP Release) | Milestone 5 — Integration, Gate 2 & Release Sign-Off | `M5-01`–`M5-03` + Gates 2 & 3 | `87cb54b` (PR #7 merge on `main`) | 2026-12-30 |
-| `v1.1.0` | Current | Audit remediation | `ISS-001`–`ISS-072` (see changelog) | `afd7225` (PR #9 merge on `main`) | 2026-12-30 |
+| `v1.1.0` | Released (latest) | Audit remediation | 69 of 75 audit findings ([issue index](./ISSUE_TRACKER.md)) | `afd7225` (PR #9 merge on `main`) | 2026-12-30 |
 
-> **Note:** All milestone releases (`v0.1.0`–`v0.4.0` pre-releases, and `v1.0.0` upon merge) are published as annotated Git tags **and** GitHub Releases.
+Every version is published as a [GitHub Release](https://github.com/Sp1kyB/suspension-simulator/releases). `v0.1.0`–`v0.4.0` are marked as pre-releases.
 
-## How to Bump Versions
+> **Note:** At three releases, `package.json` still held the previous version, because the bump was committed later: `v0.2.0` reads `0.1.0`, `v0.4.0` reads `0.3.0`, and `v1.1.0` reads `1.0.0`. Published releases are not moved. The steps below avoid this by bumping first.
 
-1. Ensure the working tree is clean and all verification checks (`npm run typecheck`, `npm test`, `npm run build`) pass.
-2. Bump `package.json` and `package-lock.json` without creating a tag prematurely (or use npm's built-in command when ready to tag directly):
+## Changelog Rules
+
+- Every commit on `main` has a row in the commit log of its version in [CHANGELOG.md](../CHANGELOG.md), with its size and what it did.
+- A commit cannot list its own SHA, so the last commits of a pull request, and its merge commit, are added by the next pull request, under **Unreleased** or the version being released.
+- Issue references link to [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues).
+
+## How to Release
+
+1. In a pull request, bump the version without creating a tag:
    ```bash
-   # Update package.json + package-lock.json only (no commit/tag)
-   npm version 0.4.0 --no-git-tag-version
-
-   # Or bump, commit, and create an annotated tag in one step
-   npm version 0.4.0 -m "chore(release): v%s"
+   npm version 1.1.1 --no-git-tag-version
    ```
-   For patch releases between milestones, use `npm version patch` (with `--no-git-tag-version` if committing separately).
-3. Update [CHANGELOG.md](../CHANGELOG.md) with the new release section and verify the version table above.
-
-## Tagging Releases on GitHub
-
-Create annotated Git tags at the finalized milestone boundary commit:
-
-```bash
-# Tag the finalized milestone boundary commit
-git tag -a v0.4.0 9a82da0 -m "v0.4.0 — Milestone 4: Procedural 3D Components & Articulated Full-Bike Rig"
-
-# Historical milestone tags (already pushed)
-# v0.3.0 -> 8b38ef7 | v0.2.0 -> ad9f66d | v0.1.0 -> 98dee6f
-
-# Push tags to GitHub
-git push origin --tags
-```
-
-To push a single tag instead of all local tags:
-
-```bash
-git push origin v0.3.0
-```
-
-## Creating GitHub Releases
-
-1. Open the repository on GitHub and navigate to **Releases → Draft a new release**.
-2. Select the pushed tag (e.g., `v0.3.0`).
-3. Set the release title to match the milestone (e.g., `v0.3.0 — Milestone 3: Worker, State, Telemetry & UI`).
-4. Copy the matching section from [CHANGELOG.md](../CHANGELOG.md) into the release notes.
-5. Mark pre-1.0 versions (`v0.x.y`) as **Set as a pre-release**, and publish.
-6. Upon `v1.0.0` (Gate 2 + M5 release sign-off), uncheck pre-release and mark it as the latest release.
+2. In the same pull request, move the **Unreleased** notes in [CHANGELOG.md](../CHANGELOG.md) under the new version, add its link at the bottom of the file, and add a row to the table above.
+3. Check that `npm run lint`, `npm run typecheck`, `npm test`, `npm run build` and `npm run test:e2e` pass, then merge.
+4. On GitHub, open **Releases → Draft a new release**. Enter the new version (e.g. `v1.1.1`) as the tag and choose the merge commit as the target. GitHub creates the tag when you publish, so do not push a tag on its own.
+5. Title it `v1.1.1 — <short name>`, paste the version's changelog section as the notes, and publish it as the latest release.

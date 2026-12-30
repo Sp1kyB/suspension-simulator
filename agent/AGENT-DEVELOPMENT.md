@@ -59,18 +59,20 @@ An agent batch is **not complete** until all five steps are finished:
 
 | Gate | Target Risk | Command | Pass Criteria | Status |
 | :--- | :--- | :--- | :--- | :--- |
-| **Gate 1 — Stability & Convergence** | Stiff RK4 blowup on drops/HBO/contact | `npx vitest run tests/physics tests/kinematics` | `0` `NaN`/`Infinity` across 4 models × `0%`/`100%` dial extremes × `2.0 m` drop (`54–115 kg`); bounded stroke `[-5 mm, S_max + 2 mm]`; monotonic post-impact decay; `< 1.0%` error vs. `4,000 Hz` ref | **PASS** (`37/37` tests, `M2-07` `43503a6`) |
-| **Gate 2 — Zero-Commit 60 fps** | React/DOM frame drops, GC & tab-switch spikes | `npx vitest run tests/zeroCommitPlayback.test.tsx` | React `<Profiler>` records `0` commits over `300` steady playback frames; `< 4.0 ms` avg JS frame time; `5–10 s` tab-switch causes zero blowup | **PASS** (`M5-02` `5ef5781`) |
-| **Gate 3a — Golden Physics Feel** | Uncalibrated or unconvincing tuning feel | `npx vitest run tests/physics/goldenPhysicsFeel.test.ts` | `+3` tokens matched sag (`> 35%` end-stroke force gain); closed LSR packing (`> +5%`) & open LSR pogo; HSC/LSC separation (`> 2.5×`); RC2T HBO drop protection without altering `< 75%` stroke | **PASS** (in `M2-07` `43503a6`) |
-| **Gate 3b — 4-Bar Linkage Closure** | Detached shock eyelets / clipping | `npx vitest run tests/kinematics/kinematicsClosure.test.ts` | `1,000`-point `0–100%` travel sweep asserts pin-to-pin drift `< 1e-6 mm` (actual: `1.14e-13 mm`), `230.000 → 165.000 mm` E2E & strictly decreasing `LR` | **PASS** (`M2-02` `1ae70c1`) |
+| **Gate 1 — Stability & Convergence** | Stiff RK4 blowup on drops/HBO/contact | `npx vitest run tests/physics tests/kinematics` | `0` `NaN`/`Infinity` across 4 models × `0%`/`100%` dial extremes × `2.0 m` drop (`54–115 kg`); bounded stroke `[-5 mm, S_max + 2 mm]`; monotonic post-impact decay; `< 1.0%` error vs. `4,000 Hz` ref | Automated tests pass (`128` at `v1.1.0`; first `37/37` in `M2-07` `43503a6`) |
+| **Gate 2 — Zero-Commit 60 fps** | React/DOM frame drops, GC & tab-switch spikes | `npx vitest run tests/zeroCommitPlayback.test.tsx` | React `<Profiler>` records `0` commits over `300` steady playback frames; `< 4.0 ms` avg JS frame time; `5–10 s` tab-switch causes zero blowup | Automated test passes (`M5-02` `5ef5781`); DevTools profile, real-GPU `60 fps` and GC pauses not verified |
+| **Gate 3a — Golden Physics Feel** | Uncalibrated or unconvincing tuning feel | `npx vitest run tests/physics/goldenPhysicsFeel.test.ts` | `+3` tokens matched sag (`> 35%` end-stroke force gain); closed LSR packing (`> +5%`) & open LSR pogo; HSC/LSC separation (`> 2.5×`); RC2T HBO drop protection without altering `< 75%` stroke | Automated tests pass (first in `M2-07` `43503a6`) |
+| **Gate 3b — 4-Bar Linkage Closure** | Detached shock eyelets / clipping | `npx vitest run tests/kinematics/kinematicsClosure.test.ts` | `1,000`-point `0–100%` travel sweep asserts pin-to-pin drift `< 1e-6 mm` (actual: `2.3e-13 mm`), `230.000 → 165.000 mm` E2E & strictly decreasing `LR` | Automated tests pass (first in `M2-02` `1ae70c1`) |
 
-> **Current M3 Test Coverage Gap:** Milestone 3 (`M3-01`–`M3-04`: Web Worker RPC, `PlaybackController`, `useSimConfigStore`, 3× `uPlot` charts, and dashboard UI) passed `npx tsc --noEmit` and `npm run build` cleanly, but does **not yet have dedicated Vitest unit or component tests**. Runtime zero-commit and tab-switch coverage was closed by `M5-02` (`5ef5781`, `tests/zeroCommitPlayback.test.tsx`); optional unit tests for `PlaybackController` interpolation/cloning and `workerClient` coalescing are worth tracking if M3 regressions appear.
+No gate has a formal sign-off yet; see [Verification Status](../README.md#verification-status).
+
+> **Milestone 3 coverage:** `M3-01`–`M3-04` first shipped with type and build checks only. The worker client, live session, streaming, charts and UI now have their own suites (`tests/workerClient.test.ts`, `tests/liveSessionLifecycle.test.tsx`, `tests/liveStreaming.test.tsx`, `tests/chartPlatformSwitch.test.tsx`, `tests/uiAudit.test.tsx`), plus the browser smoke tests in `e2e/`.
 
 ---
 
 ## 6. Live Control Files
 
-- [TASKS.md](./TASKS.md) — Current atomic task board (`M1-01`–`M5-03`).
+- [TASKS.md](./TASKS.md) — Atomic task board (`M1-01`–`M5-03`, all done). Later work is in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues).
 - [HANDOFF.md](./HANDOFF.md) — Latest 5-entry cross-agent baton log.
 - [AGENTS.md](./AGENTS.md) — Authoritative short-form rules loaded into agent context.
 - [WORKFLOW.md](./WORKFLOW.md) — Copy-paste dispatch and change-request prompt templates.

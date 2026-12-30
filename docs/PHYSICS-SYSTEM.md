@@ -63,7 +63,7 @@ export interface ChassisDynamicsSolver {
 1. **Trail Run Mode (Pre-Computed Deterministic Slab):**
    - Parameter edits dispatch an rAF-coalesced job to a dedicated ES-module Web Worker (`src/worker/physics.worker.ts`). One solve runs at a time; the newest waiting edit starts as soon as it returns, so drags update continuously.
    - Solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via bracketed root-finding (`< 0.05 ms`).
-   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`~240 KB`, measured wall time `~20–50 ms`).
+   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000–8,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`14` channels; `224 KB` for `8 s` runs, `336 KB` for `12 s`; measured wall time `~20–50 ms`).
    - Enables instant timeline scrubbing, exact A/B ghost alignment, and upfront KPI readouts.
 
 2. **Live Dyno / Drop Test Mode (Real-Time Interactive Accumulator):**
@@ -90,7 +90,7 @@ $$m_{s,\text{end}} = \big(m_{\text{rider}} + m_{\text{gear}} + m_{\text{bike}}\b
    $$MR_{\text{fork}} \equiv \sin\theta_{\text{HTA}} = 0.89803, \qquad s = \frac{\Delta z_w}{\sin\theta_{\text{HTA}}}, \qquad v_s = \frac{\Delta \dot{z}_w}{\sin\theta_{\text{HTA}}}, \qquad F_{w,\text{susp}} = \frac{F_{\text{shaft}}}{\sin\theta_{\text{HTA}}}$$
    Static axial equilibrium satisfies $F_{\text{shaft}}(s_{\text{sag}}, 0) = m_{s,f} g_0 \sin\theta_{\text{HTA}}$, avoiding the `~24%` sag error of naive non-virtual-work projections.
 3. **`In-Frame Rear Linkage` (4-Bar Horst-Link):**
-   $$MR_{\text{rear}}(s) = LR(s) \in [2.217,\, 2.804], \qquad s = \Phi_{\text{link}}(\Delta z_w), \qquad v_s = \frac{\Delta \dot{z}_w}{LR(s)}$$
+   $$MR_{\text{rear}}(s) = LR(s) \in [2.217,\, 2.805], \qquad s = \Phi_{\text{link}}(\Delta z_w), \qquad v_s = \frac{\Delta \dot{z}_w}{LR(s)}$$
 
 ### 2-DOF Quarter-Bike ODE System
 
@@ -213,12 +213,12 @@ Coordinates are in **millimetres relative to the Bottom Bracket `BB = (0.0, 0.0)
 
 - **Analytical Solution:** Sweeps rocker angle $\Delta\theta_r \in [-1.02\text{ rad},\, 0]$ clockwise around `P_rf`, computes `P_horst` via exact 2D circle–circle intersection of $(\mathbf{P}_{\text{main}}, L_{\text{cs}})$ and $(\mathbf{P}_{\text{rss}}, L_{\text{ss}})$, reconstructs `P_axle` from seatstay unit vectors, and tabulates **512 cubic-Hermite nodes** mapping $\Delta z_w \leftrightarrow (s, LR(s), \Delta\theta_r, \text{pivots})$.
 - **Verified `29er` Performance (`mullet` derived identically):**
-  - `s = 0.00 mm` (`0%`): `E = 230.000 mm`, `Δz_w = 0.00 mm`, **`LR = 2.804:1`**
-  - `s = 19.50 mm` (`30%` sag): `E = 210.500 mm`, `Δz_w = 52.92 mm`, **`LR = 2.607:1`**
-  - `s = 32.50 mm` (`50%`): `E = 197.500 mm`, `Δz_w = 85.90 mm`, **`LR = 2.467:1`**
+  - `s = 0.00 mm` (`0%`): `E = 230.000 mm`, `Δz_w = 0.00 mm`, **`LR = 2.805:1`**
+  - `s = 19.50 mm` (`30%` sag): `E = 210.500 mm`, `Δz_w = 52.91 mm`, **`LR = 2.608:1`**
+  - `s = 32.50 mm` (`50%`): `E = 197.500 mm`, `Δz_w = 85.89 mm`, **`LR = 2.467:1`**
   - `s = 52.00 mm` (`80%` HBO onset): `E = 178.000 mm`, `Δz_w = 132.22 mm`, **`LR = 2.294:1`**
-  - `s = 65.00 mm` (`100%`): `E = 165.000 mm`, `Δz_w = 161.48 mm`, **`LR = 2.217:1`**
-  - Maximum pin-to-pin length drift across `0–100%`: **`1.14 × 10⁻¹³ mm`** (Gate 3b limit: `< 1e-6 mm`).
+  - `s = 65.00 mm` (`100%`): `E = 165.000 mm`, `Δz_w = 161.50 mm`, **`LR = 2.217:1`**
+  - Maximum pin-to-pin length drift across `0–100%`: **`2.3 × 10⁻¹³ mm`** (Gate 3b limit: `< 1e-6 mm`).
 
 ---
 

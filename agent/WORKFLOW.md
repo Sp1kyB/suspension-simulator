@@ -49,7 +49,7 @@ Never let two concurrent agents edit overlapping paths in the same batch:
 | :--- | :--- | :--- |
 | **Track A — Physics & Math** | `src/physics/**`, `src/data/**`, `tests/physics/**` | Claude Opus / Sonnet or Antigravity Carbon |
 | **Track B — Procedural 3D & Kinematics** | `src/scene/**`, `tests/kinematics/**` | Antigravity Carbon or Claude Opus / Sonnet |
-| **Track C — Canvas Charts, Tuning UI & Wiring** | `src/charts/**`, `src/ui/**`, `src/components/**`, `src/store/**`, `src/worker/**`, `src/telemetry/**` | Antigravity Neon / Helium or Claude Sonnet |
+| **Track C — Canvas Charts, Tuning UI & Wiring** | `src/charts/**`, `src/ui/**`, `src/store/**`, `src/worker/**`, `src/telemetry/**` | Antigravity Neon / Helium or Claude Sonnet |
 
 *Note:* `src/types/**` is **frozen after `M1-02`**. If any track discovers a missing type or contract change, the agent must **STOP and ask the user** before editing `src/types/**`.
 

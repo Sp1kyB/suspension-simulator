@@ -1,10 +1,17 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-ryq05l`
+- **Completed:** full GitHub audit: docs checked against the code, changelog against every commit, plus releases, issues, PRs and CI.
+- **Key files:** `README.md`, `CHANGELOG.md`, `docs/**`, `agent/**`, `index.html` (page icon).
+- **Verification:** 239 unit + 8 browser tests, lint, typecheck and build pass locally.
+- **Gotchas:** no CI run has passed yet. PR #85 merged after the `v1.1.0` commit, so it is under **Unreleased**.
+- **Next:** Ben's review. Open: ISS-038, 071, 072 (`LICENSE`), 073, 074, 075.
+
 ## [2026-12-30] Agent: Claude remediation lead | Branch: `claude/project-thread-pquedg`
 - **Completed:** `v1.1.0` release prep: version bump, versioned changelog, audit findings moved to GitHub Issues (6 open, 69 closed).
 - **Gotchas:** `docs/ISSUE_TRACKER.md` is now only an index; file new issues on GitHub. CI runs have stayed queued, none completed.
-- **Next:** merge release PR #85. `v1.1.0` is tagged on the PR #9 merge, `afd7225`.
+- **Next:** done: PR #85 is merged, and `v1.1.0` is released at the PR #9 merge, `afd7225`.
 
 ## [2026-12-30] Agent: Claude remediation lead | Branch: `fix/audit-remediation` (PR #9)
 - **Completed:** all Wave 1-3 issues except ISS-038 (75 kg only) and ISS-072 (LICENSE choice). 239 unit + 8 browser tests, lint, typecheck, build pass.
@@ -23,9 +30,3 @@
 - **Verification:** Tests 218 passed (218); typecheck and build pass.
 - **Gotchas:** packet.traceSlab is a view valid only until the next tick. Bundle split improves caching, not first load.
 - **Next:** WS-K (ISS-045, 046, 059-068, 072).
-
-## [2026-12-30] Agent: Claude remediation lead (sonnet+haiku) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-055, ISS-056, ISS-057, ISS-070 (`6da913f`), cluster WS-I. CI workflow, vitest 5 (npm audit 3 to 0), stale docs synced.
-- **Verification:** Tests 213 passed (213); typecheck and build pass.
-- **Gotchas:** Vitest 5 needs Node 22.12+. CI e2e frame-time limit (4 ms JS) could flake on slow runners.
-- **Next:** Wave 3: WS-J (ISS-040, 041, 069).
