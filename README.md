@@ -96,4 +96,4 @@ Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/D
 - [Agent-Assisted Development Guide](./agent/AGENT-DEVELOPMENT.md) — How programming with agents works in this repo, directory fences, handoff contract, and verification gates.
 - [Changelog](./CHANGELOG.md) — Release notes and version history.
 - [Versioning Policy](./docs/VERSIONING.md) — Semantic versioning rules and milestone tag conventions.
-- [Issue Tracker (`v1.0.0` Audit)](./docs/ISSUE_TRACKER.md) — Open bugs, visual/layout defects, physics quirks, and doc follow-ups targeted for `v1.0.1` / `v1.1.0`.
+- [Issue index](./docs/ISSUE_TRACKER.md) — Audit IDs mapped to GitHub Issues.
