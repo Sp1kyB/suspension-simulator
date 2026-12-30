@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Antigravity (Gemini Helium) | Branch: `feat/m2-01-oem-constants`
+- **Completed:** `M2-01` (`8ef41e9`) — Encoded verified OEM tables, SI conversion constants, dual `29er`/`mullet` chassis profiles, rider-weight interpolators, and exact 4-bar Horst-link coordinates with runtime-derived invariant link lengths.
+- **Key Files:** `src/physics/constants/oemSpecs.ts`, `src/physics/constants/frameGeometry.ts`.
+- **Verification:** `npx tsc --noEmit` passed with 0 errors.
+- **Gotchas / Locked Decisions:** `src/types/**` untouched. `oemSpecs.ts` re-exports frozen `src/data/models.ts` tables so physics modules import solely from `src/physics/constants/**`. `frameGeometry.ts` derives `lCs_mm`, `lSs_mm`, `lRfRss_mm`, `lRfSu_mm`, `lShock0_mm`, `axU_mm`, `axN_mm` via `Math.hypot` and dot products at init for machine-precision closure.
+- **Unblocked Next:** `M2-02` (closed-form 4-bar Horst-link solver, 512-node Hermite LUT, kinematics adapter & Gate 3b closure test).
+
 ## [2026-12-30] Agent: Antigravity (Gemini) | Branch: `main`
 - **Completed:** Change Request — Added dual `[29er | Mullet]` wheel-setup selector (`WheelSetupId = '29er' | 'mullet'`) & Change Request governance protocol.
 - **Key Files:** `Plan.md`, `implementation_plan.md`, `docs/DECISIONS_AND_RISKS.md`, `src/types/suspension.ts`, `src/data/models.ts`, `TASKS.md`, `AGENTS.md`, `docs/WORKFLOW.md`.
