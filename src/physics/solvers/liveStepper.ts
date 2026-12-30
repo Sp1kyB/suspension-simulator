@@ -5,11 +5,14 @@
  */
 
 import type {
+  BikeSetupTuning,
+  ChassisSampleCursor,
   LiveDropConfig,
   LiveDynoConfig,
   LiveTelemetryPacket,
   StaticCurveData,
   StaticSagResult,
+  SuspensionEnd,
   SuspensionTuningParams,
   TelemetrySampleCursor,
 } from '../../types/contracts';
@@ -20,6 +23,7 @@ import {
 } from '../components';
 import { SUSPENSION_MODELS } from '../constants/oemSpecs';
 import { createKinematicsAdapterForPlatform } from '../kinematics';
+import { FullBikeSolver } from './fullBikeSolver';
 import { type LiveTraceBatch, LiveTraceWindow } from './liveTraceWindow';
 import { BASE_PHYSICS_DT_S, OUTPUT_SAMPLE_RATE_HZ, QuarterBikeSolver } from './quarterBikeSolver';
 import { computeStaticCurves, solveStaticSag, solveUnloadedTopOutStroke } from './staticSagSolver';
@@ -39,6 +43,30 @@ export type LiveMode = 'liveDrop' | 'liveDyno';
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
 }
+
+function createSampleCursor(): TelemetrySampleCursor {
+  return {
+    time_s: 0,
+    stroke_m: 0,
+    strokePct: 0,
+    shaftVel_mps: 0,
+    wheelTravel_m: 0,
+    terrainZ_m: 0,
+    sprungZ_m: 0,
+    unsprungZ_m: 0,
+    sprungAccG: 0,
+    springForce_N: 0,
+    dampingForce_N: 0,
+    hboForce_N: 0,
+    tyreForce_N: 0,
+    rockerAngle_rad: 0,
+    bottomOutActive: false,
+    airborne: false,
+  };
+}
+
+/** Accumulator steps per trace sample (1000 Hz physics, 500 Hz trace). */
+const STEPS_PER_SAMPLE = Math.round(1 / (OUTPUT_SAMPLE_RATE_HZ * BASE_PHYSICS_DT_S));
 
 /**
  * Fixed-timestep (1000 Hz) live accumulator stepper supporting:
@@ -66,24 +94,7 @@ export class LiveSimulationStepper {
 
   private readonly trace = createLiveTraceWindow();
 
-  private readonly latest: TelemetrySampleCursor = {
-    time_s: 0,
-    stroke_m: 0,
-    strokePct: 0,
-    shaftVel_mps: 0,
-    wheelTravel_m: 0,
-    terrainZ_m: 0,
-    sprungZ_m: 0,
-    unsprungZ_m: 0,
-    sprungAccG: 0,
-    springForce_N: 0,
-    dampingForce_N: 0,
-    hboForce_N: 0,
-    tyreForce_N: 0,
-    rockerAngle_rad: 0,
-    bottomOutActive: false,
-    airborne: false,
-  };
+  private readonly latest: TelemetrySampleCursor = createSampleCursor();
 
   constructor(
     mode: LiveMode,
@@ -193,7 +204,6 @@ export class LiveSimulationStepper {
     this.accumulator_s += safeDt;
 
     let ticks = 0;
-    const stepsPerSample = Math.round(1 / (OUTPUT_SAMPLE_RATE_HZ * BASE_PHYSICS_DT_S)); // 2
 
     while (this.accumulator_s + 1e-12 >= BASE_PHYSICS_DT_S) {
       if (this.mode === 'liveDrop') {
@@ -211,7 +221,7 @@ export class LiveSimulationStepper {
       this.sampleStepCounter += 1;
       ticks += 1;
 
-      if (this.sampleStepCounter >= stepsPerSample) {
+      if (this.sampleStepCounter >= STEPS_PER_SAMPLE) {
         this.sampleStepCounter = 0;
         this.trace.push(this.latest);
       }
@@ -273,6 +283,147 @@ export class LiveSimulationStepper {
       latest: this.latest,
       traceSampleCount: this.trace.count,
       traceSlab: this.trace.viewSlab(),
+    };
+  }
+}
+
+interface EndChannel {
+  staticSag: StaticSagResult;
+  curves: StaticCurveData;
+  readonly latest: TelemetrySampleCursor;
+  readonly trace: LiveTraceWindow;
+}
+
+/**
+ * Live Drop Test on the full bike with rider: both wheels are released together, and both ends and
+ * the chassis are streamed. The Live Dyno stays on LiveSimulationStepper (single end).
+ */
+export class FullBikeLiveStepper {
+  private setup: BikeSetupTuning;
+  private dropHeight_m = 0;
+  private readonly solver: FullBikeSolver;
+  private readonly channels: Record<SuspensionEnd, EndChannel>;
+  private readonly chassis: ChassisSampleCursor = {
+    time_s: 0,
+    frameHeave_m: 0,
+    framePitch_rad: 0,
+    riderHeave_m: 0,
+    riderPitch_rad: 0,
+    frameAccG: 0,
+    riderAccG: 0,
+  };
+
+  private simTime_s = 0;
+  private accumulator_s = 0;
+  private sampleStepCounter = 0;
+
+  constructor(setup: BikeSetupTuning, dropConfig: LiveDropConfig = { dropHeight_m: 1.2 }) {
+    this.setup = setup;
+    this.solver = new FullBikeSolver(setup, { terrainMode: 'flatZero' });
+    const channel = (tuning: SuspensionTuningParams): EndChannel => ({
+      staticSag: solveStaticSag(tuning),
+      curves: computeStaticCurves(tuning),
+      latest: createSampleCursor(),
+      trace: createLiveTraceWindow(),
+    });
+    this.channels = { front: channel(setup.front), rear: channel(setup.rear) };
+    this.triggerDrop(dropConfig.dropHeight_m);
+  }
+
+  public getDropHeight_m(): number {
+    return this.dropHeight_m;
+  }
+
+  public getSimTime_s(): number {
+    return this.simTime_s;
+  }
+
+  public getStaticSag(end: SuspensionEnd): StaticSagResult {
+    return this.channels[end].staticSag;
+  }
+
+  public getCurves(end: SuspensionEnd): StaticCurveData {
+    return this.channels[end].curves;
+  }
+
+  public getLatestSample(end: SuspensionEnd): Readonly<TelemetrySampleCursor> {
+    return this.channels[end].latest;
+  }
+
+  public getChassisSample(): Readonly<ChassisSampleCursor> {
+    return this.chassis;
+  }
+
+  /** New dials, shock or rider mass without resetting the motion. */
+  public patchSetup(setup: BikeSetupTuning): void {
+    const previous = this.setup;
+    this.setup = setup;
+    this.solver.patchSetup(setup);
+    for (const end of ['front', 'rear'] as const) {
+      if (previous[end] !== setup[end]) {
+        this.channels[end].staticSag = solveStaticSag(setup[end]);
+        this.channels[end].curves = computeStaticCurves(setup[end]);
+      }
+    }
+  }
+
+  /** Release the whole bike again from `dropHeight_m` [0.5..2.0 m]. */
+  public triggerDrop(dropHeight_m: number): void {
+    this.dropHeight_m = clamp(dropHeight_m, 0.5, 2.0);
+    this.simTime_s = 0;
+    this.accumulator_s = 0;
+    this.sampleStepCounter = 0;
+    this.solver.initializeForDrop(this.dropHeight_m, 0);
+    this.writeLatest();
+    for (const end of ['front', 'rear'] as const) {
+      this.channels[end].trace.reset();
+      this.channels[end].trace.push(this.channels[end].latest);
+    }
+  }
+
+  /** Advance by wall-clock time, clamped to 50 ms. Returns the number of 1000 Hz ticks run. */
+  public advance(dtWall_s: number): number {
+    const safeDt = Number.isFinite(dtWall_s) && dtWall_s > 0
+      ? Math.min(dtWall_s, MAX_LIVE_DT_WALL_S)
+      : 0;
+    this.accumulator_s += safeDt;
+
+    let ticks = 0;
+    while (this.accumulator_s + 1e-12 >= BASE_PHYSICS_DT_S) {
+      this.solver.stepRK4(this.simTime_s, BASE_PHYSICS_DT_S);
+      this.simTime_s += BASE_PHYSICS_DT_S;
+      this.writeLatest();
+      this.accumulator_s = Math.max(0, this.accumulator_s - BASE_PHYSICS_DT_S);
+      this.sampleStepCounter += 1;
+      ticks += 1;
+
+      if (this.sampleStepCounter >= STEPS_PER_SAMPLE) {
+        this.sampleStepCounter = 0;
+        this.channels.front.trace.push(this.channels.front.latest);
+        this.channels.rear.trace.push(this.channels.rear.latest);
+      }
+    }
+    return ticks;
+  }
+
+  private writeLatest(): void {
+    this.solver.writeEndTelemetrySample('front', this.channels.front.latest);
+    this.solver.writeEndTelemetrySample('rear', this.channels.rear.latest);
+    this.solver.writeChassisSample(this.chassis);
+  }
+
+  public takeTraceBatch(end: SuspensionEnd): LiveTraceBatch {
+    return this.channels[end].trace.takeBatch();
+  }
+
+  /** Full-window packet. Its trace is a view, valid only until the next advance or drop. */
+  public getPacket(end: SuspensionEnd): LiveTelemetryPacket {
+    const channel = this.channels[end];
+    return {
+      timestamp_s: this.simTime_s,
+      latest: channel.latest,
+      traceSampleCount: channel.trace.count,
+      traceSlab: channel.trace.viewSlab(),
     };
   }
 }
