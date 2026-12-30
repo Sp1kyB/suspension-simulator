@@ -20,7 +20,7 @@ Before locking the mathematical and software architecture, `Plan.md` was audited
 2. **Explicit RK4 Eigenvalue Stability Under Simultaneous Closed HBO + Max HSC + Unilateral Tyre Impact:**
    - *Trap:* On a `2.0 m` flat landing (`v_impact ≈ 6.26 m/s`) with `0 clicks` (fully closed) HSC + `Position 5` HBO acting against light unsprung mass ($m_u \approx 3.85\text{–}5.35\text{ kg}$), the viscous eigenvalue $|\lambda| \approx c_{\text{eff}} / m_u$ exceeds $3{,}000\text{ s}^{-1}$, violating standard `500 Hz` explicit RK4 stability ($|h\lambda| \le 2.785$). Furthermore, discontinuous Coulomb friction $\operatorname{sgn}(\dot{s})$ chatters across RK4 sub-stages (corrupting the *Chassis Acceleration $g$* KPI), and naive Kelvin–Voigt tyre damping ($k_t\delta_t + c_t\dot{\delta}_t$) creates downward adhesive suction during rapid rebound liftoff.
    - *Resolution:*
-     - Fixed base physics rate **$f_{\text{base}} = 1{,}000\text{ Hz}$ ($\Delta t = 1.0\text{ ms}$)** with automatic **$4\times$ local substepping ($4{,}000\text{ Hz}$, $\Delta t_{\text{sub}} = 0.25\text{ ms}$)** whenever entering tyre contact transitions, top-out ($s < 0.04\,S_{\max}$), or HBO/bottom-out ($s > 0.78\,S_{\max}$).
+     - Fixed base physics rate **$f_{\text{base}} = 1{,}000\text{ Hz}$ ($\Delta t = 1.0\text{ ms}$)** with automatic **$4\times$ local substepping ($4{,}000\text{ Hz}$, $\Delta t_{\text{sub}} = 0.25\text{ ms}$)** whenever entering tyre contact transitions, top-out ($s < 0.04\,S_{\max}$), or HBO/bottom-out ($s > 0.78\,S_{\max}$), and `8,000 Hz` when a solid backstop is within reach (predictive selection, §2.8).
      - Strict non-adhesive unilateral tyre contact $F_{\text{tyre}} = \max(0,\, k_t \delta_t + c_t \dot{\delta}_t)$ for $\delta_t > 0$ (with $C^1$ softplus contact onset), $\tanh(\dot{s}/v_{\text{fric}})$ friction regularisation, and `dt_wall <= 50 ms` frame clamping in Live Mode to survive browser tab-switching.
 
 3. **Slack Head-Tube Angle ($\theta_{\text{HTA}} = 63.9^\circ$) Virtual-Work Projection & Bushing Normal Drag:**
@@ -191,6 +191,11 @@ $$F_{\text{bo}}(s, v_s) = \begin{cases} \max\!\big(0,\; k_{\text{bo}}(s - S_{\te
 $$F_{\text{to}}(s, v_s) = \begin{cases} -\max\!\big(0,\; k_{\text{to}}(-s)^2 + c_{\text{to}}(-s)\max(0, -v_s)\big) & \text{if } s < 0 \\ 0 & \text{otherwise} \end{cases}$$
 $$F_{\text{endstop}}(s, v_s) = F_{\text{bo}}(s, v_s) + F_{\text{to}}(s, v_s)$$
 
+**Solid backstop (`[CALIBRATED ESTIMATE]`, extreme overloads only).** Beyond full bumper compression ($s > S_{\max}$) and beyond the top-out pad ($s < -3\text{ mm}$, `TOP_OUT_BACKSTOP_START_M`) a $C^1$ quadratic contact is added, with $d_h$ the penetration past the threshold and $v_{\text{in}} \ge 0$ the penetrating speed:
+$$F_{\text{backstop}} = k_h d_h^2 + c_h d_h v_{\text{in}}, \qquad k_h = 1.0\times 10^{10}\text{ N/m}^2, \quad c_h = 5.0\times 10^{6}\text{ N}\cdot\text{s/m}^2$$
+(`BACKSTOP_K_N_M2`, `BACKSTOP_C_NS_M2`).
+Its elastic force is at most `40 kN` at the `2 mm` envelope limit. At the default `7.5 m/s`, stock-tune `75 kg` runs are arrested by the MCU bumper alone; from about `12 m/s` Square-Edge hits can overload the bumper and touch the backstop.
+
 ### 2.6 Velocity-Sensitive Dual-Slope Damping, RC2T HBO & Friction
 
 #### A. $C^\infty$-Smooth Zero-Anchored Dual-Slope Compression & Rebound Curves
@@ -210,7 +215,7 @@ $$c_{\text{HSC,eff}}(\alpha_{\text{HSC}}, \alpha_{\text{LSC}}) = c_{\text{HSC}}(
 #### B. RockShox Super Deluxe RC2T 5-Position Hydraulic Bottom Out (HBO)
 Active **exclusively** on the Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, active needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
 $$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks out`, `Position 5` = closed / `0 clicks out`) selects $c_{\text{HBO}} \in \{450,\, 900,\, 1450,\, 2100,\, 2900\}\text{ N}\cdot\text{s/m}$.
+where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks out`, `Position 5` = closed / `0 clicks out`) selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 40000\}\text{ N}\cdot\text{s/m}$.
 
 #### C. Regularised Stribeck Seal Stiction & Fork Bushing Friction
 With smooth velocity threshold $v_{\text{fric}} = 0.003\text{ m/s}$ (`3 mm/s`) and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
@@ -252,9 +257,10 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 ### 2.8 Numerical Integration, Stabilisation & Diagnostic KPI Equations
 
 - **Adaptive Substepped RK4 Integrator:**
-  - Base step $\Delta t = 0.001\text{ s}$ (`1,000 Hz`). Before advancing a step, evaluate predicate `isStiffRegime`:
-    $$\text{isStiff} \iff \big(|\delta_t| < 0.004\text{ m}\big) \lor \big(s < 0.04\,S_{\max}\big) \lor \big(s > 0.78\,S_{\max}\big) \lor \big(|v_s| < 0.015\text{ m/s}\big)$$
-    When `isStiff` is true, subdivide $\Delta t$ into $N_{\text{sub}} = 4$ RK4 substeps ($\Delta t_{\text{sub}} = 0.00025\text{ s}$, `4,000 Hz`).
+  - Base step $\Delta t = 0.001\text{ s}$ (`1,000 Hz`), split into `WALL_SUBSTEPS = 8` ticks. Before **every substep** the stage-1 derivative is used to look ahead over the interval reachable at the current velocity ($s + v_s\Delta t$, $\delta_t + \dot\delta_t\Delta t$, $v_s + \dot v_s\Delta t$), and the substep is the coarsest of (all thresholds `[CALIBRATED ESTIMATE]`):
+    - **`8,000 Hz`** if $s$ or $s + v_s\Delta t/4$ lies past a solid backstop ($s > S_{\max}$ or $s < -3\text{ mm}$);
+    - **`4,000 Hz`** (`STIFF_SUBSTEPS = 4`) if the reachable interval touches $|\delta_t| < 0.004\text{ m}$ (`STIFF_TYRE_BAND_M`), $s < 0.04\,S_{\max}$ (`STIFF_STROKE_LOW_FRACTION`), $s > 0.78\,S_{\max}$ (`STIFF_STROKE_HIGH_FRACTION`) or $|v_s| < 0.015\text{ m/s}$ (`STIFF_SHAFT_VEL_BAND_MPS`);
+    - **`1,000 Hz`** otherwise.
   - Finite-value guard: assert `Number.isFinite` on all 4 state derivatives at each RK4 stage; clamp extreme hypothetical velocities to $|v_s| \le 25\text{ m/s}$.
 
 - **Diagnostic KPI Definitions:**
@@ -305,7 +311,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **LSR Clicks (Base @ 75kg)** | `16 clicks` (`8 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks |
 | **External HBO Dial** | None | None | None | **`5 positions`** (`Pos 3` base, last `20%` stroke) | `[VERIFIED OEM]` RS Super Deluxe Coil RC2T |
 | **Seal Breakaway / Dynamic** | `26 N` / `16 N` (+$\mu_b N_b$) | `26 N` / `16 N` (+$\mu_b N_b$) | `28 N` / `18 N` | `16 N` / `11 N` | `[CALIBRATED ESTIMATE]` SKF/Shockcraft `15–40 N` |
-| **Bottom-Out Bumper ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$)** | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `56 mm`, $4.0\times 10^7\text{ N/m}^2$, $8.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `54 mm`, $3.0\times 10^7\text{ N/m}^2$, $7.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` MCU durometer curve |
+| **Bottom-Out Bumper ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$)** | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `56 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `54 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` MCU durometer curve |
 | **Top-Out Bumper ($k_{\text{to}}, c_{\text{to}}$)** | $6.25\times 10^7\text{ N/m}^2$, $5.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | $6.25\times 10^7\text{ N/m}^2$, $5.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | $1.5\times 10^8\text{ N/m}^2$, $1.2\times 10^5\text{ N}\cdot\text{s/m}^2$ | $1.5\times 10^8\text{ N/m}^2$, $1.2\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` NBR/MCU top-out pad |
 
 #### Table C — Calibrated Damper Force-Velocity Envelope Constants (`[CALIBRATED ESTIMATE]` to Critical Damping $\zeta$ & Published Dyno Ratios)
@@ -315,7 +321,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.31$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=0.69$) | `240 → 400 → 700` ($v_k: 0.25 \to 0.50$) | `0.18` (20mm VVC) |
 | **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.35$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `460 → 920 → 1650` ($\zeta=0.72$) | `230 → 380 → 720` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
 | **Fox Float X2** | `1900 → 3100 → 6200` ($\zeta=0.31$) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.68$) | `1600 → 2800 → 4800` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
-| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.34$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.70$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `450..2900`) |
+| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.34$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.70$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..40000`) |
 
 ---
 
@@ -555,7 +561,7 @@ flowchart TD
 > - **Command:** `npx vitest run tests/physics tests/kinematics`
 > - **Pass Criteria:**
 >   1. *Extreme Stress Stability (Section 6 Risk 1):* All 4 models tested across every corner combination (`0%` and `100%` of PSI/coil, tokens/preload, LSC, HSC, LSR, HSR, HBO) on a `2.0 m` flat drop (`54–115 kg` rider) produce **`0` `NaN`/`Infinity` values**, bounded stroke $s \in [-5\text{ mm},\, S_{\max} + 2\text{ mm}]$, and strictly monotonic post-landing mechanical energy decay once $t > t_{\text{impact}} + 0.15\text{ s}$.
->   2. *Timestep Convergence (Section 6 Risk 1):* Peak stroke and RMS sprung acceleration at `1,000 Hz` (with `4,000 Hz` stiff substepping) differ by **`< 1.0%`** against a uniform `4,000 Hz` (`4×` finer base step) reference integration.
+>   2. *Timestep Convergence (Section 6 Risk 1):* Peak stroke and RMS sprung acceleration at `1,000 Hz` (with `4,000 Hz` stiff substepping) differ by **`< 1.0%`** against a uniform `4,000 Hz` (`4×` finer base step) reference integration, and against `16–32 kHz` references across rider mass and speed.
 >   3. *Analytical Linkage Closure (Section 6 Risk 3b):* `0–100%` travel sweep (`1,000` points) asserts chainstay/seatstay/rocker pin-to-pin length drift **`< 1e-6 mm`**, exact shock eye-to-eye `230.000 mm → 165.000 mm`, and strictly decreasing $LR(s)$ from `2.80 ± 0.02` to `2.21 ± 0.02`.
 >   4. *Golden Physics Assertions (Section 6 Risk 3a):*
 >      - Adding `+3` tokens on Fox 38 / Float X2 at matched static sag changes static sag by `< 0.5%` while increasing `90%`-stroke spring force by `> 35%` and reducing bottom-out depth on *Big Drop*.

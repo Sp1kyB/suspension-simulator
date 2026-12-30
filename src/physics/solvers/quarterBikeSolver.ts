@@ -1,5 +1,5 @@
 /**
- * 1000/4000 Hz Adaptive Substepped RK4 & 2-DOF Quarter-Bike Dynamics Solver (M2-06)
+ * 1000/4000/8000 Hz Predictive Substepped RK4 & 2-DOF Quarter-Bike Dynamics Solver (M2-06)
  * Pure TypeScript module — zero DOM, React, or Three.js imports.
  * Source of Truth: implementation_plan.md §0.2, §2.2, §2.8, §3.2, §3.3
  */
@@ -22,6 +22,7 @@ import {
   createSuspensionShaftPort,
   evaluateTyreForce,
   evaluateTyrePotentialEnergy,
+  TOP_OUT_BACKSTOP_START_M,
 } from '../components';
 import {
   GRAVITY_MPS2,
@@ -38,7 +39,18 @@ import { getScenarioHitWindows, sampleTerrainInto } from '../tracks/scenarios';
 import { computeStaticCurves, solveStaticSag } from './staticSagSolver';
 
 export const BASE_PHYSICS_DT_S = 0.001; // 1000 Hz
-export const STIFF_SUBSTEPS = 4; // 4000 Hz when in stiff transition regime
+/** Substeps per base step near bumpers, HBO, tyre contact and shaft reversal [CALIBRATED ESTIMATE] */
+export const STIFF_SUBSTEPS = 4;
+/** Substeps per base step when a solid backstop is within reach [CALIBRATED ESTIMATE] */
+export const WALL_SUBSTEPS = 8;
+/** Tyre deflection half-band treated as contact transition [CALIBRATED ESTIMATE] */
+export const STIFF_TYRE_BAND_M = 0.004;
+/** Shaft speed half-band treated as friction reversal [CALIBRATED ESTIMATE] */
+export const STIFF_SHAFT_VEL_BAND_MPS = 0.015;
+/** Stroke fraction below which the top-out zone is substepped [CALIBRATED ESTIMATE] */
+export const STIFF_STROKE_LOW_FRACTION = 0.04;
+/** Stroke fraction above which the HBO and bumper zones are substepped [CALIBRATED ESTIMATE] */
+export const STIFF_STROKE_HIGH_FRACTION = 0.78;
 export const OUTPUT_SAMPLE_RATE_HZ = 500;
 
 /** Allocate a contiguous single-ArrayBuffer SoA TelemetrySlab (14 Float32 channels). */
@@ -108,6 +120,9 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
 
   private currentTime_s = 0;
   private lastSprungAccG = 0;
+  // Shaft/tyre kinematics of the latest derivative evaluation (stage 1 feeds substep selection)
+  // [stroke_m, shaftVel_mps, shaftAcc_mps2, tyreDefl_m, tyreDeflVel_mps]
+  private readonly evalScratch = new Float64Array(5);
   private disableAdaptiveSubstepping: boolean;
   private terrainMode: 'trail' | 'flatZero';
   private trailConfig: TrailRunConfig | null;
@@ -259,9 +274,16 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     out[1] = aS;
     out[2] = vU;
     out[3] = aU;
+
+    this.evalScratch[0] = kin.stroke_m;
+    this.evalScratch[1] = kin.shaftVel_mps;
+    this.evalScratch[2] = (aU - aS) / kin.motionRatio;
+    this.evalScratch[3] = deltaT;
+    this.evalScratch[4] = deltaTDot;
   }
 
-  private rk4Substep(t_s: number, h_s: number): void {
+  /** Complete one RK4 step of size h_s. Stage 1 must already be evaluated into `k1` at (state, t_s). */
+  private finishRk4Substep(t_s: number, h_s: number): void {
     const y = this.state;
     const yt = this.yTmp;
     const k1 = this.k1;
@@ -269,8 +291,6 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const k3 = this.k3;
     const k4 = this.k4;
     const halfH = 0.5 * h_s;
-
-    this.evalDerivatives(y, t_s, k1);
 
     for (let i = 0; i < 4; i++) yt[i] = y[i]! + halfH * k1[i]!;
     this.evalDerivatives(yt, t_s + halfH, k2);
@@ -289,43 +309,59 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.lastSprungAccG = k1[1]! / GRAVITY_MPS2;
   }
 
-  private getSubstepCount(t_s: number): number {
-    if (this.disableAdaptiveSubstepping) {
+  /**
+   * Choose the next substep length in ticks of dt_s / WALL_SUBSTEPS from the stage-1 state, looking
+   * ahead along the current shaft and tyre velocities so that a fast stroke is refined before it
+   * reaches a stiff zone rather than after it is already inside.
+   */
+  private selectSubstepTicks(dt_s: number): number {
+    const s = this.evalScratch[0]!;
+    const v = this.evalScratch[1]!;
+    const shaftAcc_mps2 = this.evalScratch[2]!;
+    const tyreDefl_m = this.evalScratch[3]!;
+    const sMax = this.maxStroke_m;
+
+    // Solid backstops: would the next stiff-tier substep reach one?
+    const stiffReach_m = (v * dt_s) / STIFF_SUBSTEPS;
+    if (
+      Math.max(s, s + stiffReach_m) > sMax ||
+      Math.min(s, s + stiffReach_m) < TOP_OUT_BACKSTOP_START_M
+    ) {
       return 1;
     }
-    const zS = this.state[0]!;
-    const vS = this.state[1]!;
-    const zU = this.state[2]!;
-    const vU = this.state[3]!;
 
-    const kin = this.kinematics.solveFromWheelCompression(zU - zS, vU - vS, false);
-    if (kin.stroke_m > this.maxStroke_m - 0.001 || kin.stroke_m < -0.0025) {
-      return 16;
-    }
-
-    this.sampleTerrainAt(t_s);
-    const deltaT = this.terrainScratch.elevation_m - zU;
-    if (Math.abs(deltaT) < 0.004) {
-      return STIFF_SUBSTEPS;
-    }
+    // Bumpers, HBO, tyre contact transition, shaft reversal: would the next base step reach one?
+    const strokeEnd_m = s + v * dt_s;
+    const tyreEnd_m = tyreDefl_m + this.evalScratch[4]! * dt_s;
+    const velEnd_mps = v + shaftAcc_mps2 * dt_s;
     if (
-      kin.stroke_m < 0.04 * this.maxStroke_m ||
-      kin.stroke_m > 0.78 * this.maxStroke_m ||
-      Math.abs(kin.shaftVel_mps) < 0.015
+      Math.max(s, strokeEnd_m) > STIFF_STROKE_HIGH_FRACTION * sMax ||
+      Math.min(s, strokeEnd_m) < STIFF_STROKE_LOW_FRACTION * sMax ||
+      (Math.max(tyreDefl_m, tyreEnd_m) > -STIFF_TYRE_BAND_M &&
+        Math.min(tyreDefl_m, tyreEnd_m) < STIFF_TYRE_BAND_M) ||
+      (Math.max(v, velEnd_mps) > -STIFF_SHAFT_VEL_BAND_MPS &&
+        Math.min(v, velEnd_mps) < STIFF_SHAFT_VEL_BAND_MPS)
     ) {
-      return STIFF_SUBSTEPS;
+      return WALL_SUBSTEPS / STIFF_SUBSTEPS;
     }
-    return 1;
+    return WALL_SUBSTEPS;
   }
 
-  /** Advance state by dt_s using adaptive 1000/4000 Hz RK4 (16x on mechanical solid-stop walls) (§2.8). */
+  /** Advance state by dt_s using RK4 with predictive substepping, re-checked every substep (§2.8). */
   public stepRK4(t_s: number, dt_s: number): void {
-    const substeps = this.getSubstepCount(t_s);
-    const h = dt_s / substeps;
-    let t = t_s;
-    for (let s = 0; s < substeps; s++) {
-      this.rk4Substep(t, h);
-      t += h;
+    if (this.disableAdaptiveSubstepping) {
+      this.evalDerivatives(this.state, t_s, this.k1);
+      this.finishRk4Substep(t_s, dt_s);
+    } else {
+      const tick_s = dt_s / WALL_SUBSTEPS;
+      let done = 0;
+      while (done < WALL_SUBSTEPS) {
+        const t = t_s + done * tick_s;
+        this.evalDerivatives(this.state, t, this.k1);
+        const ticks = Math.min(this.selectSubstepTicks(dt_s), WALL_SUBSTEPS - done);
+        this.finishRk4Substep(t, ticks * tick_s);
+        done += ticks;
+      }
     }
     this.currentTime_s = t_s + dt_s;
   }
@@ -440,7 +476,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
 export interface RunTrailSimulationOptions {
   /** Base integration step [s] (default 0.001 = 1000 Hz). */
   readonly baseDt_s?: number;
-  /** Disable 4x stiff substepping (used for uniform 4000 Hz convergence baseline). */
+  /** Disable adaptive substepping (used for uniform high-rate convergence references). */
   readonly disableAdaptiveSubstepping?: boolean;
   /** Output TelemetrySlab sample rate [Hz] (default 500 Hz). */
   readonly sampleRate_Hz?: number;

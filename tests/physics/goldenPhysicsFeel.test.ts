@@ -3,7 +3,7 @@ import {
   SUSPENSION_MODELS,
   getDefaultTuningForPlatform,
 } from '../../src/physics/constants/oemSpecs';
-import { createSuspensionShaftPort } from '../../src/physics/components';
+import { type ExtendedSuspensionShaftPort, createSuspensionShaftPort } from '../../src/physics/components';
 import { runTrailSimulation, solveStaticSag } from '../../src/physics/solvers';
 import type { AirSpringSpec, TelemetrySlab } from '../../src/types/contracts';
 
@@ -29,6 +29,16 @@ function findPeakAbsDampingForce(slab: TelemetrySlab): number {
   let peak = 0;
   for (let i = 0; i < slab.sampleCount; i++) {
     const f = Math.abs(slab.dampingForce_N[i]!);
+    if (f > peak) peak = f;
+  }
+  return peak;
+}
+
+/** Peak bottom-out bumper force [N], isolated by removing the spring from slab.springForce_N. */
+function findPeakEndStopForce(slab: TelemetrySlab, port: ExtendedSuspensionShaftPort): number {
+  let peak = 0;
+  for (let i = 0; i < slab.sampleCount; i++) {
+    const f = slab.springForce_N[i]! - port.evaluateSpringOnly(slab.stroke_m[i]!, 'dynamic');
     if (f > peak) peak = f;
   }
   return peak;
@@ -150,6 +160,21 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
     const run1 = runTrailSimulation(hbo1, { scenarioId: 'bigDrop', riderSpeed_mps: 7.5 });
     const run5 = runTrailSimulation(hbo5, { scenarioId: 'bigDrop', riderSpeed_mps: 7.5 });
     expect(run5.kpis.peakTravel_mm).toBeLessThan(run1.kpis.peakTravel_mm);
+
+    // Pos 5 must prevent the Big Drop bottom-out that Pos 1 suffers, with >= 10% less bumper force
+    expect(run1.kpis.bottomOutCount).toBeGreaterThanOrEqual(1);
+    expect(run5.kpis.bottomOutCount).toBe(0);
+    expect(findPeakEndStopForce(run5.slab, port5)).toBeLessThan(
+      0.9 * findPeakEndStopForce(run1.slab, port1),
+    );
+
+    // ... and at least halve bumper force on Square-Edge Hits, where shaft speed is high
+    const sq1 = runTrailSimulation(hbo1, { scenarioId: 'squareEdgeHits', riderSpeed_mps: 7.5 });
+    const sq5 = runTrailSimulation(hbo5, { scenarioId: 'squareEdgeHits', riderSpeed_mps: 7.5 });
+    expect(sq5.kpis.bottomOutCount).toBeLessThan(sq1.kpis.bottomOutCount);
+    expect(findPeakEndStopForce(sq5.slab, port5)).toBeLessThan(
+      0.5 * findPeakEndStopForce(sq1.slab, port1),
+    );
   });
 
   it('supports both 29er and mullet wheel setups end-to-end on rear shocks', () => {

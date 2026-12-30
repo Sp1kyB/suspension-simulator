@@ -101,13 +101,15 @@ At static equilibrium ($g_{\text{ext}} = 0$, zero velocity), $F_{\text{shaft}}(s
 
 ---
 
-## 5. Adaptive Substepped RK4 Integrator & Solid-Stop Walls
+## 5. Adaptive Substepped RK4 Integrator & Solid Backstops
 
 - **Base Step:** Fixed $\Delta t = 0.001\text{ s}$ (`1,000 Hz`).
-- **Local Stiff Substepping (`4×` → `4,000 Hz`):** Before advancing a step, the solver evaluates:
-  $$\text{isStiff} \iff \big(|\delta_t| < 0.004\text{ m}\big) \lor \big(s < 0.04\,S_{\max}\big) \lor \big(s > 0.78\,S_{\max}\big) \lor \big(|v_s| < 0.015\text{ m/s}\big)$$
-  When true, $\Delta t$ subdivides into $4$ RK4 substeps ($\Delta t_{\text{sub}} = 0.00025\text{ s}$, `4,000 Hz`), keeping worst-case `2.0 m` flat-drop + closed HSC + HBO Pos 5 eigenvalues ($|\lambda| > 3{,}000\text{ s}^{-1}$) strictly inside RK4's stability region ($|h\lambda| \le 2.785$).
-- **Mechanical Solid-Stop Walls (`16×` Substepping):** Implemented in `M2-07` outside normal travel (`[-3 mm, S_max]`) using $C^1$ solid-stop walls with `16×` local RK4 substepping. Normal riding inside `[0, S_max]` is completely unaffected, while extreme `2.0 m` / `115 kg` drops remain strictly bounded inside `[-5 mm, S_max + 2 mm]` with monotonic post-impact energy decay and `0` `NaN`/`Infinity` values.
+- **Predictive Substepping:**
+  - Base step $\Delta t = 0.001\text{ s}$ (`1,000 Hz`), split into `WALL_SUBSTEPS = 8` ticks. Before **every substep** the stage-1 derivative is used to look ahead over the interval reachable at the current velocity ($s + v_s\Delta t$, $\delta_t + \dot\delta_t\Delta t$, $v_s + \dot v_s\Delta t$), and the substep is the coarsest of (all thresholds `[CALIBRATED ESTIMATE]`):
+    - **`8,000 Hz`** if $s$ or $s + v_s\Delta t/4$ lies past a solid backstop ($s > S_{\max}$ or $s < -3\text{ mm}$);
+    - **`4,000 Hz`** (`STIFF_SUBSTEPS = 4`) if the reachable interval touches $|\delta_t| < 0.004\text{ m}$ (`STIFF_TYRE_BAND_M`), $s < 0.04\,S_{\max}$ (`STIFF_STROKE_LOW_FRACTION`), $s > 0.78\,S_{\max}$ (`STIFF_STROKE_HIGH_FRACTION`) or $|v_s| < 0.015\text{ m/s}$ (`STIFF_SHAFT_VEL_BAND_MPS`);
+    - **`1,000 Hz`** otherwise.
+- **Solid Backstops:** A $C^1$ quadratic contact outside `[-3 mm, S_max]` bounds extreme overloads only (see §2.5C of [implementation_plan.md](./implementation_plan.md)). It holds `2.0 m` / `115 kg` drops inside `[-5 mm, S_max + 2 mm]`; stock `75 kg` hits at the default `7.5 m/s` are arrested by the MCU bumper.
 - **Safety Guards:** `Number.isFinite` checks on all 4 stage derivatives and velocity clamping to $|v_s| \le 25\text{ m/s}$.
 
 ---
@@ -167,7 +169,7 @@ Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences
 
 Active exclusively on Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
 $$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{450,\, 900,\, 1450,\, 2100,\, 2900\}\text{ N}\cdot\text{s/m}$.
+where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 40000\}\text{ N}\cdot\text{s/m}$.
 
 ### 7.3 Stribeck Seal Stiction & Fork PTFE Bushing Drag
 
@@ -266,7 +268,7 @@ Full source citations and rationale for every empirical constant are maintained 
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{LSR}}$ `[Open→Base→Closed]` | `480→880→1600` | `460→920→1650` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSR}}$ `[Open→Base→Closed]` | `240→400→700` | `230→380→720` | `1600→2800→4800` | **Fixed:** `2600` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `450..2900` | `[CALIBRATED ESTIMATE]` |
+| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..40000` | `[CALIBRATED ESTIMATE]` |
 | Seal Breakaway / Dynamic | `26 N / 16 N` | `26 N / 16 N` | `28 N / 18 N` | `16 N / 11 N` | `[CALIBRATED ESTIMATE]` |
-| Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `4e7`, `8e4` | `54 mm`, `3e7`, `7e4` | `[CALIBRATED ESTIMATE]` |
+| Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `1.3e8`, `2e5` | `54 mm`, `1.3e8`, `2e5` | `[CALIBRATED ESTIMATE]` |
 | Top-Out MCU ($k_{\text{to}}, c_{\text{to}}$) | `6.25e7`, `5e4` | `6.25e7`, `5e4` | `1.5e8`, `1.2e5` | `1.5e8`, `1.2e5` | `[CALIBRATED ESTIMATE]` |
