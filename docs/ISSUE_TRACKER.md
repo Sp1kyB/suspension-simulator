@@ -54,9 +54,9 @@
 | ID | Priority | Domain | Title | Sources | Target | Status |
 | :--- | :---: | :--- | :--- | :--- | :---: | :---: |
 | [`ISS-001`](#iss-001) | `P0` | Charts · UI | `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `IT-001`, `CL-001` | `v1.0.1` | `[x]` |
-| [`ISS-002`](#iss-002) | `P0` | Physics | Non-finite acceleration crash on Fox 38 GRIP X2 `115 kg / 50 PSI / 2.0 m` drop | `CL-002` | `v1.0.1` | `[ ]` |
-| [`ISS-003`](#iss-003) | `P0` | Physics | End-stop wall injects `> 1 J` energy in `40/768` corners (up to `+543.5 J`) | `CL-003` | `v1.0.1` | `[ ]` |
-| [`ISS-004`](#iss-004) | `P0` | Physics | Hidden ultra-stiff solid wall carries default `75 kg` hits (`134 g` spike on Super Deluxe) | `CL-004` | `v1.0.1` | `[ ]` |
+| [`ISS-002`](#iss-002) | `P0` | Physics | Non-finite acceleration crash on Fox 38 GRIP X2 `115 kg / 50 PSI / 2.0 m` drop | `CL-002` | `v1.0.1` | `[x]` |
+| [`ISS-003`](#iss-003) | `P0` | Physics | End-stop wall injects `> 1 J` energy in `40/768` corners (up to `+543.5 J`) | `CL-003` | `v1.0.1` | `[x]` |
+| [`ISS-004`](#iss-004) | `P0` | Physics | Hidden ultra-stiff solid wall carries default `75 kg` hits (`134 g` spike on Super Deluxe) | `CL-004` | `v1.0.1` | `[x]` |
 | [`ISS-005`](#iss-005) | `P0` | 3D · Kinematics | Rear shock lower eyelet detaches in Full Bike + Live Dyno (`1:1 Direct Bench`) | `IT-002`, `CL-005` | `v1.0.1` | `[x]` |
 | [`ISS-006`](#iss-006) | `P0` | Web UI · Store | Full Bike Trail Run stays stuck on `1:1 Bench` after Live Dyno round-trip (ADR-02 break) | `CL-006` | `v1.0.1` | `[x]` |
 | [`ISS-007`](#iss-007) | `P1` | Worker · Runtime | Rapid slider drags drop all overtaken worker replies (`3.6 s` KPI stall) | `CL-007` | `v1.0.1` | `[ ]` |
@@ -65,8 +65,8 @@
 | [`ISS-010`](#iss-010) | `P1` | Physics · KPI | Peak `g` and RMS computed from `500 Hz` output, missing ~30% of true impact peaks | `CL-010` | `v1.0.1` | `[ ]` |
 | [`ISS-011`](#iss-011) | `P1` | Physics · Scenarios | `mixedEnduro` trail scenario cancels out Rider Speed slider (`2.0–15.0 m/s`) | `IT-006`, `CL-011` | `v1.0.1` | `[ ]` |
 | [`ISS-012`](#iss-012) | `P1` | Physics · OEM | Table C `base_Ns_m` never read; GRIP X2 / GRIP2 damping off by up to `17%` | `CL-012` | `v1.0.1` | `[ ]` |
-| [`ISS-013`](#iss-013) | `P1` | Physics · Coil | Super Deluxe Coil HBO `1–5` cuts bumper force only `6%` and still bottoms out twice | `CL-013` | `v1.0.1` | `[ ]` |
-| [`ISS-014`](#iss-014) | `P1` | Physics · Convergence | Convergence fails on `8/176` mass/speed runs (up to `23.1%` RMS `g` error vs. `32 kHz`) | `CL-017` | `v1.0.1` | `[ ]` |
+| [`ISS-013`](#iss-013) | `P1` | Physics · Coil | Super Deluxe Coil HBO `1–5` cuts bumper force only `6%` and still bottoms out twice | `CL-013` | `v1.0.1` | `[x]` |
+| [`ISS-014`](#iss-014) | `P1` | Physics · Convergence | Convergence fails on `8/176` mass/speed runs (up to `23.1%` RMS `g` error vs. `32 kHz`) | `CL-017` | `v1.0.1` | `[x]` |
 | [`ISS-015`](#iss-015) | `P1` | Perf · Physics | Trail solve takes `67–132 ms` (`93 ms` browser) vs. `1.2–2.5 ms` documented target | `CL-030` | `v1.0.1` | `[ ]` |
 | [`ISS-016`](#iss-016) | `P1` | Web UI · Layout | `1280×800` & `1440×900` Live viewport overflow, truncated KPI/Pin labels & topbar wrap | `IT-003`, `CL-048` | `v1.0.1` | `[ ]` |
 | [`ISS-017`](#iss-017) | `P1` | 3D Geometry | Fox 38 crown bridge rotated `90°` perpendicular to stanchions | `IT-004` | `v1.0.1` | `[ ]` |
@@ -106,7 +106,7 @@
 | [`ISS-051`](#iss-051) | `P2` | Testing · Physics | Energy decay test allows `+0.05 J/ms` vs. `7e-10 J` measured numerical noise | `CL-039` | `v1.0.2` | `[ ]` |
 | [`ISS-052`](#iss-052) | `P2` | Testing · Physics | Loose tolerances in `springs`, `kinematicsClosure`, and `scenariosAndKpis` tests | `CL-040` | `v1.0.2` | `[ ]` |
 | [`ISS-053`](#iss-053) | `P2` | Docs · Accuracy | `README.md` prematurely claims "Gates 1–3 Passed" and "locked 60 fps" | `CL-031` | `v1.0.1` | `[ ]` |
-| [`ISS-054`](#iss-054) | `P2` | Docs · Governance | Five wall constants & `16×` substep tier untagged (`[CALIBRATED ESTIMATE]`, Rule 4) | `CL-032` | `v1.0.1` | `[ ]` |
+| [`ISS-054`](#iss-054) | `P2` | Docs · Governance | Five wall constants & `16×` substep tier untagged (`[CALIBRATED ESTIMATE]`, Rule 4) | `CL-032` | `v1.0.1` | `[x]` |
 | [`ISS-055`](#iss-055) | `P2` | Docs · Accuracy | `implementation_plan.md` wireframe `~3.18 g` peak contradicts `12.25 g` default run | `CL-036` | `v1.0.2` | `[ ]` |
 | [`ISS-056`](#iss-056) | `P2` | Repo · CI | Missing `.github/` CI workflow enforcing typecheck, tests, and build on PRs | `CL-057` | `v1.0.2` | `[ ]` |
 | [`ISS-057`](#iss-057) | `P2` | Repo · Security | `npm audit` reports `2` critical & `1` moderate vulnerabilities in Vitest dev chain | `CL-058` | `v1.0.2` | `[ ]` |
@@ -143,7 +143,7 @@
 
 ### ISS-002
 - **Title:** Non-finite acceleration crash on Fox 38 GRIP X2 `115 kg / 50 PSI / 2.0 m` drop
-- **Priority / Status / Target:** `P0` Critical · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P0` Critical · `[x]` Resolved · `v1.0.1` · Resolved in `2ad1d66`
 - **Sources / Evidence:** `CL-002` (`FIX-02`) · Runtime, reproduced by lead
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts:292-331`, `src/physics/components/endStopsAndFriction.ts:10-14`
 - **Problem & Details:** Violates Gate 1 (zero `NaN`/`Infinity` across all dial corners). Configuration `Fox 38 GRIP X2, 29er, 115 kg, 50 PSI, 0 tokens, LSC 18, HSC 8, LSR 0, HSR 8, 2.0 m drop` throws `Non-finite acceleration at t=0.712031s`. Substep count is chosen once per `1 ms` step based on current state, so high-velocity strokes enter the `6e11 N/m²` solid wall at only `4×` substeps and blow up numerically.
@@ -151,7 +151,7 @@
 
 ### ISS-003
 - **Title:** End-stop wall injects `> 1 J` energy in `40/768` corners (up to `+543.5 J`)
-- **Priority / Status / Target:** `P0` Critical · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P0` Critical · `[x]` Resolved · `v1.0.1` · Resolved in `2ad1d66`
 - **Sources / Evidence:** `CL-003` (`FIX-02`) · Runtime, audit probe
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts:292-331`
 - **Problem & Details:** Passive impacts must only dissipate energy, but the under-substepped solid wall injects `> 1 J` in a single millisecond across `40` of `768` tested corners (`17` GRIP2, `23` GRIP X2, including `ISS-002`), with the worst finite case injecting `+543.5 J`. Probe testing showed `0` occurrences at `64` substeps.
@@ -159,7 +159,7 @@
 
 ### ISS-004
 - **Title:** Hidden ultra-stiff solid wall carries default `75 kg` hits (`134 g` spike on Super Deluxe)
-- **Priority / Status / Target:** `P0` Critical · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P0` Critical · `[x]` Resolved · `v1.0.1` · Resolved in `2ad1d66`
 - **Sources / Evidence:** `CL-004` (`FIX-02`) · Runtime, reproduced by lead
 - **Affected Files:** `src/physics/components/endStopsAndFriction.ts:10-14,32-36`
 - **Problem & Details:** Spec §2.5C specifies progressive MCU bumpers, yet an undocumented solid wall carries default `75 kg` hits: Super Deluxe on Square-Edge reports `134 g` (wall generating `143 kN` vs. bumper `4.3 kN`). Simply deleting the wall causes `769` of `1,152` corners to overshoot the `Smax + 2 mm` hard travel envelope.
@@ -235,7 +235,7 @@
 
 ### ISS-013
 - **Title:** Super Deluxe Coil HBO `1–5` cuts bumper force only `6%` and still bottoms out twice
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `2ad1d66`
 - **Sources / Evidence:** `CL-013` (`FIX-02`) · Runtime, audit probe
 - **Affected Files:** `src/physics/components/coilSpring.ts`, `tests/physics/goldenPhysicsFeel.test.ts:150-152`
 - **Problem & Details:** Spec §5.2 requires Hydraulic Bottom-Out (`HBO 1–5`) to meaningfully reduce bottom-out force or count. Currently Big Drop bottoms out twice at every setting, bumper force drops only `6%` (`4,157 → 3,898 N`), and the golden test only checks peak travel (`0.1 mm` delta).
@@ -243,7 +243,7 @@
 
 ### ISS-014
 - **Title:** Convergence fails on `8/176` mass/speed runs (up to `23.1%` RMS `g` error vs. `32 kHz`)
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `2ad1d66`
 - **Sources / Evidence:** `CL-017` (`FIX-02`, `FIX-08`) · Runtime, audit probe
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts:292-319`, `tests/physics/stabilityAndConvergence.test.ts:192-196`
 - **Problem & Details:** Gate 1 requires `< 1.0%` solver convergence. Default runs pass, but `8` of `176` mass/speed combinations fail—worst case GRIP2 `54 kg` at `10 m/s` on Square-Edge is `23.1%` off on RMS `g` relative to a `32 kHz` reference. The existing test only checks `3` hand-picked pairs.
@@ -567,7 +567,7 @@
 
 ### ISS-054
 - **Title:** Five wall constants & `16×` substep tier untagged (`[CALIBRATED ESTIMATE]`, Rule 4)
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.1` · Resolved in `2ad1d66`
 - **Sources / Evidence:** `CL-032` (`FIX-13`) · Static audit
 - **Affected Files:** `src/physics/components/endStopsAndFriction.ts:9-14`, `src/physics/solvers/quarterBikeSolver.ts:302`, `docs/DECISIONS_AND_RISKS.md`, `docs/implementation_plan.md`
 - **Problem & Details:** Violates `AGENTS.md` Rule 4: five empirical solid-wall constants and the `16×` substep tier lack `[CALIBRATED ESTIMATE]` annotations and ledger entries in `DECISIONS_AND_RISKS.md` and `implementation_plan.md`.
@@ -775,3 +775,4 @@
 | 2026-12-30 | Created initial `ISSUE_TRACKER.md` (`18` issues) from `v1.0.0` audit. |
 | 2026-12-30 | Merged `Claude-issue-tracker.md` (`72` issues) into `ISSUE_TRACKER.md`, deduplicating `14` overlapping pairs into `75` unified issues, completed full priority triage, and added high-level resolution strategies and workstream roadmap. |
 | 2026-12-30 | Cluster 1A: resolved ISS-001, ISS-005, ISS-006 (model: sonnet, commit `090f288`). Charts survive platform switches; rocker angle follows shock stroke on the bench; Trail Run/Full Bike force In-Frame. |
+| 2026-12-30 | Cluster 1B: resolved ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 (model: opus, commit `2ad1d66`). Predictive substepping, softer documented backstop, stiffer rear bumpers, recalibrated coil HBO; 768-corner energy/NaN tests. |

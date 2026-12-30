@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 (`2ad1d66`), cluster 1B. Predictive substepping, softer documented backstop, stiffer rear bumpers, recalibrated coil HBO; 768-corner energy/NaN tests.
+- **Verification:** Tests 70 passed (70); typecheck and build pass.
+- **Gotchas:** 95/115 kg can still bottom out at HBO 5. Rear spring curve and HBO 5 dyno curve may exceed locked chart axes (check in ISS-065/066).
+- **Next:** Cluster 1C (air sag, KPIs, scenarios).
+
 ## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-001, ISS-005, ISS-006 (`090f288`), cluster 1A. Charts survive platform switches; rocker angle follows shock stroke on the bench; Trail Run/Full Bike force In-Frame.
 - **Verification:** Tests 55 passed (55); typecheck and build pass.
@@ -27,10 +33,3 @@
 - **Verification:** `npm run typecheck` (0 errors) and `npm run build` (635 modules, worker 46.52 kB, index 1,310.40 kB, 3.30 s).
 - **Gotchas / Locked Decisions:** `onLiveTick` strictly calls `playbackController.ingestLiveTick` (0 React/Zustand commits). Mount cleanup unsubscribes and calls `stopLive()` without `dispose()` for React 19 StrictMode safety. Live sessions track structural key `mode|platformId|damperVariantId|wheelSetup|rigMode`; slider drags patch in-place without resetting state, and Drop Height slider edits do not reset until **Drop Now**. `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched.
 - **Unblocked Next:** `M5-02` (Verification Gate 2: React `<Profiler>` 0-commit 300-frame playback & `dt_wall` tab-switch clamp tests).
-
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
-- **Completed:** `M4-02` (`828dd8c`) — **Milestone 4 (`M4-01`–`M4-02`) COMPLETE.** Built R3F viewport shell (`SimViewportCanvas`), articulated Full-Bike Enduro rig (`FullBikeEnduroRig` w/ exact 4-bar pivots, dual `29er`/`mullet` wheels flush on `Y=0` & sagged passive end), imperative `useImperativeRigSync` hook, and barrel `src/scene/index.ts`.
-- **Key Files:** `src/scene/{SimViewportCanvas.tsx,index.ts}`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/scene/hooks/useImperativeRigSync.ts`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npm run build` (clean Vite bundle, 224.46 kB).
-- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, `src/physics/**`, `src/App.tsx`, and `src/ui/**` untouched. `useImperativeRigSync` drives `playbackController.tick(delta)` and mutates rig handles directly inside `useFrame` (0 React/Zustand commits). Wheel torus major radius subtracts `TYRE_TUBE_RADIUS_M` (`0.032 m`) so both `372 mm` (29") and `353 mm` (27.5") tyres sit flush on `Y=0`. Stopped cleanly at last M4 task per user instruction.
-- **Unblocked Next:** `M5-01` (end-to-end wiring: Trail Run, A/B ghosting, Live Dyno/Drop & `Isolated ↔ Full Bike` lockstep).
