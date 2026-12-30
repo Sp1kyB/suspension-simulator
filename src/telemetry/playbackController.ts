@@ -22,6 +22,7 @@ import type {
   SimulationMode,
   StaticCurveData,
   StaticSagResult,
+  SuspensionPlatformId,
   SuspensionTuningParams,
   TelemetrySampleCursor,
   TelemetrySlab,
@@ -166,20 +167,27 @@ function computeCurvesFingerprint(curves: StaticCurveData): number {
   );
 }
 
+/** The unselected suspension end drawn (and held at sag) in Full Bike mode. */
+export function passivePlatformFor(platformId: SuspensionPlatformId): SuspensionPlatformId {
+  return platformId === 'fox38' ? 'floatX2' : 'fox38';
+}
+
 /**
  * Compute passive end static sag [m] in 2-DOF MVP so the unselected suspension end
- * sits accurately at nominal static sag in Full Bike 3D mode.
+ * sits at the static sag of the user's stored setup for it (ISS-047).
  */
-function computePassiveEndSag_m(tuning: SuspensionTuningParams): number {
-  const passivePlatform = tuning.platformId === 'fox38' ? 'floatX2' : 'fox38';
-  const basePassive = getDefaultTuningForPlatform(passivePlatform, tuning.riderMass_kg);
-  const passiveTuning: SuspensionTuningParams = {
-    ...basePassive,
+function computePassiveEndSag_m(
+  tuning: SuspensionTuningParams,
+  stored: SuspensionTuningParams | undefined,
+): number {
+  const base =
+    stored ?? getDefaultTuningForPlatform(passivePlatformFor(tuning.platformId), tuning.riderMass_kg);
+  return solveStaticSag({
+    ...base,
     riderMass_kg: tuning.riderMass_kg,
     wheelSetup: tuning.wheelSetup,
     rigMode: 'inFrame',
-  };
-  return solveStaticSag(passiveTuning).staticSag_m;
+  }).staticSag_m;
 }
 
 /**
@@ -259,6 +267,10 @@ export class PlaybackController {
   private activeTuning: SuspensionTuningParams | null = null;
   private passiveEndSag_m = 0.0195;
   private lastPassiveKey = '';
+  private lastPassiveSetup: SuspensionTuningParams | undefined;
+  private platformSetups: Readonly<
+    Partial<Record<SuspensionPlatformId, SuspensionTuningParams>>
+  > = {};
   private liveTraceCount = 0;
 
   /** Survives Live mode overwriting the active buffers, so a pin never mixes the two. */
@@ -574,11 +586,26 @@ export class PlaybackController {
 
   private updatePassiveEndSagIfNeeded(tuning: SuspensionTuningParams): void {
     const key = `${tuning.platformId}|${tuning.riderMass_kg.toFixed(2)}|${tuning.wheelSetup}`;
-    if (key === this.lastPassiveKey) {
+    const stored = this.platformSetups[passivePlatformFor(tuning.platformId)];
+    if (key === this.lastPassiveKey && stored === this.lastPassiveSetup) {
       return;
     }
     this.lastPassiveKey = key;
-    this.passiveEndSag_m = computePassiveEndSag_m(tuning);
+    this.lastPassiveSetup = stored;
+    this.passiveEndSag_m = computePassiveEndSag_m(tuning, stored);
+  }
+
+  /** Low-frequency: the user's stored per-platform setups, which define the passive end. */
+  public setPlatformSetups(
+    setups: Readonly<Partial<Record<SuspensionPlatformId, SuspensionTuningParams>>>,
+  ): void {
+    this.platformSetups = setups;
+    if (!this.activeTuning) {
+      return;
+    }
+    this.updatePassiveEndSagIfNeeded(this.activeTuning);
+    this.updateBikePose();
+    this.syncFrameViewAndNotify();
   }
 
   private sampleCurrentAndGhost(): void {

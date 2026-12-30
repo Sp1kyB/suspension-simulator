@@ -20,7 +20,7 @@ export const RIG_PALETTE = {
   elastomerAmber: '#d97706',
   rubberDark: '#12151a',
   steelDark: '#363c46',
-  frameMatte: '#2a323d',
+  frameMatte: '#5b6b82',
   frameAccent: '#38bdf8',
   bottomOutEmissive: '#ff6a00',
   zeroColor: '#000000',
