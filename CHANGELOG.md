@@ -38,6 +38,11 @@ Documentation corrections since `v1.1.0`. No simulator behaviour changes.
 | `1de462c` | `merge` | Merge PR #86 from `Sp1kyB/claude/project-thread-ryq05l` | 15 files (`+218/-173`) | Merged the documentation corrections into `main`. |
 | `f529f75` | `docs(audits)` | Add physics review and move all audits to `docs/audits` | 24 files (`+383/-4`) | Added the review, its check scripts and the `v1.0.0` screenshots, and moved the two earlier audit pages. |
 | `ed8fb65` | `docs(cr)` | Plan full-bike solver, rider model and terrain floor; move plans to `docs/plan` | 13 files (`+205/-42`) | Added the Milestone 6 plan, tasks, decisions and gate. The one test that reads the blueprint now imports it from its new path. |
+| `43c92f6` | `docs(changelog)` | List the audit and plan commits | 1 file (`+13/-2`) | Added the rows above. |
+| `7892fef` | `docs(plan)` | Add Milestone 7 plan for hybrid CAD rigs and linkage toggle | 4 files (`+90/-0`) | Added the plan, its tasks and decisions ADR-P11 and ADR-P12. |
+| `230426a` | `docs(audits)` | Preserve raw Antigravity `v1.0.0` audit report | 2 files (`+313/-2`) | Added the report and listed it in the audits index. |
+| `88c102b` | `docs(plan)` | List Milestone 7 in `DEVELOPMENT-PLAN.md` | 1 file (`+2/-1`) | Added the roadmap row. |
+| `7dea423` | `docs(audits)` | Preserve unified `v1.0.0` triage and strategy report | 3 files (`+780/-2`) | Added the merged 75-finding report and linked it from the audits index. |
 
 ### Planned
 
