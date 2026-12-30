@@ -69,3 +69,14 @@ Specification: [full-bike-rider-terrain.md](../docs/plan/full-bike-rider-terrain
 | `M6-07` | Basic terrain floor matching the graph (plan §6) | `src/scene/TerrainFloor.tsx`, `src/scene/SimViewportCanvas.tsx`, `src/scene/hooks/useImperativeRigSync.ts`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `tests/terrainFloor.test.tsx` | `npx vitest run tests/terrainFloor.test.tsx tests/viewportFraming.test.tsx` (Gate 4: 7) | Neon / Sonnet | `[ ]` | — |
 | `M6-08` | Simple rider figure driven by rider height and pitch | `src/scene/rigs/RiderFigure.tsx`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `tests/riderFigure.test.tsx` | `npx vitest run tests/riderFigure.test.tsx` (feet and hands within `1 mm` of pedals and bars) | Neon / Sonnet | `[ ]` | — |
 | `M6-09` | Recheck golden scenarios on the new model, retune estimates only, update docs and changelog | `src/physics/constants/oemSpecs.ts`, `src/data/models.ts`, `tests/**`, `docs/**`, `README.md`, `CHANGELOG.md` | `npm run lint && npm test && npm run build && npm run test:e2e` | Carbon / Opus | `[ ]` | — |
+
+---
+
+## Milestone 7: Hybrid CAD 3D Models & Dual Linkage Toggle (Planned)
+Specification: [hybrid-cad-rigs-and-linkage.md](../docs/plan/hybrid-cad-rigs-and-linkage.md). `M7-01` and `M7-02` require no `src/types/**` changes and can run independently of Milestone 6; `M7-03` is blocked on owner sign-off for `src/types/**`.
+
+| ID | Task | Scope / Files | Verify Gate | Recommended Model | Status | Owner / Commit |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `M7-01` | Convert & rig 3 Draco `.glb` suspension assets (`public/models/`, `public/draco/`, `scripts/convert-cad/`), integrate hybrid `useGLTF` shells + `<Environment>` studio IBL + procedural `<Suspense>` fallbacks in `src/scene/**` | `scripts/convert-cad/**`, `public/models/**`, `public/draco/**`, `src/scene/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 1, 2, 4) | Neon / Sonnet | `[ ]` | — |
+| `M7-02` | Convert & rig modular CAD bike chassis & wheels (`29er`/`mullet` scaled flush on `Y = 0`) and integrate into `FullBikeEnduroRig.tsx` with procedural fallbacks | `scripts/convert-cad/**`, `public/models/**`, `src/scene/rigs/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 1, 2, 4) | Neon / Sonnet | `[ ]` | — |
+| `M7-03` | Add `[4-Bar Horst \| 6-Bar Enduro]` linkage toggle (`LinkageArchitectureId`, `sixBarEnduroSolver.ts`, dual 4-bar/6-bar CAD skins, TopControlBar toggle with A/B ghosting). **Blocked:** owner must approve changing `src/types/**` | `src/types/**`, `src/physics/constants/**`, `src/physics/kinematics/**`, `src/scene/rigs/**`, `src/store/**`, `src/ui/**`, `tests/kinematics/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 3, 4) | Carbon / Opus | `[!]` | — |

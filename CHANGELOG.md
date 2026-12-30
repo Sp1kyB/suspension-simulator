@@ -13,6 +13,7 @@ Documentation corrections since `v1.1.0`. No simulator behaviour changes.
 ### Added
 - [Physics and maths review of `v1.1.0`](./docs/audits/physics-review-v1.1.0.md), with its findings filed as issues [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) under the new `physics` label.
 - [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): a full-bike solver with both ends active, a rider model and a basic terrain floor. Not built yet.
+- [Plan for Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md): hybrid Draco `.glb` CAD suspension & bike rigs plus a `[4-Bar Horst | 6-Bar Enduro]` linkage toggle. Not built yet.
 
 ### Changed
 - All audit reports now live in [`docs/audits/`](./docs/audits/README.md), and all plan documents in [`docs/plan/`](./docs/plan/).
@@ -43,6 +44,7 @@ Documentation corrections since `v1.1.0`. No simulator behaviour changes.
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
 
 - **Full-Bike Solver, Rider Model & Terrain Floor:** Now [Milestone 6](./docs/plan/full-bike-rider-terrain.md).
+- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
 

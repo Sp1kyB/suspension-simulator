@@ -27,6 +27,13 @@
 | **ADR-P9** | **Rider on Sprung Legs and Arms** — One rider mass with height and pitch, joined at pedals and bars. Built together with ADR-P8. | A rigid rider overstates impact travel: Square-Edge fork peak is `71%` rigid against `35%` in the review's reference model ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). | Rigid rider (current); full jointed-body model (many more constants, no public data to set them). |
 | **ADR-P10** | **Basic Terrain Floor From the Graph's Own Profile** — One plain surface in Full Bike view, at true scale, built from the solver's terrain function. Replaces the "no 3D trail" rule. | Shows what each wheel is hitting, and cannot disagree with the graph because both read the same function. | Modelled trail with scenery; keeping a flat ground plane. |
 
+### Milestone 7 Decisions (Planned, Hybrid CAD Models & Dual Linkage)
+
+| ID | Decision | Rationale | Rejected Alternatives |
+| :--- | :--- | :--- | :--- |
+| **ADR-P11** | **Hybrid CAD `.glb` Shells + Procedural Actuation & Fallback** — Replace static visual shells (fork, shocks, bike chassis, wheels) with decimated Draco `.glb` assets (`public/models/` + offline `public/draco/` decoders) while retaining procedural zero-GC `useFrame` articulation, dynamic helical coil `BufferGeometry`, cutaway `InstancedMesh` token stacks, `<Environment>` studio IBL, and procedural `<Suspense>` fallbacks. Supersedes the procedural-only part of ADR-P3. | Delivers realistic suspension & bike silhouettes (`~451 KB` for all 3 suspension units) without breaking dynamic coil compression, cutaway tokens, 0-commit playback, or exact kinematics ([hybrid-cad-rigs-and-linkage.md](./plan/hybrid-cad-rigs-and-linkage.md)). | Static full-CAD replacement (pinches coil wire and breaks cutaway); keeping primitive-only cylinders. |
+| **ADR-P12** | **Dual Linkage Toggle (`[4-Bar Horst \| 6-Bar Enduro]`) via `FrameKinematicsPort`** — Pair `AMD_Enduro_Bike.STEP` (classic 4-bar Horst-link) and `spz_full_assy_asm.stp` (2020 Specialized Enduro 6-bar low-shock linkage, tunnel normalized to `230×65` E2E) behind a TopControlBar toggle preserving pinned A/B ghost traces. | Enables direct apples-to-apples linkage evaluation with identical `230×65` shock tunes and zero changes to spring/damper/RK4 force laws. | Hardcoding a single linkage architecture; mixing `205×60` trunnion OEM tables into `230×65` A/B comparisons. |
+
 ### Engineering & Numerical Architecture Decisions (From `/plan` Audit)
 
 | ID | Decision | Rationale | Rejected Alternatives |
