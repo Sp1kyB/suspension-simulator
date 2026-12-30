@@ -124,7 +124,7 @@
 | [`ISS-069`](#iss-069) | `P3` | Perf · Build | Production bundle `index-*.js` is `1,310.40 kB` (Vite `>500 kB` warning) | `IT-014`, `CL-072` | `v1.1.0` | `[x]` |
 | [`ISS-070`](#iss-070) | `P3` | Docs · Hygiene | Stale Gate 2/M3 notes, commit SHAs, file tree, M4 UI placeholder & `HANDOFF` whitespace | `IT-016`, `CL-055`, `CL-056`, `CL-072` | `v1.0.2` | `[x]` |
 | [`ISS-071`](#iss-071) | `P3` | Consistency · Branding | Naming & finish mismatch: `Performance Elite` (docs) vs. `Factory` / Kashima (code/3D) | `IT-017`, `CL-071` | `v1.0.2` | `[ ]` |
-| [`ISS-072`](#iss-072) | `P3` | Repo · Tooling | `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `CL-059` | `v1.1.0` | `[~]` |
+| [`ISS-072`](#iss-072) | `P3` | Repo · Tooling | `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `CL-059` | `v1.1.0` | `[ ]` |
 | [`ISS-073`](#iss-073) | `P3` | Code · Types | Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* | `CL-052` | `v2.0` | `[ ]` |
 | [`ISS-074`](#iss-074) | `P3` | Code · Architecture | Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `CL-053` | `v2.0` | `[ ]` |
 | [`ISS-075`](#iss-075) | `P3` | Repo · Git History | Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links | `IT-018` | Backlog | `[ ]` |
@@ -716,7 +716,8 @@
 
 ### ISS-072
 - **Title:** `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE`
-- **Priority / Status / Target:** `P3` Low · `[~]` In Progress · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Partial fix (`9ad3a71`):** lint script, `engines` and removal of `--passWithNoTests` are done. Only `LICENSE` remains, which is the owner's choice.
 - **Sources / Evidence:** `CL-059` (`FIX-13`) · Static audit
 - **Affected Files:** `package.json:11`, `LICENSE` *(missing)*
 - **Problem & Details:** `package.json` passes `--passWithNoTests` (allowing a misconfigured/empty test run to succeed silently) and omits a `lint` script, Node `engines` constraint, and repository `LICENSE`.
@@ -788,3 +789,4 @@
 | 2026-12-30 | Cluster WS-I: resolved ISS-055, ISS-056, ISS-057, ISS-070 (model: sonnet+haiku, commit `6da913f`). CI workflow, vitest 5 (npm audit 3 to 0), stale docs synced. |
 | 2026-12-30 | Cluster WS-J: resolved ISS-040, ISS-041, ISS-069 (model: opus+sonnet, commit `8adf8da`). Ring-buffer live trace with delta messages (8.9 MB/s to 28 kB/s), throttled trace chart redraws, bundle split under 500 kB per chunk. |
 | 2026-12-30 | Cluster WS-K: resolved ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 (model: sonnet, commit `d2a2511`). 3D, chart, physics-continuity and sidebar polish, with out-of-range markers on fixed axes. |
+| 2026-12-30 | `ISS-072` partly resolved (model: haiku, commit `9ad3a71`); stays open for the `LICENSE` choice. |

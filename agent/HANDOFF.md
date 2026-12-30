@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead | Branch: `fix/audit-remediation` (PR #9)
+- **Completed:** all Wave 1-3 issues except ISS-038 (75 kg only) and ISS-072 (LICENSE choice). 239 unit + 8 browser tests, lint, typecheck, build pass.
+- **Excluded:** ISS-071, 073, 074, 075 (sign-off). No `src/types/**` changes.
+- **Review:** Table C damping ratios (ISS-062), fork hangs ~5 mm short of top-out, Square-Edge HBO test now at 15 m/s.
+- **Next:** CI result on PR #9, then Ben's review.
+
 ## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 (`d2a2511`), cluster WS-K. 3D, chart, physics-continuity and sidebar polish, with out-of-range markers on fixed axes.
 - **Verification:** Tests 239 passed (239); typecheck and build pass.
@@ -24,9 +30,3 @@
 - **Verification:** Tests 213 passed (213); typecheck and build pass.
 - **Gotchas:** ISS-038: closing LSC still adds 0.2-0.5 pp berm dive at 95-115 kg. Square-Edge HBO test now runs at 15 m/s, same thresholds.
 - **Next:** WS-I (ISS-055, 056, 057, 070).
-
-## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-030, ISS-031, ISS-047 (`e3de4b4`), cluster WS-G. Camera fitted to model bounds and aspect, lighter frame, passive end uses stored tuning.
-- **Verification:** Tests 165 passed (165); typecheck and build pass.
-- **Gotchas:** Passive rear with fork active is always Float X2 (product decision). Window resize refits the camera and resets manual orbit.
-- **Next:** WS-H (ISS-032, 036, 038, 039, 048-052, 058).
