@@ -8,3 +8,4 @@ export * from './damper';
 export * from './endStopsAndFriction';
 export * from './tyreContact';
 export * from './shaftPort';
+export * from './riderBody';
