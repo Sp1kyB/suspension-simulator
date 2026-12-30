@@ -10,6 +10,8 @@ import {
   LiveSimulationStepper,
   MAX_LIVE_DT_WALL_S,
 } from '../src/physics/solvers/liveStepper';
+import { runFullBikeTrailSimulation } from '../src/physics/solvers/fullBikeSolver';
+import { FullBikeLiveStepper } from '../src/physics/solvers/liveStepper';
 import { runTrailSimulation } from '../src/physics/solvers/quarterBikeSolver';
 import { useSimConfigStore } from '../src/store/useSimConfigStore';
 import { playbackController } from '../src/telemetry/playbackController';
@@ -450,5 +452,49 @@ describe('Verification Gate 2: Zero-Commit React <Profiler> & Tab-Switch dt_wall
     expect(baselineAfter!.curves.dynamicSpringForce_N[64]).toBe(springSampleBefore);
     expect(baselineAfter!.curves.damperForce_N[64]).toBe(damperSampleBefore);
     expect(playbackController.getFrameView().playheadTime_s).toBe(playheadBefore);
+  });
+
+  it('5. Full-bike playback and full-bike drop streaming produce 0 React commits', () => {
+    const setup = {
+      front: getDefaultTuningForPlatform('fox38'),
+      rear: getDefaultTuningForPlatform('floatX2'),
+    };
+    const { trail } = useSimConfigStore.getState();
+    playbackController.ingestBikeRun({ ...runFullBikeTrailSimulation(setup, trail), setup, trail });
+    playbackController.scrubTo(0);
+    let commitCount = 0;
+    mountDashboard(() => {
+      commitCount += 1;
+    });
+    act(() => useSimConfigStore.getState().pinBaseline());
+
+    commitCount = 0;
+    act(() => {
+      for (let frame = 0; frame < 300; frame++) playbackController.tick(1 / 60);
+    });
+    expect(commitCount).toBe(0);
+    expect(playbackController.getFrameView().playheadTime_s).toBeCloseTo(5.0, 2);
+
+    act(() => useSimConfigStore.getState().setSimulationMode('liveDrop'));
+    const stepper = new FullBikeLiveStepper(setup, { dropHeight_m: 1.2 });
+    commitCount = 0;
+    act(() => {
+      for (let frame = 0; frame < 300; frame++) {
+        stepper.advance(1 / 60);
+        const end = (id: 'front' | 'rear') => ({
+          packet: stepper.getPacket(id),
+          curves: stepper.getCurves(id),
+          staticSag: stepper.getStaticSag(id),
+        });
+        playbackController.ingestBikeLiveTick({
+          ends: { front: end('front'), rear: end('rear') },
+          chassis: stepper.getChassisSample(),
+          setup,
+        });
+        playbackController.tick(1 / 60);
+      }
+    });
+    expect(commitCount).toBe(0);
+    assertCursorFinite(playbackController.getFrameView().current);
   });
 });

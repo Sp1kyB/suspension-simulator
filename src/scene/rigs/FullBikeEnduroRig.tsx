@@ -13,7 +13,7 @@ import * as THREE from 'three';
 import { getFrameGeometry } from '../../physics/constants/frameGeometry';
 import { getHorstLinkLut } from '../../physics/kinematics/horstLinkSolver';
 import { getDefaultTuningForPlatform } from '../../data/models';
-import { passivePlatformFor, type PlaybackFrameView } from '../../telemetry/playbackController';
+import type { PlaybackFrameView } from '../../telemetry/playbackController';
 import type {
   DamperVariantId,
   SuspensionPlatformId,
@@ -41,7 +41,7 @@ export interface FullBikeEnduroRigProps {
   readonly hscClicksOut: number;
   readonly lsrClicksOut: number;
   readonly hsrClicksOut: number;
-  /** Stored setup of the unselected end; model defaults when omitted. */
+  /** Stored setup of the unselected end (the fitted shock behind a fork); model defaults when omitted. */
   readonly passiveTuning?: SuspensionTuningParams;
   readonly cutaway?: boolean;
 }
@@ -377,9 +377,9 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
       ref,
       () => ({
         applyPose(frame: PlaybackFrameView) {
-          const { bikePose, current } = frame;
+          const { bikePose } = frame;
 
-          // 1. Chassis heave & pitch relative to ground Y = 0
+          // 1. Chassis heave & pitch: true elevation on a full-bike run, else relative to ground Y = 0
           if (bikeRootRef.current) {
             bikeRootRef.current.position.y = layout.yBb0 + bikePose.chassisHeave_m;
             bikeRootRef.current.rotation.z = bikePose.chassisPitch_rad;
@@ -387,12 +387,11 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;
-          const isFrontActive = platformId === 'fox38';
           if (forkRef.current) {
             forkRef.current.applyState(
               frontStroke,
-              isFrontActive ? current.shaftVel_mps : 0,
-              isFrontActive ? current.bottomOutActive : false,
+              bikePose.frontShaftVel_mps,
+              bikePose.frontBottomOut,
             );
           }
           if (frontWheelGroupRef.current) {
@@ -445,11 +444,10 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           }
 
           if (rearShockRef.current) {
-            const isRearActive = platformId !== 'fox38';
             rearShockRef.current.applyState(
               bikePose.rearStroke_m,
-              isRearActive ? current.shaftVel_mps : 0,
-              isRearActive ? current.bottomOutActive : false,
+              bikePose.rearShaftVel_mps,
+              bikePose.rearBottomOut,
             );
           }
 
@@ -458,24 +456,28 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           }
         },
       }),
-      [layout, lut, platformId],
+      [layout, lut],
     );
 
-    const isCoil = platformId === 'superDeluxeCoil';
+    const isForkSelected = platformId === 'fox38';
     const passive =
-      passiveTuning ?? getDefaultTuningForPlatform(passivePlatformFor(platformId));
+      passiveTuning ?? getDefaultTuningForPlatform(isForkSelected ? 'floatX2' : 'fox38');
     const activeDials = {
       damperVariantId,
+      platformId,
       volumeTokens,
+      coilRate_lbIn,
+      coilPreloadTurns,
+      hboPosition,
       lscClicksOut,
       hscClicksOut,
       lsrClicksOut,
       hsrClicksOut,
     };
-    const forkSetup = platformId === 'fox38' ? activeDials : passive;
-    const airShockSetup = platformId === 'floatX2' ? activeDials : passive;
+    const forkSetup = isForkSelected ? activeDials : passive;
+    const shockSetup = isForkSelected ? passive : activeDials;
     const showRearCutaway = cutaway && platformId === 'floatX2';
-    const showForkCutaway = cutaway && platformId === 'fox38';
+    const showForkCutaway = cutaway && isForkSelected;
 
     // Initial shock orientation at s = 0
     const initShockRotZ = Math.atan2(
@@ -766,24 +768,24 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             rotation={[0, 0, initShockRotZ]}
             name="rear-shock-mount"
           >
-            {isCoil ? (
+            {shockSetup.platformId === 'superDeluxeCoil' ? (
               <SuperDeluxeCoilRig
                 ref={rearShockRef}
-                coilRate_lbIn={coilRate_lbIn}
-                coilPreloadTurns={coilPreloadTurns}
-                hboPosition={hboPosition}
-                lscClicksOut={lscClicksOut}
-                hscClicksOut={hscClicksOut}
-                lsrClicksOut={lsrClicksOut}
+                coilRate_lbIn={shockSetup.coilRate_lbIn}
+                coilPreloadTurns={shockSetup.coilPreloadTurns}
+                hboPosition={shockSetup.hboPosition}
+                lscClicksOut={shockSetup.lscClicksOut}
+                hscClicksOut={shockSetup.hscClicksOut}
+                lsrClicksOut={shockSetup.lsrClicksOut}
               />
             ) : (
               <FloatX2ProceduralRig
                 ref={rearShockRef}
-                volumeTokens={airShockSetup.volumeTokens}
-                lscClicksOut={airShockSetup.lscClicksOut}
-                hscClicksOut={airShockSetup.hscClicksOut}
-                lsrClicksOut={airShockSetup.lsrClicksOut}
-                hsrClicksOut={airShockSetup.hsrClicksOut}
+                volumeTokens={shockSetup.volumeTokens}
+                lscClicksOut={shockSetup.lscClicksOut}
+                hscClicksOut={shockSetup.hscClicksOut}
+                lsrClicksOut={shockSetup.lsrClicksOut}
+                hsrClicksOut={shockSetup.hsrClicksOut}
                 cutaway={showRearCutaway}
               />
             )}

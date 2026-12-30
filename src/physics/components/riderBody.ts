@@ -6,6 +6,7 @@
 
 import {
   FRAME_CG_X_M,
+  M_PER_MM,
   FRAME_PITCH_INERTIA_KGM2,
   GLOBAL_CHASSIS_SPEC,
   GRAVITY_MPS2,
@@ -18,7 +19,10 @@ import {
   RIDER_REF_INERTIA_KGM2,
   RIDER_REF_MASS_KG,
   RIDER_SPRUNG_MASS_FRACTION,
+  computeSprungMass_kg,
 } from '../constants/oemSpecs';
+import type { WheelSetupId } from '../../types/contracts';
+import { getFrameGeometry } from '../constants/frameGeometry';
 
 export interface RiderBodyParams {
   /** Combined sprung mass M = m_{s,f} + m_{s,r} = m_b + m_d [kg] */
@@ -169,6 +173,17 @@ export function computeRiderBodyParams(
     unloadedLegStretch_m,
     unloadedArmStretch_m,
   };
+}
+
+/** Distance from the frame centre forward to the rider centre, x_d - x_b [m]. */
+export function computeRiderFrameLever_m(riderMass_kg: number, wheelSetup: WheelSetupId): number {
+  const geom = getFrameGeometry(wheelSetup);
+  const rearX_m = geom.pAxle0.x * M_PER_MM;
+  const frontMass_kg = computeSprungMass_kg('front', riderMass_kg, wheelSetup);
+  const total_kg = frontMass_kg + computeSprungMass_kg('rear', riderMass_kg, wheelSetup);
+  const sprungCgX_m = rearX_m + (frontMass_kg / total_kg) * geom.wheelbase_mm * M_PER_MM;
+  const { xD_m, xB_m } = computeRiderBodyParams(total_kg, sprungCgX_m, riderMass_kg);
+  return xD_m - xB_m;
 }
 
 /**

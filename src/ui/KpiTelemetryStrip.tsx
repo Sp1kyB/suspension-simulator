@@ -54,11 +54,13 @@ function listMismatches(a: ComparisonContext, b: ComparisonContext): string[] {
 export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
   const staticSag = useSimConfigStore((s) => s.staticSag);
   const runKpis = useSimConfigStore((s) => s.kpis);
+  const riderKpis = useSimConfigStore((s) => s.riderKpis);
   const kpisContext = useSimConfigStore((s) => s.kpisContext);
   const tuning = useSimConfigStore((s) => s.tuning);
   const trail = useSimConfigStore((s) => s.trail);
   const baselineContext = useSimConfigStore((s) => s.pinnedBaselineContext);
   const pinnedBaselineKpis = useSimConfigStore((s) => s.pinnedBaselineKpis);
+  const pinnedBaselineRiderKpis = useSimConfigStore((s) => s.pinnedBaselineRiderKpis);
   const pinnedBaselineLabel = useSimConfigStore((s) => s.pinnedBaselineLabel);
   const computeTime_ms = useSimConfigStore((s) => s.computeTime_ms);
   const simulationMode = useSimConfigStore((s) => s.simulationMode);
@@ -129,9 +131,21 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
     kpis && baseline
       ? formatDelta(kpis.packingDriftPct, baseline.packingDriftPct, '%', 1, Math.abs)
       : null;
+  // The full bike has a rider to measure; the single-end model only has the frame
+  const harshness = !kpis
+    ? null
+    : riderKpis
+      ? { of: 'Rider', peak_g: riderKpis.peakRiderAccG, rms_g: riderKpis.rmsRiderAccG }
+      : { of: 'Frame', peak_g: kpis.peakChassisAccG, rms_g: kpis.rmsChassisAccG };
+  // Rider g and frame g are different quantities, so never subtract one from the other
+  const baselinePeak_g = riderKpis
+    ? pinnedBaselineRiderKpis?.peakRiderAccG
+    : pinnedBaselineRiderKpis
+      ? undefined
+      : baseline?.peakChassisAccG;
   const harshDelta =
-    kpis && baseline
-      ? formatDelta(kpis.peakChassisAccG, baseline.peakChassisAccG, 'g', 2, lowerIsBetter)
+    harshness && baseline && baselinePeak_g !== undefined
+      ? formatDelta(harshness.peak_g, baselinePeak_g, 'g', 2, lowerIsBetter)
       : null;
 
   const noValue = isTrail ? '—' : 'N/A';
@@ -202,10 +216,14 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
         <div className="kpi-card">
           <span className="kpi-card__label">Harshness</span>
           <span className="kpi-card__value">
-            {kpis ? `${kpis.peakChassisAccG.toFixed(2)} g` : noValue}
+            {harshness ? `${harshness.peak_g.toFixed(2)} g` : noValue}
           </span>
           <span className="kpi-card__sub">
-            {kpis ? `RMS ${kpis.rmsChassisAccG.toFixed(2)} g` : isTrail ? 'Peak / RMS' : 'Trail only'}
+            {harshness
+              ? `${harshness.of} · RMS ${harshness.rms_g.toFixed(2)} g`
+              : isTrail
+                ? 'Peak / RMS'
+                : 'Trail only'}
           </span>
           {harshDelta && (
             <span className={`kpi-delta kpi-delta--${harshDelta.tone}`}>{harshDelta.text}</span>

@@ -41,12 +41,13 @@ export function SceneContent({
   const hsrClicksOut = useSimConfigStore((s) => s.tuning.hsrClicksOut);
 
   const perPlatformTuning = useSimConfigStore((s) => s.perPlatformTuning);
-  const passiveTuning = perPlatformTuning[passivePlatformFor(platformId)];
+  const fittedShockId = useSimConfigStore((s) => s.fittedShockId);
+  const passiveTuning = perPlatformTuning[passivePlatformFor(platformId, fittedShockId)];
 
-  // The passive end's ride height follows its stored setup (ISS-047)
+  // On the dyno the passive end's ride height follows its stored setup (ISS-047)
   useEffect(() => {
-    playbackController.setPlatformSetups(perPlatformTuning);
-  }, [perPlatformTuning]);
+    playbackController.setPlatformSetups(perPlatformTuning, fittedShockId);
+  }, [perPlatformTuning, fittedShockId]);
 
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);
@@ -78,7 +79,8 @@ export function SceneContent({
 
       <CameraFramingRig
         viewportMode={viewportMode}
-        platformId={platformId}
+        // The whole bike is framed whichever end is selected, so selecting must not move the camera
+        platformId={viewportMode === 'fullBike' ? 'fox38' : platformId}
         wheelSetup={wheelSetup}
         controlsRef={controlsRef}
       />

@@ -71,7 +71,7 @@ Changing the selected component swaps the displayed results only. Rider mass, wh
 
 ## 7. Contract changes
 
-`src/types/**` is frozen, so `M6-01` needs the owner's sign-off ([#83](https://github.com/Sp1kyB/suspension-simulator/issues/83)). New messages are added next to the old ones; the old ones are removed in `M6-06`.
+`src/types/**` is frozen, so `M6-01` needs the owner's sign-off ([#83](https://github.com/Sp1kyB/suspension-simulator/issues/83)). New messages are added next to the old ones, which stay: Live Dyno and `1:1 Direct Bench` still use them (§5).
 
 | Type | Change |
 | :--- | :--- |
