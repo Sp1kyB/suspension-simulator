@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `claude/project-thread-qqyg4i`
+- **Completed:** #47 (`22bf1da`, test only), #80 (Factory trim in docs) and #81 (all-rights-reserved `LICENSE`) (`566fe67`). Owner chose both.
+- **Researched, no code:** #87, #90, #93, #94, #95, #97. Findings and owner decisions are comments on each issue.
+- **Verification:** lint, typecheck, 263 unit + 8 browser tests and build pass.
+- **Gotchas:** land #90, #93, #94, #97 before `M6-09` if they are approved, since they shift sag and golden numbers. #94 needs a `src/types/**` field.
+- **Next:** owner's decisions on the six researched issues.
+
 ## [2026-12-30] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-fo8mov`
 - **Completed:** physics review of `v1.1.0`, issues #88–#97 (plus #47, #87), audits moved to `docs/audits/`, plan documents moved to `docs/plan/`, change request adding Milestone 6 (full bike, rider, terrain floor). Plan only: nothing is built.
 - **Key files:** `docs/audits/**`, `docs/plan/**` (new: `full-bike-rider-terrain.md`), `docs/DECISIONS_AND_RISKS.md`, `agent/TASKS.md`.
@@ -26,9 +33,3 @@
 - **Excluded:** ISS-071, 073, 074, 075 (sign-off). No `src/types/**` changes.
 - **Review:** Table C damping ratios (ISS-062), fork hangs ~5 mm short of top-out, Square-Edge HBO test now at 15 m/s.
 - **Next:** CI result on PR #9, then Ben's review.
-
-## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 (`d2a2511`), cluster WS-K. 3D, chart, physics-continuity and sidebar polish, with out-of-range markers on fixed axes.
-- **Verification:** Tests 239 passed (239); typecheck and build pass.
-- **Gotchas:** Table C ratios are 0.37-0.52 compression and 0.75-1.08 rebound on the stated basis (old targets 0.31-0.35 / 0.68-0.72), damping not retuned. Bumper hysteresis no longer in telemetry.
-- **Next:** ISS-072, then final report.

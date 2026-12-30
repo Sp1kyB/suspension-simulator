@@ -80,3 +80,10 @@ Specification: [hybrid-cad-rigs-and-linkage.md](../docs/plan/hybrid-cad-rigs-and
 | `M7-01` | Convert & rig 3 Draco `.glb` suspension assets (`public/models/`, `public/draco/`, `scripts/convert-cad/`), integrate hybrid `useGLTF` shells + `<Environment>` studio IBL + procedural `<Suspense>` fallbacks in `src/scene/**` | `scripts/convert-cad/**`, `public/models/**`, `public/draco/**`, `src/scene/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 1, 2, 4) | Neon / Sonnet | `[ ]` | — |
 | `M7-02` | Convert & rig modular CAD bike chassis & wheels (`29er`/`mullet` scaled flush on `Y = 0`) and integrate into `FullBikeEnduroRig.tsx` with procedural fallbacks | `scripts/convert-cad/**`, `public/models/**`, `src/scene/rigs/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 1, 2, 4) | Neon / Sonnet | `[ ]` | — |
 | `M7-03` | Add `[4-Bar Horst \| 6-Bar Enduro]` linkage toggle (`LinkageArchitectureId`, `sixBarEnduroSolver.ts`, dual 4-bar/6-bar CAD skins, TopControlBar toggle with A/B ghosting). **Blocked:** owner must approve changing `src/types/**` | `src/types/**`, `src/physics/constants/**`, `src/physics/kinematics/**`, `src/scene/rigs/**`, `src/store/**`, `src/ui/**`, `tests/kinematics/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 3, 4) | Carbon / Opus | `[!]` | — |
+
+---
+
+## Issue fixes after `v1.1.0`
+- [x] #47: short-compression LSC golden test (`22bf1da`).
+- [x] #80 and #81: Factory trim naming and `LICENSE` (`566fe67`).
+- [ ] #87, #90, #93, #94, #95, #97: researched; waiting for owner decisions (see each issue).
