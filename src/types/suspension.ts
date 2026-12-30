@@ -34,6 +34,7 @@ export type SpringType = 'air' | 'coil';
 export type SimulationMode = 'trailRun' | 'liveDrop' | 'liveDyno';
 export type ViewportMode = 'fullBike' | 'isolated';
 export type MechanicalRigMode = 'inFrame' | 'directBench';
+export type WheelSetupId = '29er' | 'mullet';
 export type HboPosition = 1 | 2 | 3 | 4 | 5;
 
 export type VerificationTag = 'VERIFIED_OEM' | 'VERIFIED' | 'CALIBRATED_ESTIMATE';
@@ -198,6 +199,8 @@ export interface SuspensionTuningParams {
   readonly hboPosition: HboPosition;
   /** Mechanical linkage coupling context (decoupled from 3D viewport mode) */
   readonly rigMode: MechanicalRigMode;
+  /** Wheel-setup geometry baseline (default '29er' = 29"/29", 'mullet' = 29"/27.5" MX) */
+  readonly wheelSetup: WheelSetupId;
 }
 
 export interface ShaftForceBreakdown {

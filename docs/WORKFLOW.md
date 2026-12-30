@@ -73,3 +73,21 @@ Execute ONLY the assigned Task IDs in order:
 4. Complete the full Handoff Contract in `AGENTS.md` (update `TASKS.md`, prepend `HANDOFF.md`, commit cleanly).
 5. **STOP immediately after completing the last assigned Task ID and wait for my further instructions.**
 ```
+
+---
+
+## 5. Universal Change Request Prompt
+
+Copy-paste when introducing a mid-build scope or spec change (never patch code ad-hoc before updating the source-of-truth docs):
+
+```text
+Read `AGENTS.md`, `TASKS.md`, and the top entry of `HANDOFF.md` first. Do NOT start the next coding task yet.
+
+### Apply Change Request: <Short CR Title>
+Propagate this change top-down before touching implementation code:
+1. **Research / OEM Verification (if needed):** Verify any external specs and flag empirical values as `[CALIBRATED ESTIMATE]`.
+2. **Docs:** Update `Plan.md`, `implementation_plan.md`, and `docs/DECISIONS_AND_RISKS.md`.
+3. **Contracts (only if authorized):** Apply additive changes to `src/types/**` and run `npx tsc --noEmit`.
+4. **Task Board & Baton:** Update affected `[ ]` tasks in `TASKS.md` and prepend a concise CR entry to `HANDOFF.md`.
+5. Commit cleanly on `main` (`docs(cr): <summary>`), push to `origin`, and **STOP** with a summary of changes.
+```

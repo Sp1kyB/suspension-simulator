@@ -56,6 +56,7 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 - **X-Ray / Cutaway View:** Deferred to **post-MVP polish** (procedural rigs are structured cutaway-ready internally, shader deferred).
 - **Charting Engine:** **Canvas-based charting** (`uPlot` + lightweight 60 fps overlay `<canvas>`) to guarantee 60 fps live operating dots alongside WebGL with zero React/SVG DOM overhead.
 - **Units & Chart Axes:** Standard MTB mixed units (`mm` travel, `PSI` air pressure, `lbs/in` coil rate, `kg`/`lbs` rider weight toggle). Lock chart axes to fixed per-platform domains (with an out-of-range edge indicator rather than auto-scaling) so A/B tuning changes remain visually obvious.
+- **Wheel Setup Baseline (`[29er | Mullet]`):** Top Control Bar exposes a `[29er | Mullet]` segmented selector switching between **Full 29er (`29" F / 29" R`, default)** and **Dedicated Mullet / MX (`29" F / 27.5" R`)** chassis geometry, rear unsprung mass, and contact-patch filter length. Switching triggers a Trail Run recompute (or live parameter update) while preserving pinned A/B ghost traces for direct wheel-setup comparisons.
 
 #### Functional Features
 1. **Dual-Mode 3D Visualisation:**
@@ -84,7 +85,7 @@ All OEM specs and physics constants are tracked in [implementation_plan.md §2.9
 1. **OEM Click Ranges, Limits & Baselines:** Verified for Fox 38 GRIP2, Fox 38 GRIP X2, Fox Float X2 (`230×65`), and RockShox Super Deluxe Coil Ultimate RC2T (`230×65`).
 2. **Air Spring Geometry & Thermodynamics:** Verified air bore/rod areas; internal dead volumes (`V_pos_base`, `V_neg0`), `s_eq`, and `γ_dyn = 1.20` logged as `[CALIBRATED ESTIMATE]` pending Phase 1 validation.
 3. **Shock Dyno Force-Velocity Envelopes:** Verified fork vs. shock velocity regimes and seal friction bounds; specific open/closed slopes, knee speeds, cross-talk `κ_ct`, and HBO coefficients logged as `[CALIBRATED ESTIMATE]` pending Gate 1 golden-scenario tuning.
-4. **Enduro Geometry & Mass Constants:** Verified `63.9°` HTA, `1266 mm` wheelbase, `440 mm` chainstay, `28 mm` BB drop, unsprung masses, and tyre stiffness range; weight split (`39/61%`) and tyre damping (`165/195 N·s/m`) logged as `[CALIBRATED ESTIMATE]`.
+4. **Enduro Geometry & Mass Constants (Dual `29er` / `mullet`):** Verified `29er` baseline (`63.9°` HTA, `1266 mm` wheelbase, `440 mm` chainstay, `28 mm` BB drop — Specialized Enduro S4 / Megatower V2) and dedicated `mullet` MX reference (`63.8°` HTA, `1269 mm` wheelbase, `443 mm` chainstay, `27 mm` BB drop — Santa Cruz Nomad V6 Size L High); `mullet` rolling radius (`0.353 m`), rear unsprung mass (`5.20 kg`), and contact patch (`0.063 m`), plus weight split (`39/61%`) and tyre damping (`165/195 N·s/m`), are logged as `[CALIBRATED ESTIMATE]`.
 5. **React / Three.js Version Compatibility:** Verified React 19 + R3F v9 + Drei v10 + Zustand v5 + uPlot 1.6.31 (no `@types/uplot`) + Vite 6 + Vitest 3.
 
 ---

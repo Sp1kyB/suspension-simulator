@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Antigravity (Gemini) | Branch: `main`
+- **Completed:** Change Request — Added dual `[29er | Mullet]` wheel-setup selector (`WheelSetupId = '29er' | 'mullet'`) & Change Request governance protocol.
+- **Key Files:** `Plan.md`, `implementation_plan.md`, `docs/DECISIONS_AND_RISKS.md`, `src/types/suspension.ts`, `src/data/models.ts`, `TASKS.md`, `AGENTS.md`, `docs/WORKFLOW.md`.
+- **Verification:** OEM lookup verified (Santa Cruz Nomad V6 Size L High MX: `63.8°` HTA, `443 mm` CS, `27 mm` BB drop, `1269 mm` WB); `npx tsc --noEmit` green.
+- **Gotchas / Locked Decisions:** `src/types/suspension.ts` received authorized additive `WheelSetupId` + `wheelSetup` (default `'29er'`), automatically re-exported by `contracts.ts`. Mullet offsets (`0.353 m` rear radius, `(-435, +9) mm` `P_axle0`, `5.20 kg` `m_u,r`, `0.063 m` `L_patch,r`) tagged `[CALIBRATED ESTIMATE]`.
+- **Unblocked Next:** `M2-01` (OEM physics constants & dual `29er`/`mullet` frame geometry in `src/physics/constants/**`).
+
 ## [2026-12-30] Agent: Antigravity (Gemini) | Branch: `feat/m1-foundation`
 - **Completed:** `M1-01` (`67beb77`) & `M1-02` (`0b36965`) — Vite 6 + React 19 + R3F v9 + uPlot + Zustand v5 + Vitest 3 scaffold and frozen shared TypeScript contracts + OEM model configs.
 - **Key Files:** `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/types/{suspension,terrain,telemetry,contracts}.ts`, `src/data/models.ts`.

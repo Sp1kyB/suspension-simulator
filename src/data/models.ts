@@ -350,5 +350,6 @@ export function getDefaultTuningForPlatform(
     hsrClicksOut: damper.hsr ? damper.hsr.defaultClicksOut : 0,
     hboPosition: damper.hbo ? damper.hbo.defaultPosition : 3,
     rigMode: 'inFrame',
+    wheelSetup: '29er',
   };
 }
