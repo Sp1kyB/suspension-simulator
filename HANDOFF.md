@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
+- **Completed:** `M2-06` (`b195d12`) — Implemented isothermal static sag root-finder, unloaded top-out equilibrium, 129-pt static curves, zero-alloc `1000/4000 Hz` adaptive RK4 `QuarterBikeSolver`, `runTrailSimulation`, and `dt_wall <= 50 ms` clamped `LiveSimulationStepper`.
+- **Key Files:** `src/physics/solvers/{staticSagSolver,quarterBikeSolver,liveStepper,index}.ts`.
+- **Verification:** `npx tsc --noEmit` passed with 0 errors.
+- **Gotchas / Locked Decisions:** `src/types/**` untouched. `QuarterBikeSolver` initializes at `eqZ + terrainZ(0)` so `bigDrop` begins resting on the `1.35 m` platform; `patchTuning` mutates live coefficients in-place without resetting state `[z_s, v_s, z_u, v_u]`.
+- **Unblocked Next:** `M2-07` (Verification Gate 1: extreme stability, `4×` convergence, and golden physics feel tests).
+
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
 - **Completed:** `M2-05` (`a3d9daf`) — Implemented all 5 deterministic trail scenarios (`brakingBumps`, `squareEdgeHits`, `bigDrop`, `bermsGOuts`, `mixedEnduro`) with 5-point Simpson contact-patch filter (`65 mm` 29er / `63 mm` mullet rear) and hysteresis-debounced KPI calculator.
 - **Key Files:** `src/physics/tracks/scenarios.ts`, `src/physics/kpi/computeKpis.ts`, `tests/physics/scenariosAndKpis.test.ts`.
 - **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/scenariosAndKpis.test.ts` (4/4 tests passed).
@@ -29,12 +36,6 @@
 - **Gotchas / Locked Decisions:** `src/types/**` untouched. `feat/m2-physics` created from `feat/m2-01-oem-constants` HEAD (`e6785a0`, fast-forward above `main`) so `M2-01` constants remain intact. Rear adapter defaults `includePivots = true` on `FrameKinematicsPort` and supports `includePivots = false` for zero-alloc RK4 stages plus `C^1` linear extrapolation beyond `[-5, +68] mm` stroke.
 - **Unblocked Next:** `M2-03` (EVOL air spring & coil + 5-pos HBO), `M2-04` (dual-slope damper, friction, bumpers & tyre), `M2-05` (trail scenarios & KPIs).
 
-## [2026-12-30] Agent: Antigravity (Gemini Helium) | Branch: `feat/m2-01-oem-constants`
-- **Completed:** `M2-01` (`8ef41e9`) — Encoded verified OEM tables, SI conversion constants, dual `29er`/`mullet` chassis profiles, rider-weight interpolators, and exact 4-bar Horst-link coordinates with runtime-derived invariant link lengths.
-- **Key Files:** `src/physics/constants/oemSpecs.ts`, `src/physics/constants/frameGeometry.ts`.
-- **Verification:** `npx tsc --noEmit` passed with 0 errors.
-- **Gotchas / Locked Decisions:** `src/types/**` untouched. `oemSpecs.ts` re-exports frozen `src/data/models.ts` tables so physics modules import solely from `src/physics/constants/**`. `frameGeometry.ts` derives `lCs_mm`, `lSs_mm`, `lRfRss_mm`, `lRfSu_mm`, `lShock0_mm`, `axU_mm`, `axN_mm` via `Math.hypot` and dot products at init for machine-precision closure.
-- **Unblocked Next:** `M2-02` (closed-form 4-bar Horst-link solver, 512-node Hermite LUT, kinematics adapter & Gate 3b closure test).
 
 
 
