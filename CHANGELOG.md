@@ -6,11 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## [Unreleased]
+## [1.2.0] - Unreleased (PR #99)
 
-Changes since `v1.1.0`. Three spring estimates changed, so sag, travel and force results differ from `v1.1.0`; the Fox 38 GRIP2 rebound dials are renumbered, and the rest is documentation, tests and repository work.
+Changes since `v1.1.0`. Milestone 6 (full bike, rider, terrain floor) is partly built: the solver and rider model exist but are not yet wired into the app, so the UI still runs the single-end solver. Three spring estimates changed, so sag, travel and force results differ from `v1.1.0`; the Fox 38 GRIP2 rebound dials are renumbered, and the rest is documentation, tests and repository work.
 
 ### Added
+- **Milestone 6, tasks `M6-01` to `M6-03` (not yet used by the app):**
+  - Contracts in `src/types/**` (owner approved): `BikeSetupTuning`, `ChassisSlab`, `ChassisSampleCursor`, `RiderKpiSummary`, `EndRunResult`, six new `BikePoseSnapshot` fields, `dof` now `2 | 6`, and new `PRECOMPUTE_BIKE_RUN`, `START_LIVE_BIKE`, `PATCH_BIKE_PARAMS`, `BIKE_RUN_COMPLETE` and `BIKE_LIVE_TICK` worker messages next to the old ones.
+  - `FullBikeSolver` (`src/physics/solvers/fullBikeSolver.ts`): 12-state frame, wheels and rider solver, both ends solved together, rear wheel sees the terrain `L_wb / v` later, stiffer end sets the substep.
+  - Rider model (`src/physics/components/riderBody.ts`): rider mass on sprung legs and arms. All constants are `[CALIBRATED ESTIMATE]`.
+  - Tests: `tests/physics/fullBikeSolver.test.ts` and `tests/physics/riderModel.test.ts` (82 tests). Peak travel is within 0.01 point of the `half.mjs` reference; a 12 s trail solve takes about 94 ms.
+  - Still to build: live full-bike Drop Test (`M6-04`), worker and KPI wiring (`M6-05`), selector and store changes (`M6-06`), terrain floor (`M6-07`), rider figure (`M6-08`), tuning recheck and release (`M6-09`).
 - [`LICENSE`](./LICENSE): all rights reserved, no open-source licence ([#81](https://github.com/Sp1kyB/suspension-simulator/issues/81)).
 - Golden tests: closing low-speed compression cuts dive in a 0.2-0.4 s compression for every damper, wheel setup and 75-115 kg rider. The slight extra dive on the berm course for heavier riders comes from the rollers overlapping the berm load and is expected ([#47](https://github.com/Sp1kyB/suspension-simulator/issues/47)).
 - [Physics and maths review of `v1.1.0`](./docs/audits/physics-review-v1.1.0.md), with its findings filed as issues [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) under the new `physics` label.
