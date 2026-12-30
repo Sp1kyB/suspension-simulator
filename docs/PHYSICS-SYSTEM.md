@@ -1,0 +1,272 @@
+# Physics System Reference — MTB Suspension Simulator
+
+> **Scope:** Complete mathematical and numerical reference for the deterministic 2-DOF quarter-bike suspension engine, closed-loop 4-bar Horst-link kinematics, trail scenarios, KPIs, and verified/calibrated parameters.
+> **Companion Docs:** [README.md](../README.md) · [DEVELOPMENT-PLAN.md](./DEVELOPMENT-PLAN.md) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) · [implementation_plan.md](./implementation_plan.md)
+
+---
+
+## 1. Units, Coordinate Frames & Sign Conventions
+
+All internal physics calculations execute strictly in **base SI units** (`m`, `s`, `kg`, `N`, `Pa`, `rad`). Conversion to MTB engineering units (`mm`, `PSI`, `lbs/in`, `kg`/`lbs`, `g`) occurs exclusively at the UI boundary.
+
+| Quantity | Internal SI Unit | UI Display Unit | Conversion & Sign Convention |
+| :--- | :--- | :--- | :--- |
+| Vertical Elevations ($z_r, z_u, z_s$) | `m` | `mm` | `+Z` **upward** from flat datum ($z_r = 0$). $1\text{ m} = 1000\text{ mm}$. |
+| Damper Shaft Stroke ($s$) | `m` | `mm` & `%` | **$s = 0$ at full extension (top-out); $+s$ in compression**; $s = S_{\max}$ at bottom-out. |
+| Damper Shaft Velocity ($v_s = \dot{s}$) | `m/s` | `m/s` (`mm/s`) | **$v_s > 0$ in compression**; **$v_s < 0$ in rebound (extension)**. |
+| Suspension Forces ($F_{\text{spring}}, F_{\text{damp}}$) | `N` | `N` | **$+F$ resists compression** (pushes eyelets apart); $-F$ resists rebound extension. |
+| Air Gauge Pressure ($P_{\text{psi}}$) | `Pa` (abs) | `PSI` (gauge) | $P_{\text{abs}} = P_{\text{psi}} \cdot 6894.75729 + P_{\text{atm}}$, where $P_{\text{atm}} = 101{,}325\text{ Pa}$. |
+| Coil Spring Rate ($k_{\text{coil}}$) | `N/m` | `lbs/in` | $1\text{ lb/in} = 175.126835\text{ N/m}$ ($0.175127\text{ N/mm}$). |
+| Rider Mass ($m_{\text{rider}}$) | `kg` | `kg` or `lbs` | $1\text{ kg} = 2.20462\text{ lbs}$. Equipped mass adds $m_{\text{gear}} = 3.5\text{ kg}$. |
+| Chassis Acceleration ($a_s = \ddot{z}_s$) | `m/s²` | `g` | Dynamic harshness $a_g(t) = \ddot{z}_s(t) / g_0$, where $g_0 = 9.80665\text{ m/s}^2$. |
+| Damper Adjuster Clicks ($n_{\text{out}}$) | integer | `clicks out` | **`0` = Fully Closed (max damping)**; `N_max` = Fully Open. |
+
+---
+
+## 2. Decoupled 2-DOF → 4-DOF Port Architecture
+
+All component force laws and linkage solvers sit behind frozen 1D port interfaces (`src/types/contracts.ts`, ADR-03) so upgrading from the **2-DOF Quarter-Bike MVP** to a **coupled 4-DOF Half-Bike** (heave $z_{\text{cg}}$ + pitch $\theta_{\text{pitch}}$ + wheelbase phase delay $\tau_{\text{wb}} = L_{\text{wb}} / v_{\text{rider}}$) requires **zero rewrites** to spring/damper math, linkage kinematics, or 3D procedural rigs:
+
+```typescript
+// 1. Component-Level 1D Shaft Port (Unchanged between 2-DOF and 4-DOF)
+export interface SuspensionShaftPort {
+  readonly id: 'fox38' | 'floatX2' | 'superDeluxeCoil';
+  readonly maxStroke_m: number;
+  evaluateShaftForces(stroke_m: number, shaftVel_mps: number, normalLoad_N: number): ShaftForceBreakdown;
+}
+
+// 2. Geometric Transmission Adapter (Maps Chassis Mount Pose + Wheel Z <-> 1D Shaft Port)
+export interface FrameKinematicsPort {
+  solveFromWheelCompression(deltaZw_m: number, deltaZwVel_mps: number): {
+    stroke_m: number;
+    shaftVel_mps: number;
+    motionRatio: number;         // d(deltaZw)/ds
+    pivots2D_mm?: HorstLinkPivots;
+  };
+}
+
+// 3. Pluggable Chassis Dynamics Integrator
+export interface ChassisDynamicsSolver {
+  readonly dof: 2 | 4;
+  stepRK4(t_s: number, dt_s: number): void;
+  writeTelemetrySample(out: TelemetrySampleCursor): void;
+}
+```
+
+- **MVP 2-DOF:** State vector $[z_s, \dot{z}_s, z_u, \dot{z}_u]$; the active end articulates while the unselected end holds its isothermal `staticSag` value.
+- **Future 4-DOF:** State vector $[z_{\text{cg}}, \dot{z}_{\text{cg}}, \theta_{\text{pitch}}, \dot{\theta}_{\text{pitch}}, z_{u,f}, \dot{z}_{u,f}, z_{u,r}, \dot{z}_{u,r}]$ with $\Delta z_{w,f} = z_{u,f} - (z_{\text{cg}} + L_f \sin\theta_{\text{pitch}})$ and rear terrain phase delay $z_r(d - L_{\text{wb}})$.
+
+---
+
+## 3. Hybrid Execution Modes
+
+1. **Trail Run Mode (Pre-Computed Deterministic Slab):**
+   - Parameter edits dispatch an rAF-coalesced job to a dedicated ES-module Web Worker (`src/worker/physics.worker.ts`).
+   - Solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via bracketed root-finding (`< 0.05 ms`).
+   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`~240 KB`, total wall time `~1.2–2.5 ms`).
+   - Enables instant timeline scrubbing, exact A/B ghost alignment, and upfront KPI readouts.
+
+2. **Live Dyno / Drop Test Mode (Real-Time Interactive Accumulator):**
+   - Runs a fixed `1,000 Hz` accumulator inside the Web Worker driven by `performance.now()` deltas clamped to **`dt_wall <= 50 ms`** so tab-switching pauses simulation time rather than triggering catch-up spikes.
+   - Live dial changes send `PATCH_PARAMS` to mutate solver coefficients in-place on the next `1 ms` tick **without resetting state vector $\mathbf{y}$**.
+   - **Live Drop Test (`0.5–2.0 m`):** Pre-solves unloaded top-out equilibrium $s_{\text{topout}} \le 0$ and injects free-fall $z_u(0) = h_{\text{drop}}$, $z_s(0) = h_{\text{drop}} - \Delta z_{w,\text{topout}}$, $\dot{z}_s(0) = \dot{z}_u(0) = 0$.
+   - **Live Dyno Shaker (`1:1 Direct Bench`):** Clamps $z_s \equiv 0$ and drives shaft stroke kinematically around `40%` mid-stroke bias ($s_0 = 0.40\,S_{\max}$) at user frequency $f_{\text{shaker}} \in [0.5, 15.0]\text{ Hz}$ and amplitude $A_{\text{shaker}} \in [2, 35]\text{ mm}$ (fork) or $[1, 20]\text{ mm}$ (rear shock):
+     $$s(t) = \text{clamp}\big(s_0 + A_{\text{shaker}} \sin(2\pi f_{\text{shaker}} t),\, 0.001\,S_{\max},\, 0.995\,S_{\max}\big), \qquad v_s(t) = 2\pi f_{\text{shaker}} A_{\text{shaker}} \cos(2\pi f_{\text{shaker}} t)$$
+   - Streams compact `60 Hz` `LIVE_TICK` packets (cloning `traceSlab.buffer` before transfer so the stepper's internal buffer is never detached).
+
+---
+
+## 4. Governing Equations of Motion
+
+Total kitted sprung mass for the active end is:
+$$m_{s,\text{end}} = \big(m_{\text{rider}} + m_{\text{gear}} + m_{\text{bike}}\big)\,w_{\text{end}} - m_{u,\text{end}}$$
+(`32.81 kg` front / `51.99 kg` rear for a `75.0 kg` rider with `3.5 kg` gear, `15.5 kg` `29er` bike, and `39% / 61%` split). With state vector $\mathbf{y}(t) = [z_s, \dot{z}_s, z_u, \dot{z}_u]^T$, relative vertical compression $\Delta z_w \triangleq z_u - z_s$, and compression rate $\Delta \dot{z}_w \triangleq \dot{z}_u - \dot{z}_s$:
+
+### Unified Motion Ratio $MR(s) \triangleq \frac{\mathrm{d}(\Delta z_w)}{\mathrm{d}s}$
+
+1. **`1:1 Direct Bench`:** $\Delta z_w = s,\; MR(s) \equiv 1.0,\; v_s = \Delta \dot{z}_w$.
+2. **`In-Frame Fork` ($\theta_{\text{HTA}} = 63.9^\circ$):** By virtual work, vertical wheel travel is $\Delta z_w = s\sin\theta_{\text{HTA}}$ (`170.0 mm` axial stroke = `152.7 mm` vertical travel):
+   $$MR_{\text{fork}} \equiv \sin\theta_{\text{HTA}} = 0.89803, \qquad s = \frac{\Delta z_w}{\sin\theta_{\text{HTA}}}, \qquad v_s = \frac{\Delta \dot{z}_w}{\sin\theta_{\text{HTA}}}, \qquad F_{w,\text{susp}} = \frac{F_{\text{shaft}}}{\sin\theta_{\text{HTA}}}$$
+   Static axial equilibrium satisfies $F_{\text{shaft}}(s_{\text{sag}}, 0) = m_{s,f} g_0 \sin\theta_{\text{HTA}}$, avoiding the `~24%` sag error of naive non-virtual-work projections.
+3. **`In-Frame Rear Linkage` (4-Bar Horst-Link):**
+   $$MR_{\text{rear}}(s) = LR(s) \in [2.217,\, 2.804], \qquad s = \Phi_{\text{link}}(\Delta z_w), \qquad v_s = \frac{\Delta \dot{z}_w}{LR(s)}$$
+
+### 2-DOF Quarter-Bike ODE System
+
+With vertical wheel-rate reaction $F_{w,\text{susp}}(s, v_s) = F_{\text{shaft}}(s, v_s) / MR(s)$:
+$$m_s \ddot{z}_s = +F_{w,\text{susp}}(s, v_s) - m_s g_0 \big(1 + g_{\text{ext}}(t)\big)$$
+$$m_u \ddot{z}_u = -F_{w,\text{susp}}(s, v_s) + F_{\text{tyre}}\big(z_r(t) - z_u,\, \dot{z}_r(t) - \dot{z}_u\big) - m_u g_0$$
+
+At static equilibrium ($g_{\text{ext}} = 0$, zero velocity), $F_{\text{shaft}}(s_{\text{sag}}, 0) = MR(s_{\text{sag}}) \cdot m_s g_0$ and $F_{\text{tyre}} = (m_s + m_u) g_0$.
+
+---
+
+## 5. Adaptive Substepped RK4 Integrator & Solid-Stop Walls
+
+- **Base Step:** Fixed $\Delta t = 0.001\text{ s}$ (`1,000 Hz`).
+- **Local Stiff Substepping (`4×` → `4,000 Hz`):** Before advancing a step, the solver evaluates:
+  $$\text{isStiff} \iff \big(|\delta_t| < 0.004\text{ m}\big) \lor \big(s < 0.04\,S_{\max}\big) \lor \big(s > 0.78\,S_{\max}\big) \lor \big(|v_s| < 0.015\text{ m/s}\big)$$
+  When true, $\Delta t$ subdivides into $4$ RK4 substeps ($\Delta t_{\text{sub}} = 0.00025\text{ s}$, `4,000 Hz`), keeping worst-case `2.0 m` flat-drop + closed HSC + HBO Pos 5 eigenvalues ($|\lambda| > 3{,}000\text{ s}^{-1}$) strictly inside RK4's stability region ($|h\lambda| \le 2.785$).
+- **Mechanical Solid-Stop Walls (`16×` Substepping):** Implemented in `M2-07` outside normal travel (`[-3 mm, S_max]`) using $C^1$ solid-stop walls with `16×` local RK4 substepping. Normal riding inside `[0, S_max]` is completely unaffected, while extreme `2.0 m` / `115 kg` drops remain strictly bounded inside `[-5 mm, S_max + 2 mm]` with monotonic post-impact energy decay and `0` `NaN`/`Infinity` values.
+- **Safety Guards:** `Number.isFinite` checks on all 4 stage derivatives and velocity clamping to $|v_s| \le 25\text{ m/s}$.
+
+---
+
+## 6. Spring & End-Stop Force Laws
+
+Total shaft force decomposes cleanly as:
+$$F_{\text{shaft}}(s, v_s) = F_{\text{spring}}(s) + F_{\text{endstop}}(s, v_s) + F_{\text{damp}}(v_s) + F_{\text{HBO}}(s, v_s) + F_{\text{fric}}(v_s, N_{\text{bush}})$$
+
+### 6.1 EVOL Dual-Chamber Air Spring (Fox 38 & Float X2)
+
+Given gauge pressure $P_{\text{psi}}$, token count $N_{\text{tok}}$, positive piston area $A_{\text{pos}}$, negative annular area $A_{\text{neg}}$, differential area $A_{\text{eff}} = A_{\text{pos}} - A_{\text{neg}}$, base positive volume $V_{\text{pos,base}}$, initial negative volume $V_{\text{neg},0}$, and transfer-port dimple stroke $s_{\text{eq}}$:
+$$P_0 = P_{\text{psi}} \cdot 6894.75729 + P_{\text{atm}}, \qquad V_{\text{pos},0} = V_{\text{pos,base}} - N_{\text{tok}} V_{\text{tok}}, \qquad V_{\text{tot},0} = V_{\text{pos},0} + V_{\text{neg},0}$$
+
+Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ to prevent zero-volume singularities. Static sag is solved **isothermally** ($\gamma_{\text{static}} = 1.0$, matching real thermal equilibration when mounting the bike); dynamic cycling integrates **polytropically** ($\gamma_{\text{dyn}} = 1.20$):
+
+- **Transfer-Port Equalization Zone ($0 \le s_g \le s_{\text{eq}}$):**
+  $$P_{\text{pos}}(s_g) = P_{\text{neg}}(s_g) = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_g}\right)^{\!\gamma}$$
+- **Isolated Compression Zone ($s_g > s_{\text{eq}}$):** With $P_{\text{eq}} = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_{\text{eq}}}\right)^{\!\gamma}$:
+  $$P_{\text{pos}}(s_g) = P_{\text{eq}} \left(\frac{V_{\text{pos},0} - A_{\text{pos}} s_{\text{eq}}}{V_{\text{pos},0} - A_{\text{pos}} s_g}\right)^{\!\gamma}, \qquad P_{\text{neg}}(s_g) = P_{\text{eq}} \left(\frac{V_{\text{neg},0} + A_{\text{neg}} s_{\text{eq}}}{V_{\text{neg},0} + A_{\text{neg}} s_g}\right)^{\!\gamma}$$
+- **Net Axial Air Force** (cubic `smoothstep` across $\pm 0.5\text{ mm}$ dimple width for $C^1$ continuity):
+  $$F_{\text{air}}(s) = P_{\text{pos}}(s_g)\,A_{\text{pos}} - P_{\text{neg}}(s_g)\,A_{\text{neg}} - P_{\text{atm}}\,A_{\text{eff}}$$
+
+*(Exact analytic air-spring potential energy tails are implemented for mechanical energy-decay diagnostics in Gate 1.)*
+
+### 6.2 Linear Steel Coil + Preload (RockShox Super Deluxe Coil RC2T)
+
+With OEM rate $k_{\text{coil}}$ (`300–650 lbs/in` in `50 lb/in` steps) and preload turns $N_{\text{turns}} \in [2.0, 5.0]$ (`1.0 mm/turn` $\implies x_{\text{pre}} = N_{\text{turns}} \times 10^{-3}\text{ m}$):
+$$F_{\text{coil}}(s) = k_{\text{coil}} \cdot \max(0,\, s + x_{\text{pre}})$$
+
+### 6.3 Progressive MCU Top-Out & Bottom-Out Elastomers
+
+$$F_{\text{bo}}(s, v_s) = \begin{cases} \max\!\big(0,\; k_{\text{bo}}(s - S_{\text{bo}})^2 + c_{\text{bo}}(s - S_{\text{bo}})\max(0, v_s)\big) & \text{if } s > S_{\text{bo}} \\ 0 & \text{otherwise} \end{cases}$$
+$$F_{\text{to}}(s, v_s) = \begin{cases} -\max\!\big(0,\; k_{\text{to}}(-s)^2 + c_{\text{to}}(-s)\max(0, -v_s)\big) & \text{if } s < 0 \\ 0 & \text{otherwise} \end{cases}$$
+$$F_{\text{endstop}}(s, v_s) = F_{\text{bo}}(s, v_s) + F_{\text{to}}(s, v_s)$$
+
+---
+
+## 7. Damping, RC2T HBO & Friction Models
+
+### 7.1 $C^\infty$ Zero-Anchored Dual-Slope Damping
+
+Using smooth ramp $r_\delta(x) \triangleq \frac{1}{2}(x + \sqrt{x^2 + \delta^2})$ and zero-anchored knee $\tilde{h}_\delta(v, v_k) \triangleq r_\delta(v - v_k) - r_\delta(-v_k)$ ($\delta_v = 0.035\text{ m/s}$ fork, $0.015\text{ m/s}$ rear shock), $\tilde{h}_\delta(0, v_k) \equiv 0$ ensures zero origin jump ($F_{\text{damp}}(0^+) = F_{\text{damp}}(0^-) = 0$):
+
+- **Compression ($v_s \ge 0$):**
+  $$F_{\text{damp}}(v_s) = c_{\text{LSC}}\,v_s + (c_{\text{HSC,eff}} - c_{\text{LSC}})\,\tilde{h}_{\delta_v}(v_s,\, v_{\text{knee},c})$$
+- **Rebound ($v_s < 0$, $u = -v_s > 0$):**
+  $$F_{\text{damp}}(-u) = -\Big[c_{\text{LSR}}\,u + (c_{\text{HSR}} - c_{\text{LSR}})\,\tilde{h}_{\delta_v}(u,\, v_{\text{knee},r})\Big]$$
+
+**Click Interpolation & Bleed Cross-Talk:** For normalised firmness $\alpha \triangleq 1 - n_{\text{out}} / N_{\max} \in [0, 1]$ (RC2T detents $d \in \{-2..+2\}$ map via $n_{\text{out}} = 2 - d$, $N_{\max} = 4$):
+$$c(\alpha) = c_{\text{open}} + (c_{\text{closed}} - c_{\text{open}})\,\alpha^{1.15}, \qquad v_{\text{knee}}(\alpha) = v_{\text{knee,open}} + (v_{\text{knee,closed}} - v_{\text{knee,open}})\,\alpha$$
+$$c_{\text{HSC,eff}}(\alpha_{\text{HSC}}, \alpha_{\text{LSC}}) = c_{\text{HSC}}(\alpha_{\text{HSC}}) \cdot \big(1 + \kappa_{\text{ct}}\,\alpha_{\text{LSC}}\big)$$
+
+Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences: `0.18` (Fox 38 GRIP2 20 mm VVC), `0.05` (Fox 38 GRIP X2 24 mm 23-shim base valve), and `0.03` (twin-tube Float X2 / decoupled RC2T). RC2T HSR is fixed to a factory internal shim (`2600 N·s/m`, $v_k = 0.14\text{ m/s}$).
+
+### 7.2 RockShox RC2T 5-Position Hydraulic Bottom Out (HBO)
+
+Active exclusively on Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
+$$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
+where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{450,\, 900,\, 1450,\, 2100,\, 2900\}\text{ N}\cdot\text{s/m}$.
+
+### 7.3 Stribeck Seal Stiction & Fork PTFE Bushing Drag
+
+With $v_{\text{fric}} = 0.003\text{ m/s}$ and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
+$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{fric}}}\right)$$
+where $N_{\text{bush}} = |F_{\text{tyre}}|\cos\theta_{\text{HTA}}$ ($\mu_b = 0.05$) for Fox 38 and $N_{\text{bush}} = 0$ for rear shocks.
+
+---
+
+## 8. Unilateral Tyre Contact & External G-Load Channel
+
+With tyre compression $\delta_t \triangleq z_r(t) - z_u(t)$, rate $\dot{\delta}_t \triangleq \dot{z}_r(t) - \dot{z}_u(t)$, and softplus smoothing $\epsilon_t = 0.25\text{ mm}$:
+$$\delta_{\text{eff}}(\delta_t) = \epsilon_t \ln\!\left(1 + \exp\!\left(\frac{\delta_t}{\epsilon_t}\right)\right)$$
+$$F_{\text{tyre}}(\delta_t, \dot{\delta}_t) = \begin{cases} 0 & \text{if } \delta_t \le -4\epsilon_t \\ \max\!\Big(0,\; k_t \,\delta_{\text{eff}}(\delta_t) + c_t \,\sigma\!\left(\frac{\delta_t}{\epsilon_t}\right) \dot{\delta}_t \Big) & \text{otherwise} \end{cases}$$
+
+This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le 0$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives sustained braking dive and centrifugal cornering loads.
+
+---
+
+## 9. Closed-Loop 4-Bar Horst-Link Kinematics
+
+Coordinates are in **millimetres relative to the Bottom Bracket `BB = (0.0, 0.0)`** (`+X` forward, `+Y` upward), unloaded ($s = 0.000\text{ mm}$):
+
+| Pivot ID | Role | Coordinates `(X, Y)` [mm] | Mobility |
+| :--- | :--- | :--- | :--- |
+| `P_BB` | Bottom Bracket Datum | `(0.0, 0.0)` | Fixed |
+| `P_main` | Main Chainstay Pivot | `(-55.0, +62.0)` | Fixed |
+| `P_rf` | Rocker–Frame Pivot | `(-75.0, +279.7)` | Fixed |
+| `P_sl` | Lower Shock Eyelet Mount | `(-13.4342, +103.0305)` | Fixed |
+| `P_horst0` | Horst Pivot ($s=0$) | `(-426.0, +14.0)` | Orbits `P_main` ($L_{\text{cs}} = 374.0922\text{ mm}$) |
+| `P_axle0` | Rear Axle ($s=0$) | `29er`: `(-440.0, +28.0)` · `mullet`: `(-435.0, +9.0)` | Rigid on Seatstay (`AX_U`, `AX_N` derived at init) |
+| `P_rss0` | Rocker–Seatstay Pivot ($s=0$) | `(-210.0, +269.2)` | Rocker ($L_{\text{rf,rss}} = 135.4077\text{ mm}$) / Seatstay ($L_{\text{ss}} = 334.3397\text{ mm}$) |
+| `P_su0` | Upper Shock Eyelet ($s=0$) | `(-27.5, +332.6)` | Rocker ($L_{\text{rf,su}} = 71.0958\text{ mm}$, $E_0 = 230.0000\text{ mm}$) |
+
+- **Analytical Solution:** Sweeps rocker angle $\Delta\theta_r \in [-1.02\text{ rad},\, 0]$ clockwise around `P_rf`, computes `P_horst` via exact 2D circle–circle intersection of $(\mathbf{P}_{\text{main}}, L_{\text{cs}})$ and $(\mathbf{P}_{\text{rss}}, L_{\text{ss}})$, reconstructs `P_axle` from seatstay unit vectors, and tabulates **512 cubic-Hermite nodes** mapping $\Delta z_w \leftrightarrow (s, LR(s), \Delta\theta_r, \text{pivots})$.
+- **Verified `29er` Performance (`mullet` derived identically):**
+  - `s = 0.00 mm` (`0%`): `E = 230.000 mm`, `Δz_w = 0.00 mm`, **`LR = 2.804:1`**
+  - `s = 19.50 mm` (`30%` sag): `E = 210.500 mm`, `Δz_w = 52.92 mm`, **`LR = 2.607:1`**
+  - `s = 32.50 mm` (`50%`): `E = 197.500 mm`, `Δz_w = 85.90 mm`, **`LR = 2.467:1`**
+  - `s = 52.00 mm` (`80%` HBO onset): `E = 178.000 mm`, `Δz_w = 132.22 mm`, **`LR = 2.294:1`**
+  - `s = 65.00 mm` (`100%`): `E = 165.000 mm`, `Δz_w = 161.48 mm`, **`LR = 2.217:1`**
+  - Maximum pin-to-pin length drift across `0–100%`: **`1.14 × 10⁻¹³ mm`** (Gate 3b limit: `< 1e-6 mm`).
+
+---
+
+## 10. Trail Scenarios & Diagnostic KPIs
+
+Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default `7.5 m/s`) through a rolling contact-patch envelope filter (`L_patch = 0.065 m` `29er` / `0.063 m` `mullet` rear):
+
+| Scenario | Primary Tuning Target | Input Profile |
+| :--- | :--- | :--- |
+| **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$), $g_{\text{ext}}$ braking transfer (`+0.25 g` F / `-0.15 g` R) |
+| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 asymmetric steep-onset hits (`0.055`, `0.085`, `0.115 m`), logistic rise $\sigma = 0.045\text{ m}$ |
+| **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
+| **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses (`1.4 s` each) |
+| **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`) |
+
+**KPI Definitions:**
+1. **Static Sag (`mm` & `%`):** Isothermal ($\gamma = 1.0$) equilibrium root $s_{\text{sag}}$; $\text{Sag}_{\%} = 100 \cdot s_{\text{sag}} / S_{\max}$.
+2. **Peak Travel Used (`%`):** $100 \cdot \max_t s(t) / S_{\max}$.
+3. **Bottom-Out Count:** Hysteresis-debounced excursions crossing $s(t) \ge 0.98\,S_{\max}$ (re-arms below $0.90\,S_{\max}$).
+4. **Packing Indicator (`%` stroke):** $I_{\text{pack}} = \frac{1}{|\mathcal{W}_{\text{hit}}|} \int_{\mathcal{W}_{\text{hit}}} \frac{s(t) - s_{\text{sag}}}{S_{\max}} \cdot 100\,\mathrm{d}t$.
+5. **Chassis Harshness (`Peak g` & `RMS g`):** $a_{\text{peak},g} = \max_t |\ddot{z}_s(t)|/g_0$ and $a_{\text{RMS},g} = \sqrt{\frac{1}{T}\int_0^T (\ddot{z}_s(t)/g_0)^2\,\mathrm{d}t}$.
+
+---
+
+## 11. OEM & `[CALIBRATED ESTIMATE]` Parameter Reference
+
+Full source citations and rationale for every empirical constant are maintained in [DECISIONS_AND_RISKS.md §3](./DECISIONS_AND_RISKS.md#3-calibrated-estimate-parameter-ledger).
+
+### Global Chassis, Mass & Tyre Constants
+
+| Parameter | `29er` (Default) | `mullet` (MX) | Status |
+| :--- | :--- | :--- | :--- |
+| Head-Tube Angle $\theta_{\text{HTA}}$ | `63.9°` | `63.9°` *(Nomad V6 High: `63.8°`)* | `[VERIFIED OEM]` |
+| Wheelbase / Chainstay / BB Drop | `1266` / `440` / `28 mm` | `1269` / `435` offset / `344 mm` BB height | `29er` `[VERIFIED OEM]`; `mullet` `P_axle0` `[CALIBRATED ESTIMATE]` |
+| Wheel Rolling Radius ($R_{w,f} / R_{w,r}$) | `0.372 / 0.372 m` | `0.372 / 0.353 m` | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
+| Contact-Patch Length ($L_{\text{patch},f/r}$) | `0.065 / 0.065 m` | `0.065 / 0.063 m` | `29er` `[VERIFIED]`; `mullet` `L_{\text{patch},r}` `[CALIBRATED ESTIMATE]` |
+| Bike Mass / Default Rider (+ Gear) | `15.5 kg` / `75.0 (+3.5) kg` | `15.35 kg` / `75.0 (+3.5) kg` | `29er` `[VERIFIED]`; `mullet` `-0.15 kg` `[CALIBRATED ESTIMATE]` |
+| Static Weight Split (F / R) | `39.0% / 61.0%` | `39.0% / 61.0%` | `[CALIBRATED ESTIMATE]` |
+| Unsprung Mass ($m_{u,f} / m_{u,r}$) | `3.85 / 5.35 kg` | `3.85 / 5.20 kg` | `29er` `[VERIFIED]`; `mullet` `m_{u,r}` `[CALIBRATED ESTIMATE]` |
+| Tyre Stiffness ($k_{t,f} / k_{t,r}$) | `85,000 / 95,000 N/m` | `85,000 / 95,000 N/m` | `[VERIFIED]` (literature lab tests) |
+| Tyre Damping ($c_{t,f} / c_{t,r}$) | `165 / 195 N·s/m` | `165 / 195 N·s/m` | `[CALIBRATED ESTIMATE]` (COR ≈ `0.65`) |
+
+### Suspension Hardware & Calibrated Damper Envelopes
+
+| Parameter | Fox 38 GRIP2 | Fox 38 GRIP X2 | Fox Float X2 (230×65) | RS Super Deluxe RC2T | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| Stroke $S_{\max}$ | `170.0 mm` | `170.0 mm` | `65.0 mm` | `65.0 mm` | `[VERIFIED OEM]` |
+| Spring Range (Base @ 75kg) | `50–140 PSI` (`89`) | `50–140 PSI` (`89`) | `100–300 PSI` (`185`) | `300–650 lb/in` (`350`) | `[VERIFIED OEM]` |
+| Tokens / Preload (Stock) | `0–5 × 10 cc` (`2`) | `0–5 × 10 cc` (`2`) | `0–4 × 4.097 cc` (`1`) | `2.0–5.0 turns` (`2.0`) | `[VERIFIED OEM]` |
+| $A_{\text{pos}}$ / $A_{\text{neg}}$ (`mm²`) | `746.78 / 668.24` | `746.78 / 668.24` | `1297.17 / 845.00` | N/A | Fox 38 `[VERIFIED OEM]`; X2 $A_{\text{neg}}$ `[CALIBRATED ESTIMATE]` |
+| $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `182 / 40 cc` / `3.0 mm` | `182 / 40 cc` / `3.0 mm` | `114 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
+| Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]` |
+| $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→6200` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{LSR}}$ `[Open→Base→Closed]` | `480→880→1600` | `460→920→1650` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{HSR}}$ `[Open→Base→Closed]` | `240→400→700` | `230→380→720` | `1600→2800→4800` | **Fixed:** `2600` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `450..2900` | `[CALIBRATED ESTIMATE]` |
+| Seal Breakaway / Dynamic | `26 N / 16 N` | `26 N / 16 N` | `28 N / 18 N` | `16 N / 11 N` | `[CALIBRATED ESTIMATE]` |
+| Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `4e7`, `8e4` | `54 mm`, `3e7`, `7e4` | `[CALIBRATED ESTIMATE]` |
+| Top-Out MCU ($k_{\text{to}}, c_{\text{to}}$) | `6.25e7`, `5e4` | `6.25e7`, `5e4` | `1.5e8`, `1.2e5` | `1.5e8`, `1.2e5` | `[CALIBRATED ESTIMATE]` |

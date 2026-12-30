@@ -1,3 +1,3 @@
-@AGENTS.md
+@agent/AGENTS.md
 
-Read and strictly follow AGENTS.md before doing anything.
+Read and strictly follow `agent/AGENTS.md` before doing anything.

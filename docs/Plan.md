@@ -1,7 +1,7 @@
 # Project Specification & Requirements — MTB Suspension Simulator
 
 > **Status:** Reconciled Requirements & Constraints (Stake 1).
-> **Companion Docs:** [implementation_plan.md](./implementation_plan.md) (Engineering Blueprint) · [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) (ADRs, Risk Gates & Calibrated Parameter Ledger)
+> **Companion Docs:** [implementation_plan.md](./implementation_plan.md) (Engineering Blueprint) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) (ADRs, Risk Gates & Calibrated Parameter Ledger)
 
 **Target Stack Constraint:** Browser-based desktop application built with **React** and **Three.js**.
 
@@ -81,7 +81,7 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 ---
 
 ### 5. Research & Data Verification Checklist
-All OEM specs and physics constants are tracked in [implementation_plan.md §2.9](./implementation_plan.md#29-verified-oem--calibrated-parameter-tables) and [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) with explicit `[VERIFIED OEM]` vs. `[CALIBRATED ESTIMATE]` tags:
+All OEM specs and physics constants are tracked in [implementation_plan.md §2.9](./implementation_plan.md#29-verified-oem--calibrated-parameter-tables) and [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) with explicit `[VERIFIED OEM]` vs. `[CALIBRATED ESTIMATE]` tags:
 1. **OEM Click Ranges, Limits & Baselines:** Verified for Fox 38 GRIP2, Fox 38 GRIP X2, Fox Float X2 (`230×65`), and RockShox Super Deluxe Coil Ultimate RC2T (`230×65`).
 2. **Air Spring Geometry & Thermodynamics:** Verified air bore/rod areas; internal dead volumes (`V_pos_base`, `V_neg0`), `s_eq`, and `γ_dyn = 1.20` logged as `[CALIBRATED ESTIMATE]` pending Phase 1 validation.
 3. **Shock Dyno Force-Velocity Envelopes:** Verified fork vs. shock velocity regimes and seal friction bounds; specific open/closed slopes, knee speeds, cross-talk `κ_ct`, and HBO coefficients logged as `[CALIBRATED ESTIMATE]` pending Gate 1 golden-scenario tuning.
@@ -91,7 +91,7 @@ All OEM specs and physics constants are tracked in [implementation_plan.md §2.9
 ---
 
 ### 6. Top Technical Risks & Mandatory Verification Gates
-Detailed pass/fail criteria are codified in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) and [implementation_plan.md §5](./implementation_plan.md#5-phased-implementation-roadmap-multi-agent-topology--verification-gates):
+Detailed pass/fail criteria are codified in [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) and [implementation_plan.md §5](./implementation_plan.md#5-phased-implementation-roadmap-multi-agent-topology--verification-gates):
 1. **Gate 1 — Numerical Instability & Stiff Contact/End-Stop Explosions:** Extreme dial/drop stress tests (`0` `NaN`s, bounded travel, monotonic post-impact energy decay) + `< 1.0%` convergence vs. uniform `4,000 Hz` reference.
 2. **Gate 2 — 60 fps Performance Collapse:** `0` React `<Profiler>` commits across 300 frames of steady playback, `< 4.0 ms` average JS frame time, zero GC pauses, and `dt_wall <= 50 ms` Live Mode tab-switch survival.
 3. **Gate 3 — Physically Realistic Tuning "Feel" & 3D Linkage Closure:** Automated golden-scenario assertions (tokens vs. PSI, LSR packing/pogo, HSC vs. LSC separation, HBO bottom-out protection) + `1,000`-point 4-bar sweep asserting `< 1e-6 mm` pin-to-pin error and exact `230.000 → 165.000 mm` eye-to-eye closure.

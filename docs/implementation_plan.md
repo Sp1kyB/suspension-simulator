@@ -1,7 +1,7 @@
 # Implementation Plan — Interactive MTB Suspension Simulator
 
 > **Status:** Complete Engineering Blueprint — Ready for Sign-Off (No Production Code Scaffolded Yet).
-> **Source of Truth:** [Plan.md](./Plan.md) · **ADRs, Risk Register & Governance:** [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md)
+> **Source of Truth:** [Plan.md](./Plan.md) · **ADRs, Risk Register & Governance:** [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md)
 > **Development Paradigm:** Contract-first, multi-agent parallel architecture with explicit `[Carbon]`, `[Neon]`, and `[Helium]` model routing tags across every implementation task.
 
 ---

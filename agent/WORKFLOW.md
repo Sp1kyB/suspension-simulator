@@ -1,15 +1,15 @@
 # Multi-Agent Execution Workflow — Claude + Antigravity
 
-> **Audience:** Human operator playbook (kept out of `AGENTS.md` to avoid burning context tokens on every agent turn).
-> **Shared Control Files:** [AGENTS.md](../AGENTS.md) · [CLAUDE.md](../CLAUDE.md) · [TASKS.md](../TASKS.md) · [HANDOFF.md](../HANDOFF.md)
+> **Audience:** Human operator playbook (kept out of `agent/AGENTS.md` to avoid burning context tokens on every agent turn).
+> **Shared Control Files:** [AGENTS.md](./AGENTS.md) · [CLAUDE.md](../CLAUDE.md) · [TASKS.md](./TASKS.md) · [HANDOFF.md](./HANDOFF.md)
 
 ---
 
 ## 1. Context-Lean Session Protocol
 Never paste chat history between Claude and Antigravity. Every fresh session reads only:
-1. `AGENTS.md` (auto-loaded by Antigravity; imported via `@AGENTS.md` in `CLAUDE.md` for Claude)
-2. `TASKS.md` (assigned Task IDs and their verify gates)
-3. Top entry of `HANDOFF.md` (rolling 5-entry baton; older history lives in `git log`)
+1. `agent/AGENTS.md` (referenced by root `AGENTS.md`; imported via `@agent/AGENTS.md` in `CLAUDE.md` for Claude)
+2. `agent/TASKS.md` (assigned Task IDs and their verify gates)
+3. Top entry of `agent/HANDOFF.md` (rolling 5-entry baton; older history lives in `git log`)
 4. Only the source files inside its assigned directory fence (plus read-only `src/types/**`)
 
 ---
@@ -19,7 +19,7 @@ Never paste chat history between Claude and Antigravity. Every fresh session rea
 ### Mode A — Relay Mode (Default for Stretching Quota)
 Use when alternating between Claude and Antigravity sequentially:
 1. Dispatch **1–3 atomic tasks** (`30–60 min` total) to Tool A using the Universal Dispatch Prompt below.
-2. Tool A executes the tasks, runs the verify gates, updates `TASKS.md` + `HANDOFF.md`, commits, and **stops**.
+2. Tool A executes the tasks, runs the verify gates, updates `agent/TASKS.md` + `agent/HANDOFF.md`, commits, and **stops**.
 3. Tool B pulls/reads the repo and picks up the next unblocked batch cleanly.
 
 ### Mode B — Parallel Mode (Simultaneous Execution via `git worktree`)
@@ -60,17 +60,17 @@ Never let two concurrent agents edit overlapping paths in the same batch:
 Copy-paste into either **Claude** or **Antigravity** and fill in the bracketed fields:
 
 ```text
-Read `AGENTS.md`, `TASKS.md`, and the top entry of `HANDOFF.md` first (do not re-read full spec sections outside your assigned scope).
+Read `agent/AGENTS.md`, `agent/TASKS.md`, and the top entry of `agent/HANDOFF.md` first (do not re-read full spec sections outside your assigned scope).
 
 **Your Assigned Batch:** `<Task IDs, e.g., M2-01, M2-02>`
 **Branch:** `<branch name>` (create from `main` if it doesn't exist)
-**Allowed File Scope:** `<directory fence>, TASKS.md, HANDOFF.md`
+**Allowed File Scope:** `<directory fence>, agent/TASKS.md, agent/HANDOFF.md`
 
 Execute ONLY the assigned Task IDs in order:
-1. Mark them `[~]` in `TASKS.md` while working.
-2. Implement cleanly against `implementation_plan.md` and `src/types/**`.
+1. Mark them `[~]` in `agent/TASKS.md` while working.
+2. Implement cleanly against `docs/implementation_plan.md` and `src/types/**`.
 3. Run each task's verification command until green.
-4. Complete the full Handoff Contract in `AGENTS.md` (update `TASKS.md`, prepend `HANDOFF.md`, commit cleanly).
+4. Complete the full Handoff Contract in `agent/AGENTS.md` (update `agent/TASKS.md`, prepend `agent/HANDOFF.md`, commit cleanly).
 5. **STOP immediately after completing the last assigned Task ID and wait for my further instructions.**
 ```
 
@@ -81,13 +81,13 @@ Execute ONLY the assigned Task IDs in order:
 Copy-paste when introducing a mid-build scope or spec change (never patch code ad-hoc before updating the source-of-truth docs):
 
 ```text
-Read `AGENTS.md`, `TASKS.md`, and the top entry of `HANDOFF.md` first. Do NOT start the next coding task yet.
+Read `agent/AGENTS.md`, `agent/TASKS.md`, and the top entry of `agent/HANDOFF.md` first. Do NOT start the next coding task yet.
 
 ### Apply Change Request: <Short CR Title>
 Propagate this change top-down before touching implementation code:
 1. **Research / OEM Verification (if needed):** Verify any external specs and flag empirical values as `[CALIBRATED ESTIMATE]`.
-2. **Docs:** Update `Plan.md`, `implementation_plan.md`, and `docs/DECISIONS_AND_RISKS.md`.
+2. **Docs:** Update `docs/Plan.md`, `docs/implementation_plan.md`, and `docs/DECISIONS_AND_RISKS.md`.
 3. **Contracts (only if authorized):** Apply additive changes to `src/types/**` and run `npx tsc --noEmit`.
-4. **Task Board & Baton:** Update affected `[ ]` tasks in `TASKS.md` and prepend a concise CR entry to `HANDOFF.md`.
+4. **Task Board & Baton:** Update affected `[ ]` tasks in `agent/TASKS.md` and prepend a concise CR entry to `agent/HANDOFF.md`.
 5. Commit cleanly on `main` (`docs(cr): <summary>`), push to `origin`, and **STOP** with a summary of changes.
 ```

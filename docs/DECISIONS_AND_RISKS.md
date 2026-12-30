@@ -1,7 +1,7 @@
 # Architectural Decisions, Risk Register & Governance
 
 > **Scope:** Consolidated record of all product/architecture decisions (from initial audit + `/plan` engineering review), rejected alternatives, mandatory verification gates, `[CALIBRATED ESTIMATE]` parameter ledger, and Antigravity multi-agent governance.
-> **Companion Docs:** [README.md](../README.md) · [Plan.md](../Plan.md) · [implementation_plan.md](../implementation_plan.md)
+> **Companion Docs:** [README.md](../README.md) · [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md)
 
 ---
 

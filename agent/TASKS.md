@@ -1,7 +1,7 @@
 # Task Board — MTB Suspension Simulator
 
 Legend: `[ ]` Todo | `[~]` In Progress | `[x]` Done | `[!]` Blocked
-Source Blueprint: [implementation_plan.md](./implementation_plan.md) §5 · Workflow Rules: [AGENTS.md](./AGENTS.md)
+Source Blueprint: [docs/implementation_plan.md](../docs/implementation_plan.md) §5 · Workflow Rules: [AGENTS.md](./AGENTS.md)
 
 ---
 
