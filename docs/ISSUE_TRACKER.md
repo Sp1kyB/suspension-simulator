@@ -92,8 +92,8 @@
 | [`ISS-037`](#iss-037) | `P2` | Physics · Scenarios | `mixedEnduro` has undocumented ramp at `8.3 s` overlapping root garden before drop | `CL-034` | `v1.0.2` | `[x]` |
 | [`ISS-038`](#iss-038) | `P2` | Physics · OEM | Closing LSC does not reduce berm dive on Float X2 (`63.82%` open vs. `63.97%` closed) | `CL-035` | `v1.0.2` | `[ ]` |
 | [`ISS-039`](#iss-039) | `P2` | Physics · Solver | Telemetry writer silently substitutes prior acceleration on non-finite value | `CL-042` | `v1.0.2` | `[x]` |
-| [`ISS-040`](#iss-040) | `P2` | Perf · Worker | Live trace `copyWithin` shifts at `500 Hz` & clones `140 KB` + curves at `60 Hz` | `IT-013`, `CL-043` | `v1.1.0` | `[ ]` |
-| [`ISS-041`](#iss-041) | `P2` | Perf · Charts | `TravelTraceChart` rebuilds full trace `60×/s` in Live & allocates ghost array per frame | `CL-044` | `v1.1.0` | `[ ]` |
+| [`ISS-040`](#iss-040) | `P2` | Perf · Worker | Live trace `copyWithin` shifts at `500 Hz` & clones `140 KB` + curves at `60 Hz` | `IT-013`, `CL-043` | `v1.1.0` | `[x]` |
+| [`ISS-041`](#iss-041) | `P2` | Perf · Charts | `TravelTraceChart` rebuilds full trace `60×/s` in Live & allocates ghost array per frame | `CL-044` | `v1.1.0` | `[x]` |
 | [`ISS-042`](#iss-042) | `P2` | Perf · Physics | Per-stage object allocations in `kinematicsAdapter` RK4 loop & per-frame pivot objects | `CL-045` | `v1.0.2` | `[x]` |
 | [`ISS-043`](#iss-043) | `P2` | Code · Resilience | Playback clock coupled solely to 3D canvas with no ErrorBoundary fallback | `CL-054` | `v1.0.2` | `[x]` |
 | [`ISS-044`](#iss-044) | `P2` | Web UI · A11y | Unlabeled tuning sliders, missing `aria-pressed`, and removed focus outlines | `CL-047` | `v1.0.2` | `[x]` |
@@ -121,7 +121,7 @@
 | [`ISS-066`](#iss-066) | `P3` | Charts · Polish | Spring chart dot includes bumper damping omitted by curve, lifting off near bottom-out | `CL-067` | `v1.1.0` | `[ ]` |
 | [`ISS-067`](#iss-067) | `P3` | Charts · Polish | `TravelTraceChart` `SAG` label under trace, last time tick clipped, low-contrast ghost | `CL-068` | `v1.1.0` | `[ ]` |
 | [`ISS-068`](#iss-068) | `P3` | Web UI · Layout | At `2560 px`, sidebar stretches wide and leaves half its vertical height empty | `CL-070` | `v1.1.0` | `[ ]` |
-| [`ISS-069`](#iss-069) | `P3` | Perf · Build | Production bundle `index-*.js` is `1,310.40 kB` (Vite `>500 kB` warning) | `IT-014`, `CL-072` | `v1.1.0` | `[ ]` |
+| [`ISS-069`](#iss-069) | `P3` | Perf · Build | Production bundle `index-*.js` is `1,310.40 kB` (Vite `>500 kB` warning) | `IT-014`, `CL-072` | `v1.1.0` | `[x]` |
 | [`ISS-070`](#iss-070) | `P3` | Docs · Hygiene | Stale Gate 2/M3 notes, commit SHAs, file tree, M4 UI placeholder & `HANDOFF` whitespace | `IT-016`, `CL-055`, `CL-056`, `CL-072` | `v1.0.2` | `[x]` |
 | [`ISS-071`](#iss-071) | `P3` | Consistency · Branding | Naming & finish mismatch: `Performance Elite` (docs) vs. `Factory` / Kashima (code/3D) | `IT-017`, `CL-071` | `v1.0.2` | `[ ]` |
 | [`ISS-072`](#iss-072) | `P3` | Repo · Tooling | `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `CL-059` | `v1.1.0` | `[ ]` |
@@ -456,7 +456,7 @@
 
 ### ISS-040
 - **Title:** Live trace `copyWithin` shifts at `500 Hz` & clones `140 KB` + curves at `60 Hz`
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.1.0` · Resolved in `8adf8da`
 - **Sources / Evidence:** `IT-013` + `CL-043` (`FIX-04`) · Static/perf audit (both trackers)
 - **Affected Files:** `src/physics/solvers/liveStepper.ts:264-278`, `src/worker/physics.worker.ts:96-121`
 - **Problem & Details:** After `5 s` in Live mode, `liveStepper` shifts `14` channels via `copyWithin(0, 1)` at `500 Hz` (`~70 MB/s`) and `physics.worker` allocates a fresh `140 KB` full-window clone plus static curves every `16 ms` (`~8.4 MB/s`), causing unnecessary GC and memory-bandwidth churn.
@@ -464,7 +464,7 @@
 
 ### ISS-041
 - **Title:** `TravelTraceChart` rebuilds full trace `60×/s` in Live & allocates ghost array per frame
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.1.0` · Resolved in `8adf8da`
 - **Sources / Evidence:** `CL-044` (`FIX-04`) · Static audit
 - **Affected Files:** `src/charts/TravelTraceChart.tsx:176-229`
 - **Problem & Details:** Violates the intent of redrawing base chart data only on parameter changes: in Live mode `TravelTraceChart` rebuilds the full uPlot dataset `60` times per second and allocates a new ghost array every frame.
@@ -692,7 +692,7 @@
 
 ### ISS-069
 - **Title:** Production bundle `index-*.js` is `1,310.40 kB` (Vite `>500 kB` warning)
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.1.0`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.1.0` · Resolved in `8adf8da`
 - **Sources / Evidence:** `IT-014` + `CL-072` *(bundle part)* (`FIX-13`) · Runtime, reproduced in both audits
 - **Affected Files:** `vite.config.ts`
 - **Problem & Details:** All application code, `three`, and `@react-three/*` ship inside a single `1.31 MB` JS bundle, triggering Vite's chunk-size warning and hurting cacheability.
@@ -786,3 +786,4 @@
 | 2026-12-30 | Cluster WS-G: resolved ISS-030, ISS-031, ISS-047 (model: sonnet, commit `e3de4b4`). Camera fitted to model bounds and aspect, lighter frame, passive end uses stored tuning. |
 | 2026-12-30 | Cluster WS-H: resolved ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 (model: opus, commit `bbcecf7`). Continuous shaker phase, rounded square edges, Float X2 closed LSC 10000, strict non-finite check, hardened golden/energy/tolerance tests. ISS-038 partial (75 kg only). |
 | 2026-12-30 | Cluster WS-I: resolved ISS-055, ISS-056, ISS-057, ISS-070 (model: sonnet+haiku, commit `6da913f`). CI workflow, vitest 5 (npm audit 3 to 0), stale docs synced. |
+| 2026-12-30 | Cluster WS-J: resolved ISS-040, ISS-041, ISS-069 (model: opus+sonnet, commit `8adf8da`). Ring-buffer live trace with delta messages (8.9 MB/s to 28 kB/s), throttled trace chart redraws, bundle split under 500 kB per chunk. |

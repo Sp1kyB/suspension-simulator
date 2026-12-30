@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (opus+sonnet) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-040, ISS-041, ISS-069 (`8adf8da`), cluster WS-J. Ring-buffer live trace with delta messages (8.9 MB/s to 28 kB/s), throttled trace chart redraws, bundle split under 500 kB per chunk.
+- **Verification:** Tests 218 passed (218); typecheck and build pass.
+- **Gotchas:** packet.traceSlab is a view valid only until the next tick. Bundle split improves caching, not first load.
+- **Next:** WS-K (ISS-045, 046, 059-068, 072).
+
 ## [2026-12-30] Agent: Claude remediation lead (sonnet+haiku) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-055, ISS-056, ISS-057, ISS-070 (`6da913f`), cluster WS-I. CI workflow, vitest 5 (npm audit 3 to 0), stale docs synced.
 - **Verification:** Tests 213 passed (213); typecheck and build pass.
@@ -24,9 +30,3 @@
 - **Verification:** Tests 153 passed (153); typecheck and build pass.
 - **Gotchas:** Silent WebGL context loss has no fallback UI (untested).
 - **Next:** WS-G (ISS-030, 031, 047).
-
-## [2026-12-30] Agent: Claude remediation lead (opus+haiku) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-027, ISS-028, ISS-053 (`326b577`), cluster 1G. Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app (npm run test:e2e), README claims made accurate.
-- **Verification:** Tests 143 passed (143); typecheck and build pass.
-- **Gotchas:** Wave 1 (v1.0.1) complete. Real-GPU 60 fps and GC pauses still unverified; no CI yet (ISS-056).
-- **Next:** Wave 2: WS-F (ISS-029, 033, 034, 035, 043, 044).
