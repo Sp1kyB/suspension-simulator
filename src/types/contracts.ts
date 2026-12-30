@@ -1,6 +1,6 @@
 /**
- * Frozen Shared Interfaces, 2-DOF/4-DOF Extension Ports & Worker RPC Contracts (M1-02)
- * Source of Truth: implementation_plan.md §1.2, §3.2, §3.3
+ * Frozen Shared Interfaces, 2-DOF/6-DOF Extension Ports & Worker RPC Contracts (M1-02, M6-01)
+ * Source of Truth: implementation_plan.md §1.2, §3.2, §3.3; full-bike-rider-terrain.md §7
  *
  * RULE: Do not modify files in src/types/** without explicit user approval once M1-02 is locked.
  */
@@ -10,7 +10,9 @@ export * from './terrain';
 export * from './telemetry';
 
 import type {
+  BikeSetupTuning,
   ShaftForceBreakdown,
+  SuspensionEnd,
   SuspensionPlatformId,
   SuspensionTuningParams,
 } from './suspension';
@@ -20,8 +22,12 @@ import type {
   TrailRunConfig,
 } from './terrain';
 import type {
+  ChassisSampleCursor,
+  ChassisSlab,
+  EndRunResult,
   HorstLinkPivots,
   LiveTelemetryPacket,
+  RiderKpiSummary,
   RunKpiSummary,
   StaticCurveData,
   StaticSagResult,
@@ -30,10 +36,10 @@ import type {
 } from './telemetry';
 
 // ============================================================================
-// 1. 2-DOF -> 4-DOF Clean Upgrade Boundary Ports (§3.3)
+// 1. 2-DOF / 6-DOF Clean Upgrade Boundary Ports (§3.3, full-bike-rider-terrain.md §7)
 // ============================================================================
 
-/** Component-level 1D shaft port (unchanged between 2-DOF and 4-DOF). */
+/** Component-level 1D shaft port (unchanged between 2-DOF and 6-DOF). */
 export interface SuspensionShaftPort {
   readonly id: SuspensionPlatformId;
   readonly maxStroke_m: number;
@@ -64,17 +70,17 @@ export interface FrameKinematicsPort {
 
 /**
  * Pluggable chassis dynamics integrator.
- * - MVP 2-DOF: state = [z_s, v_s, z_u, v_u]
- * - Future 4-DOF: state = [z_cg, v_cg, pitch_rad, omega_pitch, z_uf, v_uf, z_ur, v_ur]
+ * - 2-DOF quarter-bike: state = [z_s, v_s, z_u, v_u]
+ * - 6-DOF full-bike + rider: 12 states across [z_b, theta_b, z_uf, z_ur, z_d, phi_d] and their velocities
  */
 export interface ChassisDynamicsSolver {
-  readonly dof: 2 | 4;
+  readonly dof: 2 | 6;
   stepRK4(t_s: number, dt_s: number): void;
   writeTelemetrySample(out: TelemetrySampleCursor): void;
 }
 
 // ============================================================================
-// 2. Web Worker Typed RPC Protocol (§1.2, §3.2)
+// 2. Web Worker Typed RPC Protocol (§1.2, §3.2, full-bike-rider-terrain.md §7)
 // ============================================================================
 
 export type WorkerRequest =
@@ -82,6 +88,12 @@ export type WorkerRequest =
       readonly type: 'PRECOMPUTE_RUN';
       readonly requestId: number;
       readonly tuning: SuspensionTuningParams;
+      readonly trail: TrailRunConfig;
+    }
+  | {
+      readonly type: 'PRECOMPUTE_BIKE_RUN';
+      readonly requestId: number;
+      readonly setup: BikeSetupTuning;
       readonly trail: TrailRunConfig;
     }
   | {
@@ -93,11 +105,24 @@ export type WorkerRequest =
       readonly dyno?: LiveDynoConfig;
     }
   | {
+      readonly type: 'START_LIVE_BIKE';
+      readonly requestId: number;
+      readonly mode: 'liveDrop' | 'liveDyno';
+      readonly setup: BikeSetupTuning;
+      readonly drop?: LiveDropConfig;
+      readonly dyno?: LiveDynoConfig;
+    }
+  | {
       readonly type: 'STOP_LIVE';
     }
   | {
       readonly type: 'PATCH_PARAMS';
       readonly tuning: SuspensionTuningParams;
+      readonly dyno?: LiveDynoConfig;
+    }
+  | {
+      readonly type: 'PATCH_BIKE_PARAMS';
+      readonly setup: BikeSetupTuning;
       readonly dyno?: LiveDynoConfig;
     }
   | {
@@ -116,10 +141,32 @@ export type WorkerResponse =
       readonly computeTime_ms: number;
     }
   | {
+      readonly type: 'BIKE_RUN_COMPLETE';
+      readonly requestId: number;
+      readonly ends: Readonly<Record<SuspensionEnd, EndRunResult>>;
+      readonly chassis: ChassisSlab;
+      readonly riderKpis: RiderKpiSummary;
+      readonly computeTime_ms: number;
+    }
+  | {
       readonly type: 'LIVE_TICK';
       readonly staticSag: StaticSagResult;
       readonly curves: StaticCurveData;
       readonly packet: LiveTelemetryPacket;
+    }
+  | {
+      readonly type: 'BIKE_LIVE_TICK';
+      readonly ends: Readonly<
+        Record<
+          SuspensionEnd,
+          {
+            readonly staticSag: StaticSagResult;
+            readonly curves: StaticCurveData;
+            readonly packet: LiveTelemetryPacket;
+          }
+        >
+      >;
+      readonly chassis: ChassisSampleCursor;
     }
   | {
       readonly type: 'ERROR';

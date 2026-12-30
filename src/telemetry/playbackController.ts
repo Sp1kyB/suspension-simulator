@@ -288,6 +288,12 @@ export class PlaybackController {
     rearStroke_m: 0,
     rearRockerAngle_rad: 0,
     rearPivots_mm: undefined,
+    riderHeave_m: 0,
+    riderPitch_rad: 0,
+    frontShaftVel_mps: 0,
+    rearShaftVel_mps: 0,
+    frontBottomOut: false,
+    rearBottomOut: false,
   };
 
   private readonly lutScratch = createHorstLinkLutSample();

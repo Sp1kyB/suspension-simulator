@@ -91,6 +91,50 @@ export interface TelemetrySampleCursor {
   airborne: boolean;
 }
 
+export const CHASSIS_CHANNEL_NAMES = [
+  'time_s',
+  'frameHeave_m',
+  'framePitch_rad',
+  'riderHeave_m',
+  'riderPitch_rad',
+  'frameAccG',
+  'riderAccG',
+] as const;
+
+export type ChassisChannelName = (typeof CHASSIS_CHANNEL_NAMES)[number];
+
+export const CHASSIS_CHANNEL_COUNT = CHASSIS_CHANNEL_NAMES.length;
+
+/**
+ * Contiguous SoA full-bike frame and rider chassis buffer on the shared 500 Hz sample grid (M6-01).
+ */
+export interface ChassisSlab {
+  readonly buffer: ArrayBuffer;
+  readonly sampleCount: number;
+  readonly sampleRate_Hz: number;
+  readonly duration_s: number;
+  readonly time_s: Float32Array;
+  readonly frameHeave_m: Float32Array;
+  readonly framePitch_rad: Float32Array;
+  readonly riderHeave_m: Float32Array;
+  readonly riderPitch_rad: Float32Array;
+  readonly frameAccG: Float32Array;
+  readonly riderAccG: Float32Array;
+}
+
+/**
+ * Mutable single-frame full-bike chassis cursor reused across 60 fps ticks (zero heap allocation).
+ */
+export interface ChassisSampleCursor {
+  time_s: number;
+  frameHeave_m: number;
+  framePitch_rad: number;
+  riderHeave_m: number;
+  riderPitch_rad: number;
+  frameAccG: number;
+  riderAccG: number;
+}
+
 export interface StaticSagResult {
   readonly staticSag_m: number;
   readonly staticSagPct: number;
@@ -114,6 +158,11 @@ export interface RunKpiSummary {
   readonly airborneTime_s: number;
 }
 
+export interface RiderKpiSummary {
+  readonly peakRiderAccG: number;
+  readonly rmsRiderAccG: number;
+}
+
 export interface StaticCurveData {
   readonly stroke_mm: Float32Array;
   readonly staticSpringForce_N: Float32Array;
@@ -123,10 +172,17 @@ export interface StaticCurveData {
   readonly hboForceAt90Pct_N: Float32Array;
 }
 
+export interface EndRunResult {
+  readonly staticSag: StaticSagResult;
+  readonly kpis: RunKpiSummary;
+  readonly curves: StaticCurveData;
+  readonly slab: TelemetrySlab;
+}
+
 /**
  * Unified 3D pose snapshot read imperatively inside R3F useFrame.
- * Supports both 2-DOF MVP (chassisPitch_rad = 0, passive end held at static sag)
- * and future 4-DOF Half-Bike heave + pitch without modifying 3D rig meshes.
+ * Carries frame heave/pitch, rider heave/pitch, and both suspension ends' strokes,
+ * shaft velocities, and bottom-out states.
  */
 export interface BikePoseSnapshot {
   chassisHeave_m: number;
@@ -135,6 +191,12 @@ export interface BikePoseSnapshot {
   rearStroke_m: number;
   rearRockerAngle_rad: number;
   rearPivots_mm?: HorstLinkPivots;
+  riderHeave_m: number;
+  riderPitch_rad: number;
+  frontShaftVel_mps: number;
+  rearShaftVel_mps: number;
+  frontBottomOut: boolean;
+  rearBottomOut: boolean;
 }
 
 /**

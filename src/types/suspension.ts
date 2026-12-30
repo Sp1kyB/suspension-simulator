@@ -203,6 +203,12 @@ export interface SuspensionTuningParams {
   readonly wheelSetup: WheelSetupId;
 }
 
+/** Paired front and rear tuning for full-bike solves; riderMass_kg, wheelSetup, and rigMode must match at both ends. */
+export interface BikeSetupTuning {
+  readonly front: SuspensionTuningParams;
+  readonly rear: SuspensionTuningParams;
+}
+
 export interface ShaftForceBreakdown {
   readonly total_N: number;
   readonly spring_N: number;
