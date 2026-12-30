@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
+- **Completed:** `M2-07` (`70aea20`) — **Milestone 2 & Verification Gate 1 COMPLETE.** Added extreme-drop/convergence/golden-physics suites, exact air-spring potential energy tails, `C^1` mechanical solid-stop walls outside `[-3 mm, S_max]` with `16×` RK4 substepping, and IEEE-754 live accumulator epsilon.
+- **Key Files:** `tests/physics/{stabilityAndConvergence,goldenPhysicsFeel}.test.ts`, `src/physics/components/{airSpring,endStopsAndFriction,shaftPort}.ts`, `src/physics/solvers/{quarterBikeSolver,liveStepper}.ts`.
+- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics tests/kinematics` (6/6 test files, 37/37 tests passed).
+- **Gotchas / Locked Decisions:** `src/types/**` and `src/data/models.ts` untouched. Mechanical solid-stop walls leave `[0, S_max]` normal riding unchanged while keeping `2.0 m`/`115 kg` extreme drops inside `[-5 mm, S_max + 2 mm]` with strictly monotonic post-landing energy decay. Token test matches static sag via PSI across `defaultTokens -> defaultTokens + 3` (`2→5` Fox 38, `1→4` Float X2).
+- **Unblocked Next:** `M3-01` (dedicated physics Web Worker & RPC bridge) and `M4-01` (isolated procedural 3D rigs) — Milestone 2 stop requested, awaiting user instructions.
+
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
 - **Completed:** `M2-06` (`b195d12`) — Implemented isothermal static sag root-finder, unloaded top-out equilibrium, 129-pt static curves, zero-alloc `1000/4000 Hz` adaptive RK4 `QuarterBikeSolver`, `runTrailSimulation`, and `dt_wall <= 50 ms` clamped `LiveSimulationStepper`.
 - **Key Files:** `src/physics/solvers/{staticSagSolver,quarterBikeSolver,liveStepper,index}.ts`.
 - **Verification:** `npx tsc --noEmit` passed with 0 errors.
@@ -29,12 +36,6 @@
 - **Gotchas / Locked Decisions:** `src/types/**` untouched. Zero-alloc factory models (`createAirSpringModel`, `createCoilSpringModel`, `createHboModel`) precompute gas/dimple/HBO coefficients for RK4 inner loops; `evaluatePotentialEnergy` helpers included for Gate 1 energy checks.
 - **Unblocked Next:** `M2-04` (dual-slope damper, friction, MCU bumpers & unilateral tyre), `M2-05` (trail scenarios & KPIs).
 
-## [2026-12-30] Agent: Antigravity (Gemini Carbon) | Branch: `feat/m2-physics`
-- **Completed:** `M2-02` (`838d922`) — Implemented closed-form circle-circle 4-bar Horst-link solver with exact 1st/2nd-order analytical derivatives, bidirectional 512-node cubic-Hermite LUTs for `'29er'` and `'mullet'`, unified kinematics/virtual-work adapters (`1:1` Bench, `63.9°` Fork, `4-Bar` Rear), and Gate 3b closure suite.
-- **Key Files:** `src/physics/kinematics/horstLinkSolver.ts`, `src/physics/kinematics/kinematicsAdapter.ts`, `src/physics/kinematics/index.ts`, `tests/kinematics/kinematicsClosure.test.ts`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/kinematics/kinematicsClosure.test.ts` (8/8 tests passed; `< 1e-11 mm` pin-to-pin & LUT round-trip error across 1,000 points for `29er` & `mullet`).
-- **Gotchas / Locked Decisions:** `src/types/**` untouched. `feat/m2-physics` created from `feat/m2-01-oem-constants` HEAD (`e6785a0`, fast-forward above `main`) so `M2-01` constants remain intact. Rear adapter defaults `includePivots = true` on `FrameKinematicsPort` and supports `includePivots = false` for zero-alloc RK4 stages plus `C^1` linear extrapolation beyond `[-5, +68] mm` stroke.
-- **Unblocked Next:** `M2-03` (EVOL air spring & coil + 5-pos HBO), `M2-04` (dual-slope damper, friction, bumpers & tyre), `M2-05` (trail scenarios & KPIs).
 
 
 
