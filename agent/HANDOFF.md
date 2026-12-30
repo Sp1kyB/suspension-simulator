@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Antigravity (Gemini Helium) | Branch: `feat/sim-implementation`
+- **Completed:** `M5-03` (audit-pass, no code edits) — **Milestone 5 (`M5-01`–`M5-03`) & ALL TASKS (`M1-01`–`M5-03`) COMPLETE.** Final release sign-off, `package.json` scripts check, `1280×800–2560×1440` responsive CSS audit, full test suite, production bundle, and `< 4.0 ms` frame-budget smoke check all passed.
+- **Key Files:** Audited `package.json`, `src/ui/styles.css` (zero source/config changes; `src/types/**`, `src/data/models.ts` untouched).
+- **Verification:** `npm run typecheck` (0 errors); `npx vitest run` (7/7 files, 41/41 tests, 1.50 s); `npm run build` (635 modules, worker 46.52 kB, css 13.22 kB, index 1,310.40 kB / gzip 373.21 kB, 2.99 s).
+- **Frame Budget (600 frames @ 60 fps):** Trail Run tick `0.0012 ms`, Live Drop advance+tick `0.0677 ms`, Live Dyno advance+tick `0.0089 ms` (all well under `< 4.0 ms`; one-shot Trail Run compute `38.7 ms`). Note: minor non-blocking ultrawide sidebar expansion (`~624 px` @ `2560 px`) and standard Vite >500 kB chunk warning on Three.js/R3F bundle.
+- **Unblocked Next:** None — all tasks in `agent/TASKS.md` are `[x]`. Ready for PR / merge review and manual browser DevTools visual check.
+
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
 - **Completed:** `M5-02` (`5ef5781`) — **Verification Gate 2 PASSED.** Added `tests/zeroCommitPlayback.test.tsx` covering Trail Run & Live Dyno 300-frame 60 fps React `<Profiler>` 0-commit tests, `5 s`/`10 s` background tab-switch `dt_wall <= 50 ms` clamps, and `Isolated ↔ Full Bike` A/B ghost preservation.
 - **Key Files:** `tests/zeroCommitPlayback.test.tsx` (`package.json`, `vite.config.ts`, `src/**` untouched).
@@ -29,12 +36,6 @@
 - **Gotchas / Locked Decisions:** Added `import type {} from '@react-three/fiber'` in `rigTypes.ts` to activate R3F v9 `JSX.IntrinsicElements` without runtime side effects. Super Deluxe coil uses pre-allocated `Float32Array` vertices/normals with outward `(a, d, b)` winding for zero-GC analytic helix compression. `src/types/**`, `src/data/models.ts`, `src/physics/**`, `src/App.tsx`, and `src/ui/**` untouched.
 - **Unblocked Next:** `M4-02` (R3F viewport shell, articulated Full-Bike Enduro rig & `useFrame` imperative sync).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
-- **Completed:** `M3-04` (`22e4282`) — **Milestone 3 (`M3-01`–`M3-04`) COMPLETE.** Built `≥1280×800` 3-column dashboard UI (`DashboardLayout`, `TopControlBar` with `[29er | Mullet]`, context-aware `TuningSidebar`, `TransportAndLiveBar`, `KpiTelemetryStrip`, `styles.css`).
-- **Key Files:** `src/ui/{styles.css,TopControlBar.tsx,TuningSidebar.tsx,TransportAndLiveBar.tsx,KpiTelemetryStrip.tsx,DashboardLayout.tsx,index.ts}`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npm run build` (clean Vite bundle, 224.46 kB).
-- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, `src/physics/**`, and `src/App.tsx` untouched. Viewport HUD, Live telemetry readout, and Trail Run scrubber update via DOM refs inside `playbackController.subscribeFrame` (0 React re-renders). Stopped cleanly at last M3 task per user instruction.
-- **Unblocked Next:** `M4-01` (isolated procedural Three.js rigs: Fox 38, Float X2, Super Deluxe Coil).
 
 
 
