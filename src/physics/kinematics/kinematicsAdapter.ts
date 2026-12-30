@@ -1,0 +1,289 @@
+/**
+ * Unified Mechanical Kinematics & Virtual-Work Transmission Adapters (M2-02)
+ * Pure TypeScript module — zero DOM, React, or Three.js imports.
+ * Source of Truth: implementation_plan.md §2.2, §2.7, §3.3
+ *
+ * Implements FrameKinematicsPort across all three mechanical rig contexts:
+ *  1. 1:1 Direct Bench (MR = 1.0)
+ *  2. In-Frame Fork (HTA = 63.9°, MR = sin(HTA), virtual-work projection & bushing normal load)
+ *  3. In-Frame Rear 4-Bar Horst-Link (512-node Cubic-Hermite LUT parameterized by WheelSetupId)
+ */
+
+import type {
+  FrameKinematicsPort,
+  KinematicsEvalResult,
+  MechanicalRigMode,
+  SuspensionEnd,
+  SuspensionPlatformId,
+  WheelSetupId,
+} from '../../types/contracts';
+import { getFrameGeometry } from '../constants/frameGeometry';
+import { M_PER_MM, SUSPENSION_MODELS } from '../constants/oemSpecs';
+import { type HorstLinkHermiteLut, getHorstLinkLut } from './horstLinkSolver';
+
+const MM_PER_M = 1e3;
+
+export interface KinematicsAdapter extends FrameKinematicsPort {
+  readonly end: SuspensionEnd;
+  readonly rigMode: MechanicalRigMode;
+  readonly wheelSetup: WheelSetupId;
+  /**
+   * Map vertical wheel-to-chassis compression [m] and compression rate [m/s] -> 1D shaft state.
+   * For 4-bar rear linkage, `includePivots` (default `true`) attaches exact closed-loop 2D pivots [mm].
+   */
+  solveFromWheelCompression(
+    deltaZw_m: number,
+    deltaZwVel_mps: number,
+    includePivots?: boolean,
+  ): KinematicsEvalResult;
+  /** Map 1D shaft stroke [m] -> vertical wheel-to-chassis compression deltaZw [m]. */
+  solveWheelTravelFromStroke(stroke_m: number): number;
+  /** Map 1D shaft stroke [m] and shaft speed [m/s] -> full kinematics state. */
+  solveFromStroke(
+    stroke_m: number,
+    shaftVel_mps?: number,
+    includePivots?: boolean,
+  ): KinematicsEvalResult;
+  /**
+   * Virtual-work force projection from 1D axial shaft force [N] to vertical wheel-rate force [N]:
+   * F_w,susp = F_shaft / MR(s) so F_w,susp * d(deltaZw) === F_shaft * ds.
+   */
+  projectShaftForceToWheel(shaftForce_N: number, motionRatio: number): number;
+  /**
+   * Virtual-work equilibrium mapping from vertical wheel load [N] to required 1D axial shaft force [N]:
+   * F_shaft = F_w,susp * MR(s).
+   */
+  projectWheelForceToShaft(wheelForce_N: number, motionRatio: number): number;
+  /**
+   * Stanchion PTFE bushing normal reaction N_bush [N] driven by vertical tyre load F_tyre [N].
+   * Non-zero only for In-Frame Fork: N_bush = |F_tyre| * cos(HTA) (§2.2).
+   */
+  computeBushingNormalLoad(tyreForce_N: number): number;
+}
+
+export interface ForkKinematicsAdapter extends KinematicsAdapter {
+  readonly hta_rad: number;
+  readonly sinHta: number;
+  readonly cosHta: number;
+  /** Forward horizontal front-axle roll deltaX_u = s * cos(HTA) [m] (§2.2). */
+  solveAxleForwardRollFromStroke(stroke_m: number): number;
+}
+
+export interface RearHorstLinkKinematicsAdapter extends KinematicsAdapter {
+  readonly lut: HorstLinkHermiteLut;
+}
+
+/**
+ * 1:1 Direct Bench kinematics adapter:
+ * deltaZw = s, MR(s) === 1.0, v_s = deltaZwVel, N_bush === 0.
+ */
+export function createDirectBenchKinematicsAdapter(
+  end: SuspensionEnd = 'front',
+  wheelSetup: WheelSetupId = '29er',
+): KinematicsAdapter {
+  return {
+    end,
+    rigMode: 'directBench',
+    wheelSetup,
+    solveFromWheelCompression(deltaZw_m: number, deltaZwVel_mps: number): KinematicsEvalResult {
+      return {
+        stroke_m: deltaZw_m,
+        shaftVel_mps: deltaZwVel_mps,
+        motionRatio: 1.0,
+        rockerAngle_rad: 0.0,
+      };
+    },
+    solveWheelTravelFromStroke(stroke_m: number): number {
+      return stroke_m;
+    },
+    solveFromStroke(stroke_m: number, shaftVel_mps = 0): KinematicsEvalResult {
+      return {
+        stroke_m,
+        shaftVel_mps,
+        motionRatio: 1.0,
+        rockerAngle_rad: 0.0,
+      };
+    },
+    projectShaftForceToWheel(shaftForce_N: number, _motionRatio = 1.0): number {
+      return shaftForce_N;
+    },
+    projectWheelForceToShaft(wheelForce_N: number, _motionRatio = 1.0): number {
+      return wheelForce_N;
+    },
+    computeBushingNormalLoad(_tyreForce_N: number): number {
+      return 0.0;
+    },
+  };
+}
+
+/**
+ * 63.9° In-Frame Fork virtual-work projection adapter (§2.2):
+ *  - MR_fork === sin(HTA) = 0.89802758...
+ *  - s = deltaZw / sin(HTA), v_s = deltaZwVel / sin(HTA)
+ *  - F_w,susp = F_shaft / sin(HTA)
+ *  - N_bush = |F_tyre| * cos(HTA)
+ */
+export function createForkKinematicsAdapter(
+  wheelSetup: WheelSetupId = '29er',
+  htaOverride_rad?: number,
+): ForkKinematicsAdapter {
+  const geom = getFrameGeometry(wheelSetup);
+  const hta_rad = htaOverride_rad ?? geom.hta_rad;
+  const sinHta = Math.sin(hta_rad);
+  const cosHta = Math.cos(hta_rad);
+  const invSinHta = 1 / sinHta;
+
+  return {
+    end: 'front',
+    rigMode: 'inFrame',
+    wheelSetup,
+    hta_rad,
+    sinHta,
+    cosHta,
+    solveFromWheelCompression(deltaZw_m: number, deltaZwVel_mps: number): KinematicsEvalResult {
+      return {
+        stroke_m: deltaZw_m * invSinHta,
+        shaftVel_mps: deltaZwVel_mps * invSinHta,
+        motionRatio: sinHta,
+        rockerAngle_rad: 0.0,
+      };
+    },
+    solveWheelTravelFromStroke(stroke_m: number): number {
+      return stroke_m * sinHta;
+    },
+    solveFromStroke(stroke_m: number, shaftVel_mps = 0): KinematicsEvalResult {
+      return {
+        stroke_m,
+        shaftVel_mps,
+        motionRatio: sinHta,
+        rockerAngle_rad: 0.0,
+      };
+    },
+    solveAxleForwardRollFromStroke(stroke_m: number): number {
+      return stroke_m * cosHta;
+    },
+    projectShaftForceToWheel(shaftForce_N: number, motionRatio = sinHta): number {
+      return shaftForce_N / motionRatio;
+    },
+    projectWheelForceToShaft(wheelForce_N: number, motionRatio = sinHta): number {
+      return wheelForce_N * motionRatio;
+    },
+    computeBushingNormalLoad(tyreForce_N: number): number {
+      return Math.abs(tyreForce_N) * cosHta;
+    },
+  };
+}
+
+/**
+ * Closed-Loop 4-Bar Horst-Link In-Frame Rear adapter (§2.2, §2.7):
+ *  - Parameterized by WheelSetupId ('29er' | 'mullet') via 512-node Cubic-Hermite LUT
+ *  - MR_rear(s) = LR(s) = d(deltaZw)/ds
+ *  - s = Phi_link(deltaZw), v_s = deltaZwVel / LR(s)
+ *  - F_w,susp = F_shaft / LR(s)
+ */
+export function createRearHorstLinkKinematicsAdapter(
+  wheelSetup: WheelSetupId = '29er',
+): RearHorstLinkKinematicsAdapter {
+  const lut = getHorstLinkLut(wheelSetup);
+
+  return {
+    end: 'rear',
+    rigMode: 'inFrame',
+    wheelSetup,
+    lut,
+    solveFromWheelCompression(
+      deltaZw_m: number,
+      deltaZwVel_mps: number,
+      includePivots = true,
+    ): KinematicsEvalResult {
+      const sample = lut.evaluateFromWheelTravelMm(deltaZw_m * MM_PER_M);
+      const motionRatio = sample.leverageRatio;
+      const stroke_m = sample.stroke_mm * M_PER_MM;
+      const shaftVel_mps = deltaZwVel_mps / motionRatio;
+
+      if (!includePivots) {
+        return {
+          stroke_m,
+          shaftVel_mps,
+          motionRatio,
+          rockerAngle_rad: sample.rockerAngle_rad,
+        };
+      }
+
+      return {
+        stroke_m,
+        shaftVel_mps,
+        motionRatio,
+        rockerAngle_rad: sample.rockerAngle_rad,
+        pivots2D_mm: lut.evaluatePivotsAtRockerAngle(sample.rockerAngle_rad),
+      };
+    },
+    solveWheelTravelFromStroke(stroke_m: number): number {
+      return lut.solveWheelTravelFromStrokeMm(stroke_m * MM_PER_M) * M_PER_MM;
+    },
+    solveFromStroke(
+      stroke_m: number,
+      shaftVel_mps = 0,
+      includePivots = true,
+    ): KinematicsEvalResult {
+      const sample = lut.evaluateFromStrokeMm(stroke_m * MM_PER_M);
+      if (!includePivots) {
+        return {
+          stroke_m,
+          shaftVel_mps,
+          motionRatio: sample.leverageRatio,
+          rockerAngle_rad: sample.rockerAngle_rad,
+        };
+      }
+      return {
+        stroke_m,
+        shaftVel_mps,
+        motionRatio: sample.leverageRatio,
+        rockerAngle_rad: sample.rockerAngle_rad,
+        pivots2D_mm: lut.evaluatePivotsAtRockerAngle(sample.rockerAngle_rad),
+      };
+    },
+    projectShaftForceToWheel(shaftForce_N: number, motionRatio: number): number {
+      return shaftForce_N / motionRatio;
+    },
+    projectWheelForceToShaft(wheelForce_N: number, motionRatio: number): number {
+      return wheelForce_N * motionRatio;
+    },
+    computeBushingNormalLoad(_tyreForce_N: number): number {
+      return 0.0;
+    },
+  };
+}
+
+export interface CreateKinematicsAdapterOptions {
+  readonly end: SuspensionEnd;
+  readonly rigMode: MechanicalRigMode;
+  readonly wheelSetup?: WheelSetupId;
+}
+
+/** Factory selecting 1:1 Direct Bench, 63.9° Fork, or 4-Bar Rear Horst-Link adapter. */
+export function createKinematicsAdapter(
+  options: CreateKinematicsAdapterOptions,
+): KinematicsAdapter {
+  const wheelSetup = options.wheelSetup ?? '29er';
+  if (options.rigMode === 'directBench') {
+    return createDirectBenchKinematicsAdapter(options.end, wheelSetup);
+  }
+  return options.end === 'front'
+    ? createForkKinematicsAdapter(wheelSetup)
+    : createRearHorstLinkKinematicsAdapter(wheelSetup);
+}
+
+/** Convenience factory resolving SuspensionEnd from platformId ('fox38' | 'floatX2' | 'superDeluxeCoil'). */
+export function createKinematicsAdapterForPlatform(
+  platformId: SuspensionPlatformId,
+  rigMode: MechanicalRigMode,
+  wheelSetup: WheelSetupId = '29er',
+): KinematicsAdapter {
+  const model = SUSPENSION_MODELS[platformId];
+  return createKinematicsAdapter({
+    end: model.end,
+    rigMode,
+    wheelSetup,
+  });
+}
