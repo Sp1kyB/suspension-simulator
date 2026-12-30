@@ -145,7 +145,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       boreDiameter_mm: 40.64, // [VERIFIED OEM] 1.600" sleeve
       posArea_mm2: 1297.17, // [VERIFIED OEM]
       negArea_mm2: 845.0, // [CALIBRATED ESTIMATE] 29.7% sag @ 185 PSI
-      basePosVolume_cc: 114.0, // [CALIBRATED ESTIMATE]
+      basePosVolume_cc: 113.0, // [CALIBRATED ESTIMATE] 0 -> 3 tokens add > 35% force at 90% stroke
       initNegVolume_cc: 42.0, // [CALIBRATED ESTIMATE]
       dimpleEqStroke_mm: 2.5, // [CALIBRATED ESTIMATE]
       gammaStatic: 1.0,
@@ -162,7 +162,8 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         lsr: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 9, label: 'LSR' },
         hsr: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 4, label: 'HSR' },
         hbo: null,
-        lscEnvelope: { open_Ns_m: 1900, base_Ns_m: 3100, closed_Ns_m: 6200, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
+        // [CALIBRATED ESTIMATE] closed LSC = 10000 (critical damping) so closing it reduces berm dive
+        lscEnvelope: { open_Ns_m: 1900, base_Ns_m: 3100, closed_Ns_m: 10_000, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
         hscEnvelope: { open_Ns_m: 850, base_Ns_m: 1450, closed_Ns_m: 2800, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
         lsrEnvelope: { open_Ns_m: 3800, base_Ns_m: 6800, closed_Ns_m: 12500, kneeOpen_mps: 0.10, kneeClosed_mps: 0.22 },
         hsrEnvelope: { open_Ns_m: 1600, base_Ns_m: 2800, closed_Ns_m: 4800, kneeOpen_mps: 0.10, kneeClosed_mps: 0.22 },
@@ -173,8 +174,8 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
     },
     endStops: {
       bottomOutStart_m: 0.056,
-      kBo_N_m2: 4.0e7,
-      cBo_Ns_m2: 8.0e4,
+      kBo_N_m2: 1.3e8, // [CALIBRATED ESTIMATE] arrests default 75 kg hits before S_max
+      cBo_Ns_m2: 2.0e5, // [CALIBRATED ESTIMATE]
       kTo_N_m2: 1.5e8,
       cTo_Ns_m2: 1.2e5,
       sealBreakaway_N: 28,
@@ -231,7 +232,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
           defaultPosition: 3,
           onsetFraction: 0.80,
           activeLength_m: 0.013,
-          coeffsByPosition_Ns_m: [450, 900, 1450, 2100, 2900], // [CALIBRATED ESTIMATE]
+          coeffsByPosition_Ns_m: [1000, 3500, 8500, 18000, 48000], // [CALIBRATED ESTIMATE] Pos 5 prevents the 75 kg Big Drop bottom-out
           verification: 'CALIBRATED_ESTIMATE',
         },
         lscEnvelope: { open_Ns_m: 2200, base_Ns_m: 3400, closed_Ns_m: 5400, kneeOpen_mps: 0.09, kneeClosed_mps: 0.18 },
@@ -245,8 +246,8 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
     },
     endStops: {
       bottomOutStart_m: 0.054,
-      kBo_N_m2: 3.0e7,
-      cBo_Ns_m2: 7.0e4,
+      kBo_N_m2: 1.3e8, // [CALIBRATED ESTIMATE] arrests default 75 kg hits before S_max
+      cBo_Ns_m2: 2.0e5, // [CALIBRATED ESTIMATE]
       kTo_N_m2: 1.5e8,
       cTo_Ns_m2: 1.2e5,
       sealBreakaway_N: 16,
@@ -353,3 +354,9 @@ export function getDefaultTuningForPlatform(
     wheelSetup: '29er',
   };
 }
+
+/** Static sag target band [% of max stroke] per suspension end. */
+export const SAG_TARGET_PCT = {
+  front: [15, 22],
+  rear: [25, 33],
+} as const;

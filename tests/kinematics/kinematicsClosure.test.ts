@@ -123,13 +123,11 @@ describe('Gate 3b — Closed-Form 4-Bar Horst-Link Kinematics & 512-Node Hermite
         CLOSURE_TOLERANCE_MM,
       );
 
-      // Strictly monotonic progressive leverage ratio (~2.80 -> ~2.22)
+      // Strictly monotonic progressive leverage ratio: 2.80 ± 0.02 -> 2.21 ± 0.02 (Gate 3b)
       const lrStart = leverageRatios[0]!;
       const lrEnd = leverageRatios[leverageRatios.length - 1]!;
-      expect(lrStart).toBeGreaterThan(2.74);
-      expect(lrStart).toBeLessThan(2.85);
-      expect(lrEnd).toBeGreaterThan(2.17);
-      expect(lrEnd).toBeLessThan(2.26);
+      expect(Math.abs(lrStart - 2.8)).toBeLessThanOrEqual(0.02);
+      expect(Math.abs(lrEnd - 2.21)).toBeLessThanOrEqual(0.02);
 
       for (let i = 0; i < leverageRatios.length - 1; i++) {
         expect(leverageRatios[i]!).toBeGreaterThan(leverageRatios[i + 1]!);

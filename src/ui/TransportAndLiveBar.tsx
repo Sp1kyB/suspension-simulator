@@ -48,6 +48,31 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
   const scrubberRef = useRef<HTMLInputElement | null>(null);
   const timeLabelRef = useRef<HTMLSpanElement | null>(null);
 
+  // Set while the thumb is held: releases the drag and restores the prior play state
+  const endScrubRef = useRef<(() => void) | null>(null);
+
+  const handleScrubStart = (ev: React.PointerEvent<HTMLInputElement>) => {
+    if (ev.button !== 0 || endScrubRef.current) {
+      return;
+    }
+    const wasPlaying = playbackController.getTransportSnapshot().isPlaying;
+    playbackController.pause();
+    const end = () => {
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      endScrubRef.current = null;
+      if (wasPlaying) {
+        playbackController.play();
+      }
+    };
+    // On window, so a release away from the slider still ends the drag
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    endScrubRef.current = end;
+  };
+
+  useEffect(() => () => endScrubRef.current?.(), []);
+
   useEffect(() => {
     const unsubTransport = playbackController.subscribeTransport((snap) => {
       setTransport(snap);
@@ -102,6 +127,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             <input
               type="range"
               className="control-slider"
+              aria-label="Speed"
               min={scenarioMeta.minSpeed_mps}
               max={scenarioMeta.maxSpeed_mps}
               step={0.5}
@@ -133,6 +159,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
                 className={`segmented__btn ${
                   Math.abs(transport.playbackRate - rate) < 1e-3 ? 'segmented__btn--active' : ''
                 }`}
+                aria-pressed={Math.abs(transport.playbackRate - rate) < 1e-3}
                 onClick={() => playbackController.setPlaybackRate(rate)}
               >
                 {rate}×
@@ -149,6 +176,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             max={1000}
             defaultValue={0}
             onChange={handleScrub}
+            onPointerDown={handleScrubStart}
           />
           <span ref={timeLabelRef} className="transport-time">
             0.00/0.0s
@@ -170,6 +198,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             className={`segmented__btn ${
               simulationMode === 'liveDrop' ? 'segmented__btn--active' : ''
             }`}
+            aria-pressed={simulationMode === 'liveDrop'}
             onClick={() => setSimulationMode('liveDrop')}
           >
             Drop Test
@@ -179,6 +208,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             className={`segmented__btn ${
               simulationMode === 'liveDyno' ? 'segmented__btn--active' : ''
             }`}
+            aria-pressed={simulationMode === 'liveDyno'}
             onClick={() => setSimulationMode('liveDyno')}
           >
             Dyno Shaker (1:1)
@@ -197,6 +227,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             <input
               type="range"
               className="control-slider"
+              aria-label="Drop Height"
               min={0.5}
               max={2.0}
               step={0.05}
@@ -228,6 +259,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             <input
               type="range"
               className="control-slider"
+              aria-label="Freq"
               min={0.5}
               max={15.0}
               step={0.1}
@@ -244,6 +276,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
             <input
               type="range"
               className="control-slider"
+              aria-label="Amp"
               min={Math.round(minAmp_m * 1000)}
               max={Math.round(maxAmp_m * 1000)}
               step={1}

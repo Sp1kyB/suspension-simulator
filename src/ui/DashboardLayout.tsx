@@ -74,6 +74,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                   className={`segmented__btn ${
                     viewportMode === 'fullBike' ? 'segmented__btn--active' : ''
                   }`}
+                  aria-pressed={viewportMode === 'fullBike'}
                   onClick={() => setViewportMode('fullBike')}
                 >
                   Full Bike
@@ -83,6 +84,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                   className={`segmented__btn ${
                     viewportMode === 'isolated' ? 'segmented__btn--active' : ''
                   }`}
+                  aria-pressed={viewportMode === 'isolated'}
                   onClick={() => setViewportMode('isolated')}
                 >
                   Isolated
@@ -96,6 +98,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                     className={`segmented__btn ${
                       rigMode === 'inFrame' ? 'segmented__btn--active' : ''
                     }`}
+                    aria-pressed={rigMode === 'inFrame'}
                     onClick={() => setRigMode('inFrame')}
                   >
                     In-Frame
@@ -105,6 +108,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                     className={`segmented__btn ${
                       rigMode === 'directBench' ? 'segmented__btn--active' : ''
                     }`}
+                    aria-pressed={rigMode === 'directBench'}
                     onClick={() => setRigMode('directBench')}
                   >
                     1:1 Bench
@@ -129,7 +133,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                   <div className="viewport-placeholder__sub">
                     Active platform: <strong>{platformId}</strong> · Wheel setup:{' '}
                     <strong>{wheelSetup === 'mullet' ? '29" / 27.5" Mullet' : '29" / 29"'}</strong>.
-                    Procedural Three.js rigs mount here in Milestone 4.
+                    No 3D viewport is mounted in this layout.
                   </div>
                 </div>
               </div>

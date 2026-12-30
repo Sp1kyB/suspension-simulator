@@ -7,7 +7,13 @@
  */
 
 import { getDefaultTuningForPlatform } from '../data/models';
-import { getHorstLinkLut } from '../physics/kinematics/horstLinkSolver';
+import type { FrameGeometrySpec } from '../physics/constants/frameGeometry';
+import {
+  type MutableHorstLinkPivots,
+  createHorstLinkLutSample,
+  createHorstLinkPivots,
+  getHorstLinkLut,
+} from '../physics/kinematics/horstLinkSolver';
 import { solveStaticSag } from '../physics/solvers/staticSagSolver';
 import type {
   BikePoseSnapshot,
@@ -16,9 +22,12 @@ import type {
   SimulationMode,
   StaticCurveData,
   StaticSagResult,
+  SuspensionPlatformId,
   SuspensionTuningParams,
   TelemetrySampleCursor,
   TelemetrySlab,
+  TrailRunConfig,
+  WheelSetupId,
 } from '../types/contracts';
 
 export type DataChangeReason = 'trailRun' | 'curves' | 'baseline' | 'liveTrace';
@@ -31,12 +40,17 @@ export interface TransportSnapshot {
   readonly mode: SimulationMode;
 }
 
-export interface PinnedBaselineSnapshot {
-  readonly slab: TelemetrySlab | null;
+/** One completed Trail Run solve: trace, curves, KPIs and the inputs that produced them. */
+export interface TrailRunRecord {
+  readonly slab: TelemetrySlab;
   readonly curves: StaticCurveData;
   readonly staticSag: StaticSagResult;
-  readonly kpis: RunKpiSummary | null;
   readonly tuning: SuspensionTuningParams;
+  readonly trail: TrailRunConfig;
+  readonly kpis: RunKpiSummary;
+}
+
+export interface PinnedBaselineSnapshot extends TrailRunRecord {
   readonly label: string;
 }
 
@@ -153,20 +167,27 @@ function computeCurvesFingerprint(curves: StaticCurveData): number {
   );
 }
 
+/** The unselected suspension end drawn (and held at sag) in Full Bike mode. */
+export function passivePlatformFor(platformId: SuspensionPlatformId): SuspensionPlatformId {
+  return platformId === 'fox38' ? 'floatX2' : 'fox38';
+}
+
 /**
  * Compute passive end static sag [m] in 2-DOF MVP so the unselected suspension end
- * sits accurately at nominal static sag in Full Bike 3D mode.
+ * sits at the static sag of the user's stored setup for it (ISS-047).
  */
-function computePassiveEndSag_m(tuning: SuspensionTuningParams): number {
-  const passivePlatform = tuning.platformId === 'fox38' ? 'floatX2' : 'fox38';
-  const basePassive = getDefaultTuningForPlatform(passivePlatform, tuning.riderMass_kg);
-  const passiveTuning: SuspensionTuningParams = {
-    ...basePassive,
+function computePassiveEndSag_m(
+  tuning: SuspensionTuningParams,
+  stored: SuspensionTuningParams | undefined,
+): number {
+  const base =
+    stored ?? getDefaultTuningForPlatform(passivePlatformFor(tuning.platformId), tuning.riderMass_kg);
+  return solveStaticSag({
+    ...base,
     riderMass_kg: tuning.riderMass_kg,
     wheelSetup: tuning.wheelSetup,
     rigMode: 'inFrame',
-  };
-  return solveStaticSag(passiveTuning).staticSag_m;
+  }).staticSag_m;
 }
 
 /**
@@ -246,8 +267,14 @@ export class PlaybackController {
   private activeTuning: SuspensionTuningParams | null = null;
   private passiveEndSag_m = 0.0195;
   private lastPassiveKey = '';
+  private lastPassiveSetup: SuspensionTuningParams | undefined;
+  private platformSetups: Readonly<
+    Partial<Record<SuspensionPlatformId, SuspensionTuningParams>>
+  > = {};
   private liveTraceCount = 0;
 
+  /** Survives Live mode overwriting the active buffers, so a pin never mixes the two. */
+  private lastTrailRun: TrailRunRecord | null = null;
   private pinnedBaseline: PinnedBaselineSnapshot | null = null;
 
   // Pre-allocated mutable cursors (zero GC inside 60 fps tick())
@@ -261,6 +288,12 @@ export class PlaybackController {
     rearStroke_m: 0,
     rearRockerAngle_rad: 0,
     rearPivots_mm: undefined,
+  };
+
+  private readonly lutScratch = createHorstLinkLutSample();
+  private readonly rearPivots: Readonly<Record<WheelSetupId, MutableHorstLinkPivots>> = {
+    '29er': createHorstLinkPivots('29er'),
+    mullet: createHorstLinkPivots('mullet'),
   };
 
   private readonly frameView: {
@@ -390,12 +423,8 @@ export class PlaybackController {
   }
 
   /** Ingest a completed deterministic Trail Run slab transferred from the Web Worker. */
-  public ingestTrailRun(payload: {
-    readonly slab: TelemetrySlab;
-    readonly curves: StaticCurveData;
-    readonly staticSag: StaticSagResult;
-    readonly tuning: SuspensionTuningParams;
-  }): void {
+  public ingestTrailRun(payload: TrailRunRecord): void {
+    this.lastTrailRun = payload;
     this.activeSlab = payload.slab;
     this.activeCurves = payload.curves;
     this.activeCurvesRef = payload.curves;
@@ -427,15 +456,14 @@ export class PlaybackController {
     copyCursor(payload.packet.latest, this.liveLatestSample);
     this.activeSlab = payload.packet.traceSlab;
     this.liveTraceCount = payload.packet.traceSampleCount;
+    // Weight and wheel edits move sag without touching the curves (ISS-035)
+    const sagChanged = payload.staticSag.staticSag_m !== this.activeStaticSag?.staticSag_m;
     this.activeStaticSag = payload.staticSag;
     this.activeTuning = payload.tuning;
     this.playheadTime_s = payload.packet.timestamp_s;
     this.updatePassiveEndSagIfNeeded(payload.tuning);
 
     copyCursor(this.liveLatestSample, this.currentSample);
-    if (this.pinnedBaseline?.slab && this.mode === 'trailRun') {
-      sampleSlabAtTime(this.pinnedBaseline.slab, this.playheadTime_s, this.ghostSample);
-    }
     this.updateBikePose();
 
     let curvesChanged = false;
@@ -451,7 +479,8 @@ export class PlaybackController {
       }
     }
 
-    if (curvesChanged) {
+    // 'curves' redraws the static chart layers, which include the sag reference lines
+    if (curvesChanged || sagChanged) {
       this.notifyData('curves');
     }
     this.notifyData('liveTrace');
@@ -459,23 +488,24 @@ export class PlaybackController {
   }
 
   /**
-   * Pin the current run/curves as Baseline A. Clones underlying TypedArrays so A/B ghosts
+   * Pin the last completed Trail Run as Baseline A. Clones underlying TypedArrays so A/B ghosts
    * survive wheel-setup changes, damper swaps, view toggles, and live ticks cleanly.
    */
-  public pinCurrentAsBaseline(
-    kpis: RunKpiSummary | null,
-    label: string,
+  public pinLastTrailRun(
+    buildLabel: (tuning: SuspensionTuningParams) => string,
   ): PinnedBaselineSnapshot | null {
-    if (!this.activeCurves || !this.activeStaticSag || !this.activeTuning) {
+    const run = this.lastTrailRun;
+    if (!run) {
       return null;
     }
     const snapshot: PinnedBaselineSnapshot = {
-      slab: this.activeSlab ? cloneSlab(this.activeSlab) : null,
-      curves: cloneCurves(this.activeCurves),
-      staticSag: { ...this.activeStaticSag },
-      kpis: kpis ? { ...kpis } : null,
-      tuning: { ...this.activeTuning },
-      label,
+      slab: cloneSlab(run.slab),
+      curves: cloneCurves(run.curves),
+      staticSag: { ...run.staticSag },
+      kpis: { ...run.kpis },
+      tuning: { ...run.tuning },
+      trail: { ...run.trail },
+      label: buildLabel(run.tuning),
     };
     this.pinnedBaseline = snapshot;
     this.sampleCurrentAndGhost();
@@ -556,11 +586,26 @@ export class PlaybackController {
 
   private updatePassiveEndSagIfNeeded(tuning: SuspensionTuningParams): void {
     const key = `${tuning.platformId}|${tuning.riderMass_kg.toFixed(2)}|${tuning.wheelSetup}`;
-    if (key === this.lastPassiveKey) {
+    const stored = this.platformSetups[passivePlatformFor(tuning.platformId)];
+    if (key === this.lastPassiveKey && stored === this.lastPassiveSetup) {
       return;
     }
     this.lastPassiveKey = key;
-    this.passiveEndSag_m = computePassiveEndSag_m(tuning);
+    this.lastPassiveSetup = stored;
+    this.passiveEndSag_m = computePassiveEndSag_m(tuning, stored);
+  }
+
+  /** Low-frequency: the user's stored per-platform setups, which define the passive end. */
+  public setPlatformSetups(
+    setups: Readonly<Partial<Record<SuspensionPlatformId, SuspensionTuningParams>>>,
+  ): void {
+    this.platformSetups = setups;
+    if (!this.activeTuning) {
+      return;
+    }
+    this.updatePassiveEndSagIfNeeded(this.activeTuning);
+    this.updateBikePose();
+    this.syncFrameViewAndNotify();
   }
 
   private sampleCurrentAndGhost(): void {
@@ -578,15 +623,13 @@ export class PlaybackController {
     const lut = getHorstLinkLut(wheelSetup);
     const isFrontActive = (this.activeTuning?.platformId ?? 'fox38') === 'fox38';
 
-    this.bikePose.chassisHeave_m = this.currentSample.sprungZ_m;
-    this.bikePose.chassisPitch_rad = 0;
+    let rockerAngle_rad: number;
 
     if (isFrontActive) {
       this.bikePose.frontStroke_m = this.currentSample.stroke_m;
       this.bikePose.rearStroke_m = this.passiveEndSag_m;
-      const passiveSample = lut.evaluateFromStrokeMm(this.passiveEndSag_m * 1000);
-      this.bikePose.rearRockerAngle_rad = passiveSample.rockerAngle_rad;
-      this.bikePose.rearPivots_mm = lut.evaluatePivotsAtRockerAngle(passiveSample.rockerAngle_rad);
+      lut.evaluateFromStrokeInto(this.passiveEndSag_m * 1000, this.lutScratch);
+      rockerAngle_rad = this.lutScratch.rockerAngle_rad;
     } else {
       this.bikePose.frontStroke_m = this.passiveEndSag_m;
       this.bikePose.rearStroke_m = this.currentSample.stroke_m;
@@ -594,19 +637,63 @@ export class PlaybackController {
       // the 4-bar closes onto the drawn shock (ISS-005).
       const isDirectBench =
         this.mode === 'liveDyno' || this.activeTuning?.rigMode === 'directBench';
-      const rockerAngle_rad = isDirectBench
-        ? lut.evaluateFromStrokeMm(this.currentSample.stroke_m * 1000).rockerAngle_rad
-        : this.currentSample.rockerAngle_rad;
-      this.bikePose.rearRockerAngle_rad = rockerAngle_rad;
-      this.bikePose.rearPivots_mm = lut.evaluatePivotsAtRockerAngle(rockerAngle_rad);
+      if (isDirectBench) {
+        lut.evaluateFromStrokeInto(this.currentSample.stroke_m * 1000, this.lutScratch);
+        rockerAngle_rad = this.lutScratch.rockerAngle_rad;
+      } else {
+        rockerAngle_rad = this.currentSample.rockerAngle_rad;
+      }
     }
+
+    const pivots = this.rearPivots[wheelSetup];
+    lut.evaluatePivotsInto(rockerAngle_rad, pivots);
+    this.bikePose.rearRockerAngle_rad = rockerAngle_rad;
+    this.bikePose.rearPivots_mm = pivots;
+    this.solveChassisPose(lut.geometry, pivots);
+  }
+
+  /**
+   * Closed-form rigid-chassis heave and pitch that put both tyres at the same ground clearance.
+   * The drawn tyres are rigid, so a loaded (deflected) tyre sits flush on the ground plane. In
+   * flight both wheels carry the active wheel's clearance: the 2-DOF model has no pitch dynamics.
+   */
+  private solveChassisPose(geom: FrameGeometrySpec, pivots: MutableHorstLinkPivots): void {
+    const { frontStroke_m } = this.bikePose;
+    const frontRadius_m = geom.frontWheelRadius_mm * 1e-3;
+    const bbHeight_m = geom.bbHeight_mm * 1e-3;
+
+    // Axles relative to the bottom bracket, which is the heave / pitch origin of the 3D rig
+    const frontX_m =
+      (geom.pAxle0.x + geom.wheelbase_mm) * 1e-3 - frontStroke_m * Math.cos(geom.hta_rad);
+    const frontY_m = frontRadius_m - bbHeight_m + frontStroke_m * Math.sin(geom.hta_rad);
+    const dx_m = frontX_m - pivots.axle.x * 1e-3;
+    const dy_m = frontY_m - pivots.axle.y * 1e-3;
+
+    // dx * sin(pitch) + dy * cos(pitch) = frontRadius - rearRadius
+    const radiusDiff_m = frontRadius_m - geom.rearWheelRadius_mm * 1e-3;
+    const pitch_rad = Math.asin(radiusDiff_m / Math.hypot(dx_m, dy_m)) - Math.atan2(dy_m, dx_m);
+
+    // The dyno clamps the chassis and drives the wheel, so its wheel height is not a ground clearance
+    const clearance_m =
+      this.mode === 'liveDyno'
+        ? 0
+        : Math.max(0, this.currentSample.unsprungZ_m - this.currentSample.terrainZ_m);
+
+    this.bikePose.chassisPitch_rad = pitch_rad;
+    this.bikePose.chassisHeave_m =
+      clearance_m +
+      frontRadius_m -
+      bbHeight_m -
+      (frontX_m * Math.sin(pitch_rad) + frontY_m * Math.cos(pitch_rad));
   }
 
   private syncFrameViewAndNotify(): void {
     this.frameView.mode = this.mode;
     this.frameView.playheadTime_s = this.playheadTime_s;
     this.frameView.duration_s = this.activeSlab?.duration_s ?? 0;
-    this.frameView.ghost = this.pinnedBaseline?.slab ? this.ghostSample : null;
+    // The baseline is a Trail Run trace, so it has no meaning on the Live clock (ISS-033)
+    this.frameView.ghost =
+      this.mode === 'trailRun' && this.pinnedBaseline?.slab ? this.ghostSample : null;
     this.frameView.liveTraceCount = this.liveTraceCount;
 
     for (const listener of this.frameListeners) {

@@ -12,10 +12,12 @@ import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'rea
 import * as THREE from 'three';
 import { getFrameGeometry } from '../../physics/constants/frameGeometry';
 import { getHorstLinkLut } from '../../physics/kinematics/horstLinkSolver';
-import type { PlaybackFrameView } from '../../telemetry/playbackController';
+import { getDefaultTuningForPlatform } from '../../data/models';
+import { passivePlatformFor, type PlaybackFrameView } from '../../telemetry/playbackController';
 import type {
   DamperVariantId,
   SuspensionPlatformId,
+  SuspensionTuningParams,
   WheelSetupId,
 } from '../../types/contracts';
 import { FloatX2ProceduralRig } from './FloatX2ProceduralRig';
@@ -39,6 +41,8 @@ export interface FullBikeEnduroRigProps {
   readonly hscClicksOut: number;
   readonly lsrClicksOut: number;
   readonly hsrClicksOut: number;
+  /** Stored setup of the unselected end; model defaults when omitted. */
+  readonly passiveTuning?: SuspensionTuningParams;
   readonly cutaway?: boolean;
 }
 
@@ -166,6 +170,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
       hscClicksOut,
       lsrClicksOut,
       hsrClicksOut,
+      passiveTuning,
       cutaway = false,
     },
     ref,
@@ -457,6 +462,18 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     );
 
     const isCoil = platformId === 'superDeluxeCoil';
+    const passive =
+      passiveTuning ?? getDefaultTuningForPlatform(passivePlatformFor(platformId));
+    const activeDials = {
+      damperVariantId,
+      volumeTokens,
+      lscClicksOut,
+      hscClicksOut,
+      lsrClicksOut,
+      hsrClicksOut,
+    };
+    const forkSetup = platformId === 'fox38' ? activeDials : passive;
+    const airShockSetup = platformId === 'floatX2' ? activeDials : passive;
     const showRearCutaway = cutaway && platformId === 'floatX2';
     const showForkCutaway = cutaway && platformId === 'fox38';
 
@@ -480,7 +497,12 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         <gridHelper args={[10, 40, '#2a394a', '#17212c']} position={[0.18, 0.001, 0]} />
 
         {/* Articulated Bike Root (heave/pitch driven in applyPose) */}
-        <group ref={bikeRootRef} position={[0, layout.yBb0, 0]} name="bike-root">
+        <group
+          ref={bikeRootRef}
+          position={[0, layout.yBb0, 0]}
+          userData={{ restY_m: layout.yBb0 }}
+          name="bike-root"
+        >
           {/* Front Triangle */}
           <group name="front-triangle">
             {/* Down Tube */}
@@ -586,10 +608,12 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           <group position={layout.crown} rotation={[0, 0, layout.forkRotZ]}>
             <Fox38ProceduralRig
               ref={forkRef}
-              damperVariantId={damperVariantId === 'gripX2' ? 'gripX2' : 'grip2'}
-              volumeTokens={platformId === 'fox38' ? volumeTokens : 2}
-              lscClicksOut={platformId === 'fox38' ? lscClicksOut : 10}
-              hscClicksOut={platformId === 'fox38' ? hscClicksOut : 5}
+              damperVariantId={forkSetup.damperVariantId === 'gripX2' ? 'gripX2' : 'grip2'}
+              volumeTokens={forkSetup.volumeTokens}
+              lscClicksOut={forkSetup.lscClicksOut}
+              hscClicksOut={forkSetup.hscClicksOut}
+              lsrClicksOut={forkSetup.lsrClicksOut}
+              hsrClicksOut={forkSetup.hsrClicksOut}
               cutaway={showForkCutaway}
             />
           </group>
@@ -755,11 +779,11 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             ) : (
               <FloatX2ProceduralRig
                 ref={rearShockRef}
-                volumeTokens={platformId === 'floatX2' ? volumeTokens : 1}
-                lscClicksOut={platformId === 'floatX2' ? lscClicksOut : 12}
-                hscClicksOut={platformId === 'floatX2' ? hscClicksOut : 5}
-                lsrClicksOut={platformId === 'floatX2' ? lsrClicksOut : 9}
-                hsrClicksOut={platformId === 'floatX2' ? hsrClicksOut : 4}
+                volumeTokens={airShockSetup.volumeTokens}
+                lscClicksOut={airShockSetup.lscClicksOut}
+                hscClicksOut={airShockSetup.hscClicksOut}
+                lsrClicksOut={airShockSetup.lsrClicksOut}
+                hsrClicksOut={airShockSetup.hsrClicksOut}
                 cutaway={showRearCutaway}
               />
             )}

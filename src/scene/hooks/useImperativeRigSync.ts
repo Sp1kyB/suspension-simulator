@@ -7,8 +7,22 @@
 import { useFrame } from '@react-three/fiber';
 import type { RefObject } from 'react';
 import { playbackController } from '../../telemetry/playbackController';
+import type { FullBikeFraming } from '../cameraFraming';
 import type { FullBikeRigHandle } from '../rigs/FullBikeEnduroRig';
 import type { ProceduralRigHandle } from '../rigs/rigTypes';
+
+/** Used until the camera has been fitted to the mounted rig (see cameraFraming). */
+const DEFAULT_FRAMING: FullBikeFraming = { halfView_m: 0.754, headroom_m: 0.1 };
+const FULL_BIKE_PERSPECTIVE_GAIN = 1.45; // Extra zoom-out: the camera looks slightly down on a high bike
+
+/** Camera zoom that keeps both the airborne Full Bike and the ground datum in frame. */
+export function getFullBikeZoom(
+  chassisHeave_m: number,
+  { halfView_m, headroom_m }: FullBikeFraming = DEFAULT_FRAMING,
+): number {
+  const excess_m = Math.max(0, chassisHeave_m - headroom_m);
+  return halfView_m / (halfView_m + excess_m * FULL_BIKE_PERSPECTIVE_GAIN);
+}
 
 export interface UseImperativeRigSyncOptions {
   readonly fullBikeRef: RefObject<FullBikeRigHandle | null>;
@@ -21,7 +35,7 @@ export function useImperativeRigSync({
   isolatedRigRef,
   driveClock = true,
 }: UseImperativeRigSyncOptions): void {
-  useFrame((_state, delta) => {
+  useFrame((state, delta) => {
     if (driveClock) {
       playbackController.tick(delta);
     }
@@ -30,6 +44,14 @@ export function useImperativeRigSync({
     const fullBike = fullBikeRef.current;
     if (fullBike) {
       fullBike.applyPose(frame);
+    }
+
+    const zoom = fullBike
+      ? getFullBikeZoom(frame.bikePose.chassisHeave_m, state.camera.userData.fullBikeFraming)
+      : 1;
+    if (state.camera.zoom !== zoom) {
+      state.camera.zoom = zoom;
+      state.camera.updateProjectionMatrix();
     }
 
     const isolated = isolatedRigRef.current;

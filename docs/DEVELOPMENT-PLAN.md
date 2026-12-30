@@ -29,7 +29,7 @@ flowchart LR
   end
 
   subgraph Worker["Dedicated Physics Web Worker (1000–4000 Hz RK4)"]
-    Solver["Deterministic Trail Solver (<2.5 ms)"]
+    Solver["Deterministic Trail Solver (~20-50 ms)"]
     LiveLoop["Live Accumulator (dt_wall <= 50 ms)"]
   end
 

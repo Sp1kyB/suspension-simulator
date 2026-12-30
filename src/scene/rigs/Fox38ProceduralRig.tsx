@@ -14,6 +14,8 @@ export interface Fox38ProceduralRigProps {
   readonly volumeTokens: number;
   readonly lscClicksOut: number;
   readonly hscClicksOut: number;
+  readonly lsrClicksOut: number;
+  readonly hsrClicksOut: number;
   readonly cutaway?: boolean;
   readonly position?: readonly [number, number, number];
   readonly rotation?: readonly [number, number, number];
@@ -28,6 +30,16 @@ const AIR_SHAFT_LEN_M = 0.34;
 const BOTTOM_OUT_RING_Y_M = -0.222;
 const LOWER_LEG_TOP_Y_M = -0.228;
 const LOWER_LEG_LEN_M = FOX38_DIM.axleToCrown0_m + LOWER_LEG_TOP_Y_M - 0.005;
+// Flattened brake arch: clears the 372 mm tyre below it and the crown at 170 mm of travel
+const ARCH_CENTRE_Y_M = -0.252;
+const ARCH_FLATTEN = 0.8;
+/** Underside of the damper-side lower leg, where the rebound dials sit. */
+const REBOUND_DIAL_Y_M = -FOX38_DIM.axleToCrown0_m - 0.026;
+
+/** Crown bridge: widest span runs along Z, the lateral axis the two stanchions sit on. */
+export function createCrownBridgeGeometry(): THREE.BoxGeometry {
+  return new THREE.BoxGeometry(0.048, 0.036, FOX38_DIM.stanchionHalfSpacing_m * 2 + 0.044);
+}
 
 export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
   function Fox38ProceduralRig(
@@ -36,6 +48,8 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
       volumeTokens,
       lscClicksOut,
       hscClicksOut,
+      lsrClicksOut,
+      hsrClicksOut,
       cutaway = false,
       position,
       rotation,
@@ -56,11 +70,7 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
         FOX38_DIM.steererLength_m,
         24,
       );
-      const crownBridge = new THREE.BoxGeometry(
-        FOX38_DIM.stanchionHalfSpacing_m * 2 + 0.044,
-        0.036,
-        0.048,
-      );
+      const crownBridge = createCrownBridgeGeometry();
       const crownBoss = new THREE.CylinderGeometry(0.025, 0.027, 0.044, 24);
       const stanchion = new THREE.CylinderGeometry(
         FOX38_DIM.stanchionRadius_m,
@@ -74,6 +84,10 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
       const damperDialInner = new THREE.CylinderGeometry(0.0085, 0.0085, 0.012, 16);
       const dialTab = new THREE.BoxGeometry(0.028, 0.005, 0.005);
       const variantRing = new THREE.TorusGeometry(0.0208, 0.0022, 10, 28);
+      // GRIP X2: wider, taller octagonal cap with a heavy collar
+      const x2Cap = new THREE.CylinderGeometry(0.025, 0.025, 0.022, 8);
+      const x2Collar = new THREE.TorusGeometry(0.0255, 0.0038, 10, 8);
+      const tokenPip = new THREE.CylinderGeometry(0.011, 0.011, 0.006, 16);
 
       // Internal air chamber parts (cutaway-ready)
       const airShaft = new THREE.CylinderGeometry(0.005, 0.005, AIR_SHAFT_LEN_M, 16);
@@ -92,7 +106,7 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
         LOWER_LEG_LEN_M,
         24,
       );
-      const archTop = new THREE.TorusGeometry(0.065, 0.012, 12, 24, Math.PI);
+      const archTop = new THREE.TorusGeometry(0.065, 0.008, 12, 24, Math.PI);
       const wiperSeal = new THREE.CylinderGeometry(0.0252, 0.0258, 0.014, 24);
       const sagORing = new THREE.TorusGeometry(0.0195, 0.0024, 10, 24);
       const bottomOutRing = new THREE.TorusGeometry(0.0218, 0.0042, 10, 24);
@@ -111,6 +125,9 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
         damperDialInner,
         dialTab,
         variantRing,
+        x2Cap,
+        x2Collar,
+        tokenPip,
         airShaft,
         airPiston,
         token,
@@ -169,6 +186,11 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
         metalness: 0.1,
         roughness: 0.45,
       });
+      const reboundRed = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.rockShoxRed,
+        metalness: 0.68,
+        roughness: 0.28,
+      });
       const bottomOut = new THREE.MeshStandardMaterial({
         color: RIG_PALETTE.elastomerAmber,
         metalness: 0.08,
@@ -186,6 +208,7 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
         cncSilver,
         rubber,
         tokenOrange,
+        reboundRed,
         bottomOut,
       };
     }, []);
@@ -248,6 +271,9 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
     const maxLsc = damperVariantId === 'gripX2' ? 18 : 16;
     const lscAngle = ((maxLsc - clampNumber(lscClicksOut, 0, maxLsc)) / maxLsc) * Math.PI * 1.6;
     const hscAngle = ((8 - clampNumber(hscClicksOut, 0, 8)) / 8) * Math.PI * 1.4;
+    const lsrAngle = ((16 - clampNumber(lsrClicksOut, 0, 16)) / 16) * Math.PI * 1.6;
+    const hsrAngle = ((8 - clampNumber(hsrClicksOut, 0, 8)) / 8) * Math.PI * 1.4;
+    const isX2 = damperVariantId === 'gripX2';
     const legX = FOX38_DIM.stanchionHalfSpacing_m;
 
     return (
@@ -306,6 +332,21 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
               frustumCulled={false}
             />
 
+            {/* External token count: one disc per installed spacer above the air cap */}
+            <group name="fox38-token-indicator" position={[0.022, 0, 0]}>
+              {Array.from(
+                { length: Math.round(clampNumber(volumeTokens, 0, MAX_TOKENS)) },
+                (_, i) => (
+                  <mesh
+                    key={i}
+                    geometry={geometries.tokenPip}
+                    material={materials.tokenOrange}
+                    position={[0, 0.043 + i * 0.009, 0]}
+                  />
+                ),
+              )}
+            </group>
+
             {/* Internal Air Piston & Shaft */}
             <group ref={pistonGroupRef} position={[0, PISTON_BASE_Y_M, 0]}>
               <mesh geometry={geometries.airPiston} material={materials.cncSilver} />
@@ -324,16 +365,17 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
               material={materials.kashima}
               position={[0, -0.185, 0]}
             />
+            {/* GRIP2: round black cap with blue ring. GRIP X2: wide octagonal cap, gold collar */}
             <mesh
-              geometry={geometries.damperBaseCap}
+              name="fox38-damper-cap"
+              geometry={isX2 ? geometries.x2Cap : geometries.damperBaseCap}
               material={materials.anodizedBlack}
               position={[0, 0.029, 0]}
             />
-            {/* Visual distinction between GRIP2 (black ring) and GRIP X2 (gold/wide cap accent) */}
             <mesh
-              geometry={geometries.variantRing}
-              material={damperVariantId === 'gripX2' ? materials.kashima : materials.foxBlue}
-              position={[0, damperVariantId === 'gripX2' ? 0.025 : 0.021, 0]}
+              geometry={isX2 ? geometries.x2Collar : geometries.variantRing}
+              material={isX2 ? materials.kashima : materials.foxBlue}
+              position={[0, isX2 ? 0.038 : 0.021, 0]}
               rotation={[Math.PI * 0.5, 0, 0]}
             />
             {/* HSC Outer Dial (Blue) */}
@@ -374,10 +416,12 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
 
           {/* Horseshoe Brake Arch */}
           <mesh
+            name="fox38-brake-arch"
             geometry={geometries.archTop}
             material={materials.foxOrange}
-            position={[0.024, LOWER_LEG_TOP_Y_M + 0.015, 0]}
+            position={[0.024, ARCH_CENTRE_Y_M, 0]}
             rotation={[0, Math.PI * 0.5, 0]}
+            scale={[1, ARCH_FLATTEN, 1]}
           />
 
           {/* Dust Wiper Seals */}
@@ -405,6 +449,34 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
             position={[0, BOTTOM_OUT_RING_Y_M + 0.014, legX]}
             rotation={[Math.PI * 0.5, 0, 0]}
           />
+
+          {/* HSR (outer, red) / LSR (inner, black) rebound dials under the damper leg */}
+          <group
+            name="fox38-hsr-dial"
+            position={[0.006, REBOUND_DIAL_Y_M, legX]}
+            rotation={[0, hsrAngle, 0]}
+          >
+            <mesh geometry={geometries.damperDialOuter} material={materials.reboundRed} />
+            <mesh
+              geometry={geometries.dialTab}
+              material={materials.cncSilver}
+              position={[0, -0.005, 0]}
+            />
+          </group>
+          <group
+            name="fox38-lsr-dial"
+            position={[0.006, REBOUND_DIAL_Y_M - 0.008, legX]}
+            rotation={[0, lsrAngle, 0]}
+          >
+            <mesh geometry={geometries.damperDialInner} material={materials.anodizedBlack} />
+            {/* One-sided pointer: the dial sweeps past half a turn */}
+            <mesh
+              geometry={geometries.dialTab}
+              material={materials.cncSilver}
+              position={[0.0042, -0.006, 0]}
+              scale={[0.3, 0.6, 0.6]}
+            />
+          </group>
 
           {/* Dropouts & 15x110 Boost Thru-Axle at exact (AXLE_OFFSET, -AXLE_TO_CROWN_0, 0) */}
           <mesh

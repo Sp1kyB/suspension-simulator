@@ -6,9 +6,15 @@
 
 import { TYRE_CONTACT_EPS_M } from '../constants/oemSpecs';
 
+/** Contact force is exactly zero at and below this deflection, in units of eps [CALIBRATED ESTIMATE] */
+const TYRE_CUTOFF_EPS = -4.0;
+/** Deflection from which the softplus law is unmodified, in units of eps [CALIBRATED ESTIMATE] */
+const TYRE_FADE_END_EPS = -2.0;
+
 /**
  * Evaluate unilateral non-adhesive tyre vertical contact force [N].
  *  - Airborne zero-force flight for delta_t <= -4 * eps
+ *  - C^1 smoothstep fade from that cutoff to -2 * eps, so the force has no step there (ISS-061)
  *  - Softplus C^1 contact onset around delta_t = 0
  *  - Strictly non-adhesive: max(0, k_t * delta_eff + c_t * sigma(delta_t/eps) * deltaDot_t)
  */
@@ -20,7 +26,7 @@ export function evaluateTyreForce(
   eps_m: number = TYRE_CONTACT_EPS_M,
 ): number {
   const x = deltaT_m / eps_m;
-  if (x <= -4.0) {
+  if (x <= TYRE_CUTOFF_EPS) {
     return 0;
   }
   let deltaEff: number;
@@ -33,7 +39,11 @@ export function evaluateTyreForce(
     deltaEff = eps_m * Math.log1p(expX);
     sigma = expX / (1.0 + expX);
   }
-  const f = kTyre_N_m * deltaEff + cTyre_Ns_m * sigma * deltaTDot_mps;
+  let f = kTyre_N_m * deltaEff + cTyre_Ns_m * sigma * deltaTDot_mps;
+  if (x < TYRE_FADE_END_EPS) {
+    const t = (x - TYRE_CUTOFF_EPS) / (TYRE_FADE_END_EPS - TYRE_CUTOFF_EPS);
+    f *= t * t * (3 - 2 * t);
+  }
   return f > 0 ? f : 0;
 }
 
@@ -52,7 +62,19 @@ export function solveStaticTyreDeflection(
   if (y > 30.0) {
     return staticLoad_N / kTyre_N_m;
   }
-  return eps_m * Math.log(Math.expm1(y));
+  const delta_m = eps_m * Math.log(Math.expm1(y));
+  if (delta_m >= TYRE_FADE_END_EPS * eps_m) {
+    return delta_m;
+  }
+  // Featherweight loads inside the fade have no closed-form inverse
+  let lo = TYRE_CUTOFF_EPS * eps_m;
+  let hi = TYRE_FADE_END_EPS * eps_m;
+  for (let i = 0; i < 60; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (evaluateTyreForce(mid, 0, kTyre_N_m, 0, eps_m) < staticLoad_N) lo = mid;
+    else hi = mid;
+  }
+  return 0.5 * (lo + hi);
 }
 
 /**

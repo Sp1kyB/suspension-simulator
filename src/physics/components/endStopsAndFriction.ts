@@ -6,16 +6,22 @@
 
 import type { EndStopAndFrictionSpec } from '../../types/contracts';
 
-/** Mechanical solid-stop wall constants strictly outside [−3 mm, maxStroke_m] (normal riding unchanged). */
-const HARD_BO_K_N_M2 = 6.0e11;
-const HARD_BO_C_NS_M2 = 3.0e7;
-const HARD_TO_THRESHOLD_M = -0.003;
-const HARD_TO_K_N_M2 = 2.0e11;
-const HARD_TO_C_NS_M2 = 2.0e7;
+/**
+ * Solid backstop for extreme overloads only: a C^1 quadratic contact beyond the bumper's full
+ * compression (s > S_max) and beyond the top-out pad (s < -3 mm). Sized so the 2.0 m / 115 kg corner
+ * stays inside [-5 mm, S_max + 2 mm] (elastic force <= 40 kN at 2 mm) while remaining resolvable at
+ * 8 kHz on the unsprung mass. Stock 75 kg hits at 7.5 m/s must be arrested by the MCU bumper alone.
+ */
+/** Backstop quadratic stiffness [N/m^2] [CALIBRATED ESTIMATE] */
+export const BACKSTOP_K_N_M2 = 1.0e10;
+/** Backstop compression-only damping [N*s/m^2] [CALIBRATED ESTIMATE] */
+export const BACKSTOP_C_NS_M2 = 5.0e6;
+/** Stroke at which the top-out backstop engages [m] [CALIBRATED ESTIMATE] */
+export const TOP_OUT_BACKSTOP_START_M = -0.003;
 
 /**
  * Progressive quadratic MCU bottom-out bumper force [N] with non-adhesive hysteresis damping.
- * Includes a C^1 mechanical solid-stop wall strictly above `maxStroke_m` when provided.
+ * Includes the C^1 solid backstop strictly above `maxStroke_m` when provided.
  * Returns 0 for s <= bottomOutStart_m.
  */
 export function evaluateBottomOutForce(
@@ -32,14 +38,14 @@ export function evaluateBottomOutForce(
   let force = spec.kBo_N_m2 * d * d + spec.cBo_Ns_m2 * d * vComp;
   if (maxStroke_m !== undefined && stroke_m > maxStroke_m) {
     const dHard = stroke_m - maxStroke_m;
-    force += HARD_BO_K_N_M2 * dHard * dHard + HARD_BO_C_NS_M2 * dHard * vComp;
+    force += BACKSTOP_K_N_M2 * dHard * dHard + BACKSTOP_C_NS_M2 * dHard * vComp;
   }
   return force > 0 ? force : 0;
 }
 
 /**
  * Progressive quadratic NBR/MCU top-out bumper force [N] with non-adhesive extension damping.
- * Includes a C^1 mechanical top-out stop strictly below -3.0 mm.
+ * Includes the C^1 solid backstop strictly below TOP_OUT_BACKSTOP_START_M.
  * Negative sign opposes further extension below s = 0. Returns 0 for s >= 0.
  */
 export function evaluateTopOutForce(
@@ -53,9 +59,9 @@ export function evaluateTopOutForce(
   const d = -stroke_m;
   const vExt = shaftVel_mps < 0 ? -shaftVel_mps : 0;
   let mag = spec.kTo_N_m2 * d * d + spec.cTo_Ns_m2 * d * vExt;
-  if (stroke_m < HARD_TO_THRESHOLD_M) {
-    const dHardTo = HARD_TO_THRESHOLD_M - stroke_m;
-    mag += HARD_TO_K_N_M2 * dHardTo * dHardTo + HARD_TO_C_NS_M2 * dHardTo * vExt;
+  if (stroke_m < TOP_OUT_BACKSTOP_START_M) {
+    const dHardTo = TOP_OUT_BACKSTOP_START_M - stroke_m;
+    mag += BACKSTOP_K_N_M2 * dHardTo * dHardTo + BACKSTOP_C_NS_M2 * dHardTo * vExt;
   }
   return mag > 0 ? -mag : 0;
 }
@@ -76,7 +82,7 @@ export function evaluateEndStopForce(
   return 0;
 }
 
-/** Stored elastic potential energy in bottom-out and top-out MCU elastomers + solid-stop walls relative to s = 0 [J]. */
+/** Stored elastic potential energy in bottom-out and top-out MCU elastomers + solid backstops relative to s = 0 [J]. */
 export function evaluateEndStopPotentialEnergy(
   stroke_m: number,
   spec: EndStopAndFrictionSpec,
@@ -87,16 +93,16 @@ export function evaluateEndStopPotentialEnergy(
     let pe = (spec.kBo_N_m2 * d * d * d) / 3;
     if (maxStroke_m !== undefined && stroke_m > maxStroke_m) {
       const dHard = stroke_m - maxStroke_m;
-      pe += (HARD_BO_K_N_M2 * dHard * dHard * dHard) / 3;
+      pe += (BACKSTOP_K_N_M2 * dHard * dHard * dHard) / 3;
     }
     return pe;
   }
   if (stroke_m < 0) {
     const d = -stroke_m;
     let pe = (spec.kTo_N_m2 * d * d * d) / 3;
-    if (stroke_m < HARD_TO_THRESHOLD_M) {
-      const dHardTo = HARD_TO_THRESHOLD_M - stroke_m;
-      pe += (HARD_TO_K_N_M2 * dHardTo * dHardTo * dHardTo) / 3;
+    if (stroke_m < TOP_OUT_BACKSTOP_START_M) {
+      const dHardTo = TOP_OUT_BACKSTOP_START_M - stroke_m;
+      pe += (BACKSTOP_K_N_M2 * dHardTo * dHardTo * dHardTo) / 3;
     }
     return pe;
   }
@@ -116,9 +122,13 @@ export function evaluateFrictionForce(
     return 0;
   }
   const ratio = shaftVel_mps / spec.vBreakaway_mps;
+  const ratioSq = ratio * ratio;
+  // Both cut-offs are below double rounding: exp(-50) ~ 2e-22, and tanh(x) === 1 for x > 20
+  const stribeck = ratioSq > 50 ? 0 : Math.exp(-ratioSq);
   const mag =
     spec.sealDynamic_N +
-    (spec.sealBreakaway_N - spec.sealDynamic_N) * Math.exp(-(ratio * ratio)) +
+    (spec.sealBreakaway_N - spec.sealDynamic_N) * stribeck +
     spec.bushingMu * Math.abs(normalLoad_N);
-  return mag * Math.tanh(shaftVel_mps / spec.vFric_mps);
+  const x = shaftVel_mps / spec.vFric_mps;
+  return mag * (x > 20 ? 1 : x < -20 ? -1 : Math.tanh(x));
 }

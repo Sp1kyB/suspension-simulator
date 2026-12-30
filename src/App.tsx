@@ -6,7 +6,7 @@
 
 import { useCallback, useEffect, useRef } from 'react';
 import { SimViewportCanvas } from './scene/SimViewportCanvas';
-import { useSimConfigStore } from './store/useSimConfigStore';
+import { buildComparisonContext, useSimConfigStore } from './store/useSimConfigStore';
 import { playbackController } from './telemetry/playbackController';
 import type {
   SimulationMode,
@@ -21,6 +21,13 @@ function buildLiveStructuralKey(
   tuning: SuspensionTuningParams,
 ): string {
   return `${mode}|${tuning.platformId}|${tuning.damperVariantId}|${tuning.wheelSetup}|${tuning.rigMode}`;
+}
+
+function clearWorkerError(): void {
+  const state = useSimConfigStore.getState();
+  if (state.workerError !== null) {
+    state.setWorkerError(null);
+  }
 }
 
 export default function App() {
@@ -42,21 +49,30 @@ export default function App() {
   useEffect(() => {
     const client = getPhysicsWorkerClient();
 
-    const unsubRunComplete = client.onRunComplete((msg) => {
+    const unsubRunComplete = client.onRunComplete((msg, job) => {
       const state = useSimConfigStore.getState();
-      if (state.simulationMode === 'trailRun') {
-        playbackController.ingestTrailRun({
-          slab: msg.slab,
-          curves: msg.curves,
-          staticSag: msg.staticSag,
-          tuning: state.tuning,
-        });
+      // A solve that lands after a mode switch must not touch Live state
+      if (state.simulationMode !== 'trailRun') {
+        return;
       }
-      state.setRunResult({
+      playbackController.ingestTrailRun({
+        slab: msg.slab,
+        curves: msg.curves,
         staticSag: msg.staticSag,
+        tuning: job.tuning,
+        trail: job.trail,
+        kpis: msg.kpis,
+      });
+      state.setRunResult({
+        // Mid-drag results lag the dials; the store already holds the sag of the current tuning
+        staticSag: job.tuning === state.tuning ? msg.staticSag : state.staticSag,
         kpis: msg.kpis,
         computeTime_ms: msg.computeTime_ms,
+        context: buildComparisonContext(job.tuning, job.trail),
       });
+      if (client.hasPendingPrecompute()) {
+        state.setIsComputing(true);
+      }
     });
 
     // Zero-Commit Rule: NEVER invoke React or Zustand setState inside 60 Hz onLiveTick.
@@ -74,7 +90,11 @@ export default function App() {
     });
 
     const unsubError = client.onError((msg) => {
-      useSimConfigStore.getState().setWorkerError(msg.message);
+      const state = useSimConfigStore.getState();
+      state.setWorkerError(msg.message);
+      if (client.hasPendingPrecompute()) {
+        state.setIsComputing(true);
+      }
     });
 
     return () => {
@@ -108,26 +128,25 @@ export default function App() {
 
     lastTrailJobRef.current = null;
 
-    if (simulationMode === 'liveDyno' && !liveDynoRunning) {
-      if (activeLiveKeyRef.current !== null) {
-        client.stopLive();
-        activeLiveKeyRef.current = null;
-      }
-      return;
-    }
+    // Any live edit rebuilds a session lost to an error, so its message no longer applies
+    clearWorkerError();
+    // startLive drops any Trail Run solve still in flight, so nothing is computing any more
+    useSimConfigStore.getState().setIsComputing(false);
 
     const nextLiveKey = buildLiveStructuralKey(simulationMode, tuning);
     if (activeLiveKeyRef.current !== nextLiveKey) {
       const currentLiveDrop = useSimConfigStore.getState().liveDrop;
       client.startLive(simulationMode, tuning, currentLiveDrop, liveDyno);
       activeLiveKeyRef.current = nextLiveKey;
-      return;
+    } else {
+      client.patchLiveParams(tuning, liveDyno);
     }
-
-    client.patchLiveParams(tuning, liveDyno);
+    // A paused shaker keeps its session so dial and model edits still reach the curves and pose
+    client.setLivePaused(simulationMode === 'liveDyno' && !liveDynoRunning);
   }, [simulationMode, tuning, trail, liveDyno, liveDynoRunning]);
 
   const handleTriggerDrop = useCallback((dropHeight_m: number) => {
+    clearWorkerError();
     getPhysicsWorkerClient().triggerDrop(dropHeight_m);
   }, []);
 

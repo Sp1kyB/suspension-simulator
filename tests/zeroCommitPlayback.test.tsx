@@ -228,6 +228,8 @@ describe('Verification Gate 2: Zero-Commit React <Profiler> & Tab-Switch dt_wall
       curves: result.curves,
       staticSag: result.staticSag,
       tuning,
+      trail: trailConfig,
+      kpis: result.kpis,
     });
     playbackController.scrubTo(0);
 
@@ -373,6 +375,8 @@ describe('Verification Gate 2: Zero-Commit React <Profiler> & Tab-Switch dt_wall
       curves: result.curves,
       staticSag: result.staticSag,
       tuning: fox38Tuning,
+      trail: useSimConfigStore.getState().trail,
+      kpis: result.kpis,
     });
     playbackController.setPlaybackRate(0.5);
     playbackController.play();
@@ -403,6 +407,8 @@ describe('Verification Gate 2: Zero-Commit React <Profiler> & Tab-Switch dt_wall
       curves: result.curves,
       staticSag: result.staticSag,
       tuning,
+      trail: useSimConfigStore.getState().trail,
+      kpis: result.kpis,
     });
     playbackController.pause();
     playbackController.scrubTo(3.42);

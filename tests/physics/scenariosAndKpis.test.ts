@@ -1,16 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { TRAIL_SCENARIOS } from '../../src/physics/constants/oemSpecs';
-import { computeRunKpis } from '../../src/physics/kpi/computeKpis';
 import {
+  SUSPENSION_MODELS,
+  TRAIL_SCENARIOS,
+  getDefaultTuningForPlatform,
+} from '../../src/physics/constants/oemSpecs';
+import { computeRunKpis } from '../../src/physics/kpi/computeKpis';
+import { LiveSimulationStepper, runTrailSimulation } from '../../src/physics/solvers';
+import {
+  evaluateRawTerrainElevation_m,
   getScenarioHitWindows,
   sampleTerrain,
 } from '../../src/physics/tracks/scenarios';
 import {
   TELEMETRY_CHANNEL_COUNT,
   type StaticSagResult,
+  type SuspensionPlatformId,
+  type SuspensionTuningParams,
   type TelemetrySlab,
   type TrailScenarioId,
 } from '../../src/types/contracts';
+import { ALL_VARIANTS } from '../helpers/dialCorners';
 
 function makeMockSlab(sampleCount: number, sampleRate_Hz: number): TelemetrySlab {
   const bytesPerChannel = sampleCount * Float32Array.BYTES_PER_ELEMENT;
@@ -146,5 +155,239 @@ describe('M2-05: Hysteresis-Debounced KPI Calculator', () => {
     expect(kpis.peakChassisAccG).toBeCloseTo(3.0, 4);
     expect(kpis.rmsChassisAccG).toBeCloseTo(Math.sqrt(9 / 100), 4);
     expect(kpis.airborneTime_s).toBeCloseTo(0.05, 6);
+  });
+});
+
+const PLATFORMS: readonly SuspensionPlatformId[] = ['fox38', 'floatX2', 'superDeluxeCoil'];
+
+describe('ISS-008 / ISS-009 — runs start and settle at the displayed static sag', () => {
+  it('starts with zero chassis acceleration across springs, masses and wheel setups', () => {
+    const tunings: SuspensionTuningParams[] = PLATFORMS.flatMap((id) =>
+      [54, 75, 115].flatMap((kg) =>
+        (['29er', 'mullet'] as const).map((wheelSetup) => ({
+          ...getDefaultTuningForPlatform(id, kg),
+          wheelSetup,
+        })),
+      ),
+    );
+    tunings.push({ ...getDefaultTuningForPlatform('fox38', 115), airPsi: 50, volumeTokens: 0 });
+    tunings.push({ ...getDefaultTuningForPlatform('floatX2', 54), airPsi: 300, volumeTokens: 4 });
+    for (const tuning of tunings) {
+      const { slab } = runTrailSimulation(tuning, { scenarioId: 'bigDrop', riderSpeed_mps: 7.5 });
+      expect(Math.abs(slab.sprungAccG[0]!), JSON.stringify(tuning)).toBeLessThan(1e-4);
+    }
+  });
+
+  it('returns to static sag after Big Drop, so resting packing is zero on air and coil', () => {
+    for (const id of PLATFORMS) {
+      const { slab, staticSag } = runTrailSimulation(getDefaultTuningForPlatform(id, 75), {
+        scenarioId: 'bigDrop',
+        riderSpeed_mps: 7.5,
+      });
+      const restPacking = computeRunKpis(
+        slab,
+        staticSag,
+        SUSPENSION_MODELS[id].maxStroke_m,
+        [[7, 8]],
+      ).packingDriftPct;
+      expect(Math.abs(restPacking), id).toBeLessThan(0.1);
+    }
+  });
+
+  it('settles at static sag after a Live Drop', () => {
+    for (const id of PLATFORMS) {
+      const stepper = new LiveSimulationStepper('liveDrop', getDefaultTuningForPlatform(id, 75));
+      for (let i = 0; i < 160; i++) stepper.advance(0.05);
+      const offsetPct = stepper.getLatestSample().strokePct - stepper.getStaticSag().staticSagPct;
+      expect(Math.abs(offsetPct), id).toBeLessThan(0.2);
+    }
+  });
+});
+
+describe('ISS-010 — peak and RMS g come from every integration step', () => {
+  for (const id of PLATFORMS) {
+    it(`${id}: matches a dense 16 kHz trace and ignores the output sample rate`, () => {
+      const tuning = getDefaultTuningForPlatform(id, 75);
+      const trail = { scenarioId: 'squareEdgeHits', riderSpeed_mps: 12 } as const;
+      const run = runTrailSimulation(tuning, trail);
+      const sparse = runTrailSimulation(tuning, trail, { sampleRate_Hz: 50 });
+      expect(sparse.kpis.peakChassisAccG).toBe(run.kpis.peakChassisAccG);
+      expect(sparse.kpis.rmsChassisAccG).toBe(run.kpis.rmsChassisAccG);
+
+      // Reference statistics taken directly from a full-rate trace, independent of the accumulators
+      const dense = runTrailSimulation(tuning, trail, {
+        baseDt_s: 1 / 16000,
+        sampleRate_Hz: 16000,
+        disableAdaptiveSubstepping: true,
+      }).slab;
+      let peak = 0;
+      let sumSq = 0;
+      for (const g of dense.sprungAccG) {
+        peak = Math.max(peak, Math.abs(g));
+        sumSq += g * g;
+      }
+      const rms = Math.sqrt(sumSq / dense.sampleCount);
+      expect(Math.abs(run.kpis.peakChassisAccG / peak - 1)).toBeLessThan(0.01);
+      expect(Math.abs(run.kpis.rmsChassisAccG / rms - 1)).toBeLessThan(0.01);
+    });
+  }
+});
+
+describe('ISS-011 / ISS-037 — mixedEnduro is a fixed course in distance', () => {
+  it('has the same elevation and berm load at a given distance for every rider speed', () => {
+    for (let d = 0; d <= 90; d += 0.05) {
+      const ref = sampleTerrain('mixedEnduro', d / 7.5, 7.5, 'front');
+      for (const v of [2, 15]) {
+        const s = sampleTerrain('mixedEnduro', d / v, v, 'front');
+        expect(s.elevation_m).toBeCloseTo(ref.elevation_m, 9);
+        expect(s.externalG).toBeCloseTo(ref.externalG, 9);
+        expect(s.velocity_mps / v).toBeCloseTo(ref.velocity_mps / 7.5, 9);
+      }
+    }
+  });
+
+  it('moves hit windows with speed and changes the run KPIs', () => {
+    const tuning = getDefaultTuningForPlatform('fox38', 75);
+    expect(getScenarioHitWindows('mixedEnduro', 15)[0]![0]).toBeCloseTo(0.5, 9);
+    const runs = [2, 7.5, 15].map((riderSpeed_mps) =>
+      runTrailSimulation(tuning, { scenarioId: 'mixedEnduro', riderSpeed_mps }),
+    );
+    const kpis = runs.map((r) => r.kpis);
+    // The 1.2 m drop sets the whole-run peak at both higher speeds, so compare the root garden
+    const roots = [7.5, 15].map((v, i) => {
+      const [start_s, end_s] = getScenarioHitWindows('mixedEnduro', v)[1]!;
+      const { time_s, strokePct, sprungAccG } = runs[i + 1]!.slab;
+      const inRoots = (_: number, k: number) => time_s[k]! >= start_s && time_s[k]! <= end_s;
+      return {
+        peakPct: Math.max(...strokePct.filter(inRoots)),
+        peakG: Math.max(...sprungAccG.filter(inRoots).map(Math.abs)),
+      };
+    });
+    expect(kpis[1]!.peakTravelPct - kpis[0]!.peakTravelPct).toBeGreaterThan(1);
+    expect(roots[1]!.peakPct - roots[0]!.peakPct).toBeGreaterThan(1);
+    expect(roots[1]!.peakG).toBeGreaterThan(1.2 * roots[0]!.peakG);
+  });
+
+  it('approaches the 1.2 m drop on a flat deck and only leaves the ground at the 9.0 s lip', () => {
+    const at = (t_s: number) => sampleTerrain('mixedEnduro', t_s, 7.5, 'front').elevation_m;
+    for (let t = 8.0; t < 8.99; t += 0.005) expect(at(t)).toBeCloseTo(1.2, 9);
+    for (let t = 9.02; t <= 12; t += 0.01) expect(at(t)).toBeCloseTo(0, 9);
+
+    for (const id of PLATFORMS) {
+      const { slab } = runTrailSimulation(getDefaultTuningForPlatform(id, 75), {
+        scenarioId: 'mixedEnduro',
+        riderSpeed_mps: 7.5,
+      });
+      // First liftoff after the last root (d = 58.5 m, 7.8 s) has been ridden out
+      const i = slab.time_s.findIndex((t, k) => t > 8.3 && slab.tyreForce_N[k]! <= 1e-3);
+      expect(slab.time_s[i]!, id).toBeGreaterThan(8.99);
+      expect(slab.time_s[i]!, id).toBeLessThan(9.05);
+    }
+  });
+});
+
+describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', () => {
+  const run = (
+    [platformId, variantId]: (typeof ALL_VARIANTS)[number],
+    scenarioId: TrailScenarioId,
+    wheelSetup: '29er' | 'mullet' = '29er',
+  ) =>
+    runTrailSimulation(
+      { ...getDefaultTuningForPlatform(platformId, 75, variantId), wheelSetup },
+      { scenarioId, riderSpeed_mps: 7.5 },
+    );
+  const maxOver = (from_m: number, to_m: number, id: TrailScenarioId) => {
+    let peak = -Infinity;
+    for (let d = from_m; d <= to_m; d += 0.001) {
+      peak = Math.max(peak, evaluateRawTerrainElevation_m(id, d));
+    }
+    return peak;
+  };
+
+  for (const variant of ALL_VARIANTS) {
+    for (const wheelSetup of ['29er', 'mullet'] as const) {
+      it(`${variant.join('/')} ${wheelSetup}: every square edge gives 2.0-4.2 m/s fork / 0.8-1.6 m/s shock`, () => {
+        const [min_mps, max_mps] = variant[0] === 'fox38' ? [2.0, 4.2] : [0.8, 1.6];
+        for (const [scenarioId, edges_m] of [
+          ['squareEdgeHits', [5.0, 9.5, 14.5]],
+          ['mixedEnduro', [48.0, 53.25, 58.5]],
+        ] as const) {
+          const { slab } = run(variant, scenarioId, wheelSetup);
+          for (const edge_m of edges_m) {
+            let peak_mps = 0;
+            slab.shaftVel_mps.forEach((v, i) => {
+              const d = slab.time_s[i]! * 7.5;
+              if (d > edge_m - 0.5 && d < edge_m + 1.5) peak_mps = Math.max(peak_mps, v);
+            });
+            expect(peak_mps, `${scenarioId} ${edge_m} m`).toBeGreaterThanOrEqual(min_mps);
+            expect(peak_mps, `${scenarioId} ${edge_m} m`).toBeLessThanOrEqual(max_mps);
+          }
+        }
+      });
+    }
+
+    it(`${variant.join('/')}: Big Drop tops out in the air and lands at about -5.15 m/s`, () => {
+      const { slab, kpis } = run(variant, 'bigDrop');
+      const landing = slab.tyreForce_N.findIndex(
+        (f, i) => slab.time_s[i]! > 0.9 && f > 1e-3 && slab.tyreForce_N[i - 1]! <= 1e-3,
+      );
+      const vz_mps =
+        (slab.sprungZ_m[landing]! - slab.sprungZ_m[landing - 1]!) * slab.sampleRate_Hz;
+      expect(Math.abs(vz_mps + 5.15)).toBeLessThan(0.15);
+      expect(slab.strokePct[landing - 1]!).toBeLessThan(3.5);
+      expect(kpis.airborneTime_s).toBeGreaterThan(0.4);
+      expect(kpis.peakTravelPct).toBeGreaterThan(90);
+    });
+
+    it(`${variant.join('/')}: Berms / G-Outs load the shaft below 0.18 m/s without leaving the ground`, () => {
+      const { slab, kpis, staticSag } = run(variant, 'bermsGOuts');
+      expect(Math.max(...slab.shaftVel_mps)).toBeLessThan(0.18);
+      expect(kpis.airborneTime_s).toBe(0);
+      // Sustained mid-stroke support, not a bottom-out
+      expect(kpis.peakTravelPct - staticSag.staticSagPct).toBeGreaterThan(20);
+      expect(kpis.peakTravelPct).toBeLessThan(85);
+    });
+
+    it(`${variant.join('/')}: Braking Bumps pack the suspension below sag at chatter speeds`, () => {
+      const { slab, kpis } = run(variant, 'brakingBumps');
+      expect(kpis.packingDriftPct).toBeGreaterThan(5);
+      expect(kpis.bottomOutCount).toBe(0);
+      expect(Math.max(...slab.shaftVel_mps)).toBeGreaterThan(0.18);
+    });
+  }
+
+  it('matches the specified obstacle counts, heights and positions', () => {
+    const crests: number[] = [];
+    const bump = (d: number) => evaluateRawTerrainElevation_m('brakingBumps', d);
+    for (let i = 3500; i < 14_500; i++) {
+      const d = i / 1000;
+      if (bump(d) > bump(d - 0.001) && bump(d) >= bump(d + 0.001)) crests.push(d);
+    }
+    expect(crests).toHaveLength(18);
+    crests.forEach((d, i) => {
+      expect(Math.abs(d - (4.275 + 0.55 * i))).toBeLessThan(0.0011);
+      expect(bump(d)).toBeCloseTo(0.042, 4);
+    });
+
+    for (const [id, edges] of [
+      ['squareEdgeHits', [[5.0, 0.055], [9.5, 0.085], [14.5, 0.115]]],
+      ['mixedEnduro', [[48.0, 0.055], [53.25, 0.08], [58.5, 0.105]]],
+    ] as const) {
+      const deck_m = id === 'mixedEnduro' ? 1.2 : 0;
+      for (const [edge_m, height_m] of edges) {
+        const crest_m = maxOver(edge_m - 0.5, edge_m + 1.5, id) - deck_m;
+        expect(crest_m / height_m).toBeGreaterThan(0.98);
+        expect(crest_m / height_m).toBeLessThanOrEqual(1);
+        expect(evaluateRawTerrainElevation_m(id, edge_m) - deck_m).toBeCloseTo(height_m / 2, 9);
+      }
+    }
+
+    expect(maxOver(0, 60, 'bermsGOuts')).toBeCloseTo(0.25, 6);
+    for (const mid_s of [1.9, 5.1]) {
+      const g = (t_s: number) => sampleTerrain('bermsGOuts', t_s, 7.5, 'front').externalG;
+      expect(g(mid_s)).toBeCloseTo(1.35, 9);
+      expect(g(mid_s - 0.7)).toBeCloseTo(0, 9);
+      expect(g(mid_s + 0.7)).toBeCloseTo(0, 9);
+    }
   });
 });

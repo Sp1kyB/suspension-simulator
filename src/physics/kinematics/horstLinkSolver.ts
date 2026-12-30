@@ -7,7 +7,7 @@
  * with +X forward and +Y upward.
  */
 
-import type { HorstLinkPivots, Point2D, WheelSetupId } from '../../types/contracts';
+import type { HorstLinkPivots, WheelSetupId } from '../../types/contracts';
 import {
   FRAME_GEOMETRIES,
   type FrameGeometrySpec,
@@ -55,6 +55,44 @@ export interface HorstLinkLutScalarSample {
   readonly rockerAngle_rad: number;
 }
 
+/** Caller-owned scratch for the allocation-free LUT evaluators. */
+export type MutableHorstLinkLutSample = {
+  -readonly [K in keyof HorstLinkLutScalarSample]: HorstLinkLutScalarSample[K];
+};
+
+export function createHorstLinkLutSample(): MutableHorstLinkLutSample {
+  return { stroke_mm: 0, wheelTravel_mm: 0, leverageRatio: 0, rockerAngle_rad: 0 };
+}
+
+interface MutablePoint2D {
+  x: number;
+  y: number;
+}
+
+/** Caller-owned pivot set; only the four moving pivots are written, frame pins stay shared. */
+export interface MutableHorstLinkPivots extends HorstLinkPivots {
+  readonly horst: MutablePoint2D;
+  readonly axle: MutablePoint2D;
+  readonly rockerSeatstay: MutablePoint2D;
+  readonly shockUpper: MutablePoint2D;
+}
+
+export function createHorstLinkPivots(
+  geomOrSetup: FrameGeometrySpec | WheelSetupId = '29er',
+): MutableHorstLinkPivots {
+  const geom = resolveGeometry(geomOrSetup);
+  return {
+    bb: geom.pBB,
+    main: geom.pMain,
+    rockerFrame: geom.pRockerFrame,
+    shockLower: geom.pShockLower,
+    horst: { x: 0, y: 0 },
+    axle: { x: 0, y: 0 },
+    rockerSeatstay: { x: 0, y: 0 },
+    shockUpper: { x: 0, y: 0 },
+  };
+}
+
 function resolveGeometry(
   geomOrSetup: FrameGeometrySpec | WheelSetupId = '29er',
 ): FrameGeometrySpec {
@@ -70,7 +108,19 @@ export function solveHorstLinkPivotsAtRockerAngle(
   geomOrSetup: FrameGeometrySpec | WheelSetupId = '29er',
 ): HorstLinkPivots {
   const geom = resolveGeometry(geomOrSetup);
-  const { pBB, pMain, pRockerFrame, pShockLower, pRockerSeatstay0, pShockUpper0, derived } = geom;
+  const out = createHorstLinkPivots(geom);
+  solveHorstLinkPivotsInto(rockerAngle_rad, geom, out);
+  return out;
+}
+
+/** Allocation-free pivot solve. `out` must come from `createHorstLinkPivots` for the same geometry. */
+export function solveHorstLinkPivotsInto(
+  rockerAngle_rad: number,
+  geom: FrameGeometrySpec,
+  out: MutableHorstLinkPivots,
+): void {
+  const { horst, axle, rockerSeatstay, shockUpper } = out;
+  const { pMain, pRockerFrame, pRockerSeatstay0, pShockUpper0, derived } = geom;
 
   const cosT = Math.cos(rockerAngle_rad);
   const sinT = Math.sin(rockerAngle_rad);
@@ -80,19 +130,15 @@ export function solveHorstLinkPivotsAtRockerAngle(
   const rss0RelY = pRockerSeatstay0.y - pRockerFrame.y;
   const rssRelX = cosT * rss0RelX - sinT * rss0RelY;
   const rssRelY = sinT * rss0RelX + cosT * rss0RelY;
-  const rockerSeatstay: Point2D = {
-    x: pRockerFrame.x + rssRelX,
-    y: pRockerFrame.y + rssRelY,
-  };
+  rockerSeatstay.x = pRockerFrame.x + rssRelX;
+  rockerSeatstay.y = pRockerFrame.y + rssRelY;
 
   const su0RelX = pShockUpper0.x - pRockerFrame.x;
   const su0RelY = pShockUpper0.y - pRockerFrame.y;
   const suRelX = cosT * su0RelX - sinT * su0RelY;
   const suRelY = sinT * su0RelX + cosT * su0RelY;
-  const shockUpper: Point2D = {
-    x: pRockerFrame.x + suRelX,
-    y: pRockerFrame.y + suRelY,
-  };
+  shockUpper.x = pRockerFrame.x + suRelX;
+  shockUpper.y = pRockerFrame.y + suRelY;
 
   // 2. Lower-branch analytical circle-circle intersection of (P_main, L_cs) and (P_rss, L_ss)
   const dx = rockerSeatstay.x - pMain.x;
@@ -106,10 +152,8 @@ export function solveHorstLinkPivotsAtRockerAngle(
 
   const aOverD = a / d;
   const hOverD = h / d;
-  const horst: Point2D = {
-    x: pMain.x + aOverD * dx - hOverD * dy,
-    y: pMain.y + aOverD * dy + hOverD * dx,
-  };
+  horst.x = pMain.x + aOverD * dx - hOverD * dy;
+  horst.y = pMain.y + aOverD * dy + hOverD * dx;
 
   // 3. Reconstruct rear wheel axle rigidly attached to seatstay link (P_horst -> P_rss)
   const ssX = rockerSeatstay.x - horst.x;
@@ -120,21 +164,8 @@ export function solveHorstLinkPivotsAtRockerAngle(
   const nx = -uy;
   const ny = ux;
 
-  const axle: Point2D = {
-    x: horst.x + derived.axU_mm * ux + derived.axN_mm * nx,
-    y: horst.y + derived.axU_mm * uy + derived.axN_mm * ny,
-  };
-
-  return {
-    bb: pBB,
-    main: pMain,
-    rockerFrame: pRockerFrame,
-    shockLower: pShockLower,
-    horst,
-    axle,
-    rockerSeatstay,
-    shockUpper,
-  };
+  axle.x = horst.x + derived.axU_mm * ux + derived.axN_mm * nx;
+  axle.y = horst.y + derived.axU_mm * uy + derived.axN_mm * ny;
 }
 
 /**
@@ -543,6 +574,13 @@ export class HorstLinkHermiteLut {
    * Outside [-5 mm, +68 mm] stroke bounds, extrapolates C^1-linearly with safe rocker angle clamping.
    */
   public evaluateFromWheelTravelMm(deltaZw_mm: number): HorstLinkLutScalarSample {
+    const out = createHorstLinkLutSample();
+    this.evaluateFromWheelTravelInto(deltaZw_mm, out);
+    return out;
+  }
+
+  /** Allocation-free `evaluateFromWheelTravelMm` writing into caller-owned `out`. */
+  public evaluateFromWheelTravelInto(deltaZw_mm: number, out: MutableHorstLinkLutSample): void {
     const n = this.nodeCount;
     if (deltaZw_mm < this.zwMin_mm) {
       const dz = deltaZw_mm - this.zwMin_mm;
@@ -550,12 +588,11 @@ export class HorstLinkHermiteLut {
       const sEdge = this.zwToStroke_val[0] ?? LUT_MIN_STROKE_MM;
       const thetaEdge = this.zwToTheta_val[0] ?? 0;
       const thetaSlope = this.zwToTheta_slope[0] ?? 0;
-      return {
-        stroke_mm: sEdge + dz / lrEdge,
-        wheelTravel_mm: deltaZw_mm,
-        leverageRatio: lrEdge,
-        rockerAngle_rad: Math.min(SAFE_ROCKER_MAX_RAD, thetaEdge + dz * thetaSlope),
-      };
+      out.stroke_mm = sEdge + dz / lrEdge;
+      out.wheelTravel_mm = deltaZw_mm;
+      out.leverageRatio = lrEdge;
+      out.rockerAngle_rad = Math.min(SAFE_ROCKER_MAX_RAD, thetaEdge + dz * thetaSlope);
+      return;
     }
 
     if (deltaZw_mm > this.zwMax_mm) {
@@ -565,12 +602,11 @@ export class HorstLinkHermiteLut {
       const sEdge = this.zwToStroke_val[last] ?? this.sMax_mm;
       const thetaEdge = this.zwToTheta_val[last] ?? this.geometry.rockerAngleMin_rad;
       const thetaSlope = this.zwToTheta_slope[last] ?? 0;
-      return {
-        stroke_mm: sEdge + dz / lrEdge,
-        wheelTravel_mm: deltaZw_mm,
-        leverageRatio: lrEdge,
-        rockerAngle_rad: Math.max(SAFE_ROCKER_MIN_RAD, thetaEdge + dz * thetaSlope),
-      };
+      out.stroke_mm = sEdge + dz / lrEdge;
+      out.wheelTravel_mm = deltaZw_mm;
+      out.leverageRatio = lrEdge;
+      out.rockerAngle_rad = Math.max(SAFE_ROCKER_MIN_RAD, thetaEdge + dz * thetaSlope);
+      return;
     }
 
     const u = (deltaZw_mm - this.zwMin_mm) * this.zwInvStep;
@@ -599,12 +635,10 @@ export class HorstLinkHermiteLut {
       this.zwStep_mm,
     );
 
-    return {
-      stroke_mm,
-      wheelTravel_mm: deltaZw_mm,
-      leverageRatio,
-      rockerAngle_rad,
-    };
+    out.stroke_mm = stroke_mm;
+    out.wheelTravel_mm = deltaZw_mm;
+    out.leverageRatio = leverageRatio;
+    out.rockerAngle_rad = rockerAngle_rad;
   }
 
   /**
@@ -612,6 +646,13 @@ export class HorstLinkHermiteLut {
    * Outside [-5 mm, +68 mm] stroke bounds, extrapolates C^1-linearly with safe rocker angle clamping.
    */
   public evaluateFromStrokeMm(stroke_mm: number): HorstLinkLutScalarSample {
+    const out = createHorstLinkLutSample();
+    this.evaluateFromStrokeInto(stroke_mm, out);
+    return out;
+  }
+
+  /** Allocation-free `evaluateFromStrokeMm` writing into caller-owned `out`. */
+  public evaluateFromStrokeInto(stroke_mm: number, out: MutableHorstLinkLutSample): void {
     const n = this.nodeCount;
     if (stroke_mm < this.sMin_mm) {
       const ds = stroke_mm - this.sMin_mm;
@@ -619,12 +660,11 @@ export class HorstLinkHermiteLut {
       const zwEdge = this.sToZw_val[0] ?? this.zwMin_mm;
       const thetaEdge = this.sToTheta_val[0] ?? 0;
       const thetaSlope = this.sToTheta_slope[0] ?? 0;
-      return {
-        stroke_mm,
-        wheelTravel_mm: zwEdge + ds * lrEdge,
-        leverageRatio: lrEdge,
-        rockerAngle_rad: Math.min(SAFE_ROCKER_MAX_RAD, thetaEdge + ds * thetaSlope),
-      };
+      out.stroke_mm = stroke_mm;
+      out.wheelTravel_mm = zwEdge + ds * lrEdge;
+      out.leverageRatio = lrEdge;
+      out.rockerAngle_rad = Math.min(SAFE_ROCKER_MAX_RAD, thetaEdge + ds * thetaSlope);
+      return;
     }
 
     if (stroke_mm > this.sMax_mm) {
@@ -634,12 +674,11 @@ export class HorstLinkHermiteLut {
       const zwEdge = this.sToZw_val[last] ?? this.zwMax_mm;
       const thetaEdge = this.sToTheta_val[last] ?? this.geometry.rockerAngleMin_rad;
       const thetaSlope = this.sToTheta_slope[last] ?? 0;
-      return {
-        stroke_mm,
-        wheelTravel_mm: zwEdge + ds * lrEdge,
-        leverageRatio: lrEdge,
-        rockerAngle_rad: Math.max(SAFE_ROCKER_MIN_RAD, thetaEdge + ds * thetaSlope),
-      };
+      out.stroke_mm = stroke_mm;
+      out.wheelTravel_mm = zwEdge + ds * lrEdge;
+      out.leverageRatio = lrEdge;
+      out.rockerAngle_rad = Math.max(SAFE_ROCKER_MIN_RAD, thetaEdge + ds * thetaSlope);
+      return;
     }
 
     const u = (stroke_mm - this.sMin_mm) * this.sInvStep;
@@ -668,12 +707,10 @@ export class HorstLinkHermiteLut {
       this.sStep_mm,
     );
 
-    return {
-      stroke_mm,
-      wheelTravel_mm,
-      leverageRatio,
-      rockerAngle_rad,
-    };
+    out.stroke_mm = stroke_mm;
+    out.wheelTravel_mm = wheelTravel_mm;
+    out.leverageRatio = leverageRatio;
+    out.rockerAngle_rad = rockerAngle_rad;
   }
 
   /** Fast O(1) wheel compression [mm] lookup from shock stroke [mm]. */
@@ -684,6 +721,11 @@ export class HorstLinkHermiteLut {
   /** Reconstruct exact closed-loop 2D pivots [mm] at any rocker angle [rad] (zero pin detachment). */
   public evaluatePivotsAtRockerAngle(rockerAngle_rad: number): HorstLinkPivots {
     return solveHorstLinkPivotsAtRockerAngle(rockerAngle_rad, this.geometry);
+  }
+
+  /** Allocation-free `evaluatePivotsAtRockerAngle` for per-frame callers. */
+  public evaluatePivotsInto(rockerAngle_rad: number, out: MutableHorstLinkPivots): void {
+    solveHorstLinkPivotsInto(rockerAngle_rad, this.geometry, out);
   }
 }
 

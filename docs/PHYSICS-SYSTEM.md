@@ -61,18 +61,19 @@ export interface ChassisDynamicsSolver {
 ## 3. Hybrid Execution Modes
 
 1. **Trail Run Mode (Pre-Computed Deterministic Slab):**
-   - Parameter edits dispatch an rAF-coalesced job to a dedicated ES-module Web Worker (`src/worker/physics.worker.ts`).
+   - Parameter edits dispatch an rAF-coalesced job to a dedicated ES-module Web Worker (`src/worker/physics.worker.ts`). One solve runs at a time; the newest waiting edit starts as soon as it returns, so drags update continuously.
    - Solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via bracketed root-finding (`< 0.05 ms`).
-   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`~240 KB`, total wall time `~1.2–2.5 ms`).
+   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`~240 KB`, measured wall time `~20–50 ms`).
    - Enables instant timeline scrubbing, exact A/B ghost alignment, and upfront KPI readouts.
 
 2. **Live Dyno / Drop Test Mode (Real-Time Interactive Accumulator):**
    - Runs a fixed `1,000 Hz` accumulator inside the Web Worker driven by `performance.now()` deltas clamped to **`dt_wall <= 50 ms`** so tab-switching pauses simulation time rather than triggering catch-up spikes.
    - Live dial changes send `PATCH_PARAMS` to mutate solver coefficients in-place on the next `1 ms` tick **without resetting state vector $\mathbf{y}$**.
+   - Pausing the shaker freezes simulation time but keeps the session: patches still refresh curves and pose, and resuming continues from the paused timestamp. After a solver error or worker crash, the next live action rebuilds the session.
    - **Live Drop Test (`0.5–2.0 m`):** Pre-solves unloaded top-out equilibrium $s_{\text{topout}} \le 0$ and injects free-fall $z_u(0) = h_{\text{drop}}$, $z_s(0) = h_{\text{drop}} - \Delta z_{w,\text{topout}}$, $\dot{z}_s(0) = \dot{z}_u(0) = 0$.
    - **Live Dyno Shaker (`1:1 Direct Bench`):** Clamps $z_s \equiv 0$ and drives shaft stroke kinematically around `40%` mid-stroke bias ($s_0 = 0.40\,S_{\max}$) at user frequency $f_{\text{shaker}} \in [0.5, 15.0]\text{ Hz}$ and amplitude $A_{\text{shaker}} \in [2, 35]\text{ mm}$ (fork) or $[1, 20]\text{ mm}$ (rear shock):
      $$s(t) = \text{clamp}\big(s_0 + A_{\text{shaker}} \sin(2\pi f_{\text{shaker}} t),\, 0.001\,S_{\max},\, 0.995\,S_{\max}\big), \qquad v_s(t) = 2\pi f_{\text{shaker}} A_{\text{shaker}} \cos(2\pi f_{\text{shaker}} t)$$
-   - Streams compact `60 Hz` `LIVE_TICK` packets (cloning `traceSlab.buffer` before transfer so the stepper's internal buffer is never detached).
+   - Streams compact `60 Hz` `LIVE_TICK` packets (on the wire only the new trace samples, plus the static curves after a parameter patch; `PhysicsWorkerClient` rebuilds the full `5 s` window on the main thread).
 
 ---
 
@@ -101,13 +102,15 @@ At static equilibrium ($g_{\text{ext}} = 0$, zero velocity), $F_{\text{shaft}}(s
 
 ---
 
-## 5. Adaptive Substepped RK4 Integrator & Solid-Stop Walls
+## 5. Adaptive Substepped RK4 Integrator & Solid Backstops
 
 - **Base Step:** Fixed $\Delta t = 0.001\text{ s}$ (`1,000 Hz`).
-- **Local Stiff Substepping (`4×` → `4,000 Hz`):** Before advancing a step, the solver evaluates:
-  $$\text{isStiff} \iff \big(|\delta_t| < 0.004\text{ m}\big) \lor \big(s < 0.04\,S_{\max}\big) \lor \big(s > 0.78\,S_{\max}\big) \lor \big(|v_s| < 0.015\text{ m/s}\big)$$
-  When true, $\Delta t$ subdivides into $4$ RK4 substeps ($\Delta t_{\text{sub}} = 0.00025\text{ s}$, `4,000 Hz`), keeping worst-case `2.0 m` flat-drop + closed HSC + HBO Pos 5 eigenvalues ($|\lambda| > 3{,}000\text{ s}^{-1}$) strictly inside RK4's stability region ($|h\lambda| \le 2.785$).
-- **Mechanical Solid-Stop Walls (`16×` Substepping):** Implemented in `M2-07` outside normal travel (`[-3 mm, S_max]`) using $C^1$ solid-stop walls with `16×` local RK4 substepping. Normal riding inside `[0, S_max]` is completely unaffected, while extreme `2.0 m` / `115 kg` drops remain strictly bounded inside `[-5 mm, S_max + 2 mm]` with monotonic post-impact energy decay and `0` `NaN`/`Infinity` values.
+- **Predictive Substepping:**
+  - Base step $\Delta t = 0.001\text{ s}$ (`1,000 Hz`), split into `WALL_SUBSTEPS = 8` ticks. Before **every substep** the stage-1 derivative is used to look ahead over the interval reachable at the current velocity ($s + v_s\Delta t$, $\delta_t + \dot\delta_t\Delta t$, $v_s + \dot v_s\Delta t$), and the substep is the coarsest of (all thresholds `[CALIBRATED ESTIMATE]`):
+    - **`8,000 Hz`** if $s$ or $s + v_s\Delta t/4$ lies past a solid backstop ($s > S_{\max}$ or $s < -3\text{ mm}$);
+    - **`4,000 Hz`** (`STIFF_SUBSTEPS = 4`) if the reachable interval touches $|\delta_t| < 0.004\text{ m}$ (`STIFF_TYRE_BAND_M`), $s < 0.04\,S_{\max}$ (`STIFF_STROKE_LOW_FRACTION`), $s > 0.78\,S_{\max}$ (`STIFF_STROKE_HIGH_FRACTION`) or $|v_s| < 0.015\text{ m/s}$ (`STIFF_SHAFT_VEL_BAND_MPS`);
+    - **`1,000 Hz`** otherwise.
+- **Solid Backstops:** A $C^1$ quadratic contact outside `[-3 mm, S_max]` bounds extreme overloads only (see §2.5C of [implementation_plan.md](./implementation_plan.md)). It holds `2.0 m` / `115 kg` drops inside `[-5 mm, S_max + 2 mm]`; stock `75 kg` hits at the default `7.5 m/s` are arrested by the MCU bumper.
 - **Safety Guards:** `Number.isFinite` checks on all 4 stage derivatives and velocity clamping to $|v_s| \le 25\text{ m/s}$.
 
 ---
@@ -128,7 +131,11 @@ Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ to prevent 
   $$P_{\text{pos}}(s_g) = P_{\text{neg}}(s_g) = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_g}\right)^{\!\gamma}$$
 - **Isolated Compression Zone ($s_g > s_{\text{eq}}$):** With $P_{\text{eq}} = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_{\text{eq}}}\right)^{\!\gamma}$:
   $$P_{\text{pos}}(s_g) = P_{\text{eq}} \left(\frac{V_{\text{pos},0} - A_{\text{pos}} s_{\text{eq}}}{V_{\text{pos},0} - A_{\text{pos}} s_g}\right)^{\!\gamma}, \qquad P_{\text{neg}}(s_g) = P_{\text{eq}} \left(\frac{V_{\text{neg},0} + A_{\text{neg}} s_{\text{eq}}}{V_{\text{neg},0} + A_{\text{neg}} s_g}\right)^{\!\gamma}$$
-- **Net Axial Air Force** (cubic `smoothstep` across $\pm 0.5\text{ mm}$ dimple width for $C^1$ continuity):
+- **Dynamic Charge Anchored at Static Sag:** The equations here describe gas settled at top-out. A run instead starts with gas settled at the isothermal static sag stroke $s_{\text{sag}}$, so each sealed chamber's polytropic constant is fixed there:
+  $$P_j(s_g) = P_j^{\gamma=1}(s_{\text{sag}}) \left(\frac{V_j(s_{\text{sag}})}{V_j(s_g)}\right)^{\!\gamma_{\text{dyn}}}, \qquad j \in \{\text{pos}, \text{neg}\}$$
+  Dynamic and static forces are then identical at $s_{\text{sag}}$: runs start in equilibrium and settle back to the displayed sag. Extending past the port mixes both chambers at constant internal energy, $P_{\text{mix}} = (P_{\text{pos}} V_{\text{pos}} + P_{\text{neg}} V_{\text{neg}}) / V_{\text{tot}}$ at $s_{\text{eq}}$. If $s_{\text{sag}} \le s_{\text{eq}}$, the common port pressure is anchored instead. The force remains a single-valued function of stroke; re-charging of the chambers on each port crossing is not modelled.
+- **Dynamic Port Continuity:** A sag-anchored dynamic charge reaches $s_{\text{eq}}$ with the sealed branch below the port-open branch (up to tens of newtons). With $\Delta F = F_{\text{open}}(s_{\text{eq}}) - F_{\text{sealed}}(s_{\text{eq}})$, the sealed branch gains $\Delta F \big(1 - \text{smoothstep}\frac{s - s_{\text{eq}}}{s_{\text{sag}} - s_{\text{eq}}}\big)$ for $s < s_{\text{sag}}$ `[CALIBRATED ESTIMATE]`. The branches meet at the port; top-out force, sag force and the law beyond sag are unchanged, and only the dynamic force between the port and sag is raised. If $s_{\text{sag}}$ lies inside the blend, the whole curve is shifted (under `1 N`) so the anchor force still equals the isothermal one.
+- **Net Axial Air Force** (smoothed by a one-sided cubic `smoothstep` over $[s_{\text{eq}},\, s_{\text{eq}} + 1\text{ mm}]$ `[CALIBRATED ESTIMATE]`, so $dF/ds > 0$ and stiffness is $C^1$):
   $$F_{\text{air}}(s) = P_{\text{pos}}(s_g)\,A_{\text{pos}} - P_{\text{neg}}(s_g)\,A_{\text{neg}} - P_{\text{atm}}\,A_{\text{eff}}$$
 
 *(Exact analytic air-spring potential energy tails are implemented for mechanical energy-decay diagnostics in Gate 1.)*
@@ -148,7 +155,8 @@ $$F_{\text{endstop}}(s, v_s) = F_{\text{bo}}(s, v_s) + F_{\text{to}}(s, v_s)$$
 
 ## 7. Damping, RC2T HBO & Friction Models
 
-### 7.1 $C^\infty$ Zero-Anchored Dual-Slope Damping
+### 7.1 Zero-Anchored Dual-Slope Damping
+The force is $C^\infty$ on each side of $v_s = 0$ and $C^0$ at $v_s = 0$, where compression and rebound slopes differ.
 
 Using smooth ramp $r_\delta(x) \triangleq \frac{1}{2}(x + \sqrt{x^2 + \delta^2})$ and zero-anchored knee $\tilde{h}_\delta(v, v_k) \triangleq r_\delta(v - v_k) - r_\delta(-v_k)$ ($\delta_v = 0.035\text{ m/s}$ fork, $0.015\text{ m/s}$ rear shock), $\tilde{h}_\delta(0, v_k) \equiv 0$ ensures zero origin jump ($F_{\text{damp}}(0^+) = F_{\text{damp}}(0^-) = 0$):
 
@@ -158,7 +166,8 @@ Using smooth ramp $r_\delta(x) \triangleq \frac{1}{2}(x + \sqrt{x^2 + \delta^2})
   $$F_{\text{damp}}(-u) = -\Big[c_{\text{LSR}}\,u + (c_{\text{HSR}} - c_{\text{LSR}})\,\tilde{h}_{\delta_v}(u,\, v_{\text{knee},r})\Big]$$
 
 **Click Interpolation & Bleed Cross-Talk:** For normalised firmness $\alpha \triangleq 1 - n_{\text{out}} / N_{\max} \in [0, 1]$ (RC2T detents $d \in \{-2..+2\}$ map via $n_{\text{out}} = 2 - d$, $N_{\max} = 4$):
-$$c(\alpha) = c_{\text{open}} + (c_{\text{closed}} - c_{\text{open}})\,\alpha^{1.15}, \qquad v_{\text{knee}}(\alpha) = v_{\text{knee,open}} + (v_{\text{knee,closed}} - v_{\text{knee,open}})\,\alpha$$
+$$c(\alpha) = c_{\text{open}} + (c_{\text{closed}} - c_{\text{open}})\,\alpha^{p}, \qquad p = \frac{\ln\!\big[(c_{\text{base}} - c_{\text{open}}) / (c_{\text{closed}} - c_{\text{open}})\big]}{\ln \alpha_{\text{base}}}, \qquad v_{\text{knee}}(\alpha) = v_{\text{knee,open}} + (v_{\text{knee,closed}} - v_{\text{knee,open}})\,\alpha$$
+The exponent $p$ is derived per channel, with $\alpha_{\text{base}}$ the firmness of the base click setting, so every adjuster passes exactly through its calibrated open, base and closed values.
 $$c_{\text{HSC,eff}}(\alpha_{\text{HSC}}, \alpha_{\text{LSC}}) = c_{\text{HSC}}(\alpha_{\text{HSC}}) \cdot \big(1 + \kappa_{\text{ct}}\,\alpha_{\text{LSC}}\big)$$
 
 Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences: `0.18` (Fox 38 GRIP2 20 mm VVC), `0.05` (Fox 38 GRIP X2 24 mm 23-shim base valve), and `0.03` (twin-tube Float X2 / decoupled RC2T). RC2T HSR is fixed to a factory internal shim (`2600 N·s/m`, $v_k = 0.14\text{ m/s}$).
@@ -167,7 +176,7 @@ Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences
 
 Active exclusively on Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
 $$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{450,\, 900,\, 1450,\, 2100,\, 2900\}\text{ N}\cdot\text{s/m}$.
+where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 48000\}\text{ N}\cdot\text{s/m}$.
 
 ### 7.3 Stribeck Seal Stiction & Fork PTFE Bushing Drag
 
@@ -183,7 +192,7 @@ With tyre compression $\delta_t \triangleq z_r(t) - z_u(t)$, rate $\dot{\delta}_
 $$\delta_{\text{eff}}(\delta_t) = \epsilon_t \ln\!\left(1 + \exp\!\left(\frac{\delta_t}{\epsilon_t}\right)\right)$$
 $$F_{\text{tyre}}(\delta_t, \dot{\delta}_t) = \begin{cases} 0 & \text{if } \delta_t \le -4\epsilon_t \\ \max\!\Big(0,\; k_t \,\delta_{\text{eff}}(\delta_t) + c_t \,\sigma\!\left(\frac{\delta_t}{\epsilon_t}\right) \dot{\delta}_t \Big) & \text{otherwise} \end{cases}$$
 
-This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le 0$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives sustained braking dive and centrifugal cornering loads.
+This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives sustained braking dive and centrifugal cornering loads. A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
 
 ---
 
@@ -220,17 +229,17 @@ Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0,
 | Scenario | Primary Tuning Target | Input Profile |
 | :--- | :--- | :--- |
 | **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$), $g_{\text{ext}}$ braking transfer (`+0.25 g` F / `-0.15 g` R) |
-| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 asymmetric steep-onset hits (`0.055`, `0.085`, `0.115 m`), logistic rise $\sigma = 0.045\text{ m}$ |
+| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 asymmetric steep-onset hits (`0.055`, `0.085`, `0.115 m`), wheel roll-over logistic rise $\sigma = 0.75\sqrt{2 R_w h}$ (`0.152–0.219 m`) |
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
 | **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses (`1.4 s` each) |
-| **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`) |
+| **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
 
 **KPI Definitions:**
 1. **Static Sag (`mm` & `%`):** Isothermal ($\gamma = 1.0$) equilibrium root $s_{\text{sag}}$; $\text{Sag}_{\%} = 100 \cdot s_{\text{sag}} / S_{\max}$.
 2. **Peak Travel Used (`%`):** $100 \cdot \max_t s(t) / S_{\max}$.
 3. **Bottom-Out Count:** Hysteresis-debounced excursions crossing $s(t) \ge 0.98\,S_{\max}$ (re-arms below $0.90\,S_{\max}$).
 4. **Packing Indicator (`%` stroke):** $I_{\text{pack}} = \frac{1}{|\mathcal{W}_{\text{hit}}|} \int_{\mathcal{W}_{\text{hit}}} \frac{s(t) - s_{\text{sag}}}{S_{\max}} \cdot 100\,\mathrm{d}t$.
-5. **Chassis Harshness (`Peak g` & `RMS g`):** $a_{\text{peak},g} = \max_t |\ddot{z}_s(t)|/g_0$ and $a_{\text{RMS},g} = \sqrt{\frac{1}{T}\int_0^T (\ddot{z}_s(t)/g_0)^2\,\mathrm{d}t}$.
+5. **Chassis Harshness (`Peak g` & `RMS g`):** $a_{\text{peak},g} = \max_t |\ddot{z}_s(t)|/g_0$ and $a_{\text{RMS},g} = \sqrt{\frac{1}{T}\int_0^T (\ddot{z}_s(t)/g_0)^2\,\mathrm{d}t}$, accumulated at every integration substep.
 
 ---
 
@@ -260,13 +269,13 @@ Full source citations and rationale for every empirical constant are maintained 
 | Spring Range (Base @ 75kg) | `50–140 PSI` (`89`) | `50–140 PSI` (`89`) | `100–300 PSI` (`185`) | `300–650 lb/in` (`350`) | `[VERIFIED OEM]` |
 | Tokens / Preload (Stock) | `0–5 × 10 cc` (`2`) | `0–5 × 10 cc` (`2`) | `0–4 × 4.097 cc` (`1`) | `2.0–5.0 turns` (`2.0`) | `[VERIFIED OEM]` |
 | $A_{\text{pos}}$ / $A_{\text{neg}}$ (`mm²`) | `746.78 / 668.24` | `746.78 / 668.24` | `1297.17 / 845.00` | N/A | Fox 38 `[VERIFIED OEM]`; X2 $A_{\text{neg}}$ `[CALIBRATED ESTIMATE]` |
-| $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `182 / 40 cc` / `3.0 mm` | `182 / 40 cc` / `3.0 mm` | `114 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
+| $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `182 / 40 cc` / `3.0 mm` | `182 / 40 cc` / `3.0 mm` | `113 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
 | Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]` |
-| $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→6200` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→10000` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{LSR}}$ `[Open→Base→Closed]` | `480→880→1600` | `460→920→1650` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSR}}$ `[Open→Base→Closed]` | `240→400→700` | `230→380→720` | `1600→2800→4800` | **Fixed:** `2600` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `450..2900` | `[CALIBRATED ESTIMATE]` |
+| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..48000` | `[CALIBRATED ESTIMATE]` |
 | Seal Breakaway / Dynamic | `26 N / 16 N` | `26 N / 16 N` | `28 N / 18 N` | `16 N / 11 N` | `[CALIBRATED ESTIMATE]` |
-| Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `4e7`, `8e4` | `54 mm`, `3e7`, `7e4` | `[CALIBRATED ESTIMATE]` |
+| Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `1.3e8`, `2e5` | `54 mm`, `1.3e8`, `2e5` | `[CALIBRATED ESTIMATE]` |
 | Top-Out MCU ($k_{\text{to}}, c_{\text{to}}$) | `6.25e7`, `5e4` | `6.25e7`, `5e4` | `1.5e8`, `1.2e5` | `1.5e8`, `1.2e5` | `[CALIBRATED ESTIMATE]` |

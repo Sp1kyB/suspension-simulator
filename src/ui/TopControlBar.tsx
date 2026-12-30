@@ -3,8 +3,8 @@
  * Rider Weight + Instant Static Sag Badge & A/B Baseline Pin (M3-04)
  */
 
-import React from 'react';
-import { GLOBAL_CHASSIS_SPEC } from '../data/models';
+import React, { useState } from 'react';
+import { GLOBAL_CHASSIS_SPEC, SAG_TARGET_PCT } from '../data/models';
 import { LB_PER_KG } from '../physics/constants/oemSpecs';
 import { useSimConfigStore } from '../store/useSimConfigStore';
 import type { SuspensionPlatformId, WheelSetupId } from '../types/contracts';
@@ -31,6 +31,7 @@ export const TopControlBar = React.memo(function TopControlBar() {
   const weightUnit = useSimConfigStore((s) => s.weightUnit);
   const simulationMode = useSimConfigStore((s) => s.simulationMode);
   const staticSag = useSimConfigStore((s) => s.staticSag);
+  const isBench = useSimConfigStore((s) => s.tuning.rigMode === 'directBench');
   const pinnedBaselineLabel = useSimConfigStore((s) => s.pinnedBaselineLabel);
 
   const setPlatform = useSimConfigStore((s) => s.setPlatform);
@@ -42,10 +43,12 @@ export const TopControlBar = React.memo(function TopControlBar() {
   const pinBaseline = useSimConfigStore((s) => s.pinBaseline);
   const clearBaseline = useSimConfigStore((s) => s.clearBaseline);
 
+  // Text being typed; null when the field mirrors the store
+  const [weightDraft, setWeightDraft] = useState<string | null>(null);
+
   const isFront = platformId === 'fox38';
-  const sagInTarget = isFront
-    ? staticSag.staticSagPct >= 15 && staticSag.staticSagPct <= 22
-    : staticSag.staticSagPct >= 25 && staticSag.staticSagPct <= 33;
+  const [sagMin, sagMax] = SAG_TARGET_PCT[isFront ? 'front' : 'rear'];
+  const sagInTarget = staticSag.staticSagPct >= sagMin && staticSag.staticSagPct <= sagMax;
 
   const displayMass =
     weightUnit === 'kg' ? riderMass_kg.toFixed(1) : Math.round(riderMass_kg * LB_PER_KG).toString();
@@ -58,13 +61,30 @@ export const TopControlBar = React.memo(function TopControlBar() {
       ? GLOBAL_CHASSIS_SPEC.riderMassMax_kg
       : Math.round(GLOBAL_CHASSIS_SPEC.riderMassMax_kg * LB_PER_KG);
 
-  const handleWeightChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
-    const raw = Number(ev.target.value);
-    if (!Number.isFinite(raw)) {
+  const commitWeight = (text: string) => {
+    setWeightDraft(null);
+    const raw = Number(text);
+    if (text.trim() === '' || !Number.isFinite(raw)) {
       return;
     }
-    const nextKg = weightUnit === 'kg' ? raw : raw / LB_PER_KG;
-    setRiderMass(nextKg);
+    setRiderMass(weightUnit === 'kg' ? raw : raw / LB_PER_KG);
+  };
+
+  const handleWeightChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
+    // Typing and deleting carry an inputType; spinner and arrow-key steps do not
+    if ((ev.nativeEvent as Partial<InputEvent>).inputType) {
+      setWeightDraft(ev.target.value);
+    } else {
+      commitWeight(ev.target.value);
+    }
+  };
+
+  const handleWeightKeyDown = (ev: React.KeyboardEvent<HTMLInputElement>) => {
+    if (ev.key === 'Enter' && weightDraft !== null) {
+      commitWeight(weightDraft);
+    } else if (ev.key === 'Escape') {
+      setWeightDraft(null);
+    }
   };
 
   const isLive = simulationMode !== 'trailRun';
@@ -72,9 +92,9 @@ export const TopControlBar = React.memo(function TopControlBar() {
   return (
     <header className="topbar">
       <div className="topbar__group">
-        <div className="topbar__brand">
+        <div className="topbar__brand" title="MTB Suspension Lab">
           <span className="topbar__brand-dot" />
-          <span>MTB Suspension Lab</span>
+          <span className="topbar__brand-name">MTB Suspension Lab</span>
         </div>
 
         <div className="segmented" role="tablist" aria-label="Suspension Component">
@@ -98,6 +118,7 @@ export const TopControlBar = React.memo(function TopControlBar() {
           <button
             type="button"
             className={`segmented__btn ${!isLive ? 'segmented__btn--active' : ''}`}
+            aria-pressed={!isLive}
             onClick={() => setSimulationMode('trailRun')}
           >
             Trail Run
@@ -105,6 +126,7 @@ export const TopControlBar = React.memo(function TopControlBar() {
           <button
             type="button"
             className={`segmented__btn ${isLive ? 'segmented__btn--active' : ''}`}
+            aria-pressed={isLive}
             onClick={() => {
               if (!isLive) {
                 setSimulationMode('liveDrop');
@@ -136,16 +158,23 @@ export const TopControlBar = React.memo(function TopControlBar() {
             type="number"
             className="rider-control__input"
             aria-label="Rider Weight"
-            value={displayMass}
+            value={weightDraft ?? displayMass}
             min={minDisplay}
             max={maxDisplay}
             step={weightUnit === 'kg' ? 0.5 : 1}
             onChange={handleWeightChange}
+            onKeyDown={handleWeightKeyDown}
+            onBlur={() => {
+              if (weightDraft !== null) {
+                commitWeight(weightDraft);
+              }
+            }}
           />
           <div className="segmented segmented--compact" role="group" aria-label="Weight Unit">
             <button
               type="button"
               className={`segmented__btn ${weightUnit === 'kg' ? 'segmented__btn--active' : ''}`}
+              aria-pressed={weightUnit === 'kg'}
               onClick={() => setWeightUnit('kg')}
             >
               kg
@@ -153,6 +182,7 @@ export const TopControlBar = React.memo(function TopControlBar() {
             <button
               type="button"
               className={`segmented__btn ${weightUnit === 'lb' ? 'segmented__btn--active' : ''}`}
+              aria-pressed={weightUnit === 'lb'}
               onClick={() => setWeightUnit('lb')}
             >
               lb
@@ -168,37 +198,53 @@ export const TopControlBar = React.memo(function TopControlBar() {
           </button>
         </div>
 
-        <div
-          className={`sag-badge ${sagInTarget ? 'sag-badge--ok' : 'sag-badge--warn'}`}
-          title={
-            isFront ? 'Target Fork Sag: 15–22%' : 'Target Rear Shock Sag: 25–33%'
-          }
-        >
-          <span>SAG</span>
-          <span>
-            {staticSag.staticSagPct.toFixed(1)}% ({(staticSag.staticSag_m * 1000).toFixed(1)} mm)
-          </span>
-        </div>
-
-        {pinnedBaselineLabel ? (
-          <div className="baseline-pill" title={`Baseline A: ${pinnedBaselineLabel}`}>
-            <span className="baseline-pill__text">A: {pinnedBaselineLabel}</span>
-            <button
-              type="button"
-              className="baseline-pill__clear"
-              aria-label="Clear Baseline A"
-              onClick={clearBaseline}
-            >
-              ×
-            </button>
+        {isBench ? (
+          <div
+            className="sag-badge"
+            title="1:1 bench drive has no frame leverage, so ride sag does not apply"
+          >
+            <span>SAG</span>
+            <span>N/A (1:1 Bench)</span>
           </div>
-        ) : null}
+        ) : (
+          <div
+            className={`sag-badge ${sagInTarget ? 'sag-badge--ok' : 'sag-badge--warn'}`}
+            title={isFront ? 'Target Fork Sag: 15–22%' : 'Target Rear Shock Sag: 25–33%'}
+          >
+            <span>SAG</span>
+            <span>
+              {staticSag.staticSagPct.toFixed(1)}% ({(staticSag.staticSag_m * 1000).toFixed(1)} mm)
+            </span>
+          </div>
+        )}
+
+        {/* Always mounted at a fixed width, so pinning never reflows or wraps the bar */}
+        <div className="baseline-slot">
+          {pinnedBaselineLabel ? (
+            <div className="baseline-pill" title={`Baseline A: ${pinnedBaselineLabel}`}>
+              <span className="baseline-pill__text">A: {pinnedBaselineLabel}</span>
+              <button
+                type="button"
+                className="baseline-pill__clear"
+                aria-label="Clear Baseline A"
+                onClick={clearBaseline}
+              >
+                ×
+              </button>
+            </div>
+          ) : null}
+        </div>
 
         <button
           type="button"
           className={`btn ${pinnedBaselineLabel ? 'btn--pin-active' : ''}`}
           onClick={() => pinBaseline()}
-          title="Pin current run & curves as Ghost Baseline A for A/B comparison"
+          disabled={isLive}
+          title={
+            isLive
+              ? 'Switch to Trail Run to pin Baseline A'
+              : 'Pin last Trail Run & curves as Ghost Baseline A for A/B comparison'
+          }
         >
           {pinnedBaselineLabel ? 'Re-Pin A' : 'Pin A'}
         </button>

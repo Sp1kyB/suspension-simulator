@@ -44,9 +44,6 @@ export const DEG_TO_RAD = Math.PI / 180;
 export const GRAVITY_MPS2 = GLOBAL_CHASSIS_SPEC.gravity_mps2; // 9.80665 m/s^2
 export const ATMOSPHERIC_PRESSURE_PA = GLOBAL_CHASSIS_SPEC.atmosphericPressure_Pa; // 101,325 Pa
 
-/** Click-to-coefficient power-law exponent (§2.6A) [CALIBRATED ESTIMATE] */
-export const DAMPER_CLICK_EXPONENT = 1.15;
-
 /** Maximum shock/fork shaft speed clamp for RK4 numerical safety (§2.8) */
 export const MAX_SHAFT_SPEED_MPS = 25.0;
 
@@ -229,15 +226,24 @@ export function clicksOutToFirmness(clicksOut: number, maxClicksOut: number): nu
   return 1 - clamped / maxClicksOut;
 }
 
-/** Interpolate a damper slope coefficient and knee speed from an envelope (§2.6A). */
+/**
+ * Interpolate a damper slope coefficient and knee speed from an envelope (§2.6A).
+ * The coefficient follows open + (closed - open) * alpha^p, with p chosen per channel so the curve
+ * passes through Table C's `base_Ns_m` at `baseAlpha`, the firmness of the base click setting.
+ */
 export function interpolateDamperChannel(
   envelope: DamperChannelEnvelope,
   alpha: number,
+  baseAlpha: number,
 ): { readonly coeff_Ns_m: number; readonly knee_mps: number } {
   const a = Math.max(0, Math.min(1, alpha));
-  const coeff_Ns_m =
-    envelope.open_Ns_m +
-    (envelope.closed_Ns_m - envelope.open_Ns_m) * Math.pow(a, DAMPER_CLICK_EXPONENT);
+  const range_Ns_m = envelope.closed_Ns_m - envelope.open_Ns_m;
+  const baseFraction = (envelope.base_Ns_m - envelope.open_Ns_m) / range_Ns_m;
+  const exponent = Math.log(baseFraction) / Math.log(baseAlpha);
+  if (!(exponent > 0 && Number.isFinite(exponent))) {
+    throw new Error('Damper base setting must lie strictly between fully open and fully closed');
+  }
+  const coeff_Ns_m = envelope.open_Ns_m + range_Ns_m * Math.pow(a, exponent);
   const knee_mps =
     envelope.kneeOpen_mps + (envelope.kneeClosed_mps - envelope.kneeOpen_mps) * a;
   return { coeff_Ns_m, knee_mps };

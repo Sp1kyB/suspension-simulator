@@ -4,15 +4,25 @@
  */
 
 import React, { useEffect, useRef } from 'react';
-import { useSimConfigStore } from '../store/useSimConfigStore';
+import { SAG_TARGET_PCT, SUSPENSION_MODELS } from '../data/models';
+import {
+  type ComparisonContext,
+  buildComparisonContext,
+  useSimConfigStore,
+} from '../store/useSimConfigStore';
 import { playbackController } from '../telemetry/playbackController';
+
+/** Maps a metric to a cost where lower is better; null means neither direction is better. */
+type MetricScore = ((value: number) => number) | null;
+
+const lowerIsBetter: MetricScore = (v) => v;
 
 function formatDelta(
   current: number,
   baseline: number,
   unit: string,
   decimals: number,
-  lowerIsBetter: boolean,
+  score: MetricScore,
 ): { readonly text: string; readonly tone: 'good' | 'bad' | 'neutral' } {
   const diff = current - baseline;
   const eps = decimals === 0 ? 0.5 : Math.pow(10, -decimals) * 0.5;
@@ -21,13 +31,33 @@ function formatDelta(
   }
   const sign = diff > 0 ? '+' : '';
   const text = `${sign}${diff.toFixed(decimals)}${unit} vs A`;
-  const improved = lowerIsBetter ? diff < 0 : diff > 0;
-  return { text, tone: improved ? 'good' : 'bad' };
+  if (!score) {
+    return { text, tone: 'neutral' };
+  }
+  const costChange = score(current) - score(baseline);
+  if (Math.abs(costChange) < eps) {
+    return { text, tone: 'neutral' };
+  }
+  return { text, tone: costChange < 0 ? 'good' : 'bad' };
+}
+
+/** Names of the conditions that differ between Baseline A and `b`. */
+function listMismatches(a: ComparisonContext, b: ComparisonContext): string[] {
+  const out: string[] = [];
+  if (a.platformId !== b.platformId) out.push('component');
+  if (a.scenarioId !== b.scenarioId) out.push('scenario');
+  if (a.riderSpeed_mps !== b.riderSpeed_mps) out.push('speed');
+  if (a.rigMode !== b.rigMode) out.push('rig mode');
+  return out;
 }
 
 export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
   const staticSag = useSimConfigStore((s) => s.staticSag);
-  const kpis = useSimConfigStore((s) => s.kpis);
+  const runKpis = useSimConfigStore((s) => s.kpis);
+  const kpisContext = useSimConfigStore((s) => s.kpisContext);
+  const tuning = useSimConfigStore((s) => s.tuning);
+  const trail = useSimConfigStore((s) => s.trail);
+  const baselineContext = useSimConfigStore((s) => s.pinnedBaselineContext);
   const pinnedBaselineKpis = useSimConfigStore((s) => s.pinnedBaselineKpis);
   const pinnedBaselineLabel = useSimConfigStore((s) => s.pinnedBaselineLabel);
   const computeTime_ms = useSimConfigStore((s) => s.computeTime_ms);
@@ -64,32 +94,59 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
     });
   }, [simulationMode]);
 
-  const sagDelta = pinnedBaselineKpis
-    ? formatDelta(staticSag.staticSagPct, pinnedBaselineKpis.staticSagPct, '%', 1, true)
-    : null;
+  // Trail Run metrics mean nothing in Live mode, and ride sag means nothing on the 1:1 bench
+  const isTrail = simulationMode === 'trailRun';
+  const isBench = tuning.rigMode === 'directBench';
+  const kpis = isTrail ? runKpis : null;
+
+  const mismatches =
+    isTrail && baselineContext
+      ? listMismatches(baselineContext, buildComparisonContext(tuning, trail))
+      : [];
+  const comparable = isTrail && mismatches.length === 0;
+  // A pending solve can leave KPIs from other conditions on screen after the dials match again
+  const kpisComparable =
+    comparable &&
+    (!baselineContext || !kpisContext || listMismatches(baselineContext, kpisContext).length === 0);
+  const baseline = kpisComparable ? pinnedBaselineKpis : null;
+
+  const [sagMin, sagMax] = SAG_TARGET_PCT[SUSPENSION_MODELS[tuning.platformId].end];
+  const sagScore: MetricScore = (v) => Math.abs(v - (sagMin + sagMax) / 2);
+
+  const sagDelta =
+    comparable && !isBench && pinnedBaselineKpis
+      ? formatDelta(staticSag.staticSagPct, pinnedBaselineKpis.staticSagPct, '%', 1, sagScore)
+      : null;
   const peakDelta =
-    kpis && pinnedBaselineKpis
-      ? formatDelta(kpis.peakTravelPct, pinnedBaselineKpis.peakTravelPct, '%', 1, true)
+    kpis && baseline
+      ? formatDelta(kpis.peakTravelPct, baseline.peakTravelPct, '%', 1, null)
       : null;
   const boDelta =
-    kpis && pinnedBaselineKpis
-      ? formatDelta(kpis.bottomOutCount, pinnedBaselineKpis.bottomOutCount, '', 0, true)
+    kpis && baseline
+      ? formatDelta(kpis.bottomOutCount, baseline.bottomOutCount, '', 0, lowerIsBetter)
       : null;
   const packDelta =
-    kpis && pinnedBaselineKpis
-      ? formatDelta(kpis.packingDriftPct, pinnedBaselineKpis.packingDriftPct, '%', 1, true)
+    kpis && baseline
+      ? formatDelta(kpis.packingDriftPct, baseline.packingDriftPct, '%', 1, Math.abs)
       : null;
   const harshDelta =
-    kpis && pinnedBaselineKpis
-      ? formatDelta(kpis.peakChassisAccG, pinnedBaselineKpis.peakChassisAccG, 'g', 2, true)
+    kpis && baseline
+      ? formatDelta(kpis.peakChassisAccG, baseline.peakChassisAccG, 'g', 2, lowerIsBetter)
       : null;
+
+  const noValue = isTrail ? '—' : 'N/A';
 
   return (
     <section className="kpi-strip" aria-label="Diagnostic KPI Telemetry">
       <div className="kpi-strip__header">
         <span>
-          Diagnostic Telemetry {pinnedBaselineLabel ? '· Delta vs Baseline A' : ''}
+          Diagnostic Telemetry {pinnedBaselineLabel && comparable ? '· Delta vs Baseline A' : ''}
         </span>
+        {mismatches.length > 0 && (
+          <span className="kpi-delta kpi-delta--bad" role="status">
+            Not comparable to A (different {mismatches.join(', ')})
+          </span>
+        )}
         <span>
           {simulationMode === 'trailRun' && kpis
             ? `RK4 ${computeTime_ms.toFixed(1)} ms`
@@ -100,8 +157,12 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
       <div className="kpi-grid">
         <div className="kpi-card">
           <span className="kpi-card__label">Static Sag</span>
-          <span className="kpi-card__value">{staticSag.staticSagPct.toFixed(1)}%</span>
-          <span className="kpi-card__sub">{(staticSag.staticSag_m * 1000).toFixed(1)} mm</span>
+          <span className="kpi-card__value">
+            {isBench ? 'N/A' : `${staticSag.staticSagPct.toFixed(1)}%`}
+          </span>
+          <span className="kpi-card__sub">
+            {isBench ? '1:1 Bench' : `${(staticSag.staticSag_m * 1000).toFixed(1)} mm`}
+          </span>
           {sagDelta && (
             <span className={`kpi-delta kpi-delta--${sagDelta.tone}`}>{sagDelta.text}</span>
           )}
@@ -110,29 +171,29 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
         <div className="kpi-card">
           <span className="kpi-card__label">Peak Travel</span>
           <span className="kpi-card__value">
-            {kpis ? `${kpis.peakTravelPct.toFixed(1)}%` : '—'}
+            {kpis ? `${kpis.peakTravelPct.toFixed(1)}%` : noValue}
           </span>
-          <span className="kpi-card__sub">{kpis ? `${kpis.peakTravel_mm.toFixed(1)} mm` : 'Run pending'}</span>
+          <span className="kpi-card__sub">{kpis ? `${kpis.peakTravel_mm.toFixed(1)} mm` : isTrail ? 'Run pending' : 'Trail only'}</span>
           {peakDelta && (
             <span className={`kpi-delta kpi-delta--${peakDelta.tone}`}>{peakDelta.text}</span>
           )}
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-card__label">Bottom-Outs</span>
-          <span className="kpi-card__value">{kpis ? kpis.bottomOutCount : '—'}</span>
-          <span className="kpi-card__sub">≥98% debounced</span>
+          <span className="kpi-card__label">Bottoms</span>
+          <span className="kpi-card__value">{kpis ? kpis.bottomOutCount : noValue}</span>
+          <span className="kpi-card__sub">{isTrail ? '≥98% travel' : 'Trail only'}</span>
           {boDelta && (
             <span className={`kpi-delta kpi-delta--${boDelta.tone}`}>{boDelta.text}</span>
           )}
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-card__label">Packing Offset</span>
+          <span className="kpi-card__label">Packing</span>
           <span className="kpi-card__value">
-            {kpis ? `${kpis.packingDriftPct >= 0 ? '+' : ''}${kpis.packingDriftPct.toFixed(1)}%` : '—'}
+            {kpis ? `${kpis.packingDriftPct >= 0 ? '+' : ''}${kpis.packingDriftPct.toFixed(1)}%` : noValue}
           </span>
-          <span className="kpi-card__sub">vs. static sag</span>
+          <span className="kpi-card__sub">{isTrail ? 'vs. sag' : 'Trail only'}</span>
           {packDelta && (
             <span className={`kpi-delta kpi-delta--${packDelta.tone}`}>{packDelta.text}</span>
           )}
@@ -141,10 +202,10 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
         <div className="kpi-card">
           <span className="kpi-card__label">Harshness</span>
           <span className="kpi-card__value">
-            {kpis ? `${kpis.peakChassisAccG.toFixed(2)} g` : '—'}
+            {kpis ? `${kpis.peakChassisAccG.toFixed(2)} g` : noValue}
           </span>
           <span className="kpi-card__sub">
-            {kpis ? `RMS ${kpis.rmsChassisAccG.toFixed(2)} g` : 'Peak / RMS'}
+            {kpis ? `RMS ${kpis.rmsChassisAccG.toFixed(2)} g` : isTrail ? 'Peak / RMS' : 'Trail only'}
           </span>
           {harshDelta && (
             <span className={`kpi-delta kpi-delta--${harshDelta.tone}`}>{harshDelta.text}</span>

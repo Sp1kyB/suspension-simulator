@@ -1,10 +1,16 @@
 /**
- * C^∞ Zero-Anchored Dual-Slope Hydraulic Damper with Cross-Talk & Fixed RC2T HSR (M2-04)
+ * Zero-Anchored Dual-Slope Hydraulic Damper with Cross-Talk & Fixed RC2T HSR (M2-04)
+ * F(v) is C^0 at v = 0 (compression and rebound slopes differ there) and C^∞ on each side.
  * Pure TypeScript module — zero DOM, React, or Three.js imports.
  * Source of Truth: implementation_plan.md §2.6A
  */
 
-import type { DamperSpec, SuspensionTuningParams } from '../../types/contracts';
+import type {
+  ClickDialSpec,
+  DamperChannelEnvelope,
+  DamperSpec,
+  SuspensionTuningParams,
+} from '../../types/contracts';
 import { clicksOutToFirmness, interpolateDamperChannel } from '../constants/oemSpecs';
 
 export interface DamperCoefficients {
@@ -32,7 +38,8 @@ export interface DamperModel {
 
 /** Smooth C^∞ ramp r_delta(x) = 0.5 * (x + sqrt(x^2 + delta^2)). */
 export function smoothRamp(x: number, delta: number): number {
-  return 0.5 * (x + Math.hypot(x, delta));
+  // Math.sqrt, not Math.hypot: hypot is several times slower and x is far from overflow
+  return 0.5 * (x + Math.sqrt(x * x + delta * delta));
 }
 
 /**
@@ -41,6 +48,13 @@ export function smoothRamp(x: number, delta: number): number {
  */
 export function zeroAnchoredKnee(v: number, vKnee: number, delta: number): number {
   return smoothRamp(v - vKnee, delta) - smoothRamp(-vKnee, delta);
+}
+
+/** Coefficient, knee speed and firmness of one adjuster at `clicksOut` from closed. */
+function resolveChannel(envelope: DamperChannelEnvelope, dial: ClickDialSpec, clicksOut: number) {
+  const alpha = clicksOutToFirmness(clicksOut, dial.maxClicksOut);
+  const baseAlpha = clicksOutToFirmness(dial.defaultClicksOut, dial.maxClicksOut);
+  return { alpha, ...interpolateDamperChannel(envelope, alpha, baseAlpha) };
 }
 
 /**
@@ -53,13 +67,9 @@ export function resolveDamperCoefficients(
     'lscClicksOut' | 'hscClicksOut' | 'lsrClicksOut' | 'hsrClicksOut'
   >,
 ): DamperCoefficients {
-  const alphaLsc = clicksOutToFirmness(tuning.lscClicksOut, spec.lsc.maxClicksOut);
-  const alphaHsc = clicksOutToFirmness(tuning.hscClicksOut, spec.hsc.maxClicksOut);
-  const alphaLsr = clicksOutToFirmness(tuning.lsrClicksOut, spec.lsr.maxClicksOut);
-
-  const lsc = interpolateDamperChannel(spec.lscEnvelope, alphaLsc);
-  const hsc = interpolateDamperChannel(spec.hscEnvelope, alphaHsc);
-  const lsr = interpolateDamperChannel(spec.lsrEnvelope, alphaLsr);
+  const lsc = resolveChannel(spec.lscEnvelope, spec.lsc, tuning.lscClicksOut);
+  const hsc = resolveChannel(spec.hscEnvelope, spec.hsc, tuning.hscClicksOut);
+  const lsr = resolveChannel(spec.lsrEnvelope, spec.lsr, tuning.lsrClicksOut);
 
   let alphaHsr = 0;
   let cHsr_Ns_m: number;
@@ -71,19 +81,18 @@ export function resolveDamperCoefficients(
       cHsr_Ns_m = spec.hsrEnvelope.fixed_Ns_m;
       vKneeR_mps = spec.hsrEnvelope.knee_mps;
     } else {
-      const hsr = interpolateDamperChannel(spec.hsrEnvelope, 0.5);
-      cHsr_Ns_m = hsr.coeff_Ns_m;
-      vKneeR_mps = hsr.knee_mps;
+      cHsr_Ns_m = spec.hsrEnvelope.base_Ns_m;
+      vKneeR_mps = 0.5 * (spec.hsrEnvelope.kneeOpen_mps + spec.hsrEnvelope.kneeClosed_mps);
     }
   } else {
-    alphaHsr = clicksOutToFirmness(tuning.hsrClicksOut, spec.hsr.maxClicksOut);
-    const hsr = interpolateDamperChannel(spec.hsrEnvelope, alphaHsr);
+    const hsr = resolveChannel(spec.hsrEnvelope, spec.hsr, tuning.hsrClicksOut);
+    alphaHsr = hsr.alpha;
     cHsr_Ns_m = hsr.coeff_Ns_m;
     vKneeR_mps = hsr.knee_mps;
   }
 
   // LSC-to-HSC bleed-vs-shim cross-talk (§2.6A)
-  const cHscEff_Ns_m = hsc.coeff_Ns_m * (1 + spec.crossTalkKappa * alphaLsc);
+  const cHscEff_Ns_m = hsc.coeff_Ns_m * (1 + spec.crossTalkKappa * lsc.alpha);
 
   return {
     cLsc_Ns_m: lsc.coeff_Ns_m,
@@ -94,9 +103,9 @@ export function resolveDamperCoefficients(
     cHsr_Ns_m,
     vKneeR_mps,
     kneeBlend_mps: spec.kneeBlend_mps,
-    alphaLsc,
-    alphaHsc,
-    alphaLsr,
+    alphaLsc: lsc.alpha,
+    alphaHsc: hsc.alpha,
+    alphaLsr: lsr.alpha,
     alphaHsr,
     crossTalkKappa: spec.crossTalkKappa,
   };

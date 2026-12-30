@@ -75,6 +75,9 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
       const dialOuter = new THREE.CylinderGeometry(0.0095, 0.0095, 0.008, 16);
       const dialInner = new THREE.CylinderGeometry(0.0052, 0.0052, 0.01, 14);
       const dialPointer = new THREE.BoxGeometry(0.015, 0.003, 0.003);
+      // One-sided tick, so a low-speed dial's angle is unambiguous through its whole sweep
+      const dialTick = new THREE.BoxGeometry(0.0046, 0.0016, 0.0016);
+      const tokenPip = new THREE.BoxGeometry(0.007, 0.007, 0.007);
 
       return {
         eyelet,
@@ -95,6 +98,8 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
         dialOuter,
         dialInner,
         dialPointer,
+        dialTick,
+        tokenPip,
       };
     }, []);
 
@@ -272,6 +277,12 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
             </group>
             <group position={[0, 0.048, 0.022]} rotation={[Math.PI * 0.5, lscAngle, 0]}>
               <mesh geometry={geometries.dialInner} material={materials.anodizedBlack} />
+              <mesh
+                name="float-x2-lsc-pointer"
+                geometry={geometries.dialTick}
+                material={materials.cncSilver}
+                position={[0.0028, 0.0056, 0]}
+              />
             </group>
           </group>
 
@@ -286,6 +297,12 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
           </group>
           <group position={[0.018, -0.02, 0.029]} rotation={[Math.PI * 0.5, lsrAngle, 0]}>
             <mesh geometry={geometries.dialInner} material={materials.anodizedBlack} />
+            <mesh
+              name="float-x2-lsr-pointer"
+              geometry={geometries.dialTick}
+              material={materials.cncSilver}
+              position={[0.0028, 0.0056, 0]}
+            />
           </group>
 
           {/* Internal EVOL Volume Spacer Token Stack (InstancedMesh, up to 4 rings) */}
@@ -294,6 +311,18 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
             args={[geometries.tokenRing, materials.foxOrange, MAX_TOKENS]}
             frustumCulled={false}
           />
+
+          {/* External token count: one pip per installed spacer, readable without a cutaway */}
+          <group name="float-x2-token-indicator">
+            {Array.from({ length: Math.round(clampNumber(volumeTokens, 0, MAX_TOKENS)) }, (_, i) => (
+              <mesh
+                key={i}
+                geometry={geometries.tokenPip}
+                material={materials.foxOrange}
+                position={[-0.032, -0.052 - i * TOKEN_HEIGHT_M, 0]}
+              />
+            ))}
+          </group>
 
           {/* Stepped Outer EVOL Air Sleeve */}
           <mesh

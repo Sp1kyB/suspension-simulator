@@ -5,75 +5,25 @@
  */
 
 import { OrbitControls } from '@react-three/drei';
-import { Canvas, useThree } from '@react-three/fiber';
+import { Canvas } from '@react-three/fiber';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import { useSimConfigStore } from '../store/useSimConfigStore';
-import type { SuspensionPlatformId, ViewportMode } from '../types/contracts';
+import { passivePlatformFor, playbackController } from '../telemetry/playbackController';
+import { CameraFramingRig } from './cameraFraming';
 import { useImperativeRigSync } from './hooks/useImperativeRigSync';
 import { FloatX2ProceduralRig } from './rigs/FloatX2ProceduralRig';
 import { Fox38ProceduralRig } from './rigs/Fox38ProceduralRig';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
 import type { ProceduralRigHandle } from './rigs/rigTypes';
 import { SuperDeluxeCoilRig } from './rigs/SuperDeluxeCoilRig';
+import { ViewportErrorBoundary } from './ViewportErrorBoundary';
 
 export interface SimViewportCanvasProps {
   readonly driveClock?: boolean;
   readonly cutaway?: boolean;
 }
 
-interface CameraPreset {
-  readonly position: readonly [number, number, number];
-  readonly target: readonly [number, number, number];
-}
-
-function getCameraPreset(
-  viewportMode: ViewportMode,
-  platformId: SuspensionPlatformId,
-): CameraPreset {
-  if (viewportMode === 'fullBike') {
-    return {
-      position: [0.22, 0.72, 2.38],
-      target: [0.18, 0.48, 0],
-    };
-  }
-  if (platformId === 'fox38') {
-    return {
-      position: [0.32, -0.18, 0.92],
-      target: [0.02, -0.24, 0],
-    };
-  }
-  return {
-    position: [0.16, -0.09, 0.44],
-    target: [0.02, -0.11, 0],
-  };
-}
-
-function CameraFramingRig({
-  viewportMode,
-  platformId,
-  controlsRef,
-}: {
-  readonly viewportMode: ViewportMode;
-  readonly platformId: SuspensionPlatformId;
-  readonly controlsRef: React.RefObject<ComponentRef<typeof OrbitControls> | null>;
-}) {
-  const { camera } = useThree();
-
-  useEffect(() => {
-    const preset = getCameraPreset(viewportMode, platformId);
-    camera.position.set(preset.position[0], preset.position[1], preset.position[2]);
-    if (controlsRef.current) {
-      controlsRef.current.target.set(preset.target[0], preset.target[1], preset.target[2]);
-      controlsRef.current.update();
-    } else {
-      camera.lookAt(preset.target[0], preset.target[1], preset.target[2]);
-    }
-  }, [camera, controlsRef, viewportMode, platformId]);
-
-  return null;
-}
-
-function SceneContent({
+export function SceneContent({
   driveClock = true,
   cutaway = false,
 }: SimViewportCanvasProps) {
@@ -89,6 +39,14 @@ function SceneContent({
   const hscClicksOut = useSimConfigStore((s) => s.tuning.hscClicksOut);
   const lsrClicksOut = useSimConfigStore((s) => s.tuning.lsrClicksOut);
   const hsrClicksOut = useSimConfigStore((s) => s.tuning.hsrClicksOut);
+
+  const perPlatformTuning = useSimConfigStore((s) => s.perPlatformTuning);
+  const passiveTuning = perPlatformTuning[passivePlatformFor(platformId)];
+
+  // The passive end's ride height follows its stored setup (ISS-047)
+  useEffect(() => {
+    playbackController.setPlatformSetups(perPlatformTuning);
+  }, [perPlatformTuning]);
 
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);
@@ -106,6 +64,8 @@ function SceneContent({
       <directionalLight position={[2.8, 4.2, 3.4]} intensity={1.65} color="#f5f8fc" />
       <directionalLight position={[-2.6, 1.8, -2.4]} intensity={0.85} color="#8ab4f8" />
       <directionalLight position={[0.4, -1.2, 2.2]} intensity={0.35} color="#ffd6a5" />
+      {/* Rim light from behind to separate the frame from the background */}
+      <directionalLight position={[-1.2, 2.6, -3.0]} intensity={1.1} color="#cfe0ff" />
 
       <OrbitControls
         ref={controlsRef}
@@ -119,6 +79,7 @@ function SceneContent({
       <CameraFramingRig
         viewportMode={viewportMode}
         platformId={platformId}
+        wheelSetup={wheelSetup}
         controlsRef={controlsRef}
       />
 
@@ -136,6 +97,7 @@ function SceneContent({
           hscClicksOut={hscClicksOut}
           lsrClicksOut={lsrClicksOut}
           hsrClicksOut={hsrClicksOut}
+          passiveTuning={passiveTuning}
           cutaway={cutaway}
         />
       ) : platformId === 'fox38' ? (
@@ -145,6 +107,8 @@ function SceneContent({
           volumeTokens={volumeTokens}
           lscClicksOut={lscClicksOut}
           hscClicksOut={hscClicksOut}
+          lsrClicksOut={lsrClicksOut}
+          hsrClicksOut={hsrClicksOut}
           cutaway={cutaway}
         />
       ) : platformId === 'floatX2' ? (
@@ -178,13 +142,15 @@ export function SimViewportCanvas({
 }: SimViewportCanvasProps) {
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
-      <Canvas
-        dpr={[1, 2]}
-        camera={{ fov: 35, near: 0.05, far: 40, position: [0.22, 0.72, 2.38] }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
-      >
-        <SceneContent driveClock={driveClock} cutaway={cutaway} />
-      </Canvas>
+      <ViewportErrorBoundary driveClock={driveClock}>
+        <Canvas
+          dpr={[1, 2]}
+          camera={{ fov: 35, near: 0.05, far: 40, position: [0.22, 0.72, 2.38] }}
+          gl={{ antialias: true, powerPreference: 'high-performance' }}
+        >
+          <SceneContent driveClock={driveClock} cutaway={cutaway} />
+        </Canvas>
+      </ViewportErrorBoundary>
     </div>
   );
 }

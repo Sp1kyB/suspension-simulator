@@ -184,3 +184,37 @@ describe('M2-04: Unilateral Softplus Tyre Contact', () => {
     );
   });
 });
+
+describe('ISS-012 — damper adjusters pass through every Table C anchor', () => {
+  // [open, base, closed] in N*s/m, transcribed from implementation_plan.md Table C
+  const tableC = [
+    ['fox38', 'grip2', [220, 400, 780], [140, 230, 420], [480, 880, 1600], [240, 400, 700]],
+    ['fox38', 'gripX2', [180, 440, 920], [125, 285, 540], [460, 920, 1650], [230, 380, 720]],
+    ['floatX2', 'floatX2TwinTube', [1900, 3100, 10_000], [850, 1450, 2800], [3800, 6800, 12500], [1600, 2800, 4800]],
+    ['superDeluxeCoil', 'rc2t', [2200, 3400, 5400], [800, 1250, 2200], [3600, 7000, 13000], null],
+  ] as const;
+
+  for (const [platformId, variantId, lsc, hsc, lsr, hsr] of tableC) {
+    it(`${platformId}/${variantId}: open, base and closed clicks, monotonic in between`, () => {
+      const spec = SUSPENSION_MODELS[platformId].dampers[variantId]!;
+      const base = getDefaultTuningForPlatform(platformId, 75, variantId);
+      const channels = [
+        ['lscClicksOut', 'cLsc_Ns_m', spec.lsc, lsc],
+        ['hscClicksOut', 'cHsc_Ns_m', spec.hsc, hsc],
+        ['lsrClicksOut', 'cLsr_Ns_m', spec.lsr, lsr],
+        ['hsrClicksOut', 'cHsr_Ns_m', spec.hsr, hsr],
+      ] as const;
+      for (const [dialKey, coeffKey, dial, expected] of channels) {
+        if (!dial || !expected) continue;
+        const at = (clicks: number) =>
+          resolveDamperCoefficients(spec, { ...base, [dialKey]: clicks })[coeffKey];
+        expect(at(dial.maxClicksOut), `${dialKey} open`).toBeCloseTo(expected[0], 6);
+        expect(at(dial.defaultClicksOut), `${dialKey} base`).toBeCloseTo(expected[1], 6);
+        expect(at(0), `${dialKey} closed`).toBeCloseTo(expected[2], 6);
+        for (let c = 1; c <= dial.maxClicksOut; c++) {
+          expect(at(c - 1), `${dialKey} ${c}`).toBeGreaterThan(at(c));
+        }
+      }
+    });
+  }
+});

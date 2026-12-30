@@ -10,6 +10,8 @@ dist-ssr/
 # Test & coverage
 coverage/
 .vitest/
+test-results/
+playwright-report/
 
 # Logs
 logs/

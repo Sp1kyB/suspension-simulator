@@ -53,10 +53,17 @@ body,
 
 .dashboard-body {
   display: grid;
-  grid-template-columns: minmax(460px, 1.35fr) minmax(290px, 0.82fr) minmax(420px, 1.15fr);
+  /* The sidebar is capped so ultra-wide space goes to the viewport and charts */
+  grid-template-columns: minmax(460px, 1.35fr) minmax(290px, min(24.6%, 440px)) minmax(420px, 1.15fr);
   gap: 8px;
   padding: 8px;
   min-height: 0;
+}
+
+.dashboard-col-left,
+.dashboard-col-mid,
+.dashboard-col-right {
+  min-width: 0;
 }
 
 .dashboard-col-left {
@@ -87,7 +94,7 @@ body,
 
 .topbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 12px;
@@ -192,7 +199,6 @@ body,
   font-size: 12px;
   font-weight: 600;
   text-align: right;
-  outline: none;
 }
 
 .sag-badge {
@@ -237,6 +243,11 @@ body,
 .btn:hover {
   background: #1e293b;
   border-color: #475569;
+}
+
+.btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .btn--primary {
@@ -296,6 +307,40 @@ body,
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: var(--mono);
+}
+
+.baseline-slot {
+  flex: 0 0 200px;
+  display: flex;
+}
+
+/* The pinned setup wraps onto two lines instead of truncating */
+.baseline-slot .baseline-pill {
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 6px;
+}
+
+.baseline-slot .baseline-pill__text {
+  white-space: normal;
+  font-size: 10px;
+  line-height: 1.25;
+}
+
+/* Below 1500 px the one-row bar has no room for the wordmark */
+@media (max-width: 1499px) {
+  .topbar__brand-name {
+    display: none;
+  }
+
+  .topbar,
+  .topbar__group {
+    gap: 6px;
+  }
+
+  .topbar .segmented__btn {
+    padding-inline: 6px;
+  }
 }
 
 .baseline-pill__clear {
@@ -580,7 +625,6 @@ body,
   font-weight: 600;
   padding: 4px 8px;
   border-radius: 4px;
-  outline: none;
 }
 
 .transport-scrubber {
@@ -638,6 +682,8 @@ body,
 
 .kpi-strip__header {
   display: flex;
+  flex-wrap: wrap;
+  column-gap: 8px;
   align-items: center;
   justify-content: space-between;
   font-size: 10px;
@@ -811,4 +857,10 @@ body,
 
 .uplot .u-wrap {
   background: transparent;
+}
+
+/* Keyboard focus ring for every control (ISS-044) */
+:focus-visible {
+  outline: 2px solid var(--accent-blue);
+  outline-offset: 2px;
 }

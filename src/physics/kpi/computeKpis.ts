@@ -10,6 +10,12 @@ const BOTTOM_OUT_ARM_FRACTION = 0.90;
 const BOTTOM_OUT_TRIGGER_FRACTION = 0.98;
 const AIRBORNE_TYRE_FORCE_THRESHOLD_N = 1e-3;
 
+/** Sprung-mass acceleration statistics accumulated over every integration step [g]. */
+export interface ChassisAccelerationStats {
+  readonly peakAbsG: number;
+  readonly rmsG: number;
+}
+
 function isInHitWindows(
   t_s: number,
   hitWindows_s: readonly (readonly [number, number])[],
@@ -31,12 +37,16 @@ function isInHitWindows(
  *  - Packing indicator (% stroke deeper than static sag across active rapid-hit windows)
  *  - Peak & RMS chassis acceleration (g)
  *  - Peak tyre contact force (N) & total airborne time (s)
+ *
+ * Pass `accStats` from the solver for any simulated run: the slab is decimated and misses short
+ * acceleration spikes. Without it, peak and RMS g fall back to the slab samples.
  */
 export function computeRunKpis(
   slab: TelemetrySlab,
   staticSag: StaticSagResult,
   maxStroke_m: number,
   hitWindows_s: readonly (readonly [number, number])[] = [],
+  accStats?: ChassisAccelerationStats,
 ): RunKpiSummary {
   const n = slab.sampleCount;
   if (n === 0 || maxStroke_m <= 0) {
@@ -47,8 +57,8 @@ export function computeRunKpis(
       peakTravel_mm: 0,
       bottomOutCount: 0,
       packingDriftPct: 0,
-      peakChassisAccG: 0,
-      rmsChassisAccG: 0,
+      peakChassisAccG: accStats?.peakAbsG ?? 0,
+      rmsChassisAccG: accStats?.rmsG ?? 0,
       peakTyreForce_N: 0,
       airborneTime_s: 0,
     };
@@ -118,7 +128,6 @@ export function computeRunKpis(
 
   const packingDriftPct =
     packCount > 0 ? packSumPct / packCount : fullRunPackSumPct / n;
-  const rmsChassisAccG = Math.sqrt(sumSqAccG / n);
   const clampedPeak_m = Number.isFinite(peakStroke_m) ? Math.max(0, peakStroke_m) : 0;
 
   return {
@@ -128,8 +137,8 @@ export function computeRunKpis(
     peakTravel_mm: clampedPeak_m * 1000,
     bottomOutCount,
     packingDriftPct,
-    peakChassisAccG: peakAbsAccG,
-    rmsChassisAccG,
+    peakChassisAccG: accStats?.peakAbsG ?? peakAbsAccG,
+    rmsChassisAccG: accStats?.rmsG ?? Math.sqrt(sumSqAccG / n),
     peakTyreForce_N,
     airborneTime_s: airborneSamples * dt_s,
   };

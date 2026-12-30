@@ -12,165 +12,97 @@ import {
   solveUnloadedTopOutStroke,
 } from '../../src/physics/solvers';
 import { createKinematicsAdapterForPlatform } from '../../src/physics/kinematics';
-import type {
-  AirSpringSpec,
-  CoilSpringSpec,
-  DamperVariantId,
-  HboPosition,
-  SuspensionPlatformId,
-  SuspensionTuningParams,
-} from '../../src/types/contracts';
+import type { SuspensionTuningParams } from '../../src/types/contracts';
+import { ALL_VARIANTS, buildDialCorners } from '../helpers/dialCorners';
 
-const ALL_VARIANTS: readonly {
-  readonly platformId: SuspensionPlatformId;
-  readonly damperVariantId: DamperVariantId;
-}[] = [
-  { platformId: 'fox38', damperVariantId: 'grip2' },
-  { platformId: 'fox38', damperVariantId: 'gripX2' },
-  { platformId: 'floatX2', damperVariantId: 'floatX2TwinTube' },
-  { platformId: 'superDeluxeCoil', damperVariantId: 'rc2t' },
-];
+const DROP_HEIGHT_M = 2.0;
+const T_IMPACT_S = Math.sqrt((2 * DROP_HEIGHT_M) / GRAVITY_MPS2);
+const TOTAL_SIM_S = 2.5;
+/** Allowed energy rise per 1 ms step [J]; clean floating-point noise is below 1e-8 J. */
+const MAX_ENERGY_RISE_J = 1e-6;
 
-function buildCornerCases(
-  platformId: SuspensionPlatformId,
-  damperVariantId: DamperVariantId,
-): SuspensionTuningParams[] {
-  const model = SUSPENSION_MODELS[platformId];
-  const damper = model.dampers[damperVariantId]!;
-  const isAir = model.spring.type === 'air';
-  const airSpec = isAir ? (model.spring as AirSpringSpec) : null;
-  const coilSpec = !isAir ? (model.spring as CoilSpringSpec) : null;
+/** Runs one 2.0 m flat drop and returns every Gate 1 criterion it breaks. */
+function findDropViolations(tuning: SuspensionTuningParams): string[] {
+  const solver = new QuarterBikeSolver(tuning, { terrainMode: 'flatZero' });
+  const kin = createKinematicsAdapterForPlatform(
+    tuning.platformId,
+    tuning.rigMode,
+    tuning.wheelSetup,
+  );
+  const topOutTravel_m = kin.solveWheelTravelFromStroke(solveUnloadedTopOutStroke(tuning));
+  solver.setState(DROP_HEIGHT_M - topOutTravel_m, 0, DROP_HEIGHT_M, 0, 0);
 
-  const base = getDefaultTuningForPlatform(platformId, 75, damperVariantId);
+  const maxAllowed_m = SUSPENSION_MODELS[tuning.platformId].maxStroke_m + 0.002;
+  let minStroke_m = Infinity;
+  let maxStroke_m = -Infinity;
+  let prevEnergy_J = Infinity;
+  let maxEnergyIncrease_J = 0;
 
-  const cases: SuspensionTuningParams[] = [];
-  for (const riderMass_kg of [54, 115]) {
-    for (const springExtreme of ['min', 'max'] as const) {
-      for (const damperExtreme of ['open', 'closed'] as const) {
-        const hboPos: HboPosition =
-          damperExtreme === 'closed' ? 5 : 1;
-        cases.push({
-          ...base,
-          riderMass_kg,
-          airPsi: airSpec
-            ? springExtreme === 'min'
-              ? airSpec.minPsi
-              : airSpec.maxPsi
-            : base.airPsi,
-          volumeTokens: airSpec
-            ? springExtreme === 'min'
-              ? airSpec.minTokens
-              : airSpec.maxTokens
-            : base.volumeTokens,
-          coilRate_lbIn: coilSpec
-            ? springExtreme === 'min'
-              ? coilSpec.availableRates_lbIn[0]!
-              : coilSpec.availableRates_lbIn[coilSpec.availableRates_lbIn.length - 1]!
-            : base.coilRate_lbIn,
-          coilPreloadTurns: coilSpec
-            ? springExtreme === 'min'
-              ? coilSpec.minPreloadTurns
-              : coilSpec.maxPreloadTurns
-            : base.coilPreloadTurns,
-          lscClicksOut: damperExtreme === 'open' ? damper.lsc.maxClicksOut : 0,
-          hscClicksOut: damperExtreme === 'open' ? damper.hsc.maxClicksOut : 0,
-          lsrClicksOut: damperExtreme === 'open' ? damper.lsr.maxClicksOut : 0,
-          hsrClicksOut: damper.hsr
-            ? damperExtreme === 'open'
-              ? damper.hsr.maxClicksOut
-              : 0
-            : 0,
-          hboPosition: hboPos,
-        });
+  const steps = Math.round(TOTAL_SIM_S / BASE_PHYSICS_DT_S);
+  for (let step = 0; step < steps; step++) {
+    const t_s = step * BASE_PHYSICS_DT_S;
+    solver.stepRK4(t_s, BASE_PHYSICS_DT_S);
+
+    const st = solver.getState();
+    for (let j = 0; j < 4; j++) {
+      if (!Number.isFinite(st[j]!)) {
+        return [`non-finite state[${j}] at t=${t_s.toFixed(3)}`];
       }
     }
+
+    const { stroke_m } = kin.solveFromWheelCompression(st[2]! - st[0]!, st[3]! - st[1]!, false);
+    if (!Number.isFinite(stroke_m)) {
+      return [`non-finite stroke at t=${t_s.toFixed(3)}`];
+    }
+    minStroke_m = Math.min(minStroke_m, stroke_m);
+    maxStroke_m = Math.max(maxStroke_m, stroke_m);
+
+    if (t_s > T_IMPACT_S + 0.15) {
+      const energy_J = solver.computeMechanicalEnergy_J(0);
+      if (!Number.isFinite(energy_J)) {
+        return [`non-finite energy at t=${t_s.toFixed(3)}`];
+      }
+      maxEnergyIncrease_J = Math.max(maxEnergyIncrease_J, energy_J - prevEnergy_J);
+      prevEnergy_J = energy_J;
+    }
   }
-  return cases;
+
+  const violations: string[] = [];
+  if (minStroke_m < -0.005) {
+    violations.push(`minStroke=${(minStroke_m * 1000).toFixed(3)} mm < -5 mm`);
+  }
+  if (maxStroke_m > maxAllowed_m) {
+    violations.push(
+      `maxStroke=${(maxStroke_m * 1000).toFixed(3)} mm > ${(maxAllowed_m * 1000).toFixed(3)} mm`,
+    );
+  }
+  if (maxEnergyIncrease_J > MAX_ENERGY_RISE_J) {
+    violations.push(`post-landing energy increased by ${maxEnergyIncrease_J.toExponential(2)} J`);
+  }
+  return violations;
 }
 
 describe('Gate 1 — Extreme Stress Stability (2.0 m Flat Drop)', () => {
-  it('produces 0 NaNs/Infinity, bounded stroke, and strictly monotonic post-landing energy decay', () => {
-    const dropHeight_m = 2.0;
-    const tImpact_s = Math.sqrt((2 * dropHeight_m) / GRAVITY_MPS2);
-    const totalSim_s = 2.5;
-    const steps = Math.round(totalSim_s / BASE_PHYSICS_DT_S);
+  for (const [platformId, damperVariantId] of ALL_VARIANTS) {
+    it(`${platformId}/${damperVariantId}: all 64 dial corners x 54/75/115 kg x 29er/mullet stay finite, bounded and dissipative`, () => {
+      const corners = buildDialCorners(platformId, damperVariantId);
+      expect(new Set(corners.map((c) => JSON.stringify(c))).size).toBe(64 * 3 * 2);
 
-    const violations: string[] = [];
-
-    for (const { platformId, damperVariantId } of ALL_VARIANTS) {
-      const model = SUSPENSION_MODELS[platformId];
-      const corners = buildCornerCases(platformId, damperVariantId);
-
-      for (let cIdx = 0; cIdx < corners.length; cIdx++) {
-        const tuning = corners[cIdx]!;
-        const solver = new QuarterBikeSolver(tuning, { terrainMode: 'flatZero' });
-        const kin = createKinematicsAdapterForPlatform(
-          tuning.platformId,
-          tuning.rigMode,
-          tuning.wheelSetup,
-        );
-        const topOutStroke_m = solveUnloadedTopOutStroke(tuning);
-        const deltaZwTopOut = kin.solveWheelTravelFromStroke(topOutStroke_m);
-        solver.setState(dropHeight_m - deltaZwTopOut, 0, dropHeight_m, 0, 0);
-
-        let minStroke_m = Infinity;
-        let maxStroke_m = -Infinity;
-        let prevEnergy = Infinity;
-        let maxEnergyIncrease = 0;
-
-        for (let step = 0; step < steps; step++) {
-          const t_s = step * BASE_PHYSICS_DT_S;
-          solver.stepRK4(t_s, BASE_PHYSICS_DT_S);
-
-          const st = solver.getState();
-          for (let j = 0; j < 4; j++) {
-            if (!Number.isFinite(st[j]!)) {
-              violations.push(
-                `${platformId}/${damperVariantId} case#${cIdx} non-finite state[${j}] at t=${t_s.toFixed(3)}`,
-              );
-              break;
-            }
-          }
-
-          const kEval = kin.solveFromWheelCompression(st[2]! - st[0]!, st[3]! - st[1]!, false);
-          if (kEval.stroke_m < minStroke_m) minStroke_m = kEval.stroke_m;
-          if (kEval.stroke_m > maxStroke_m) maxStroke_m = kEval.stroke_m;
-
-          if (t_s > tImpact_s + 0.15) {
-            const energy = solver.computeMechanicalEnergy_J(0);
-            if (!Number.isFinite(energy)) {
-              violations.push(
-                `${platformId}/${damperVariantId} case#${cIdx} non-finite energy at t=${t_s.toFixed(3)}`,
-              );
-            } else {
-              const inc = energy - prevEnergy;
-              if (inc > maxEnergyIncrease) {
-                maxEnergyIncrease = inc;
-              }
-              prevEnergy = energy;
-            }
-          }
+      const violations: string[] = [];
+      for (const tuning of corners) {
+        let found: string[];
+        try {
+          found = findDropViolations(tuning);
+        } catch (err) {
+          found = [String(err)];
         }
-
-        const label = `${platformId}/${damperVariantId} case#${cIdx} (m=${tuning.riderMass_kg}, psi=${tuning.airPsi}, tok=${tuning.volumeTokens}, coil=${tuning.coilRate_lbIn}, lsc=${tuning.lscClicksOut}, hsc=${tuning.hscClicksOut}, lsr=${tuning.lsrClicksOut}, hbo=${tuning.hboPosition})`;
-        if (minStroke_m < -0.005) {
-          violations.push(`${label}: minStroke=${(minStroke_m * 1000).toFixed(3)} mm < -5 mm`);
-        }
-        if (maxStroke_m > model.maxStroke_m + 0.002) {
-          violations.push(
-            `${label}: maxStroke=${(maxStroke_m * 1000).toFixed(3)} mm > ${((model.maxStroke_m + 0.002) * 1000).toFixed(3)} mm`,
-          );
-        }
-        if (maxEnergyIncrease > 0.05) {
-          violations.push(
-            `${label}: post-landing energy increased by ${maxEnergyIncrease.toFixed(4)} J`,
-          );
+        for (const v of found) {
+          violations.push(`${JSON.stringify(tuning)}: ${v}`);
         }
       }
-    }
-
-    expect(violations).toEqual([]);
-  });
+      expect(violations).toEqual([]);
+    }, 60_000);
+  }
 
   it('clamps LiveSimulationStepper wall-clock delta to <= 50 ms on tab switch', () => {
     const tuning = getDefaultTuningForPlatform('fox38', 75, 'gripX2');

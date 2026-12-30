@@ -1,36 +1,32 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead | Branch: `fix/audit-remediation` (PR #9)
+- **Completed:** all Wave 1-3 issues except ISS-038 (75 kg only) and ISS-072 (LICENSE choice). 239 unit + 8 browser tests, lint, typecheck, build pass.
+- **Excluded:** ISS-071, 073, 074, 075 (sign-off). No `src/types/**` changes.
+- **Review:** Table C damping ratios (ISS-062), fork hangs ~5 mm short of top-out, Square-Edge HBO test now at 15 m/s.
+- **Next:** CI result on PR #9, then Ben's review.
+
 ## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-001, ISS-005, ISS-006 (`090f288`), cluster 1A. Charts survive platform switches; rocker angle follows shock stroke on the bench; Trail Run/Full Bike force In-Frame.
-- **Verification:** Tests 55 passed (55); typecheck and build pass.
-- **Gotchas:** Test DOM shim now lives in tests/helpers/minimalDomShim.ts.
-- **Next:** Cluster 1B (end-stop, RK4 stability, HBO).
+- **Completed:** ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 (`d2a2511`), cluster WS-K. 3D, chart, physics-continuity and sidebar polish, with out-of-range markers on fixed axes.
+- **Verification:** Tests 239 passed (239); typecheck and build pass.
+- **Gotchas:** Table C ratios are 0.37-0.52 compression and 0.75-1.08 rebound on the stated basis (old targets 0.31-0.35 / 0.68-0.72), damping not retuned. Bumper hysteresis no longer in telemetry.
+- **Next:** ISS-072, then final report.
 
-## [2026-12-30] Agent: Antigravity (Gemini Helium) | Branch: `feat/sim-implementation`
-- **Completed:** `M5-03` (audit-pass, no code edits) — **Milestone 5 (`M5-01`–`M5-03`) & ALL TASKS (`M1-01`–`M5-03`) COMPLETE.** Final release sign-off, `package.json` scripts check, `1280×800–2560×1440` responsive CSS audit, full test suite, production bundle, and `< 4.0 ms` frame-budget smoke check all passed.
-- **Key Files:** Audited `package.json`, `src/ui/styles.css` (zero source/config changes; `src/types/**`, `src/data/models.ts` untouched).
-- **Verification:** `npm run typecheck` (0 errors); `npx vitest run` (7/7 files, 41/41 tests, 1.50 s); `npm run build` (635 modules, worker 46.52 kB, css 13.22 kB, index 1,310.40 kB / gzip 373.21 kB, 2.99 s).
-- **Frame Budget (600 frames @ 60 fps):** Trail Run tick `0.0012 ms`, Live Drop advance+tick `0.0677 ms`, Live Dyno advance+tick `0.0089 ms` (all well under `< 4.0 ms`; one-shot Trail Run compute `38.7 ms`). Note: minor non-blocking ultrawide sidebar expansion (`~624 px` @ `2560 px`) and standard Vite >500 kB chunk warning on Three.js/R3F bundle.
-- **Unblocked Next:** None — all tasks in `agent/TASKS.md` are `[x]`. Ready for PR / merge review and manual browser DevTools visual check.
+## [2026-12-30] Agent: Claude remediation lead (opus+sonnet) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-040, ISS-041, ISS-069 (`8adf8da`), cluster WS-J. Ring-buffer live trace with delta messages (8.9 MB/s to 28 kB/s), throttled trace chart redraws, bundle split under 500 kB per chunk.
+- **Verification:** Tests 218 passed (218); typecheck and build pass.
+- **Gotchas:** packet.traceSlab is a view valid only until the next tick. Bundle split improves caching, not first load.
+- **Next:** WS-K (ISS-045, 046, 059-068, 072).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
-- **Completed:** `M5-02` (`5ef5781`) — **Verification Gate 2 PASSED.** Added `tests/zeroCommitPlayback.test.tsx` covering Trail Run & Live Dyno 300-frame 60 fps React `<Profiler>` 0-commit tests, `5 s`/`10 s` background tab-switch `dt_wall <= 50 ms` clamps, and `Isolated ↔ Full Bike` A/B ghost preservation.
-- **Key Files:** `tests/zeroCommitPlayback.test.tsx` (`package.json`, `vite.config.ts`, `src/**` untouched).
-- **Verification:** `npx vitest run tests/zeroCommitPlayback.test.tsx` (1 file, 4/4 passed, 187 ms) and `npm run typecheck` (0 errors).
-- **Gotchas / Locked Decisions:** Node Vitest environment uses a clean in-file DOM shim (restoring globals in `afterAll`, including `HTMLIFrameElement` for React 19 `getActiveElementDeep`) and lightweight `vi.mock('uplot')` stub so no extra test DOM dependency was needed.
-- **Unblocked Next:** `M5-03` (final release sign-off: full suite, production bundle & `1280×800–2560×1440` `< 4 ms` frame-budget smoke audit).
+## [2026-12-30] Agent: Claude remediation lead (sonnet+haiku) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-055, ISS-056, ISS-057, ISS-070 (`6da913f`), cluster WS-I. CI workflow, vitest 5 (npm audit 3 to 0), stale docs synced.
+- **Verification:** Tests 213 passed (213); typecheck and build pass.
+- **Gotchas:** Vitest 5 needs Node 22.12+. CI e2e frame-time limit (4 ms JS) could flake on slow runners.
+- **Next:** Wave 3: WS-J (ISS-040, 041, 069).
 
-## [2026-12-30] Agent: Antigravity (Gemini Carbon) | Branch: `feat/sim-implementation`
-- **Completed:** `M5-01` (`6feda5c`) — Wired end-to-end `App.tsx` orchestration connecting `useSimConfigStore`, `PhysicsWorkerClient`, `PlaybackController`, `DashboardLayout`, and `SimViewportCanvas`.
-- **Key Files:** `src/App.tsx` (`src/ui/DashboardLayout.tsx` verified clean and untouched).
-- **Verification:** `npm run typecheck` (0 errors) and `npm run build` (635 modules, worker 46.52 kB, index 1,310.40 kB, 3.30 s).
-- **Gotchas / Locked Decisions:** `onLiveTick` strictly calls `playbackController.ingestLiveTick` (0 React/Zustand commits). Mount cleanup unsubscribes and calls `stopLive()` without `dispose()` for React 19 StrictMode safety. Live sessions track structural key `mode|platformId|damperVariantId|wheelSetup|rigMode`; slider drags patch in-place without resetting state, and Drop Height slider edits do not reset until **Drop Now**. `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched.
-- **Unblocked Next:** `M5-02` (Verification Gate 2: React `<Profiler>` 0-commit 300-frame playback & `dt_wall` tab-switch clamp tests).
-
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
-- **Completed:** `M4-02` (`828dd8c`) — **Milestone 4 (`M4-01`–`M4-02`) COMPLETE.** Built R3F viewport shell (`SimViewportCanvas`), articulated Full-Bike Enduro rig (`FullBikeEnduroRig` w/ exact 4-bar pivots, dual `29er`/`mullet` wheels flush on `Y=0` & sagged passive end), imperative `useImperativeRigSync` hook, and barrel `src/scene/index.ts`.
-- **Key Files:** `src/scene/{SimViewportCanvas.tsx,index.ts}`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/scene/hooks/useImperativeRigSync.ts`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npm run build` (clean Vite bundle, 224.46 kB).
-- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, `src/physics/**`, `src/App.tsx`, and `src/ui/**` untouched. `useImperativeRigSync` drives `playbackController.tick(delta)` and mutates rig handles directly inside `useFrame` (0 React/Zustand commits). Wheel torus major radius subtracts `TYRE_TUBE_RADIUS_M` (`0.032 m`) so both `372 mm` (29") and `353 mm` (27.5") tyres sit flush on `Y=0`. Stopped cleanly at last M4 task per user instruction.
-- **Unblocked Next:** `M5-01` (end-to-end wiring: Trail Run, A/B ghosting, Live Dyno/Drop & `Isolated ↔ Full Bike` lockstep).
+## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 (`bbcecf7`), cluster WS-H. Continuous shaker phase, rounded square edges, Float X2 closed LSC 10000, strict non-finite check, hardened golden/energy/tolerance tests. ISS-038 partial (75 kg only).
+- **Verification:** Tests 213 passed (213); typecheck and build pass.
+- **Gotchas:** ISS-038: closing LSC still adds 0.2-0.5 pp berm dive at 95-115 kg. Square-Edge HBO test now runs at 15 m/s, same thresholds.
+- **Next:** WS-I (ISS-055, 056, 057, 070).

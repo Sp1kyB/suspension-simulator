@@ -38,6 +38,26 @@ import type {
 
 export type WeightUnit = 'kg' | 'lb';
 
+/** Conditions that must match for Baseline A deltas to be like-for-like. */
+export interface ComparisonContext {
+  readonly platformId: SuspensionPlatformId;
+  readonly scenarioId: TrailScenarioId;
+  readonly riderSpeed_mps: number;
+  readonly rigMode: MechanicalRigMode;
+}
+
+export function buildComparisonContext(
+  tuning: SuspensionTuningParams,
+  trail: TrailRunConfig,
+): ComparisonContext {
+  return {
+    platformId: tuning.platformId,
+    scenarioId: trail.scenarioId,
+    riderSpeed_mps: trail.riderSpeed_mps,
+    rigMode: tuning.rigMode,
+  };
+}
+
 export interface SimConfigState {
   readonly tuning: SuspensionTuningParams;
   readonly perPlatformTuning: Readonly<Record<SuspensionPlatformId, SuspensionTuningParams>>;
@@ -53,7 +73,10 @@ export interface SimConfigState {
   readonly staticSag: StaticSagResult;
   readonly kpis: RunKpiSummary | null;
   readonly computeTime_ms: number;
+  /** Context of the run that produced `kpis`; it lags the dials while a solve is pending. */
+  readonly kpisContext: ComparisonContext | null;
 
+  readonly pinnedBaselineContext: ComparisonContext | null;
   readonly pinnedBaselineKpis: RunKpiSummary | null;
   readonly pinnedBaselineLabel: string | null;
   readonly pinnedBaselinePlatformId: SuspensionPlatformId | null;
@@ -82,6 +105,7 @@ export interface SimConfigState {
     readonly staticSag: StaticSagResult;
     readonly kpis: RunKpiSummary;
     readonly computeTime_ms: number;
+    readonly context?: ComparisonContext;
   }) => void;
   setStaticSag: (staticSag: StaticSagResult) => void;
   setIsComputing: (isComputing: boolean) => void;
@@ -143,7 +167,9 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   staticSag: initialStaticSag,
   kpis: null,
   computeTime_ms: 0,
+  kpisContext: null,
 
+  pinnedBaselineContext: null,
   pinnedBaselineKpis: null,
   pinnedBaselineLabel: null,
   pinnedBaselinePlatformId: null,
@@ -445,8 +471,9 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
 
   setLiveDynoRunning: (liveDynoRunning) => set({ liveDynoRunning }),
 
-  setRunResult: ({ staticSag, kpis, computeTime_ms }) =>
+  setRunResult: ({ staticSag, kpis, computeTime_ms, context }) =>
     set({
+      kpisContext: context ?? null,
       staticSag,
       kpis,
       computeTime_ms,
@@ -459,13 +486,17 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   setWorkerError: (workerError) => set({ workerError, isComputing: false }),
 
   pinBaseline: (customLabel) => {
-    const state = get();
-    const label = customLabel ?? buildBaselineLabel(state.tuning);
-    const pinned = playbackController.pinCurrentAsBaseline(state.kpis, label);
+    if (get().simulationMode !== 'trailRun') {
+      return;
+    }
+    const pinned = playbackController.pinLastTrailRun(
+      (tuning) => customLabel ?? buildBaselineLabel(tuning),
+    );
     if (!pinned) {
       return;
     }
     set({
+      pinnedBaselineContext: buildComparisonContext(pinned.tuning, pinned.trail),
       pinnedBaselineKpis: pinned.kpis,
       pinnedBaselineLabel: pinned.label,
       pinnedBaselinePlatformId: pinned.tuning.platformId,
@@ -476,6 +507,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   clearBaseline: () => {
     playbackController.clearBaseline();
     set({
+      pinnedBaselineContext: null,
       pinnedBaselineKpis: null,
       pinnedBaselineLabel: null,
       pinnedBaselinePlatformId: null,
