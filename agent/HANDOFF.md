@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
+- **Completed:** `M5-02` (`5ef5781`) — **Verification Gate 2 PASSED.** Added `tests/zeroCommitPlayback.test.tsx` covering Trail Run & Live Dyno 300-frame 60 fps React `<Profiler>` 0-commit tests, `5 s`/`10 s` background tab-switch `dt_wall <= 50 ms` clamps, and `Isolated ↔ Full Bike` A/B ghost preservation.
+- **Key Files:** `tests/zeroCommitPlayback.test.tsx` (`package.json`, `vite.config.ts`, `src/**` untouched).
+- **Verification:** `npx vitest run tests/zeroCommitPlayback.test.tsx` (1 file, 4/4 passed, 187 ms) and `npm run typecheck` (0 errors).
+- **Gotchas / Locked Decisions:** Node Vitest environment uses a clean in-file DOM shim (restoring globals in `afterAll`, including `HTMLIFrameElement` for React 19 `getActiveElementDeep`) and lightweight `vi.mock('uplot')` stub so no extra test DOM dependency was needed.
+- **Unblocked Next:** `M5-03` (final release sign-off: full suite, production bundle & `1280×800–2560×1440` `< 4 ms` frame-budget smoke audit).
+
 ## [2026-12-30] Agent: Antigravity (Gemini Carbon) | Branch: `feat/sim-implementation`
 - **Completed:** `M5-01` (`6feda5c`) — Wired end-to-end `App.tsx` orchestration connecting `useSimConfigStore`, `PhysicsWorkerClient`, `PlaybackController`, `DashboardLayout`, and `SimViewportCanvas`.
 - **Key Files:** `src/App.tsx` (`src/ui/DashboardLayout.tsx` verified clean and untouched).
@@ -29,12 +36,6 @@
 - **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, `src/physics/**`, and `src/App.tsx` untouched. Viewport HUD, Live telemetry readout, and Trail Run scrubber update via DOM refs inside `playbackController.subscribeFrame` (0 React re-renders). Stopped cleanly at last M3 task per user instruction.
 - **Unblocked Next:** `M4-01` (isolated procedural Three.js rigs: Fox 38, Float X2, Super Deluxe Coil).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
-- **Completed:** `M3-03` (`f21c887`) — Built 3 fixed-axis `uPlot` charts (`SpringCurveChart`, `DamperDynoChart`, `TravelTraceChart`) + dark theme & imperative Canvas 2D operating-dot/playhead overlays with OOR edge clamp pills, RC2T HBO zone shading, Ghost A curves, Live Dyno hysteresis loop, and pointer scrubbing.
-- **Key Files:** `src/charts/{uPlotTheme.ts,SpringCurveChart.tsx,DamperDynoChart.tsx,TravelTraceChart.tsx,index.ts}`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npm run build` (clean Vite bundle, 224.46 kB).
-- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched. Static `uPlot` instances skip `liveTrace` redraws on spring/damper charts; all 60 fps dot/hairline moves happen on the stacked `<canvas>` overlay with 0 React re-renders.
-- **Unblocked Next:** `M3-04` (context-aware tuning sidebar, `[29er | Mullet]` TopControlBar, transport/live bar, KPI delta strip & `≥1280×800` grid).
 
 
 
