@@ -1,6 +1,6 @@
 # Implementation Plan — Interactive MTB Suspension Simulator
 
-> **Status:** Complete Engineering Blueprint — Ready for Sign-Off (No Production Code Scaffolded Yet).
+> **Status:** Complete Engineering Blueprint — Ready for Sign-Off (Production code implemented through `M5-03`; see `agent/TASKS.md`).
 > **Source of Truth:** [Plan.md](./Plan.md) · **ADRs, Risk Register & Governance:** [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md)
 > **Development Paradigm:** Contract-first, multi-agent parallel architecture with explicit `[Carbon]`, `[Neon]`, and `[Helium]` model routing tags across every implementation task.
 
@@ -364,8 +364,7 @@ suspension-simulator/
 │   │   │   └── scenarios.ts          # 5 deterministic trail z_r(d) + g_ext(t) generators & contact-patch filter
 │   │   ├── solvers/
 │   │   │   ├── staticSagSolver.ts    # Isothermal (gamma=1.0) bracketed root finder
-│   │   │   ├── rk4Integrator.ts      # 1000 Hz base + 4000 Hz adaptive substepped RK4
-│   │   │   ├── quarterBike2Dof.ts    # MVP 2-DOF ChassisDynamicsSolver implementation
+│   │   │   ├── quarterBikeSolver.ts  # 2-DOF ChassisDynamicsSolver with 1000 Hz base + adaptive substepped RK4
 │   │   │   └── liveStepper.ts        # Real-time Drop & Dyno Shaker fixed-step accumulator (dt_wall <= 50ms)
 │   │   └── kpi/
 │   │       └── computeKpis.ts        # Sag, Peak %, Hysteresis Bottom-Out Counter, Packing, Peak/RMS g
@@ -514,7 +513,7 @@ In `FullBikeEnduroRig.tsx`, the 3D bike reads a `BikePoseSnapshot` containing `{
 | |(32.9mm) | |(-6.2% A)| | (-2 A)  | |(-4.1% A)  | | 100% |======================================== Bottom-Out (98%)  |
 | +---------+ +---------+ +---------+ +-----------+ |  75% |          /\        ..          /\                         |
 | +-----------------------------------------------+ |  50% |   /\    /  \      /  \        /  \    <- Travel % (Solid) |
-| |CHASSIS HARSHNESS: Peak 3.18 g (-0.42g) | 0.74g| |  20% |--/--\--/----\----/----\------/----\-- <- Static Sag Line  |
+| |CHASSIS HARSHNESS: Peak 11.6 g    | RMS 1.09g| |  20% |--/--\--/----\----/----\------/----\-- <- Static Sag Line  |
 | +-----------------------------------------------+ |   0% +..~~~~..~~~~~~....~~~~~~......~~~~~~.. <- Terrain z_r(t)   |
 |                                                   |      0.0s      3.0s      6.0s     ^4.8s    9.0s            12.0s |
 +---------------------------------------------------+------------------------------------------------------------------+

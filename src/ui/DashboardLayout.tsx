@@ -133,7 +133,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                   <div className="viewport-placeholder__sub">
                     Active platform: <strong>{platformId}</strong> · Wheel setup:{' '}
                     <strong>{wheelSetup === 'mullet' ? '29" / 27.5" Mullet' : '29" / 29"'}</strong>.
-                    Procedural Three.js rigs mount here in Milestone 4.
+                    No 3D viewport is mounted in this layout.
                   </div>
                 </div>
               </div>

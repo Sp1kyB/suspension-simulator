@@ -83,7 +83,7 @@ What is verified today, and what is not:
 - **Trail solve time:** about `20–50 ms` inside the Web Worker.
 - **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.
 - **Gate 3 (golden feel and kinematics):** the Gate 3 test files are part of the Vitest suite, but Gates 1–3 are not declared passed.
-- **CI:** no CI pipeline yet (see `ISS-056` in [docs/ISSUE_TRACKER.md](./docs/ISSUE_TRACKER.md)).
+- **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`) but has not yet run (see `ISS-056` in [docs/ISSUE_TRACKER.md](./docs/ISSUE_TRACKER.md)).
 
 Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Open verification work is tracked in [docs/ISSUE_TRACKER.md](./docs/ISSUE_TRACKER.md) (`ISS-053`).
 
