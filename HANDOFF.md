@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
+- **Completed:** `M3-01` (`4ce1612`) — Built dedicated ES-module physics Web Worker (`physics.worker.ts`) and rAF-coalesced typed RPC bridge (`workerClient.ts`) with transferable `TelemetrySlab` buffers, stale `requestId` filtering, and Node/Vitest inline fallback.
+- **Key Files:** `src/worker/physics.worker.ts`, `src/worker/workerClient.ts`, `src/worker/index.ts`.
+- **Verification:** `npx tsc --noEmit` passed with 0 errors.
+- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched. `LIVE_TICK` clones `traceSlab.buffer` before transfer so the stepper's internal buffer is never detached; curve buffers are not transferred during live ticks.
+- **Unblocked Next:** `M3-02` (non-React `PlaybackController` singleton & Zustand v5 config store).
+
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
 - **Completed:** `M2-07` (`70aea20`) — **Milestone 2 & Verification Gate 1 COMPLETE.** Added extreme-drop/convergence/golden-physics suites, exact air-spring potential energy tails, `C^1` mechanical solid-stop walls outside `[-3 mm, S_max]` with `16×` RK4 substepping, and IEEE-754 live accumulator epsilon.
 - **Key Files:** `tests/physics/{stabilityAndConvergence,goldenPhysicsFeel}.test.ts`, `src/physics/components/{airSpring,endStopsAndFriction,shaftPort}.ts`, `src/physics/solvers/{quarterBikeSolver,liveStepper}.ts`.
 - **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics tests/kinematics` (6/6 test files, 37/37 tests passed).
@@ -29,12 +36,6 @@
 - **Gotchas / Locked Decisions:** `src/types/**` untouched. `createSuspensionShaftPort` exposes zero-alloc `evaluateInto`, `evaluatePotentialEnergy`, and `patchTuning` for live dial updates without resetting state.
 - **Unblocked Next:** `M2-05` (5 trail scenarios & hysteresis KPI calculator), then `M2-06` (static sag root-finder, adaptive RK4, 2-DOF solver & live stepper).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
-- **Completed:** `M2-03` (`91d2a8e`) — Implemented EVOL dual-chamber air spring (isothermal `γ=1.0` / polytropic `γ=1.20`, `±0.5 mm` cubic-smoothstep transfer dimple, tokens, `0.992·S_max` stroke clamp) and linear steel coil + 5-pos RC2T HBO.
-- **Key Files:** `src/physics/components/airSpring.ts`, `src/physics/components/coilSpring.ts`, `tests/physics/springs.test.ts`.
-- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/springs.test.ts` (8/8 tests passed).
-- **Gotchas / Locked Decisions:** `src/types/**` untouched. Zero-alloc factory models (`createAirSpringModel`, `createCoilSpringModel`, `createHboModel`) precompute gas/dimple/HBO coefficients for RK4 inner loops; `evaluatePotentialEnergy` helpers included for Gate 1 energy checks.
-- **Unblocked Next:** `M2-04` (dual-slope damper, friction, MCU bumpers & unilateral tyre), `M2-05` (trail scenarios & KPIs).
 
 
 
