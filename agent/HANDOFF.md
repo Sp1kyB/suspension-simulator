@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (sonnet+haiku) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-055, ISS-056, ISS-057, ISS-070 (`6da913f`), cluster WS-I. CI workflow, vitest 5 (npm audit 3 to 0), stale docs synced.
+- **Verification:** Tests 213 passed (213); typecheck and build pass.
+- **Gotchas:** Vitest 5 needs Node 22.12+. CI e2e frame-time limit (4 ms JS) could flake on slow runners.
+- **Next:** Wave 3: WS-J (ISS-040, 041, 069).
+
 ## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 (`bbcecf7`), cluster WS-H. Continuous shaker phase, rounded square edges, Float X2 closed LSC 10000, strict non-finite check, hardened golden/energy/tolerance tests. ISS-038 partial (75 kg only).
 - **Verification:** Tests 213 passed (213); typecheck and build pass.
@@ -24,9 +30,3 @@
 - **Verification:** Tests 143 passed (143); typecheck and build pass.
 - **Gotchas:** Wave 1 (v1.0.1) complete. Real-GPU 60 fps and GC pauses still unverified; no CI yet (ISS-056).
 - **Next:** Wave 2: WS-F (ISS-029, 033, 034, 035, 043, 044).
-
-## [2026-12-30] Agent: Claude remediation lead (sonnet+opus) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-016, ISS-017, ISS-018, ISS-019 (`5451e08`), cluster 1F. One-row top bar with no overflow at 1280/1440, Fox 38 crown fixed, terrain-relative heave, analytic pitch from both axles.
-- **Verification:** Tests 140 passed (140); typecheck and build pass.
-- **Gotchas:** Live Dyno moves the Full Bike chassis now; default Full Bike camera still clips the rear wheel (ISS-030). types/telemetry.ts comment still says pitch = 0 (needs sign-off).
-- **Next:** Cluster 1G (Gate 1/2 verification, README).

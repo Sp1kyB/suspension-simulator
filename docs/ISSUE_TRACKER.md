@@ -107,9 +107,9 @@
 | [`ISS-052`](#iss-052) | `P2` | Testing · Physics | Loose tolerances in `springs`, `kinematicsClosure`, and `scenariosAndKpis` tests | `CL-040` | `v1.0.2` | `[x]` |
 | [`ISS-053`](#iss-053) | `P2` | Docs · Accuracy | `README.md` prematurely claims "Gates 1–3 Passed" and "locked 60 fps" | `CL-031` | `v1.0.1` | `[x]` |
 | [`ISS-054`](#iss-054) | `P2` | Docs · Governance | Five wall constants & `16×` substep tier untagged (`[CALIBRATED ESTIMATE]`, Rule 4) | `CL-032` | `v1.0.1` | `[x]` |
-| [`ISS-055`](#iss-055) | `P2` | Docs · Accuracy | `implementation_plan.md` wireframe `~3.18 g` peak contradicts `12.25 g` default run | `CL-036` | `v1.0.2` | `[~]` |
-| [`ISS-056`](#iss-056) | `P2` | Repo · CI | Missing `.github/` CI workflow enforcing typecheck, tests, and build on PRs | `CL-057` | `v1.0.2` | `[~]` |
-| [`ISS-057`](#iss-057) | `P2` | Repo · Security | `npm audit` reports `2` critical & `1` moderate vulnerabilities in Vitest dev chain | `CL-058` | `v1.0.2` | `[~]` |
+| [`ISS-055`](#iss-055) | `P2` | Docs · Accuracy | `implementation_plan.md` wireframe `~3.18 g` peak contradicts `12.25 g` default run | `CL-036` | `v1.0.2` | `[x]` |
+| [`ISS-056`](#iss-056) | `P2` | Repo · CI | Missing `.github/` CI workflow enforcing typecheck, tests, and build on PRs | `CL-057` | `v1.0.2` | `[x]` |
+| [`ISS-057`](#iss-057) | `P2` | Repo · Security | `npm audit` reports `2` critical & `1` moderate vulnerabilities in Vitest dev chain | `CL-058` | `v1.0.2` | `[x]` |
 | [`ISS-058`](#iss-058) | `P3` | Physics · Edge Case | `staticSagSolver` omits `model.maxStroke_m` on `evaluateEndStopForce` | `IT-012` | `v1.0.2` | `[x]` |
 | [`ISS-059`](#iss-059) | `P3` | Physics · Polish | Air spring dimple blend creates small negative-stiffness notch (`0.5–1.6 N`) | `CL-060` | `v1.1.0` | `[ ]` |
 | [`ISS-060`](#iss-060) | `P3` | Physics · Docs | Damper zero-velocity slope jump contradicts `C-infinity` wording in docs/comments | `CL-061` | `v1.1.0` | `[ ]` |
@@ -122,7 +122,7 @@
 | [`ISS-067`](#iss-067) | `P3` | Charts · Polish | `TravelTraceChart` `SAG` label under trace, last time tick clipped, low-contrast ghost | `CL-068` | `v1.1.0` | `[ ]` |
 | [`ISS-068`](#iss-068) | `P3` | Web UI · Layout | At `2560 px`, sidebar stretches wide and leaves half its vertical height empty | `CL-070` | `v1.1.0` | `[ ]` |
 | [`ISS-069`](#iss-069) | `P3` | Perf · Build | Production bundle `index-*.js` is `1,310.40 kB` (Vite `>500 kB` warning) | `IT-014`, `CL-072` | `v1.1.0` | `[ ]` |
-| [`ISS-070`](#iss-070) | `P3` | Docs · Hygiene | Stale Gate 2/M3 notes, commit SHAs, file tree, M4 UI placeholder & `HANDOFF` whitespace | `IT-016`, `CL-055`, `CL-056`, `CL-072` | `v1.0.2` | `[~]` |
+| [`ISS-070`](#iss-070) | `P3` | Docs · Hygiene | Stale Gate 2/M3 notes, commit SHAs, file tree, M4 UI placeholder & `HANDOFF` whitespace | `IT-016`, `CL-055`, `CL-056`, `CL-072` | `v1.0.2` | `[x]` |
 | [`ISS-071`](#iss-071) | `P3` | Consistency · Branding | Naming & finish mismatch: `Performance Elite` (docs) vs. `Factory` / Kashima (code/3D) | `IT-017`, `CL-071` | `v1.0.2` | `[ ]` |
 | [`ISS-072`](#iss-072) | `P3` | Repo · Tooling | `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `CL-059` | `v1.1.0` | `[ ]` |
 | [`ISS-073`](#iss-073) | `P3` | Code · Types | Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* | `CL-052` | `v2.0` | `[ ]` |
@@ -576,7 +576,7 @@
 
 ### ISS-055
 - **Title:** `implementation_plan.md` wireframe `~3.18 g` peak contradicts `12.25 g` default run
-- **Priority / Status / Target:** `P2` Medium · `[~]` In Progress · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `6da913f`
 - **Sources / Evidence:** `CL-036` (`FIX-13`) · Runtime, audit probe
 - **Affected Files:** `docs/implementation_plan.md` (§4 wireframe)
 - **Problem & Details:** Wireframe mockup shows `~3.18 g` peak acceleration, whereas the actual default scenario produces a verified `12.25 g` flat-landing impact at `16 kHz`.
@@ -584,7 +584,7 @@
 
 ### ISS-056
 - **Title:** Missing `.github/` CI workflow enforcing typecheck, tests, and build on PRs
-- **Priority / Status / Target:** `P2` Medium · `[~]` In Progress · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `6da913f`
 - **Sources / Evidence:** `CL-057` (`FIX-09`) · Runtime, reproduced by lead
 - **Affected Files:** `.github/workflows/` *(missing)*
 - **Problem & Details:** No automated CI pipeline runs `typecheck`, unit/Playwright tests, or production `build` on pull requests, allowing regressions to merge unchecked.
@@ -592,7 +592,7 @@
 
 ### ISS-057
 - **Title:** `npm audit` reports `2` critical & `1` moderate vulnerabilities in Vitest dev chain
-- **Priority / Status / Target:** `P2` Medium · `[~]` In Progress · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `6da913f`
 - **Sources / Evidence:** `CL-058` (`FIX-09`) · Runtime, reproduced by lead
 - **Affected Files:** `package.json`, `package-lock.json`
 - **Problem & Details:** `npm audit` flags `2` critical and `1` moderate vulnerabilities confined to the Vitest dev-dependency tree; remediation requires a major Vitest upgrade (`v5`).
@@ -700,7 +700,7 @@
 
 ### ISS-070
 - **Title:** Stale Gate 2/M3 notes, commit SHAs, file tree, M4 UI placeholder & `HANDOFF` whitespace
-- **Priority / Status / Target:** `P3` Low · `[~]` In Progress · `v1.0.2`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.0.2` · Resolved in `6da913f`
 - **Sources / Evidence:** `IT-016` + `CL-055` + `CL-056` + `CL-072` *(HANDOFF part)* (`FIX-13`) · Runtime/static audit
 - **Affected Files:** `agent/AGENT-DEVELOPMENT.md:62-67`, `docs/implementation_plan.md:3,352-353,387`, `docs/VERSIONING.md:26`, `src/ui/DashboardLayout.tsx:132`, `agent/HANDOFF.md:38-51`
 - **Problem & Details:** Multiple docs lag `v1.0.0` (`87cb54b`): `AGENT-DEVELOPMENT.md` cites nonexistent pre-rebase SHAs (`70aea20`, `838d922`) and lists Gate 2 as Pending; `implementation_plan.md` says `"No Production Code Scaffolded Yet"` with obsolete file names (`rk4Integrator.ts`, `quarterBike2Dof.ts`); `VERSIONING.md` points `v1.0.0` at `d6c9003` instead of `87cb54b`; `DashboardLayout.tsx` still displays `"Procedural Three.js rigs mount here in Milestone 4."`; `HANDOFF.md` has trailing blank lines.
@@ -785,3 +785,4 @@
 | 2026-12-30 | Cluster WS-F: resolved ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 (model: sonnet, commit `5a59d69`). Late replies can't overwrite Live state, ghost dot hidden in Live, KPI colours by target, sag line redraws, 3D error boundary, a11y labels and focus. |
 | 2026-12-30 | Cluster WS-G: resolved ISS-030, ISS-031, ISS-047 (model: sonnet, commit `e3de4b4`). Camera fitted to model bounds and aspect, lighter frame, passive end uses stored tuning. |
 | 2026-12-30 | Cluster WS-H: resolved ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 (model: opus, commit `bbcecf7`). Continuous shaker phase, rounded square edges, Float X2 closed LSC 10000, strict non-finite check, hardened golden/energy/tolerance tests. ISS-038 partial (75 kg only). |
+| 2026-12-30 | Cluster WS-I: resolved ISS-055, ISS-056, ISS-057, ISS-070 (model: sonnet+haiku, commit `6da913f`). CI workflow, vitest 5 (npm audit 3 to 0), stale docs synced. |
