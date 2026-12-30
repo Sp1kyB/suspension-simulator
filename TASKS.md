@@ -8,8 +8,8 @@ Source Blueprint: [implementation_plan.md](./implementation_plan.md) §5 · Work
 ## Milestone 1: Foundation & Frozen Contracts (Phase 0 — Sequential Gate)
 | ID | Task | Scope / Files | Verify Gate | Recommended Model | Status | Owner / Commit |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M1-01` | Scaffold Vite 6 + React 19 + TS 5.7 + R3F v9 + uPlot + Zustand v5 + Vitest 3 (`P0.1`) | `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx` | `npm install && npm run typecheck && npm run build` | Helium / Sonnet | `[ ]` | — |
-| `M1-02` | Author & freeze shared TS contracts: branded SI types, 2-DOF/4-DOF ports, SoA `TelemetrySlab`, Worker RPC (`P0.2`) | `src/types/suspension.ts`, `src/types/telemetry.ts`, `src/types/terrain.ts`, `src/types/contracts.ts` | `npx tsc --noEmit` | Carbon / Opus | `[ ]` | — |
+| `M1-01` | Scaffold Vite 6 + React 19 + TS 5.7 + R3F v9 + uPlot + Zustand v5 + Vitest 3 (`P0.1`) | `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx` | `npm install && npm run typecheck && npm run build` | Helium / Sonnet | `[x]` | Antigravity / `67beb77` |
+| `M1-02` | Author & freeze shared TS contracts: branded SI types, 2-DOF/4-DOF ports, SoA `TelemetrySlab`, Worker RPC (`P0.2`) | `src/types/suspension.ts`, `src/types/telemetry.ts`, `src/types/terrain.ts`, `src/types/contracts.ts`, `src/data/models.ts` | `npx tsc --noEmit` | Carbon / Opus | `[x]` | Antigravity / `0b36965` |
 
 ---
 
