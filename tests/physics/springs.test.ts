@@ -1,0 +1,176 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DIMPLE_BLEND_HALF_WIDTH_M,
+  createAirSpringModel,
+  evaluateAirSpringForce,
+} from '../../src/physics/components/airSpring';
+import {
+  createCoilSpringModel,
+  createHboModel,
+  evaluateCoilSpringForce,
+  evaluateHboForce,
+} from '../../src/physics/components/coilSpring';
+import {
+  GRAVITY_MPS2,
+  N_PER_M_PER_LB_IN,
+  PA_PER_PSI,
+  SUSPENSION_MODELS,
+  computeSprungMass_kg,
+} from '../../src/physics/constants/oemSpecs';
+import {
+  createForkKinematicsAdapter,
+  createRearHorstLinkKinematicsAdapter,
+} from '../../src/physics/kinematics';
+import type { AirSpringSpec, CoilSpringSpec, HboPosition } from '../../src/types/contracts';
+
+const fox38 = SUSPENSION_MODELS.fox38;
+const fox38Air = fox38.spring as AirSpringSpec;
+const floatX2 = SUSPENSION_MODELS.floatX2;
+const floatX2Air = floatX2.spring as AirSpringSpec;
+const superDeluxe = SUSPENSION_MODELS.superDeluxeCoil;
+const superDeluxeCoil = superDeluxe.spring as CoilSpringSpec;
+const rc2tHbo = superDeluxe.dampers.rc2t!.hbo!;
+
+describe('M2-03: EVOL Air Spring', () => {
+  it('matches OEM static sag targets isothermally (gamma=1.0) at 75 kg', () => {
+    // Fox 38: 89 PSI, 2 tokens -> ~19.3% sag (~32.8 mm)
+    const forkModel = createAirSpringModel(fox38Air, fox38.maxStroke_m, 89, 2);
+    const forkKin = createForkKinematicsAdapter('29er');
+    const mSf = computeSprungMass_kg('front', 75.0, '29er');
+    const targetForkShaftN = mSf * GRAVITY_MPS2 * forkKin.sinHta;
+    const forkSagStroke_m = 0.193 * fox38.maxStroke_m;
+    const fForkAtSag = forkModel.evaluate(forkSagStroke_m, 'static');
+    expect(Math.abs(fForkAtSag - targetForkShaftN) / targetForkShaftN).toBeLessThan(0.05);
+
+    // Float X2: 185 PSI, 1 token -> ~29.7% sag (~19.3 mm)
+    const x2Model = createAirSpringModel(floatX2Air, floatX2.maxStroke_m, 185, 1);
+    const rearKin = createRearHorstLinkKinematicsAdapter('29er');
+    const mSr = computeSprungMass_kg('rear', 75.0, '29er');
+    const x2SagStroke_m = 0.297 * floatX2.maxStroke_m;
+    const lrAtSag = rearKin.solveFromStroke(x2SagStroke_m, 0, false).motionRatio;
+    const targetX2ShaftN = mSr * GRAVITY_MPS2 * lrAtSag;
+    const fX2AtSag = x2Model.evaluate(x2SagStroke_m, 'static');
+    expect(Math.abs(fX2AtSag - targetX2ShaftN) / targetX2ShaftN).toBeLessThan(0.05);
+  });
+
+  it('matches gauge pressure * effective area at s = 0', () => {
+    const m = createAirSpringModel(fox38Air, fox38.maxStroke_m, 89, 2);
+    const expected = 89 * PA_PER_PSI * (fox38Air.posArea_mm2 - fox38Air.negArea_mm2) * 1e-6;
+    expect(m.evaluate(0, 'static')).toBeCloseTo(expected, 6);
+    expect(m.evaluate(0, 'dynamic')).toBeCloseTo(expected, 6);
+  });
+
+  it('is C^0 and C^1 continuous across the transfer-port dimple s_eq', () => {
+    for (const [spec, maxStroke, psi, tok] of [
+      [fox38Air, fox38.maxStroke_m, 89, 2],
+      [floatX2Air, floatX2.maxStroke_m, 185, 1],
+    ] as const) {
+      const m = createAirSpringModel(spec, maxStroke, psi, tok);
+      const sEq = m.sEq_m;
+      const lo = sEq - DIMPLE_BLEND_HALF_WIDTH_M;
+      const hi = sEq + DIMPLE_BLEND_HALF_WIDTH_M;
+      const eps = 1e-6;
+
+      // Sample densely across [lo - 0.1 mm, hi + 0.1 mm] and verify no jump in F or wild jump in dF/ds
+      let prevF = m.evaluate(lo - 0.0001, 'dynamic');
+      let prevSlope = (m.evaluate(lo - 0.0001 + eps, 'dynamic') - prevF) / eps;
+      const ds = 0.00002;
+      for (let s = lo - 0.0001 + ds; s <= hi + 0.0001; s += ds) {
+        const f = m.evaluate(s, 'dynamic');
+        const slope = (m.evaluate(s + eps, 'dynamic') - f) / eps;
+        expect(Number.isFinite(f)).toBe(true);
+        expect(Math.abs(f - prevF)).toBeLessThan(20);
+        // Smoothstep keeps tangent continuous at boundaries and bounded inside blend zone
+        expect(Math.abs(slope - prevSlope)).toBeLessThan(5e4);
+        prevF = f;
+        prevSlope = slope;
+      }
+    }
+  });
+
+  it('produces higher force for polytropic (gamma=1.20) than isothermal (gamma=1.0) in mid/deep stroke', () => {
+    const m = createAirSpringModel(fox38Air, fox38.maxStroke_m, 89, 2);
+    for (const frac of [0.25, 0.5, 0.75, 0.95]) {
+      const s = frac * fox38.maxStroke_m;
+      expect(m.evaluate(s, 'dynamic')).toBeGreaterThan(m.evaluate(s, 'static'));
+    }
+  });
+
+  it('increases monotonically with PSI and volume tokens at deep stroke', () => {
+    const sDeep = 0.9 * fox38.maxStroke_m;
+
+    let prevPsiForce = -Infinity;
+    for (let psi = 50; psi <= 140; psi += 15) {
+      const f = evaluateAirSpringForce(sDeep, psi, 2, fox38.maxStroke_m, fox38Air, 1.2);
+      expect(f).toBeGreaterThan(prevPsiForce);
+      prevPsiForce = f;
+    }
+
+    let prevTokForce = -Infinity;
+    for (let tok = 0; tok <= 5; tok++) {
+      const f = evaluateAirSpringForce(sDeep, 89, tok, fox38.maxStroke_m, fox38Air, 1.2);
+      expect(f).toBeGreaterThan(prevTokForce);
+      prevTokForce = f;
+    }
+  });
+
+  it('remains strictly finite and safely clamped at s < 0, s = 0, and s > S_max', () => {
+    const m = createAirSpringModel(floatX2Air, floatX2.maxStroke_m, 300, 4);
+    for (const s of [-0.01, -0.001, 0, floatX2.maxStroke_m, floatX2.maxStroke_m + 0.02]) {
+      const fStat = m.evaluate(s, 'static');
+      const fDyn = m.evaluate(s, 'dynamic');
+      expect(Number.isFinite(fStat)).toBe(true);
+      expect(Number.isFinite(fDyn)).toBe(true);
+      expect(fStat).toBeGreaterThan(0);
+      expect(fDyn).toBeGreaterThan(0);
+    }
+    // Clamped identically beyond 0.992 * S_max
+    expect(m.evaluate(floatX2.maxStroke_m + 0.05, 'dynamic')).toBe(
+      m.evaluate(floatX2.maxStroke_m, 'dynamic'),
+    );
+  });
+});
+
+describe('M2-03: Coil Spring & 5-Position HBO', () => {
+  it('follows Hooke law with 1.0 mm/turn preload collar', () => {
+    const model = createCoilSpringModel(superDeluxeCoil, 350, 2.0);
+    const k = 350 * N_PER_M_PER_LB_IN;
+    expect(model.evaluate(0)).toBeCloseTo(k * 0.002, 6);
+    expect(model.evaluate(0.02)).toBeCloseTo(k * 0.022, 6);
+    expect(evaluateCoilSpringForce(0.03, 500, 4.0, superDeluxeCoil)).toBeCloseTo(
+      500 * N_PER_M_PER_LB_IN * 0.034,
+      6,
+    );
+    // Fully unloaded past preload returns 0 (never pulls in tension)
+    expect(model.evaluate(-0.005)).toBe(0);
+  });
+
+  it('activates HBO strictly in final 20% stroke during compression and scales monotonically across Pos 1..5', () => {
+    const onset = rc2tHbo.onsetFraction * superDeluxe.maxStroke_m; // 0.052 m
+
+    for (let pos = 1 as HboPosition; pos <= 5; pos = (pos + 1) as HboPosition) {
+      const hbo = createHboModel(rc2tHbo, superDeluxe.maxStroke_m, pos);
+      expect(hbo.evaluate(0.0, 1.0)).toBe(0);
+      expect(hbo.evaluate(0.04, 2.0)).toBe(0);
+      expect(hbo.evaluate(onset, 2.0)).toBe(0);
+      // Zero during rebound even deep inside HBO zone
+      expect(hbo.evaluate(0.06, -0.5)).toBe(0);
+      expect(hbo.evaluate(0.06, 0.0)).toBe(0);
+      // Positive quadratic ramp inside final 20%
+      const fHalf = hbo.evaluate(onset + 0.5 * rc2tHbo.activeLength_m, 1.0);
+      const fFull = hbo.evaluate(onset + rc2tHbo.activeLength_m, 1.0);
+      expect(fFull).toBeCloseTo(4 * fHalf, 6);
+    }
+
+    // Strictly increasing across positions 1..5
+    let prev = 0;
+    for (let pos = 1 as HboPosition; pos <= 5; pos = (pos + 1) as HboPosition) {
+      const f = evaluateHboForce(0.062, 1.5, superDeluxe.maxStroke_m, pos, rc2tHbo);
+      expect(f).toBeGreaterThan(prev);
+      prev = f;
+    }
+
+    // Null HBO spec returns 0
+    expect(evaluateHboForce(0.062, 1.5, superDeluxe.maxStroke_m, 5, null)).toBe(0);
+  });
+});
