@@ -84,14 +84,14 @@
 | [`ISS-029`](#iss-029) | `P2` | Worker · Concurrency | In-flight `RUN_COMPLETE` overwrites `staticSag` after switching to Live mode | `IT-005` | `v1.0.2` | `[x]` |
 | [`ISS-030`](#iss-030) | `P2` | 3D · Camera & Lighting | Full Bike wheels clip edges, Drop Test spawns above frame & dark frame low contrast | `IT-007`, `CL-069` | `v1.0.2` | `[x]` |
 | [`ISS-031`](#iss-031) | `P2` | 3D · Camera | Isolated Fox 38 steerer, dials, and dropouts cropped at top and bottom | `CL-029` | `v1.0.2` | `[x]` |
-| [`ISS-032`](#iss-032) | `P2` | Physics · Live Mode | Live Dyno shaker frequency changes cause a phase discontinuity jump | `IT-009`, `CL-041` | `v1.0.2` | `[ ]` |
+| [`ISS-032`](#iss-032) | `P2` | Physics · Live Mode | Live Dyno shaker frequency changes cause a phase discontinuity jump | `IT-009`, `CL-041` | `v1.0.2` | `[x]` |
 | [`ISS-033`](#iss-033) | `P2` | Charts · Playback | Ghost dot freezes at stale Trail Run position and keeps drawing in Live mode | `CL-020` | `v1.0.2` | `[x]` |
 | [`ISS-034`](#iss-034) | `P2` | Web UI · KPI | `KpiTelemetryStrip` colors all metrics as "lower is better" (sag, travel, packing) | `IT-011`, `CL-023` | `v1.0.2` | `[x]` |
 | [`ISS-035`](#iss-035) | `P2` | Charts | `SpringCurveChart` sag line misses redraw in Live when weight/wheel changes sag | `CL-046` | `v1.0.2` | `[x]` |
-| [`ISS-036`](#iss-036) | `P2` | Physics · Scenarios | Square-edge hits produce ~2× spec shaft velocities (`8.7–8.9` fork / `3.6 m/s` shock) | `CL-033` | `v1.0.2` | `[ ]` |
+| [`ISS-036`](#iss-036) | `P2` | Physics · Scenarios | Square-edge hits produce ~2× spec shaft velocities (`8.7–8.9` fork / `3.6 m/s` shock) | `CL-033` | `v1.0.2` | `[x]` |
 | [`ISS-037`](#iss-037) | `P2` | Physics · Scenarios | `mixedEnduro` has undocumented ramp at `8.3 s` overlapping root garden before drop | `CL-034` | `v1.0.2` | `[x]` |
-| [`ISS-038`](#iss-038) | `P2` | Physics · OEM | Closing LSC does not reduce berm dive on Float X2 (`63.82%` open vs. `63.97%` closed) | `CL-035` | `v1.0.2` | `[ ]` |
-| [`ISS-039`](#iss-039) | `P2` | Physics · Solver | Telemetry writer silently substitutes prior acceleration on non-finite value | `CL-042` | `v1.0.2` | `[ ]` |
+| [`ISS-038`](#iss-038) | `P2` | Physics · OEM | Closing LSC does not reduce berm dive on Float X2 (`63.82%` open vs. `63.97%` closed) | `CL-035` | `v1.0.2` | `[~]` |
+| [`ISS-039`](#iss-039) | `P2` | Physics · Solver | Telemetry writer silently substitutes prior acceleration on non-finite value | `CL-042` | `v1.0.2` | `[x]` |
 | [`ISS-040`](#iss-040) | `P2` | Perf · Worker | Live trace `copyWithin` shifts at `500 Hz` & clones `140 KB` + curves at `60 Hz` | `IT-013`, `CL-043` | `v1.1.0` | `[ ]` |
 | [`ISS-041`](#iss-041) | `P2` | Perf · Charts | `TravelTraceChart` rebuilds full trace `60×/s` in Live & allocates ghost array per frame | `CL-044` | `v1.1.0` | `[ ]` |
 | [`ISS-042`](#iss-042) | `P2` | Perf · Physics | Per-stage object allocations in `kinematicsAdapter` RK4 loop & per-frame pivot objects | `CL-045` | `v1.0.2` | `[x]` |
@@ -100,17 +100,17 @@
 | [`ISS-045`](#iss-045) | `P2` | 3D Models | Fox 38 lacks rebound dials; internal air tokens invisible with no cutaway/indicator | `CL-049` | `v1.1.0` | `[ ]` |
 | [`ISS-046`](#iss-046) | `P2` | 3D Models | Float X2 LSC and LSR dials lack pointer marks, hiding rotation | `CL-050` | `v1.1.0` | `[ ]` |
 | [`ISS-047`](#iss-047) | `P2` | 3D Models | Full Bike passive end uses hard-coded setup instead of user's `perPlatformTuning` | `CL-051` | `v1.0.2` | `[x]` |
-| [`ISS-048`](#iss-048) | `P2` | Testing · Physics | Golden feel LSR pogo test passes even with rebound fully closed (and opens HSR) | `CL-015` | `v1.0.2` | `[ ]` |
-| [`ISS-049`](#iss-049) | `P2` | Testing · Physics | Token progression test circular on matched sag & misses `0→3` token baseline | `CL-037` | `v1.0.2` | `[ ]` |
-| [`ISS-050`](#iss-050) | `P2` | Testing · Physics | Golden LSR packing & HSC separation tests run on GRIP X2 only | `CL-038` | `v1.0.2` | `[ ]` |
-| [`ISS-051`](#iss-051) | `P2` | Testing · Physics | Energy decay test allows `+0.05 J/ms` vs. `7e-10 J` measured numerical noise | `CL-039` | `v1.0.2` | `[ ]` |
-| [`ISS-052`](#iss-052) | `P2` | Testing · Physics | Loose tolerances in `springs`, `kinematicsClosure`, and `scenariosAndKpis` tests | `CL-040` | `v1.0.2` | `[ ]` |
+| [`ISS-048`](#iss-048) | `P2` | Testing · Physics | Golden feel LSR pogo test passes even with rebound fully closed (and opens HSR) | `CL-015` | `v1.0.2` | `[x]` |
+| [`ISS-049`](#iss-049) | `P2` | Testing · Physics | Token progression test circular on matched sag & misses `0→3` token baseline | `CL-037` | `v1.0.2` | `[x]` |
+| [`ISS-050`](#iss-050) | `P2` | Testing · Physics | Golden LSR packing & HSC separation tests run on GRIP X2 only | `CL-038` | `v1.0.2` | `[x]` |
+| [`ISS-051`](#iss-051) | `P2` | Testing · Physics | Energy decay test allows `+0.05 J/ms` vs. `7e-10 J` measured numerical noise | `CL-039` | `v1.0.2` | `[x]` |
+| [`ISS-052`](#iss-052) | `P2` | Testing · Physics | Loose tolerances in `springs`, `kinematicsClosure`, and `scenariosAndKpis` tests | `CL-040` | `v1.0.2` | `[x]` |
 | [`ISS-053`](#iss-053) | `P2` | Docs · Accuracy | `README.md` prematurely claims "Gates 1–3 Passed" and "locked 60 fps" | `CL-031` | `v1.0.1` | `[x]` |
 | [`ISS-054`](#iss-054) | `P2` | Docs · Governance | Five wall constants & `16×` substep tier untagged (`[CALIBRATED ESTIMATE]`, Rule 4) | `CL-032` | `v1.0.1` | `[x]` |
 | [`ISS-055`](#iss-055) | `P2` | Docs · Accuracy | `implementation_plan.md` wireframe `~3.18 g` peak contradicts `12.25 g` default run | `CL-036` | `v1.0.2` | `[ ]` |
 | [`ISS-056`](#iss-056) | `P2` | Repo · CI | Missing `.github/` CI workflow enforcing typecheck, tests, and build on PRs | `CL-057` | `v1.0.2` | `[ ]` |
 | [`ISS-057`](#iss-057) | `P2` | Repo · Security | `npm audit` reports `2` critical & `1` moderate vulnerabilities in Vitest dev chain | `CL-058` | `v1.0.2` | `[ ]` |
-| [`ISS-058`](#iss-058) | `P3` | Physics · Edge Case | `staticSagSolver` omits `model.maxStroke_m` on `evaluateEndStopForce` | `IT-012` | `v1.0.2` | `[ ]` |
+| [`ISS-058`](#iss-058) | `P3` | Physics · Edge Case | `staticSagSolver` omits `model.maxStroke_m` on `evaluateEndStopForce` | `IT-012` | `v1.0.2` | `[x]` |
 | [`ISS-059`](#iss-059) | `P3` | Physics · Polish | Air spring dimple blend creates small negative-stiffness notch (`0.5–1.6 N`) | `CL-060` | `v1.1.0` | `[ ]` |
 | [`ISS-060`](#iss-060) | `P3` | Physics · Docs | Damper zero-velocity slope jump contradicts `C-infinity` wording in docs/comments | `CL-061` | `v1.1.0` | `[ ]` |
 | [`ISS-061`](#iss-061) | `P3` | Physics · Polish | Tyre contact cutoff introduces small `0.4 N` step (`15 N` at `5 m/s` closing speed) | `CL-062` | `v1.1.0` | `[ ]` |
@@ -391,7 +391,7 @@
 
 ### ISS-032
 - **Title:** Live Dyno shaker frequency changes cause a phase discontinuity jump
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `IT-009` + `CL-041` (`FIX-06`) · Runtime, audit probe
 - **Affected Files:** `src/physics/solvers/liveStepper.ts:224-233`
 - **Problem & Details:** Evaluating `sin(ω · t)` against absolute elapsed time causes a sudden jump in stroke and velocity when dragging the frequency slider (`3.5 → 3.6 Hz` at `t = 10.1 s` jumps shaft position `1.9 mm` in `1 ms`).
@@ -423,7 +423,7 @@
 
 ### ISS-036
 - **Title:** Square-edge hits produce ~2× spec shaft velocities (`8.7–8.9` fork / `3.6 m/s` shock)
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `CL-033` (`FIX-07`) · Runtime, audit probe
 - **Affected Files:** `src/physics/tracks/scenarios.ts:33-54`
 - **Problem & Details:** Spec §2.3 targets `2.0–4.2 m/s` (fork) and `0.8–1.6 m/s` (shock) on square-edge hits, whereas current terrain geometry generates `8.7–8.9 m/s` and `~3.6 m/s` (~2× too steep).
@@ -439,7 +439,7 @@
 
 ### ISS-038
 - **Title:** Closing LSC does not reduce berm dive on Float X2 (`63.82%` open vs. `63.97%` closed)
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[~]` In Progress · `v1.0.2`
 - **Sources / Evidence:** `CL-035` (`FIX-06`, `FIX-08`) · Runtime, reproduced by lead
 - **Affected Files:** `src/physics/constants/oemSpecs.ts`, `tests/physics/goldenPhysicsFeel.test.ts:122-130`
 - **Problem & Details:** Closing Low-Speed Compression should reduce berm dive, yet Float X2 dives slightly *more* closed (`63.97%`) than open (`63.82%`). The golden test only checks GRIP X2.
@@ -447,7 +447,7 @@
 
 ### ISS-039
 - **Title:** Telemetry writer silently substitutes prior acceleration on non-finite value
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `CL-042` (`FIX-02`) · Static audit
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts:367`
 - **Problem & Details:** While the RK4 path throws on non-finite values, the telemetry writer silently falls back to the previous acceleration value, masking numerical instability instead of failing loudly.
@@ -519,7 +519,7 @@
 
 ### ISS-048
 - **Title:** Golden feel LSR pogo test passes even with rebound fully closed (and opens HSR)
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `CL-015` (`FIX-08`) · Runtime, reproduced by lead
 - **Affected Files:** `tests/physics/goldenPhysicsFeel.test.ts:92-95`
 - **Problem & Details:** The LSR pogo assertion passes even when rebound is fully closed (`min stroke 6.3 mm vs. 32.8 mm sag`), making it vacuous; it also opens HSR even though the gate specifies LSR isolation.
@@ -527,7 +527,7 @@
 
 ### ISS-049
 - **Title:** Token progression test circular on matched sag & misses `0→3` token baseline
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `CL-037` (`FIX-08`) · Runtime, audit probe
 - **Affected Files:** `tests/physics/goldenPhysicsFeel.test.ts:44-47,65`
 - **Problem & Details:** The `+3 tokens adds >35% force` check only passes from stock token count (`Float X2` `0 → 3` yields `+34.8%`), and the matched-sag assertion is circular because pressure was solved specifically to match sag.
@@ -535,7 +535,7 @@
 
 ### ISS-050
 - **Title:** Golden LSR packing & HSC separation tests run on GRIP X2 only
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `CL-038` (`FIX-08`) · Runtime, audit probe
 - **Affected Files:** `tests/physics/goldenPhysicsFeel.test.ts:81,99`
 - **Problem & Details:** Golden physics checks for LSR packing and HSC velocity separation only exercise GRIP X2 rather than all four damper models and both wheel sizes.
@@ -543,7 +543,7 @@
 
 ### ISS-051
 - **Title:** Energy decay test allows `+0.05 J/ms` vs. `7e-10 J` measured numerical noise
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `CL-039` (`FIX-08`) · Runtime, audit probe
 - **Affected Files:** `tests/physics/stabilityAndConvergence.test.ts:139,164`
 - **Problem & Details:** The monotonic decay assertion tolerates `+0.05 J/ms` of spurious energy gain even though clean numerical noise is `~7e-10 J`, hiding real energy-injection bugs.
@@ -551,7 +551,7 @@
 
 ### ISS-052
 - **Title:** Loose tolerances in `springs`, `kinematicsClosure`, and `scenariosAndKpis` tests
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `CL-040` (`FIX-08`) · Runtime, audit probe
 - **Affected Files:** `tests/physics/springs.test.ts:84`, `tests/kinematics/kinematicsClosure.test.ts:129-132`, `tests/physics/scenariosAndKpis.test.ts:50-82`
 - **Problem & Details:** The air-dimple smoothness check passes for Fox 38 even without smoothing; leverage-ratio assertions allow `2.74–2.85` instead of `±0.02`; scenario tests mainly assert finiteness rather than §2.3 quantitative characteristics.
@@ -603,7 +603,7 @@
 
 ### ISS-058
 - **Title:** `staticSagSolver` omits `model.maxStroke_m` on `evaluateEndStopForce`
-- **Priority / Status / Target:** `P3` Low · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P3` Low · `[x]` Resolved · `v1.0.2` · Resolved in `bbcecf7`
 - **Sources / Evidence:** `IT-012` · Static audit
 - **Affected Files:** `src/physics/solvers/staticSagSolver.ts:52,118,162` (contrast `src/physics/components/shaftPort.ts`)
 - **Problem & Details:** Three calls to `evaluateEndStopForce` omit `model.maxStroke_m`, causing static sag solving to diverge from dynamic solver/curves under extreme over-stroke conditions (`s > maxStroke_m`).
@@ -783,3 +783,4 @@
 | 2026-12-30 | Cluster 1G: resolved ISS-027, ISS-028, ISS-053 (model: opus+haiku, commit `326b577`). Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app (npm run test:e2e), README claims made accurate. |
 | 2026-12-30 | Cluster WS-F: resolved ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 (model: sonnet, commit `5a59d69`). Late replies can't overwrite Live state, ghost dot hidden in Live, KPI colours by target, sag line redraws, 3D error boundary, a11y labels and focus. |
 | 2026-12-30 | Cluster WS-G: resolved ISS-030, ISS-031, ISS-047 (model: sonnet, commit `e3de4b4`). Camera fitted to model bounds and aspect, lighter frame, passive end uses stored tuning. |
+| 2026-12-30 | Cluster WS-H: resolved ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 (model: opus, commit `bbcecf7`). Continuous shaker phase, rounded square edges, Float X2 closed LSC 10000, strict non-finite check, hardened golden/energy/tolerance tests. ISS-038 partial (75 kg only). |

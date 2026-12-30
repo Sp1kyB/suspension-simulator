@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 (`bbcecf7`), cluster WS-H. Continuous shaker phase, rounded square edges, Float X2 closed LSC 10000, strict non-finite check, hardened golden/energy/tolerance tests. ISS-038 partial (75 kg only).
+- **Verification:** Tests 213 passed (213); typecheck and build pass.
+- **Gotchas:** ISS-038: closing LSC still adds 0.2-0.5 pp berm dive at 95-115 kg. Square-Edge HBO test now runs at 15 m/s, same thresholds.
+- **Next:** WS-I (ISS-055, 056, 057, 070).
+
 ## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-030, ISS-031, ISS-047 (`e3de4b4`), cluster WS-G. Camera fitted to model bounds and aspect, lighter frame, passive end uses stored tuning.
 - **Verification:** Tests 165 passed (165); typecheck and build pass.
@@ -24,9 +30,3 @@
 - **Verification:** Tests 140 passed (140); typecheck and build pass.
 - **Gotchas:** Live Dyno moves the Full Bike chassis now; default Full Bike camera still clips the rear wheel (ISS-030). types/telemetry.ts comment still says pitch = 0 (needs sign-off).
 - **Next:** Cluster 1G (Gate 1/2 verification, README).
-
-## [2026-12-30] Agent: Claude remediation lead (sonnet) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-020, ISS-021, ISS-022, ISS-023, ISS-026 (`54375c5`), cluster 1E. Weight field commits on blur, Baseline A is one trail snapshot with context, N/A for bench/live KPIs, scrub pauses playback.
-- **Verification:** Tests 117 passed (117); typecheck and build pass.
-- **Gotchas:** Baseline A ghost traces still draw across mismatched platform/scenario; only deltas are guarded.
-- **Next:** Cluster 1F (3D geometry, grounding, layout).
