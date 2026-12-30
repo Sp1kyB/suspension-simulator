@@ -29,6 +29,10 @@ A browser-based, physically grounded mountain bike suspension simulator built wi
 | [Plan.md](./Plan.md) | Product requirements, confirmed UX/tech constraints, OEM research checklist, and required verification gates. |
 | [implementation_plan.md](./implementation_plan.md) | Full 5-section engineering blueprint: dependency matrix, complete mathematical specification, 4-bar kinematics, system architecture, ASCII wireframe, and phased roadmap with `[Carbon]` / `[Neon]` / `[Helium]` delegation tags. |
 | [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) | Consolidated Architectural Decision Record (ADR) log (including rejected alternatives), Risk Register & Pass/Fail Verification Gates, `[CALIBRATED ESTIMATE]` ledger, and Antigravity multi-agent governance. |
+| [AGENTS.md](./AGENTS.md) / [CLAUDE.md](./CLAUDE.md) | Provider-neutral agent operating rules and 5-step Stop-and-Wait Handoff Contract (`CLAUDE.md` imports `@AGENTS.md`). |
+| [TASKS.md](./TASKS.md) | Live atomic task board (`M1-01` → `M5-03`) with file fences, verify gates, and model recommendations. |
+| [HANDOFF.md](./HANDOFF.md) | Rolling 5-entry cross-agent baton log between Claude and Antigravity sessions. |
+| [docs/WORKFLOW.md](./docs/WORKFLOW.md) | Operator playbook for Relay vs. Parallel `git worktree` execution, Track A/B/C directory fences, and Universal Dispatch Batch Prompt. |
 
 ---
 
