@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
+- **Completed:** `M2-03` (`91d2a8e`) — Implemented EVOL dual-chamber air spring (isothermal `γ=1.0` / polytropic `γ=1.20`, `±0.5 mm` cubic-smoothstep transfer dimple, tokens, `0.992·S_max` stroke clamp) and linear steel coil + 5-pos RC2T HBO.
+- **Key Files:** `src/physics/components/airSpring.ts`, `src/physics/components/coilSpring.ts`, `tests/physics/springs.test.ts`.
+- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/springs.test.ts` (8/8 tests passed).
+- **Gotchas / Locked Decisions:** `src/types/**` untouched. Zero-alloc factory models (`createAirSpringModel`, `createCoilSpringModel`, `createHboModel`) precompute gas/dimple/HBO coefficients for RK4 inner loops; `evaluatePotentialEnergy` helpers included for Gate 1 energy checks.
+- **Unblocked Next:** `M2-04` (dual-slope damper, friction, MCU bumpers & unilateral tyre), `M2-05` (trail scenarios & KPIs).
+
 ## [2026-12-30] Agent: Antigravity (Gemini Carbon) | Branch: `feat/m2-physics`
 - **Completed:** `M2-02` (`838d922`) — Implemented closed-form circle-circle 4-bar Horst-link solver with exact 1st/2nd-order analytical derivatives, bidirectional 512-node cubic-Hermite LUTs for `'29er'` and `'mullet'`, unified kinematics/virtual-work adapters (`1:1` Bench, `63.9°` Fork, `4-Bar` Rear), and Gate 3b closure suite.
 - **Key Files:** `src/physics/kinematics/horstLinkSolver.ts`, `src/physics/kinematics/kinematicsAdapter.ts`, `src/physics/kinematics/index.ts`, `tests/kinematics/kinematicsClosure.test.ts`.
@@ -29,9 +36,3 @@
 - **Gotchas / Locked Decisions:** `src/types/**` is now FROZEN—do not alter without user approval; `src/types/contracts.ts` re-exports all domain types plus 2-DOF/4-DOF ports and Worker RPC unions; `npm test` uses `--passWithNoTests` until Milestone 2 adds `tests/**`.
 - **Unblocked Next:** `M2-01` (OEM physics constants & 29er frame geometry in `src/physics/constants/**`).
 
-## [2026-12-30] Agent: Antigravity (Gemini) | Branch: `docs/stake-1-architecture-and-plan`
-- **Completed:** Stake 1 — Reconciled specification, engineering blueprint, ADRs/risk register, and Claude + Antigravity multi-agent governance.
-- **Key Files:** `Plan.md`, `implementation_plan.md`, `docs/DECISIONS_AND_RISKS.md`, `AGENTS.md`, `CLAUDE.md`, `docs/WORKFLOW.md`, `TASKS.md`, `HANDOFF.md`, `README.md`.
-- **Verification:** Planning sign-off PR #1 open on `Sp1kyB/suspension-simulator` (no production code scaffolded yet).
-- **Gotchas / Locked Decisions:** `1:1` vs `In-Frame` rig decoupled from 3D view (ADR-02); RS Super Deluxe RC2T uses `50 lb/in` coils, `5-pos` HSC/LSC/HBO, `20-click` LSR, hidden HSR; do NOT install `@types/uplot` (`uplot` bundles types).
-- **Unblocked Next:** `M1-01` (Vite 6 + React 19 + R3F v9 + Vitest 3 scaffold) → `M1-02` (freeze `src/types/**` contracts) once PR #1 merges.
