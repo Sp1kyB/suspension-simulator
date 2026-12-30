@@ -2,6 +2,12 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
+- **Completed:** ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 (`249684d`), cluster 1D. One-in-flight worker queue with latest-wins, live pause keeps the session, crash recovery, hot loop 20-40% faster.
+- **Verification:** Tests 102 passed (102); typecheck and build pass.
+- **Gotchas:** Trail solve is 20-50 ms, not 1.2-2.5 ms (docs corrected). PAUSE_LIVE/RESUME_LIVE are private to src/worker/requestHandler.ts, outside the frozen contract.
+- **Next:** Cluster 1E (inputs, Baseline A, scrubbing).
+
+## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
 - **Completed:** ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 (`c1e4049`), cluster 1C. Air charge anchored at static sag, full-rate peak/RMS g, spatial mixedEnduro, Table C base damping honoured.
 - **Verification:** Tests 85 passed (85); typecheck and build pass.
 - **Gotchas:** Calibration side effects to review: fork hangs ~5 mm short of top-out in the air; air springs softer deep (Fox 38 12 m/s square-edge peak g 40 to 82); HBO 5 is now 48000.
@@ -25,10 +31,3 @@
 - **Verification:** `npm run typecheck` (0 errors); `npx vitest run` (7/7 files, 41/41 tests, 1.50 s); `npm run build` (635 modules, worker 46.52 kB, css 13.22 kB, index 1,310.40 kB / gzip 373.21 kB, 2.99 s).
 - **Frame Budget (600 frames @ 60 fps):** Trail Run tick `0.0012 ms`, Live Drop advance+tick `0.0677 ms`, Live Dyno advance+tick `0.0089 ms` (all well under `< 4.0 ms`; one-shot Trail Run compute `38.7 ms`). Note: minor non-blocking ultrawide sidebar expansion (`~624 px` @ `2560 px`) and standard Vite >500 kB chunk warning on Three.js/R3F bundle.
 - **Unblocked Next:** None — all tasks in `agent/TASKS.md` are `[x]`. Ready for PR / merge review and manual browser DevTools visual check.
-
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
-- **Completed:** `M5-02` (`5ef5781`) — **Verification Gate 2 PASSED.** Added `tests/zeroCommitPlayback.test.tsx` covering Trail Run & Live Dyno 300-frame 60 fps React `<Profiler>` 0-commit tests, `5 s`/`10 s` background tab-switch `dt_wall <= 50 ms` clamps, and `Isolated ↔ Full Bike` A/B ghost preservation.
-- **Key Files:** `tests/zeroCommitPlayback.test.tsx` (`package.json`, `vite.config.ts`, `src/**` untouched).
-- **Verification:** `npx vitest run tests/zeroCommitPlayback.test.tsx` (1 file, 4/4 passed, 187 ms) and `npm run typecheck` (0 errors).
-- **Gotchas / Locked Decisions:** Node Vitest environment uses a clean in-file DOM shim (restoring globals in `afterAll`, including `HTMLIFrameElement` for React 19 `getActiveElementDeep`) and lightweight `vi.mock('uplot')` stub so no extra test DOM dependency was needed.
-- **Unblocked Next:** `M5-03` (final release sign-off: full suite, production bundle & `1280×800–2560×1440` `< 4 ms` frame-budget smoke audit).

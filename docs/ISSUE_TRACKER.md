@@ -59,7 +59,7 @@
 | [`ISS-004`](#iss-004) | `P0` | Physics | Hidden ultra-stiff solid wall carries default `75 kg` hits (`134 g` spike on Super Deluxe) | `CL-004` | `v1.0.1` | `[x]` |
 | [`ISS-005`](#iss-005) | `P0` | 3D · Kinematics | Rear shock lower eyelet detaches in Full Bike + Live Dyno (`1:1 Direct Bench`) | `IT-002`, `CL-005` | `v1.0.1` | `[x]` |
 | [`ISS-006`](#iss-006) | `P0` | Web UI · Store | Full Bike Trail Run stays stuck on `1:1 Bench` after Live Dyno round-trip (ADR-02 break) | `CL-006` | `v1.0.1` | `[x]` |
-| [`ISS-007`](#iss-007) | `P1` | Worker · Runtime | Rapid slider drags drop all overtaken worker replies (`3.6 s` KPI stall) | `CL-007` | `v1.0.1` | `[ ]` |
+| [`ISS-007`](#iss-007) | `P1` | Worker · Runtime | Rapid slider drags drop all overtaken worker replies (`3.6 s` KPI stall) | `CL-007` | `v1.0.1` | `[x]` |
 | [`ISS-008`](#iss-008) | `P1` | Physics | Air springs start at isothermal sag (`γ=1.0`) but run polytropic (`γ=1.2`) from top-out | `CL-008` | `v1.0.1` | `[x]` |
 | [`ISS-009`](#iss-009) | `P1` | Physics · KPI | Packing KPI biased by up to `-3.8%` on air models due to static vs. dynamic rest sag | `CL-009` | `v1.0.1` | `[x]` |
 | [`ISS-010`](#iss-010) | `P1` | Physics · KPI | Peak `g` and RMS computed from `500 Hz` output, missing ~30% of true impact peaks | `CL-010` | `v1.0.1` | `[x]` |
@@ -67,7 +67,7 @@
 | [`ISS-012`](#iss-012) | `P1` | Physics · OEM | Table C `base_Ns_m` never read; GRIP X2 / GRIP2 damping off by up to `17%` | `CL-012` | `v1.0.1` | `[x]` |
 | [`ISS-013`](#iss-013) | `P1` | Physics · Coil | Super Deluxe Coil HBO `1–5` cuts bumper force only `6%` and still bottoms out twice | `CL-013` | `v1.0.1` | `[x]` |
 | [`ISS-014`](#iss-014) | `P1` | Physics · Convergence | Convergence fails on `8/176` mass/speed runs (up to `23.1%` RMS `g` error vs. `32 kHz`) | `CL-017` | `v1.0.1` | `[x]` |
-| [`ISS-015`](#iss-015) | `P1` | Perf · Physics | Trail solve takes `67–132 ms` (`93 ms` browser) vs. `1.2–2.5 ms` documented target | `CL-030` | `v1.0.1` | `[ ]` |
+| [`ISS-015`](#iss-015) | `P1` | Perf · Physics | Trail solve takes `67–132 ms` (`93 ms` browser) vs. `1.2–2.5 ms` documented target | `CL-030` | `v1.0.1` | `[x]` |
 | [`ISS-016`](#iss-016) | `P1` | Web UI · Layout | `1280×800` & `1440×900` Live viewport overflow, truncated KPI/Pin labels & topbar wrap | `IT-003`, `CL-048` | `v1.0.1` | `[ ]` |
 | [`ISS-017`](#iss-017) | `P1` | 3D Geometry | Fox 38 crown bridge rotated `90°` perpendicular to stanchions | `IT-004` | `v1.0.1` | `[ ]` |
 | [`ISS-018`](#iss-018) | `P1` | 3D · Playback | Terrain height lifts Full Bike off static ground plane & out of frame (`IN CONTACT` hover) | `CL-027` | `v1.0.1` | `[ ]` |
@@ -76,8 +76,8 @@
 | [`ISS-021`](#iss-021) | `P1` | Web UI · Store | Pinning Baseline A in Live mode pairs live buffer with stale Trail KPIs | `CL-019` | `v1.0.1` | `[ ]` |
 | [`ISS-022`](#iss-022) | `P1` | Web UI · Telemetry | Live Dyno `1:1` shows `-1.0%` sag on Float X2 & keeps stale Trail KPI cards visible | `IT-010`, `CL-021` | `v1.0.1` | `[ ]` |
 | [`ISS-023`](#iss-023) | `P1` | Web UI · KPI | Baseline A deltas compare mismatched platform, scenario, and speed without flagging | `CL-022` | `v1.0.1` | `[ ]` |
-| [`ISS-024`](#iss-024) | `P1` | Worker · Resilience | Unrecoverable Live mode freeze after worker error ("Drop Now" stops responding) | `CL-024` | `v1.0.1` | `[ ]` |
-| [`ISS-025`](#iss-025) | `P1` | Web UI · Worker | Paused Live shaker stops worker; dial/model edits ignored & resume resets to `t=0` | `CL-025` | `v1.0.1` | `[ ]` |
+| [`ISS-024`](#iss-024) | `P1` | Worker · Resilience | Unrecoverable Live mode freeze after worker error ("Drop Now" stops responding) | `CL-024` | `v1.0.1` | `[x]` |
+| [`ISS-025`](#iss-025) | `P1` | Web UI · Worker | Paused Live shaker stops worker; dial/model edits ignored & resume resets to `t=0` | `CL-025` | `v1.0.1` | `[x]` |
 | [`ISS-026`](#iss-026) | `P1` | Web UI · Transport | Timeline scrubber does not pause playback while dragging thumb | `CL-026` | `v1.0.1` | `[ ]` |
 | [`ISS-027`](#iss-027) | `P1` | Testing · Gate 1 | Stability test checks only `8` correlated cases on `29er` (missed `ISS-002` crash) | `CL-014` | `v1.0.1` | `[ ]` |
 | [`ISS-028`](#iss-028) | `P1` | Testing · Gate 2 | Gate 2 test mocks `uPlot` & omits real App, 3D canvas, worker, store & rig invariants | `IT-015`, `CL-016` | `v1.0.1` | `[ ]` |
@@ -94,7 +94,7 @@
 | [`ISS-039`](#iss-039) | `P2` | Physics · Solver | Telemetry writer silently substitutes prior acceleration on non-finite value | `CL-042` | `v1.0.2` | `[ ]` |
 | [`ISS-040`](#iss-040) | `P2` | Perf · Worker | Live trace `copyWithin` shifts at `500 Hz` & clones `140 KB` + curves at `60 Hz` | `IT-013`, `CL-043` | `v1.1.0` | `[ ]` |
 | [`ISS-041`](#iss-041) | `P2` | Perf · Charts | `TravelTraceChart` rebuilds full trace `60×/s` in Live & allocates ghost array per frame | `CL-044` | `v1.1.0` | `[ ]` |
-| [`ISS-042`](#iss-042) | `P2` | Perf · Physics | Per-stage object allocations in `kinematicsAdapter` RK4 loop & per-frame pivot objects | `CL-045` | `v1.0.2` | `[ ]` |
+| [`ISS-042`](#iss-042) | `P2` | Perf · Physics | Per-stage object allocations in `kinematicsAdapter` RK4 loop & per-frame pivot objects | `CL-045` | `v1.0.2` | `[x]` |
 | [`ISS-043`](#iss-043) | `P2` | Code · Resilience | Playback clock coupled solely to 3D canvas with no ErrorBoundary fallback | `CL-054` | `v1.0.2` | `[ ]` |
 | [`ISS-044`](#iss-044) | `P2` | Web UI · A11y | Unlabeled tuning sliders, missing `aria-pressed`, and removed focus outlines | `CL-047` | `v1.0.2` | `[ ]` |
 | [`ISS-045`](#iss-045) | `P2` | 3D Models | Fox 38 lacks rebound dials; internal air tokens invisible with no cutaway/indicator | `CL-049` | `v1.1.0` | `[ ]` |
@@ -187,7 +187,7 @@
 
 ### ISS-007
 - **Title:** Rapid slider drags drop all overtaken worker replies (`3.6 s` KPI stall)
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `249684d`
 - **Sources / Evidence:** `CL-007` (`FIX-04`) · Runtime, reproduced by lead
 - **Affected Files:** `src/worker/workerClient.ts:227-250,277`
 - **Problem & Details:** A new solve job is posted every animation frame during a drag, solves take longer than one frame, and every superseded response is discarded. A `4 s`, `126`-input drag produced zero KPI updates until `3.6 s` after release.
@@ -251,7 +251,7 @@
 
 ### ISS-015
 - **Title:** Trail solve takes `67–132 ms` (`93 ms` browser) vs. `1.2–2.5 ms` documented target
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `249684d`
 - **Sources / Evidence:** `CL-030` (`FIX-04`, `FIX-13`) · Runtime, reproduced by lead
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts:461-520`, `README.md:34`, `docs/implementation_plan.md:73`, `docs/DECISIONS_AND_RISKS.md:14`
 - **Problem & Details:** Actual trail solves run `15–50×` slower than documented (`67–132 ms` locally, `93 ms` in browser, `38.7 ms` noted in `HANDOFF.md:8` vs. `1.2–2.5 ms` claimed), directly aggravating drag-latency stalls (`ISS-007`).
@@ -323,7 +323,7 @@
 
 ### ISS-024
 - **Title:** Unrecoverable Live mode freeze after worker error ("Drop Now" stops responding)
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `249684d`
 - **Sources / Evidence:** `CL-024` (`FIX-04`) · Runtime, reproduced by lead
 - **Affected Files:** `src/worker/physics.worker.ts:138-150`, `src/App.tsx:119-127`
 - **Problem & Details:** After a solver throw (such as `ISS-002`), the worker tears down or loses its live stepper state; clicking `"Drop Now"` does nothing and telemetry stays permanently frozen (e.g., stuck at `108.6 mm`).
@@ -331,7 +331,7 @@
 
 ### ISS-025
 - **Title:** Paused Live shaker stops worker; dial/model edits ignored & resume resets to `t=0`
-- **Priority / Status / Target:** `P1` High · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P1` High · `[x]` Resolved · `v1.0.1` · Resolved in `249684d`
 - **Sources / Evidence:** `CL-025` (`FIX-04`) · Static audit
 - **Affected Files:** `src/App.tsx:111-117`
 - **Problem & Details:** Pausing the Live shaker currently tears down/stops the worker loop rather than pausing integration. As a result, dial or model edits while paused fail to update static curves or 3D pose, and resuming restarts time from `t = 0`.
@@ -471,7 +471,7 @@
 
 ### ISS-042
 - **Title:** Per-stage object allocations in `kinematicsAdapter` RK4 loop & per-frame pivot objects
-- **Priority / Status / Target:** `P2` Medium · `[ ]` Open · `v1.0.2`
+- **Priority / Status / Target:** `P2` Medium · `[x]` Resolved · `v1.0.2` · Resolved in `249684d`
 - **Sources / Evidence:** `CL-045` (`FIX-04`) · Runtime, audit probe
 - **Affected Files:** `src/physics/kinematics/kinematicsAdapter.ts:88-94,143-150,204-211`, `src/telemetry/playbackController.ts:575-598`
 - **Problem & Details:** Derivative evaluations inside the RK4 loop allocate `1–2` heap objects per stage, and `playbackController` allocates fresh pivot objects every animation frame, adding GC pressure and directly inflating solve latency (`ISS-015`).
@@ -777,3 +777,4 @@
 | 2026-12-30 | Cluster 1A: resolved ISS-001, ISS-005, ISS-006 (model: sonnet, commit `090f288`). Charts survive platform switches; rocker angle follows shock stroke on the bench; Trail Run/Full Bike force In-Frame. |
 | 2026-12-30 | Cluster 1B: resolved ISS-002, ISS-003, ISS-004, ISS-013, ISS-014, ISS-054 (model: opus, commit `2ad1d66`). Predictive substepping, softer documented backstop, stiffer rear bumpers, recalibrated coil HBO; 768-corner energy/NaN tests. |
 | 2026-12-30 | Cluster 1C: resolved ISS-008, ISS-009, ISS-010, ISS-011, ISS-012, ISS-037 (model: opus, commit `c1e4049`). Air charge anchored at static sag, full-rate peak/RMS g, spatial mixedEnduro, Table C base damping honoured. |
+| 2026-12-30 | Cluster 1D: resolved ISS-007, ISS-015, ISS-024, ISS-025, ISS-042 (model: opus, commit `249684d`). One-in-flight worker queue with latest-wins, live pause keeps the session, crash recovery, hot loop 20-40% faster. |
