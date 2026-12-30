@@ -53,12 +53,12 @@
 
 | ID | Priority | Domain | Title | Sources | Target | Status |
 | :--- | :---: | :--- | :--- | :--- | :---: | :---: |
-| [`ISS-001`](#iss-001) | `P0` | Charts · UI | `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `IT-001`, `CL-001` | `v1.0.1` | `[ ]` |
+| [`ISS-001`](#iss-001) | `P0` | Charts · UI | `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `IT-001`, `CL-001` | `v1.0.1` | `[x]` |
 | [`ISS-002`](#iss-002) | `P0` | Physics | Non-finite acceleration crash on Fox 38 GRIP X2 `115 kg / 50 PSI / 2.0 m` drop | `CL-002` | `v1.0.1` | `[ ]` |
 | [`ISS-003`](#iss-003) | `P0` | Physics | End-stop wall injects `> 1 J` energy in `40/768` corners (up to `+543.5 J`) | `CL-003` | `v1.0.1` | `[ ]` |
 | [`ISS-004`](#iss-004) | `P0` | Physics | Hidden ultra-stiff solid wall carries default `75 kg` hits (`134 g` spike on Super Deluxe) | `CL-004` | `v1.0.1` | `[ ]` |
-| [`ISS-005`](#iss-005) | `P0` | 3D · Kinematics | Rear shock lower eyelet detaches in Full Bike + Live Dyno (`1:1 Direct Bench`) | `IT-002`, `CL-005` | `v1.0.1` | `[ ]` |
-| [`ISS-006`](#iss-006) | `P0` | Web UI · Store | Full Bike Trail Run stays stuck on `1:1 Bench` after Live Dyno round-trip (ADR-02 break) | `CL-006` | `v1.0.1` | `[ ]` |
+| [`ISS-005`](#iss-005) | `P0` | 3D · Kinematics | Rear shock lower eyelet detaches in Full Bike + Live Dyno (`1:1 Direct Bench`) | `IT-002`, `CL-005` | `v1.0.1` | `[x]` |
+| [`ISS-006`](#iss-006) | `P0` | Web UI · Store | Full Bike Trail Run stays stuck on `1:1 Bench` after Live Dyno round-trip (ADR-02 break) | `CL-006` | `v1.0.1` | `[x]` |
 | [`ISS-007`](#iss-007) | `P1` | Worker · Runtime | Rapid slider drags drop all overtaken worker replies (`3.6 s` KPI stall) | `CL-007` | `v1.0.1` | `[ ]` |
 | [`ISS-008`](#iss-008) | `P1` | Physics | Air springs start at isothermal sag (`γ=1.0`) but run polytropic (`γ=1.2`) from top-out | `CL-008` | `v1.0.1` | `[ ]` |
 | [`ISS-009`](#iss-009) | `P1` | Physics · KPI | Packing KPI biased by up to `-3.8%` on air models due to static vs. dynamic rest sag | `CL-009` | `v1.0.1` | `[ ]` |
@@ -135,7 +135,7 @@
 
 ### ISS-001
 - **Title:** `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch
-- **Priority / Status / Target:** `P0` Critical · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P0` Critical · `[x]` Resolved · `v1.0.1` · Resolved in `090f288`
 - **Sources / Evidence:** `IT-001` + `CL-001` (`FIX-01`) · Runtime, reproduced in both audits
 - **Affected Files:** `src/charts/SpringCurveChart.tsx:182-186`, `src/charts/DamperDynoChart.tsx:188-189` (working reference: `src/charts/TravelTraceChart.tsx:227`)
 - **Problem & Details:** Switching from `Fox 38` to `Float X2` or `Super Deluxe Coil` leaves both charts blank (curves, x-axis ticks, `SAG` line, HBO shading, Ghost A, and live operating dot vanish) and they remain blank even after switching back to `Fox 38`, until full page reload. On `platformId` change, `uPlot` is recreated with queued pending scales (`scaleX.min/max === null` until first `commit()`), while `syncStaticCurves()` synchronously calls `plot.redraw(true, false)`, which overwrites `pendScales.x` with `{ min: null, max: null }` permanently.
@@ -167,7 +167,7 @@
 
 ### ISS-005
 - **Title:** Rear shock lower eyelet detaches in Full Bike + Live Dyno (`1:1 Direct Bench`)
-- **Priority / Status / Target:** `P0` Critical · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P0` Critical · `[x]` Resolved · `v1.0.1` · Resolved in `090f288`
 - **Sources / Evidence:** `IT-002` + `CL-005` (`FIX-03`) · Runtime, reproduced in both audits
 - **Affected Files:** `src/physics/solvers/liveStepper.ts:251`, `src/telemetry/playbackController.ts:576,591-596`, `src/scene/rigs/FullBikeEnduroRig.tsx`
 - **Problem & Details:** Violates Gate 3b visual closure. On `Super Deluxe Coil` or `Float X2` in `Full Bike` + `Live Dyno (1:1)` (e.g., `20 mm` amplitude), `LiveSimulationStepper.evaluateDynoAtTime()` hardcodes `rockerAngle_rad = 0` while still oscillating shock stroke. The lower eyelet hangs visibly in mid-air away from its frame clevis/mount by the full stroke (`~26 mm` at mid-stroke).
@@ -175,7 +175,7 @@
 
 ### ISS-006
 - **Title:** Full Bike Trail Run stays stuck on `1:1 Bench` after Live Dyno round-trip (ADR-02 break)
-- **Priority / Status / Target:** `P0` Critical · `[ ]` Open · `v1.0.1`
+- **Priority / Status / Target:** `P0` Critical · `[x]` Resolved · `v1.0.1` · Resolved in `090f288`
 - **Sources / Evidence:** `CL-006` (`FIX-03`) · Runtime, reproduced by lead
 - **Affected Files:** `src/store/useSimConfigStore.ts:309-332`, `src/ui/DashboardLayout.tsx:116-120`
 - **Problem & Details:** Violates ADR-02 (Full Bike Trail Run must always run `In-Frame`). Navigating `Isolated → 1:1 Bench → Live Dyno → Full Bike → Trail Run` leaves the physics engine executing in `1:1 Bench` mode: Float X2 sag reads `-1.0%` while the header pill misleadingly displays `"Rig: In-Frame"`.
@@ -774,3 +774,4 @@
 | :--- | :--- |
 | 2026-12-30 | Created initial `ISSUE_TRACKER.md` (`18` issues) from `v1.0.0` audit. |
 | 2026-12-30 | Merged `Claude-issue-tracker.md` (`72` issues) into `ISSUE_TRACKER.md`, deduplicating `14` overlapping pairs into `75` unified issues, completed full priority triage, and added high-level resolution strategies and workstream roadmap. |
+| 2026-12-30 | Cluster 1A: resolved ISS-001, ISS-005, ISS-006 (model: sonnet, commit `090f288`). Charts survive platform switches; rocker angle follows shock stroke on the bench; Trail Run/Full Bike force In-Frame. |
