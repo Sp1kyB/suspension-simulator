@@ -44,3 +44,7 @@ Desktop.ini
 Blueprint.md
 Carbon_Plan_Context.md
 Gemini_Chat_Context_Pack.md
+
+# Local-only assets and settings (never publish)
+assets-raw/
+.claude/settings.local.json
