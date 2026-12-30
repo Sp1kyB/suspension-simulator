@@ -928,7 +928,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
     let aB: number;
     let alphaB: number;
-    let aD = 0;
+    let aD: number;
     let alphaD = 0;
 
     if (this.riderEnabled && this.riderBodyParams !== null) {
