@@ -92,7 +92,7 @@ export const SpringCurveChart = React.memo(function SpringCurveChart() {
           points: { show: false },
         },
         {
-          label: 'Dynamic (γ=1.2)',
+          label: 'Dynamic (γ=1.3)',
           stroke: CHART_COLORS.springDynamic,
           width: 2.2,
           points: { show: false },
@@ -295,7 +295,7 @@ export const SpringCurveChart = React.memo(function SpringCurveChart() {
       </header>
       <div className="chart-card__legend">
         <span className="chart-legend-item">
-          <i style={{ background: CHART_COLORS.springDynamic }} /> Dyn (γ=1.2)
+          <i style={{ background: CHART_COLORS.springDynamic }} /> Dyn (γ=1.3)
         </span>
         <span className="chart-legend-item">
           <i style={{ background: CHART_COLORS.springStatic }} /> Static (γ=1.0)

@@ -11,16 +11,22 @@ import {
   evaluateHboForce,
 } from '../../src/physics/components/coilSpring';
 import {
+  TOP_OUT_BACKSTOP_START_M,
+  evaluateEndStopForce,
+} from '../../src/physics/components/endStopsAndFriction';
+import {
   GRAVITY_MPS2,
   N_PER_M_PER_LB_IN,
   PA_PER_PSI,
   SUSPENSION_MODELS,
   computeSprungMass_kg,
+  getDefaultTuningForPlatform,
 } from '../../src/physics/constants/oemSpecs';
 import {
   createForkKinematicsAdapter,
   createRearHorstLinkKinematicsAdapter,
 } from '../../src/physics/kinematics';
+import { solveStaticSag, solveUnloadedTopOutStroke } from '../../src/physics/solvers';
 import type { AirSpringSpec, CoilSpringSpec, HboPosition } from '../../src/types/contracts';
 
 const fox38 = SUSPENSION_MODELS.fox38;
@@ -33,12 +39,12 @@ const rc2tHbo = superDeluxe.dampers.rc2t!.hbo!;
 
 describe('M2-03: EVOL Air Spring', () => {
   it('matches OEM static sag targets isothermally (gamma=1.0) at 75 kg', () => {
-    // Fox 38: 89 PSI, 2 tokens -> ~19.3% sag (~32.8 mm)
+    // Fox 38: 89 PSI, 2 tokens -> ~20.0% sag (~34.0 mm) with the 195 cc base volume (#97)
     const forkModel = createAirSpringModel(fox38Air, fox38.maxStroke_m, 89, 2);
     const forkKin = createForkKinematicsAdapter('29er');
     const mSf = computeSprungMass_kg('front', 75.0, '29er');
     const targetForkShaftN = mSf * GRAVITY_MPS2 * forkKin.sinHta;
-    const forkSagStroke_m = 0.193 * fox38.maxStroke_m;
+    const forkSagStroke_m = 0.2 * fox38.maxStroke_m;
     const fForkAtSag = forkModel.evaluate(forkSagStroke_m, 'static');
     expect(Math.abs(fForkAtSag - targetForkShaftN) / targetForkShaftN).toBeLessThan(0.05);
 
@@ -94,7 +100,7 @@ describe('M2-03: EVOL Air Spring', () => {
     }
   });
 
-  it('produces higher force for polytropic (gamma=1.20) than isothermal (gamma=1.0) in mid/deep stroke', () => {
+  it('produces higher force for polytropic (gamma=1.30) than isothermal (gamma=1.0) in mid/deep stroke', () => {
     const m = createAirSpringModel(fox38Air, fox38.maxStroke_m, 89, 2);
     for (const frac of [0.25, 0.5, 0.75, 0.95]) {
       const s = frac * fox38.maxStroke_m;
@@ -107,16 +113,37 @@ describe('M2-03: EVOL Air Spring', () => {
 
     let prevPsiForce = -Infinity;
     for (let psi = 50; psi <= 140; psi += 15) {
-      const f = evaluateAirSpringForce(sDeep, psi, 2, fox38.maxStroke_m, fox38Air, 1.2);
+      const f = evaluateAirSpringForce(sDeep, psi, 2, fox38.maxStroke_m, fox38Air, fox38Air.gammaDynamic);
       expect(f).toBeGreaterThan(prevPsiForce);
       prevPsiForce = f;
     }
 
     let prevTokForce = -Infinity;
     for (let tok = 0; tok <= 5; tok++) {
-      const f = evaluateAirSpringForce(sDeep, 89, tok, fox38.maxStroke_m, fox38Air, 1.2);
+      const f = evaluateAirSpringForce(sDeep, 89, tok, fox38.maxStroke_m, fox38Air, fox38Air.gammaDynamic);
       expect(f).toBeGreaterThan(prevTokForce);
       prevTokForce = f;
+    }
+  });
+
+  it('cycles dynamically at gamma = 1.3 on both air springs (#93)', () => {
+    for (const spec of [fox38Air, floatX2Air]) {
+      expect(spec.gammaStatic).toBe(1.0);
+      expect(spec.gammaDynamic).toBe(1.3);
+    }
+  });
+
+  it('keeps the positive chamber below 10:1 compression at full stroke with every spacer fitted (#97)', () => {
+    // Fox permits 5 spacers in the Fox 38, so that setup must leave usable air at full stroke.
+    // The limit sits above the Float X2 with its 4 spacers (7.9:1) and below what an estimate with
+    // almost no air left gives: 190 cc on the Fox 38 is 11:1 and the old 182 cc was 26:1.
+    for (const { id, spring, maxStroke_m } of [fox38, floatX2]) {
+      const spec = spring as AirSpringSpec;
+      const start_cc = spec.basePosVolume_cc - spec.maxTokens * spec.tokenVolume_cc;
+      const swept_cc = spec.posArea_mm2 * maxStroke_m; // mm^2 * m = cc
+      const left_cc = start_cc - swept_cc;
+      expect(left_cc, id).toBeGreaterThan(0);
+      expect(start_cc / left_cc, id).toBeLessThan(10);
     }
   });
 
@@ -138,17 +165,46 @@ describe('M2-03: EVOL Air Spring', () => {
 });
 
 describe('M2-03: Coil Spring & 5-Position HBO', () => {
-  it('follows Hooke law with 1.0 mm/turn preload collar', () => {
+  // 200 PSI gauge on a 5 mm radius shaft = 108.3 N, written out so a changed constant is caught
+  const GAS_N = 200 * PA_PER_PSI * Math.PI * 0.005 ** 2;
+
+  it('follows Hooke law with 1.0 mm/turn preload collar plus the constant reservoir gas force', () => {
     const model = createCoilSpringModel(superDeluxeCoil, 350, 2.0);
     const k = 350 * N_PER_M_PER_LB_IN;
-    expect(model.evaluate(0)).toBeCloseTo(k * 0.002, 6);
-    expect(model.evaluate(0.02)).toBeCloseTo(k * 0.022, 6);
+    expect(model.evaluate(0)).toBeCloseTo(k * 0.002 + GAS_N, 6);
+    expect(model.evaluate(0.02)).toBeCloseTo(k * 0.022 + GAS_N, 6);
     expect(evaluateCoilSpringForce(0.03, 500, 4.0, superDeluxeCoil)).toBeCloseTo(
-      500 * N_PER_M_PER_LB_IN * 0.034,
+      500 * N_PER_M_PER_LB_IN * 0.034 + GAS_N,
       6,
     );
-    // Fully unloaded past preload returns 0 (never pulls in tension)
-    expect(model.evaluate(-0.005)).toBe(0);
+    // Past the preload the coil is loose and never pulls in tension; only the gas still pushes
+    expect(model.evaluate(-0.005)).toBeCloseTo(GAS_N, 6);
+    expect(evaluateCoilSpringForce(-0.005, 350, 2.0, superDeluxeCoil)).toBe(model.evaluate(-0.005));
+  });
+
+  it('stores exactly the work done by the coil and gas force, including below top-out (#94)', () => {
+    const model = createCoilSpringModel(superDeluxeCoil, 350, 2.0);
+    expect(model.evaluatePotentialEnergy(0)).toBe(0);
+    const h = 1e-6;
+    // Starts past the 2 mm preload, where only the gas pushes
+    for (let s = -0.0045; s < superDeluxe.maxStroke_m + 0.002; s += 0.00023) {
+      const slope =
+        (model.evaluatePotentialEnergy(s + h) - model.evaluatePotentialEnergy(s - h)) / (2 * h);
+      expect(Math.abs(slope - model.evaluate(s)), `at ${s}`).toBeLessThan(0.1);
+    }
+  });
+
+  it('gas force lowers stock coil sag to about 27.8% and rests on the top-out pad when unloaded (#94)', () => {
+    const tuning = getDefaultTuningForPlatform('superDeluxeCoil', 75);
+    expect(solveStaticSag(tuning).staticSagPct).toBeCloseTo(27.8, 1);
+
+    const topOut_m = solveUnloadedTopOutStroke(tuning);
+    expect(topOut_m).toBeLessThan(0);
+    expect(topOut_m).toBeGreaterThan(TOP_OUT_BACKSTOP_START_M);
+    const residual_N =
+      evaluateCoilSpringForce(topOut_m, tuning.coilRate_lbIn, tuning.coilPreloadTurns, superDeluxeCoil) +
+      evaluateEndStopForce(topOut_m, 0, superDeluxe.endStops, superDeluxe.maxStroke_m);
+    expect(residual_N).toBeCloseTo(0, 6);
   });
 
   it('activates HBO strictly in final 20% stroke during compression and scales monotonically across Pos 1..5', () => {

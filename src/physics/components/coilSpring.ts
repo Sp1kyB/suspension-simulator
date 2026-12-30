@@ -5,15 +5,17 @@
  */
 
 import type { CoilSpringSpec, HboPosition, HboSpec } from '../../types/contracts';
-import { M_PER_MM, N_PER_M_PER_LB_IN } from '../constants/oemSpecs';
+import { M_PER_MM, N_PER_M_PER_LB_IN, PA_PER_PSI } from '../constants/oemSpecs';
 
 export interface CoilSpringModel {
   readonly spec: CoilSpringSpec;
   readonly springRate_N_m: number;
   readonly preload_m: number;
-  /** Zero-allocation axial coil spring force [N] (+F resists compression). */
+  /** Constant outward push of the reservoir gas on the damper shaft [N]. */
+  readonly gasForce_N: number;
+  /** Zero-allocation axial coil spring + reservoir gas force [N] (+F resists compression). */
   evaluate(stroke_m: number): number;
-  /** Stored elastic potential energy relative to s = 0 [J]. */
+  /** Stored potential energy of the coil and reservoir gas relative to s = 0 [J]. */
   evaluatePotentialEnergy(stroke_m: number): number;
 }
 
@@ -32,8 +34,18 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 /**
+ * Reservoir gas force on the damper shaft [N]: F_gas = P_gauge * pi/4 * d_shaft^2.
+ * Held constant: the reservoir volume is not published, so the small rise as the shaft enters is left out.
+ */
+export function computeReservoirGasForce_N(spec: CoilSpringSpec): number {
+  const d_m = spec.damperShaftDiameter_mm * M_PER_MM;
+  return spec.reservoirGasPressure_psi * PA_PER_PSI * (Math.PI / 4) * d_m * d_m;
+}
+
+/**
  * Create a precomputed, zero-allocation linear steel coil spring model.
- * F_coil(s) = k_coil * max(0, s + x_pre)
+ * F_coil(s) = k_coil * max(0, s + x_pre) + F_gas
+ * The gas acts on the shaft, not the coil, so it still pushes when the coil is loose.
  */
 export function createCoilSpringModel(
   spec: CoilSpringSpec,
@@ -43,29 +55,31 @@ export function createCoilSpringModel(
   const springRate_N_m = coilRate_lbIn * N_PER_M_PER_LB_IN;
   const clampedTurns = clamp(preloadTurns, spec.minPreloadTurns, spec.maxPreloadTurns);
   const preload_m = clampedTurns * spec.pitch_mmPerTurn * M_PER_MM;
+  const gasForce_N = computeReservoirGasForce_N(spec);
 
   function evaluate(stroke_m: number): number {
     const compression = stroke_m + preload_m;
-    return compression > 0 ? springRate_N_m * compression : 0;
+    return (compression > 0 ? springRate_N_m * compression : 0) + gasForce_N;
   }
 
   function evaluatePotentialEnergy(stroke_m: number): number {
     const u0 = preload_m;
     const u = Math.max(0, stroke_m + preload_m);
-    return 0.5 * springRate_N_m * (u * u - u0 * u0);
+    return 0.5 * springRate_N_m * (u * u - u0 * u0) + gasForce_N * stroke_m;
   }
 
   return {
     spec,
     springRate_N_m,
     preload_m,
+    gasForce_N,
     evaluate,
     evaluatePotentialEnergy,
   };
 }
 
 /**
- * Pure functional linear coil spring evaluation [N].
+ * Pure functional linear coil spring + reservoir gas evaluation [N].
  */
 export function evaluateCoilSpringForce(
   stroke_m: number,
@@ -77,7 +91,7 @@ export function evaluateCoilSpringForce(
   const clampedTurns = clamp(preloadTurns, spec.minPreloadTurns, spec.maxPreloadTurns);
   const preload_m = clampedTurns * spec.pitch_mmPerTurn * M_PER_MM;
   const compression = stroke_m + preload_m;
-  return compression > 0 ? springRate_N_m * compression : 0;
+  return (compression > 0 ? springRate_N_m * compression : 0) + computeReservoirGasForce_N(spec);
 }
 
 /**

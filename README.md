@@ -33,7 +33,7 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 
 - **Hybrid Simulation Modes:** Pre-computed deterministic **Trail Runs** (solved in about `20–50 ms` inside a Web Worker for instant scrubbing and exact A/B overlays) alongside an interactive **Live Dyno / Drop Test** mode with a manual drop trigger (`0.5–2.0 m`) and direct bench shaker (`0.5–15 Hz`).
 - **Adaptive Substepped RK4:** Integrates a 2-DOF quarter-bike model at `1,000 Hz` base resolution and automatically subdivides to `4,000 Hz` across tyre contact transitions, stiction bands, and top-out/bottom-out regions, and to `8,000 Hz` when an extreme hit reaches a solid backstop.
-- **Realistic Air & Coil Springs:** Dual-chamber EVOL air springs solve static sag isothermally and cycle dynamically using polytropic compression across a transfer-port dimple with volume-token progression. Coil shocks combine linear Hooke's law and preload with a velocity- and position-sensitive 5-position Hydraulic Bottom Out (HBO) circuit.
+- **Realistic Air & Coil Springs:** Dual-chamber EVOL air springs solve static sag isothermally and cycle dynamically using polytropic compression across a transfer-port dimple with volume-token progression. Coil shocks combine linear Hooke's law, preload and a constant reservoir gas force with a velocity- and position-sensitive 5-position Hydraulic Bottom Out (HBO) circuit.
 - **Smooth Dual-Slope Damping & Friction:** Separates low- and high-speed compression/rebound with damper-specific bleed cross-talk, Stribeck seal stiction, fork stanchion bushing drag under braking/impact shear, and polyurethane top-out/bottom-out bumpers.
 - **Closed-Loop 4-Bar Rear Kinematics & Unilateral Tyre Contact:** Drives rear shocks through an exact analytical Horst-link linkage (`230 → 165 mm` eye-to-eye, progressive `2.805 → 2.217:1` leverage ratio) with non-adhesive tyre contact and an external vertical G-load channel for sustained berms and G-outs.
 
@@ -84,7 +84,7 @@ npm run build    # Typecheck (tsc --noEmit) and build production bundle
 
 What is verified today, and what is not:
 
-- **`npm test`:** `239` Vitest tests in `22` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
+- **`npm test`:** `267` Vitest tests in `22` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
 - **`npm run test:e2e`:** `8` Playwright smoke tests pass under headless software WebGL. They assert average main-thread JS time below `4 ms` per frame; measured about `1–2 ms`.
 - **Trail solve time:** about `20–50 ms` inside the Web Worker.
 - **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.

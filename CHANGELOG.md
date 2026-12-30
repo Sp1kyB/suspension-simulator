@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Documentation, test and repository changes since `v1.1.0`. No simulator behaviour changes.
+Changes since `v1.1.0`. Three spring estimates changed, so sag, travel and force results differ from `v1.1.0`; the rest is documentation, tests and repository work.
 
 ### Added
 - [`LICENSE`](./LICENSE): all rights reserved, no open-source licence ([#81](https://github.com/Sp1kyB/suspension-simulator/issues/81)).
@@ -18,6 +18,10 @@ Documentation, test and repository changes since `v1.1.0`. No simulator behaviou
 - [Plan for Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md): hybrid Draco `.glb` CAD suspension & bike rigs plus a `[4-Bar Horst | 6-Bar Enduro]` linkage toggle. Not built yet.
 
 ### Changed
+- Air springs use a dynamic exponent of `1.3` instead of `1.2`, a better fit for fast hits ([#93](https://github.com/Sp1kyB/suspension-simulator/issues/93)). Static sag is unaffected.
+- Fox 38 base air volume estimate raised from `182` to `195 cc`, so five volume spacers give an `8:1` compression ratio instead of `26:1` ([#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)). The stock fork now just reaches the `98%` bottom-out mark on the Big Drop (`98.7%` peak, was `97.8%`).
+- The coil shock includes the push of its `200 PSI` gas reservoir, about `108 N` on an estimated `10 mm` shaft ([#94](https://github.com/Sp1kyB/suspension-simulator/issues/94)).
+- Stock static sag at 75 kg is now: Fox 38 `20.0%` (was `19.3%`), Super Deluxe Coil `27.8%` (was `30.3%`), Float X2 unchanged at `29.6%`.
 - Docs now name the Fox 38 as the Factory trim, matching the app and its Kashima 3D model ([#80](https://github.com/Sp1kyB/suspension-simulator/issues/80)).
 - All audit reports now live in [`docs/audits/`](./docs/audits/README.md), and all plan documents in [`docs/plan/`](./docs/plan/).
 

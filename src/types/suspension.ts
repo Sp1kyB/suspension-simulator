@@ -92,6 +92,10 @@ export interface CoilSpringSpec {
   readonly maxPreloadTurns: number;
   readonly defaultPreloadTurns: number;
   readonly pitch_mmPerTurn: number;
+  /** Damper reservoir charge, gauge [PSI]. Pushes the damper shaft outward at every stroke. */
+  readonly reservoirGasPressure_psi: number;
+  /** Damper shaft diameter the reservoir gas acts on [mm]. Not covered by `verification`: see the tag on its value. */
+  readonly damperShaftDiameter_mm: number;
   readonly verification: VerificationTag;
 }
 

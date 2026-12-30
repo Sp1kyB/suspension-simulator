@@ -66,11 +66,11 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       boreDiameter_mm: 30.836, // [VERIFIED OEM] 1.214"
       posArea_mm2: 746.78, // [VERIFIED OEM]
       negArea_mm2: 668.24, // [VERIFIED OEM] 10 mm shaft
-      basePosVolume_cc: 182.0, // [CALIBRATED ESTIMATE] 19.3% sag @ 75 kg
+      basePosVolume_cc: 195.0, // [CALIBRATED ESTIMATE] 20.0% sag @ 75 kg; 8.0:1 compression with 5 tokens (#97)
       initNegVolume_cc: 40.0, // [CALIBRATED ESTIMATE]
       dimpleEqStroke_mm: 3.0, // [CALIBRATED ESTIMATE]
       gammaStatic: 1.0,
-      gammaDynamic: 1.2,
+      gammaDynamic: 1.3, // [CALIBRATED ESTIMATE] between slow berms (~1.2) and hard hits (~1.4) (#93)
       negAreaTag: 'VERIFIED_OEM',
       volumeTag: 'CALIBRATED_ESTIMATE',
     },
@@ -149,7 +149,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       initNegVolume_cc: 42.0, // [CALIBRATED ESTIMATE]
       dimpleEqStroke_mm: 2.5, // [CALIBRATED ESTIMATE]
       gammaStatic: 1.0,
-      gammaDynamic: 1.2,
+      gammaDynamic: 1.3, // [CALIBRATED ESTIMATE] between slow berms (~1.2) and hard hits (~1.4) (#93)
       negAreaTag: 'CALIBRATED_ESTIMATE',
       volumeTag: 'CALIBRATED_ESTIMATE',
     },
@@ -205,6 +205,8 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       maxPreloadTurns: 5.0,
       defaultPreloadTurns: 2.0, // [VERIFIED OEM]
       pitch_mmPerTurn: 1.0, // [VERIFIED OEM]
+      reservoirGasPressure_psi: 200, // [VERIFIED OEM] RockShox service manual
+      damperShaftDiameter_mm: 10.0, // [CALIBRATED ESTIMATE] not published; gives ~108 N gas force (#94)
       verification: 'VERIFIED_OEM',
     },
     dampers: {
