@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
+- **Completed:** `M2-04` (`e468f5f`) — Implemented `C^∞` zero-anchored dual-slope hydraulic damper (with bleed cross-talk & fixed RC2T HSR), Stribeck/bushing friction, quadratic MCU end-stops, unilateral softplus tyre contact, and unified `SuspensionShaftPort`.
+- **Key Files:** `src/physics/components/{damper,endStopsAndFriction,tyreContact,shaftPort,index}.ts`, `tests/physics/dampersAndTyre.test.ts`.
+- **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/dampersAndTyre.test.ts` (7/7 tests passed).
+- **Gotchas / Locked Decisions:** `src/types/**` untouched. `createSuspensionShaftPort` exposes zero-alloc `evaluateInto`, `evaluatePotentialEnergy`, and `patchTuning` for live dial updates without resetting state.
+- **Unblocked Next:** `M2-05` (5 trail scenarios & hysteresis KPI calculator), then `M2-06` (static sag root-finder, adaptive RK4, 2-DOF solver & live stepper).
+
+## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
 - **Completed:** `M2-03` (`91d2a8e`) — Implemented EVOL dual-chamber air spring (isothermal `γ=1.0` / polytropic `γ=1.20`, `±0.5 mm` cubic-smoothstep transfer dimple, tokens, `0.992·S_max` stroke clamp) and linear steel coil + 5-pos RC2T HBO.
 - **Key Files:** `src/physics/components/airSpring.ts`, `src/physics/components/coilSpring.ts`, `tests/physics/springs.test.ts`.
 - **Verification:** `npx tsc --noEmit` (0 errors) and `npx vitest run tests/physics/springs.test.ts` (8/8 tests passed).
@@ -29,10 +36,4 @@
 - **Gotchas / Locked Decisions:** `src/types/suspension.ts` received authorized additive `WheelSetupId` + `wheelSetup` (default `'29er'`), automatically re-exported by `contracts.ts`. Mullet offsets (`0.353 m` rear radius, `(-435, +9) mm` `P_axle0`, `5.20 kg` `m_u,r`, `0.063 m` `L_patch,r`) tagged `[CALIBRATED ESTIMATE]`.
 - **Unblocked Next:** `M2-01` (OEM physics constants & dual `29er`/`mullet` frame geometry in `src/physics/constants/**`).
 
-## [2026-12-30] Agent: Antigravity (Gemini) | Branch: `feat/m1-foundation`
-- **Completed:** `M1-01` (`67beb77`) & `M1-02` (`0b36965`) — Vite 6 + React 19 + R3F v9 + uPlot + Zustand v5 + Vitest 3 scaffold and frozen shared TypeScript contracts + OEM model configs.
-- **Key Files:** `package.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx`, `src/types/{suspension,terrain,telemetry,contracts}.ts`, `src/data/models.ts`.
-- **Verification:** `npm install` (0 ERESOLVE warnings), `npx tsc --noEmit`, `npm run build`, and `npm test` (`vitest run --passWithNoTests`) all green.
-- **Gotchas / Locked Decisions:** `src/types/**` is now FROZEN—do not alter without user approval; `src/types/contracts.ts` re-exports all domain types plus 2-DOF/4-DOF ports and Worker RPC unions; `npm test` uses `--passWithNoTests` until Milestone 2 adds `tests/**`.
-- **Unblocked Next:** `M2-01` (OEM physics constants & 29er frame geometry in `src/physics/constants/**`).
 
