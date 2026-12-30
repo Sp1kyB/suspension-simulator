@@ -1,0 +1,496 @@
+/**
+ * Low-Frequency Zustand v5 Simulation Configuration Store (M3-02)
+ * Stores ONLY user-driven UI settings, active mode, static sag, and summary KPI structs.
+ * NEVER stores high-frequency playback time `t`, SoA TelemetrySlabs, or 60 fps physics state.
+ *
+ * Source of Truth: implementation_plan.md §0.1, §1.1, §3.2, §4
+ */
+
+import { create } from 'zustand';
+import {
+  GLOBAL_CHASSIS_SPEC,
+  SUSPENSION_MODELS,
+  TRAIL_SCENARIOS,
+  getDefaultTuningForPlatform,
+} from '../data/models';
+import {
+  recommendAirPsiForRider,
+  recommendCoilRateForRider,
+  recommendReboundClicksOut,
+} from '../physics/constants/oemSpecs';
+import { solveStaticSag } from '../physics/solvers/staticSagSolver';
+import { playbackController } from '../telemetry/playbackController';
+import type {
+  DamperVariantId,
+  LiveDropConfig,
+  LiveDynoConfig,
+  MechanicalRigMode,
+  RunKpiSummary,
+  SimulationMode,
+  StaticSagResult,
+  SuspensionPlatformId,
+  SuspensionTuningParams,
+  TrailRunConfig,
+  TrailScenarioId,
+  ViewportMode,
+  WheelSetupId,
+} from '../types/contracts';
+
+export type WeightUnit = 'kg' | 'lb';
+
+export interface SimConfigState {
+  readonly tuning: SuspensionTuningParams;
+  readonly perPlatformTuning: Readonly<Record<SuspensionPlatformId, SuspensionTuningParams>>;
+  readonly simulationMode: SimulationMode;
+  readonly viewportMode: ViewportMode;
+  readonly savedNonDynoRigMode: MechanicalRigMode;
+  readonly weightUnit: WeightUnit;
+  readonly trail: TrailRunConfig;
+  readonly liveDrop: LiveDropConfig;
+  readonly liveDyno: LiveDynoConfig;
+  readonly liveDynoRunning: boolean;
+
+  readonly staticSag: StaticSagResult;
+  readonly kpis: RunKpiSummary | null;
+  readonly computeTime_ms: number;
+
+  readonly pinnedBaselineKpis: RunKpiSummary | null;
+  readonly pinnedBaselineLabel: string | null;
+  readonly pinnedBaselinePlatformId: SuspensionPlatformId | null;
+  readonly pinnedBaselineWheelSetup: WheelSetupId | null;
+
+  readonly isComputing: boolean;
+  readonly workerError: string | null;
+
+  // Actions
+  setPlatform: (platformId: SuspensionPlatformId) => void;
+  setDamperVariant: (variantId: DamperVariantId) => void;
+  setWheelSetup: (wheelSetup: WheelSetupId) => void;
+  setRiderMass: (riderMass_kg: number) => void;
+  applyRecommendedSetup: () => void;
+  updateTuning: (patch: Partial<SuspensionTuningParams>) => void;
+  setSimulationMode: (mode: SimulationMode) => void;
+  setViewportMode: (mode: ViewportMode) => void;
+  setRigMode: (rigMode: MechanicalRigMode) => void;
+  setWeightUnit: (unit: WeightUnit) => void;
+  setTrailScenario: (scenarioId: TrailScenarioId) => void;
+  setRiderSpeed: (riderSpeed_mps: number) => void;
+  setLiveDropHeight: (dropHeight_m: number) => void;
+  setLiveDynoConfig: (patch: Partial<LiveDynoConfig>) => void;
+  setLiveDynoRunning: (running: boolean) => void;
+  setRunResult: (result: {
+    readonly staticSag: StaticSagResult;
+    readonly kpis: RunKpiSummary;
+    readonly computeTime_ms: number;
+  }) => void;
+  setStaticSag: (staticSag: StaticSagResult) => void;
+  setIsComputing: (isComputing: boolean) => void;
+  setWorkerError: (message: string | null) => void;
+  pinBaseline: (customLabel?: string) => void;
+  clearBaseline: () => void;
+  resetPlatformDefaults: () => void;
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
+
+function buildBaselineLabel(tuning: SuspensionTuningParams): string {
+  const wheelLabel = tuning.wheelSetup === 'mullet' ? 'Mullet' : '29er';
+  if (tuning.platformId === 'fox38') {
+    const damperLabel = tuning.damperVariantId === 'grip2' ? 'GRIP2' : 'GRIP X2';
+    return `Fox 38 ${damperLabel} · ${wheelLabel} · ${Math.round(tuning.airPsi)} PSI · ${tuning.volumeTokens} tok`;
+  }
+  if (tuning.platformId === 'floatX2') {
+    return `Float X2 · ${wheelLabel} · ${Math.round(tuning.airPsi)} PSI · ${tuning.volumeTokens} tok`;
+  }
+  return `Super Deluxe · ${wheelLabel} · ${tuning.coilRate_lbIn} lb/in · HBO ${tuning.hboPosition}`;
+}
+
+const initialFox38 = getDefaultTuningForPlatform('fox38');
+const initialFloatX2 = getDefaultTuningForPlatform('floatX2');
+const initialSuperDeluxe = getDefaultTuningForPlatform('superDeluxeCoil');
+
+const initialPerPlatform: Record<SuspensionPlatformId, SuspensionTuningParams> = {
+  fox38: initialFox38,
+  floatX2: initialFloatX2,
+  superDeluxeCoil: initialSuperDeluxe,
+};
+
+const initialStaticSag = solveStaticSag(initialFox38);
+
+export const useSimConfigStore = create<SimConfigState>((set, get) => ({
+  tuning: initialFox38,
+  perPlatformTuning: initialPerPlatform,
+  simulationMode: 'trailRun',
+  viewportMode: 'fullBike',
+  savedNonDynoRigMode: 'inFrame',
+  weightUnit: 'kg',
+  trail: {
+    scenarioId: 'mixedEnduro',
+    riderSpeed_mps: TRAIL_SCENARIOS.mixedEnduro.defaultSpeed_mps,
+  },
+  liveDrop: {
+    dropHeight_m: 1.2,
+  },
+  liveDyno: {
+    frequency_Hz: 3.5,
+    amplitude_m: 0.015,
+    midStrokeBiasFraction: 0.4,
+  },
+  liveDynoRunning: true,
+
+  staticSag: initialStaticSag,
+  kpis: null,
+  computeTime_ms: 0,
+
+  pinnedBaselineKpis: null,
+  pinnedBaselineLabel: null,
+  pinnedBaselinePlatformId: null,
+  pinnedBaselineWheelSetup: null,
+
+  isComputing: false,
+  workerError: null,
+
+  setPlatform: (platformId) => {
+    const state = get();
+    if (state.tuning.platformId === platformId) {
+      return;
+    }
+    const stored = state.perPlatformTuning[platformId];
+    const targetRigMode: MechanicalRigMode =
+      state.simulationMode === 'liveDyno' ? 'directBench' : state.savedNonDynoRigMode;
+    const nextTuning: SuspensionTuningParams = {
+      ...stored,
+      riderMass_kg: state.tuning.riderMass_kg,
+      wheelSetup: state.tuning.wheelSetup,
+      rigMode: targetRigMode,
+    };
+
+    const [minAmp, maxAmp] = SUSPENSION_MODELS[platformId].dynoAmplitudeRange_m;
+    const clampedAmp = clamp(state.liveDyno.amplitude_m, minAmp, maxAmp);
+
+    set({
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [state.tuning.platformId]: state.tuning,
+        [platformId]: nextTuning,
+      },
+      liveDyno:
+        clampedAmp === state.liveDyno.amplitude_m
+          ? state.liveDyno
+          : { ...state.liveDyno, amplitude_m: clampedAmp },
+      staticSag: solveStaticSag(nextTuning),
+      workerError: null,
+    });
+  },
+
+  setDamperVariant: (variantId) => {
+    const state = get();
+    const model = SUSPENSION_MODELS[state.tuning.platformId];
+    const nextDamper = model.dampers[variantId];
+    if (!nextDamper || state.tuning.damperVariantId === variantId) {
+      return;
+    }
+
+    const nextTuning: SuspensionTuningParams = {
+      ...state.tuning,
+      damperVariantId: variantId,
+      lscClicksOut: clamp(state.tuning.lscClicksOut, 0, nextDamper.lsc.maxClicksOut),
+      hscClicksOut: clamp(state.tuning.hscClicksOut, 0, nextDamper.hsc.maxClicksOut),
+      lsrClicksOut: clamp(state.tuning.lsrClicksOut, 0, nextDamper.lsr.maxClicksOut),
+      hsrClicksOut: nextDamper.hsr
+        ? clamp(state.tuning.hsrClicksOut, 0, nextDamper.hsr.maxClicksOut)
+        : 0,
+      hboPosition: nextDamper.hbo ? state.tuning.hboPosition : 3,
+    };
+
+    set({
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [nextTuning.platformId]: nextTuning,
+      },
+      staticSag: solveStaticSag(nextTuning),
+      workerError: null,
+    });
+  },
+
+  setWheelSetup: (wheelSetup) => {
+    const state = get();
+    if (state.tuning.wheelSetup === wheelSetup) {
+      return;
+    }
+    const nextTuning: SuspensionTuningParams = {
+      ...state.tuning,
+      wheelSetup,
+    };
+    set({
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [nextTuning.platformId]: nextTuning,
+      },
+      staticSag: solveStaticSag(nextTuning),
+      workerError: null,
+    });
+  },
+
+  setRiderMass: (riderMass_kg) => {
+    const state = get();
+    const clamped = clamp(
+      riderMass_kg,
+      GLOBAL_CHASSIS_SPEC.riderMassMin_kg,
+      GLOBAL_CHASSIS_SPEC.riderMassMax_kg,
+    );
+    if (clamped === state.tuning.riderMass_kg) {
+      return;
+    }
+    const nextTuning: SuspensionTuningParams = {
+      ...state.tuning,
+      riderMass_kg: clamped,
+    };
+    set({
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [nextTuning.platformId]: nextTuning,
+      },
+      staticSag: solveStaticSag(nextTuning),
+    });
+  },
+
+  applyRecommendedSetup: () => {
+    const state = get();
+    const { platformId, damperVariantId, riderMass_kg, wheelSetup } = state.tuning;
+    const lsrClicksOut = recommendReboundClicksOut(platformId, damperVariantId, riderMass_kg);
+
+    const nextTuning: SuspensionTuningParams =
+      platformId === 'superDeluxeCoil'
+        ? {
+            ...state.tuning,
+            coilRate_lbIn: recommendCoilRateForRider(riderMass_kg, wheelSetup),
+            coilPreloadTurns: 2.0,
+            lsrClicksOut,
+          }
+        : {
+            ...state.tuning,
+            airPsi: recommendAirPsiForRider(platformId, riderMass_kg, wheelSetup),
+            lsrClicksOut,
+          };
+
+    set({
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [platformId]: nextTuning,
+      },
+      staticSag: solveStaticSag(nextTuning),
+    });
+  },
+
+  updateTuning: (patch) => {
+    const state = get();
+    const nextTuning: SuspensionTuningParams = {
+      ...state.tuning,
+      ...patch,
+    };
+    set({
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [nextTuning.platformId]: nextTuning,
+      },
+      staticSag: solveStaticSag(nextTuning),
+    });
+  },
+
+  setSimulationMode: (mode) => {
+    const state = get();
+    if (state.simulationMode === mode) {
+      return;
+    }
+    const nextRigMode: MechanicalRigMode =
+      mode === 'liveDyno' ? 'directBench' : state.savedNonDynoRigMode;
+    const nextTuning: SuspensionTuningParams = {
+      ...state.tuning,
+      rigMode: nextRigMode,
+    };
+
+    playbackController.setMode(mode);
+
+    set({
+      simulationMode: mode,
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [nextTuning.platformId]: nextTuning,
+      },
+      staticSag: solveStaticSag(nextTuning),
+      workerError: null,
+    });
+  },
+
+  setViewportMode: (mode) => {
+    const state = get();
+    if (state.viewportMode === mode) {
+      return;
+    }
+    // ADR-02: Switching to Full Bike outside Live Dyno enforces In-Frame Kinematics.
+    if (mode === 'fullBike' && state.simulationMode !== 'liveDyno' && state.tuning.rigMode !== 'inFrame') {
+      const nextTuning: SuspensionTuningParams = {
+        ...state.tuning,
+        rigMode: 'inFrame',
+      };
+      set({
+        viewportMode: mode,
+        savedNonDynoRigMode: 'inFrame',
+        tuning: nextTuning,
+        perPlatformTuning: {
+          ...state.perPlatformTuning,
+          [nextTuning.platformId]: nextTuning,
+        },
+        staticSag: solveStaticSag(nextTuning),
+      });
+      return;
+    }
+    set({ viewportMode: mode });
+  },
+
+  setRigMode: (rigMode) => {
+    const state = get();
+    if (state.simulationMode === 'liveDyno') {
+      return;
+    }
+    const nextTuning: SuspensionTuningParams = {
+      ...state.tuning,
+      rigMode,
+    };
+    set({
+      savedNonDynoRigMode: rigMode,
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [nextTuning.platformId]: nextTuning,
+      },
+      staticSag: solveStaticSag(nextTuning),
+    });
+  },
+
+  setWeightUnit: (weightUnit) => set({ weightUnit }),
+
+  setTrailScenario: (scenarioId) => {
+    const state = get();
+    if (state.trail.scenarioId === scenarioId) {
+      return;
+    }
+    set({
+      trail: {
+        ...state.trail,
+        scenarioId,
+      },
+    });
+  },
+
+  setRiderSpeed: (riderSpeed_mps) => {
+    const state = get();
+    const meta = TRAIL_SCENARIOS[state.trail.scenarioId];
+    const clamped = clamp(riderSpeed_mps, meta.minSpeed_mps, meta.maxSpeed_mps);
+    if (clamped === state.trail.riderSpeed_mps) {
+      return;
+    }
+    set({
+      trail: {
+        ...state.trail,
+        riderSpeed_mps: clamped,
+      },
+    });
+  },
+
+  setLiveDropHeight: (dropHeight_m) => {
+    const clamped = clamp(dropHeight_m, 0.5, 2.0);
+    set({ liveDrop: { dropHeight_m: clamped } });
+  },
+
+  setLiveDynoConfig: (patch) => {
+    const state = get();
+    const [minAmp, maxAmp] = SUSPENSION_MODELS[state.tuning.platformId].dynoAmplitudeRange_m;
+    const nextFreq = clamp(patch.frequency_Hz ?? state.liveDyno.frequency_Hz, 0.5, 15.0);
+    const nextAmp = clamp(patch.amplitude_m ?? state.liveDyno.amplitude_m, minAmp, maxAmp);
+    const nextBias = clamp(
+      patch.midStrokeBiasFraction ?? state.liveDyno.midStrokeBiasFraction,
+      0.15,
+      0.75,
+    );
+    set({
+      liveDyno: {
+        frequency_Hz: nextFreq,
+        amplitude_m: nextAmp,
+        midStrokeBiasFraction: nextBias,
+      },
+    });
+  },
+
+  setLiveDynoRunning: (liveDynoRunning) => set({ liveDynoRunning }),
+
+  setRunResult: ({ staticSag, kpis, computeTime_ms }) =>
+    set({
+      staticSag,
+      kpis,
+      computeTime_ms,
+      isComputing: false,
+      workerError: null,
+    }),
+
+  setStaticSag: (staticSag) => set({ staticSag }),
+  setIsComputing: (isComputing) => set({ isComputing }),
+  setWorkerError: (workerError) => set({ workerError, isComputing: false }),
+
+  pinBaseline: (customLabel) => {
+    const state = get();
+    const label = customLabel ?? buildBaselineLabel(state.tuning);
+    const pinned = playbackController.pinCurrentAsBaseline(state.kpis, label);
+    if (!pinned) {
+      return;
+    }
+    set({
+      pinnedBaselineKpis: pinned.kpis,
+      pinnedBaselineLabel: pinned.label,
+      pinnedBaselinePlatformId: pinned.tuning.platformId,
+      pinnedBaselineWheelSetup: pinned.tuning.wheelSetup,
+    });
+  },
+
+  clearBaseline: () => {
+    playbackController.clearBaseline();
+    set({
+      pinnedBaselineKpis: null,
+      pinnedBaselineLabel: null,
+      pinnedBaselinePlatformId: null,
+      pinnedBaselineWheelSetup: null,
+    });
+  },
+
+  resetPlatformDefaults: () => {
+    const state = get();
+    const defaults = getDefaultTuningForPlatform(
+      state.tuning.platformId,
+      state.tuning.riderMass_kg,
+      state.tuning.damperVariantId,
+    );
+    const nextTuning: SuspensionTuningParams = {
+      ...defaults,
+      wheelSetup: state.tuning.wheelSetup,
+      rigMode: state.tuning.rigMode,
+    };
+    set({
+      tuning: nextTuning,
+      perPlatformTuning: {
+        ...state.perPlatformTuning,
+        [nextTuning.platformId]: nextTuning,
+      },
+      staticSag: solveStaticSag(nextTuning),
+    });
+  },
+}));
