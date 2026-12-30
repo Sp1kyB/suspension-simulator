@@ -39,8 +39,8 @@ Source Blueprint: [docs/implementation_plan.md](../docs/implementation_plan.md) 
 ## Milestone 4: Procedural 3D Components & Articulated Full-Bike Rig
 | ID | Task | Scope / Files | Verify Gate | Recommended Model | Status | Owner / Commit |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M4-01` | Isolated procedural Three.js rigs: Fox 38 (cutaway-ready tokens), Float X2 & Super Deluxe dynamic helical coil | `src/scene/rigs/Fox38ProceduralRig.tsx`, `FloatX2ProceduralRig.tsx`, `SuperDeluxeCoilRig.tsx` | `npx tsc --noEmit` | Neon / Sonnet | `[~]` | Antigravity |
-| `M4-02` | R3F viewport shell, articulated Full-Bike Enduro rig (exact 4-bar pivots, dual `29er`/`mullet` wheel radii flush on `z=0` & sagged passive end) & `useFrame` imperative sync | `src/scene/SimViewportCanvas.tsx`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/scene/hooks/useImperativeRigSync.ts` | `npx tsc --noEmit && npm run build` | Carbon / Opus | `[ ]` | — |
+| `M4-01` | Isolated procedural Three.js rigs: Fox 38 (cutaway-ready tokens), Float X2 & Super Deluxe dynamic helical coil | `src/scene/rigs/Fox38ProceduralRig.tsx`, `FloatX2ProceduralRig.tsx`, `SuperDeluxeCoilRig.tsx` | `npx tsc --noEmit` | Neon / Sonnet | `[x]` | Antigravity / `0933311` |
+| `M4-02` | R3F viewport shell, articulated Full-Bike Enduro rig (exact 4-bar pivots, dual `29er`/`mullet` wheel radii flush on `z=0` & sagged passive end) & `useFrame` imperative sync | `src/scene/SimViewportCanvas.tsx`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/scene/hooks/useImperativeRigSync.ts` | `npx tsc --noEmit && npm run build` | Carbon / Opus | `[x]` | Antigravity / `828dd8c` |
 
 ---
 
