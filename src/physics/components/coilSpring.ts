@@ -1,0 +1,139 @@
+/**
+ * Linear Steel Coil Spring + Preload Collar & 5-Position Hydraulic Bottom Out (HBO) (M2-03)
+ * Pure TypeScript module — zero DOM, React, or Three.js imports.
+ * Source of Truth: implementation_plan.md §2.5B & §2.6B
+ */
+
+import type { CoilSpringSpec, HboPosition, HboSpec } from '../../types/contracts';
+import { M_PER_MM, N_PER_M_PER_LB_IN } from '../constants/oemSpecs';
+
+export interface CoilSpringModel {
+  readonly spec: CoilSpringSpec;
+  readonly springRate_N_m: number;
+  readonly preload_m: number;
+  /** Zero-allocation axial coil spring force [N] (+F resists compression). */
+  evaluate(stroke_m: number): number;
+  /** Stored elastic potential energy relative to s = 0 [J]. */
+  evaluatePotentialEnergy(stroke_m: number): number;
+}
+
+export interface HboModel {
+  readonly spec: HboSpec;
+  readonly position: HboPosition;
+  readonly onsetStroke_m: number;
+  readonly activeLength_m: number;
+  readonly coeff_Ns_m: number;
+  /** Zero-allocation hydraulic bottom-out force [N] (active only when s > S_HBO and v_s > 0). */
+  evaluate(stroke_m: number, shaftVel_mps: number): number;
+}
+
+function clamp(v: number, min: number, max: number): number {
+  return v < min ? min : v > max ? max : v;
+}
+
+/**
+ * Create a precomputed, zero-allocation linear steel coil spring model.
+ * F_coil(s) = k_coil * max(0, s + x_pre)
+ */
+export function createCoilSpringModel(
+  spec: CoilSpringSpec,
+  coilRate_lbIn: number,
+  preloadTurns: number,
+): CoilSpringModel {
+  const springRate_N_m = coilRate_lbIn * N_PER_M_PER_LB_IN;
+  const clampedTurns = clamp(preloadTurns, spec.minPreloadTurns, spec.maxPreloadTurns);
+  const preload_m = clampedTurns * spec.pitch_mmPerTurn * M_PER_MM;
+
+  function evaluate(stroke_m: number): number {
+    const compression = stroke_m + preload_m;
+    return compression > 0 ? springRate_N_m * compression : 0;
+  }
+
+  function evaluatePotentialEnergy(stroke_m: number): number {
+    const u0 = preload_m;
+    const u = Math.max(0, stroke_m + preload_m);
+    return 0.5 * springRate_N_m * (u * u - u0 * u0);
+  }
+
+  return {
+    spec,
+    springRate_N_m,
+    preload_m,
+    evaluate,
+    evaluatePotentialEnergy,
+  };
+}
+
+/**
+ * Pure functional linear coil spring evaluation [N].
+ */
+export function evaluateCoilSpringForce(
+  stroke_m: number,
+  coilRate_lbIn: number,
+  preloadTurns: number,
+  spec: CoilSpringSpec,
+): number {
+  const springRate_N_m = coilRate_lbIn * N_PER_M_PER_LB_IN;
+  const clampedTurns = clamp(preloadTurns, spec.minPreloadTurns, spec.maxPreloadTurns);
+  const preload_m = clampedTurns * spec.pitch_mmPerTurn * M_PER_MM;
+  const compression = stroke_m + preload_m;
+  return compression > 0 ? springRate_N_m * compression : 0;
+}
+
+/**
+ * Create a precomputed, zero-allocation 5-position Hydraulic Bottom Out (HBO) model.
+ * Active exclusively during compression (v_s > 0) in the final 20% of stroke (s > S_HBO).
+ */
+export function createHboModel(
+  hboSpec: HboSpec,
+  maxStroke_m: number,
+  hboPosition: HboPosition,
+): HboModel {
+  const onsetStroke_m = hboSpec.onsetFraction * maxStroke_m;
+  const activeLength_m = hboSpec.activeLength_m;
+  const invActiveLength = 1 / activeLength_m;
+  const posIdx = clamp(Math.round(hboPosition) - 1, 0, hboSpec.positions - 1) as 0 | 1 | 2 | 3 | 4;
+  const resolvedPos = (posIdx + 1) as HboPosition;
+  const coeff_Ns_m = hboSpec.coeffsByPosition_Ns_m[posIdx];
+
+  function evaluate(stroke_m: number, shaftVel_mps: number): number {
+    if (stroke_m <= onsetStroke_m || shaftVel_mps <= 0) {
+      return 0;
+    }
+    const u = (stroke_m - onsetStroke_m) * invActiveLength;
+    return coeff_Ns_m * u * u * shaftVel_mps;
+  }
+
+  return {
+    spec: hboSpec,
+    position: resolvedPos,
+    onsetStroke_m,
+    activeLength_m,
+    coeff_Ns_m,
+    evaluate,
+  };
+}
+
+/**
+ * Pure functional 5-position HBO force evaluation [N].
+ * Returns 0 if hboSpec is null, stroke_m <= S_HBO, or shaftVel_mps <= 0.
+ */
+export function evaluateHboForce(
+  stroke_m: number,
+  shaftVel_mps: number,
+  maxStroke_m: number,
+  hboPosition: HboPosition,
+  hboSpec: HboSpec | null,
+): number {
+  if (!hboSpec || shaftVel_mps <= 0) {
+    return 0;
+  }
+  const onsetStroke_m = hboSpec.onsetFraction * maxStroke_m;
+  if (stroke_m <= onsetStroke_m) {
+    return 0;
+  }
+  const posIdx = clamp(Math.round(hboPosition) - 1, 0, hboSpec.positions - 1) as 0 | 1 | 2 | 3 | 4;
+  const coeff_Ns_m = hboSpec.coeffsByPosition_Ns_m[posIdx];
+  const u = (stroke_m - onsetStroke_m) / hboSpec.activeLength_m;
+  return coeff_Ns_m * u * u * shaftVel_mps;
+}
