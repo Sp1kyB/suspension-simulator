@@ -47,6 +47,6 @@ Source Blueprint: [docs/implementation_plan.md](../docs/implementation_plan.md) 
 ## Milestone 5: Integration, Live Mode & Gates 2 & 3 Release Sign-Off
 | ID | Task | Scope / Files | Verify Gate | Recommended Model | Status | Owner / Commit |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M5-01` | End-to-end wiring: Trail Run, A/B ghosting, Live Dyno/Drop Test & `Isolated ↔ Full Bike` single-frame lockstep | `src/App.tsx`, `src/ui/DashboardLayout.tsx` | `npm run typecheck && npm run build` | Carbon / Opus | `[ ]` | — |
-| `M5-02` | **Verification Gate 2:** React `<Profiler>` `0`-commit 300-frame playback test & `5 s` tab-switch `dt_wall` clamp test | `tests/zeroCommitPlayback.test.tsx` | `npx vitest run tests/zeroCommitPlayback.test.tsx` | Neon / Sonnet | `[ ]` | — |
+| `M5-01` | End-to-end wiring: Trail Run, A/B ghosting, Live Dyno/Drop Test & `Isolated ↔ Full Bike` single-frame lockstep | `src/App.tsx`, `src/ui/DashboardLayout.tsx` | `npm run typecheck && npm run build` | Carbon / Opus | `[x]` | Antigravity / `6feda5c` |
+| `M5-02` | **Verification Gate 2:** React `<Profiler>` `0`-commit 300-frame playback test & `5 s` tab-switch `dt_wall` clamp test | `tests/zeroCommitPlayback.test.tsx` | `npx vitest run tests/zeroCommitPlayback.test.tsx` | Neon / Sonnet | `[~]` | — |
 | `M5-03` | Final release sign-off: full test suite, production bundle & `1280×800–2560×1440` `< 4 ms` frame-budget smoke audit | `package.json` (scripts check only) | `npm run typecheck && npx vitest run && npm run build` | Helium / Sonnet | `[ ]` | — |

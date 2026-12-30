@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Antigravity (Gemini Carbon) | Branch: `feat/sim-implementation`
+- **Completed:** `M5-01` (`6feda5c`) — Wired end-to-end `App.tsx` orchestration connecting `useSimConfigStore`, `PhysicsWorkerClient`, `PlaybackController`, `DashboardLayout`, and `SimViewportCanvas`.
+- **Key Files:** `src/App.tsx` (`src/ui/DashboardLayout.tsx` verified clean and untouched).
+- **Verification:** `npm run typecheck` (0 errors) and `npm run build` (635 modules, worker 46.52 kB, index 1,310.40 kB, 3.30 s).
+- **Gotchas / Locked Decisions:** `onLiveTick` strictly calls `playbackController.ingestLiveTick` (0 React/Zustand commits). Mount cleanup unsubscribes and calls `stopLive()` without `dispose()` for React 19 StrictMode safety. Live sessions track structural key `mode|platformId|damperVariantId|wheelSetup|rigMode`; slider drags patch in-place without resetting state, and Drop Height slider edits do not reset until **Drop Now**. `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched.
+- **Unblocked Next:** `M5-02` (Verification Gate 2: React `<Profiler>` 0-commit 300-frame playback & `dt_wall` tab-switch clamp tests).
+
 ## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/sim-implementation`
 - **Completed:** `M4-02` (`828dd8c`) — **Milestone 4 (`M4-01`–`M4-02`) COMPLETE.** Built R3F viewport shell (`SimViewportCanvas`), articulated Full-Bike Enduro rig (`FullBikeEnduroRig` w/ exact 4-bar pivots, dual `29er`/`mullet` wheels flush on `Y=0` & sagged passive end), imperative `useImperativeRigSync` hook, and barrel `src/scene/index.ts`.
 - **Key Files:** `src/scene/{SimViewportCanvas.tsx,index.ts}`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/scene/hooks/useImperativeRigSync.ts`.
@@ -29,12 +36,6 @@
 - **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched. Static `uPlot` instances skip `liveTrace` redraws on spring/damper charts; all 60 fps dot/hairline moves happen on the stacked `<canvas>` overlay with 0 React re-renders.
 - **Unblocked Next:** `M3-04` (context-aware tuning sidebar, `[29er | Mullet]` TopControlBar, transport/live bar, KPI delta strip & `≥1280×800` grid).
 
-## [2026-12-30] Agent: Antigravity (Gemini Neon) | Branch: `feat/m2-physics`
-- **Completed:** `M3-02` (`6be40bd`) — Implemented non-React `PlaybackController` singleton (play/pause/rate/scrub, O(1) SoA interpolation, cloned A/B ghost baselines, passive-end 3D pose) and low-frequency Zustand v5 store (`useSimConfigStore`) with `wheelSetup: '29er' | 'mullet'`, ADR-02 rig decoupling, and instant static sag.
-- **Key Files:** `src/telemetry/playbackController.ts`, `src/store/useSimConfigStore.ts`.
-- **Verification:** `npx tsc --noEmit` passed with 0 errors.
-- **Gotchas / Locked Decisions:** `src/types/**`, `src/data/models.ts`, and `src/physics/**` untouched. `PlaybackController` uses pre-allocated cursors and never touches React/Zustand; `pinCurrentAsBaseline` clones slab/curve buffers so A/B ghosts survive wheel-setup and damper swaps.
-- **Unblocked Next:** `M3-03` (3 fixed-axis `uPlot` charts + 60 fps imperative Canvas 2D overlays).
 
 
 
