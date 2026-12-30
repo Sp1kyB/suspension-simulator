@@ -259,8 +259,9 @@ function clamp(v: number, min: number, max: number): number {
 
 /**
  * Recommended baseline air pressure [PSI] scaled linearly with total kitted sprung weight
- * anchored at the verified OEM 75 kg rider recommendation.
- * [CALIBRATED ESTIMATE] scaling law; 75 kg anchor is [VERIFIED OEM].
+ * anchored at the 75 kg default pressure.
+ * [CALIBRATED ESTIMATE] scaling law. The 75 kg anchor is [VERIFIED OEM] for the Fox 38 (89 psi)
+ * and [CALIBRATED ESTIMATE] for the Float X2 (185 psi).
  */
 export function recommendAirPsiForRider(
   platformId: 'fox38' | 'floatX2',

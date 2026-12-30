@@ -80,13 +80,14 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         displayName: 'GRIP2 (2021–2024)',
         lsc: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 10, label: 'LSC' },
         hsc: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 5, label: 'HSC' },
-        lsr: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 8, label: 'LSR' },
-        hsr: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 6, label: 'HSR' },
+        lsr: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 6, label: 'LSR' }, // [VERIFIED OEM] Fox 38 manual, 73-77 kg
+        hsr: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 5, label: 'HSR' }, // [VERIFIED OEM] Fox 38 manual, 73-77 kg
         hbo: null,
         lscEnvelope: { open_Ns_m: 220, base_Ns_m: 400, closed_Ns_m: 780, kneeOpen_mps: 0.22, kneeClosed_mps: 0.45 },
         hscEnvelope: { open_Ns_m: 140, base_Ns_m: 230, closed_Ns_m: 420, kneeOpen_mps: 0.22, kneeClosed_mps: 0.45 },
         lsrEnvelope: { open_Ns_m: 480, base_Ns_m: 880, closed_Ns_m: 1600, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
-        hsrEnvelope: { open_Ns_m: 240, base_Ns_m: 400, closed_Ns_m: 700, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
+        // [CALIBRATED ESTIMATE] knee range keeps the stock (5 clicks out) knee at 0.3125 m/s
+        hsrEnvelope: { open_Ns_m: 240, base_Ns_m: 400, closed_Ns_m: 700, kneeOpen_mps: 0.21875, kneeClosed_mps: 0.46875 },
         kneeBlend_mps: 0.035,
         crossTalkKappa: 0.18, // [CALIBRATED ESTIMATE] 20mm VVC bleed cross-talk
         verification: 'CALIBRATED_ESTIMATE',
@@ -137,7 +138,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       displayName: 'EVOL Twin-Tube Air',
       minPsi: 100,
       maxPsi: 300,
-      defaultPsi75kg: 185, // [VERIFIED OEM] ridefox.com
+      defaultPsi75kg: 185, // [CALIBRATED ESTIMATE] 29.6% sag; Fox's starting point is body weight in lb
       minTokens: 0,
       maxTokens: 4,
       defaultTokens: 1, // [VERIFIED OEM]
@@ -157,6 +158,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       floatX2TwinTube: {
         variantId: 'floatX2TwinTube',
         displayName: 'Float X2 Twin-Tube RVS',
+        // LSC and LSR ranges of 16 clicks are reported by reviews; Fox states no total (#87)
         lsc: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 12, label: 'LSC' },
         hsc: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 5, label: 'HSC' },
         lsr: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 9, label: 'LSR' },

@@ -271,14 +271,14 @@ Full source citations and rationale for every empirical constant are maintained 
 | Parameter | Fox 38 GRIP2 | Fox 38 GRIP X2 | Fox Float X2 (230×65) | RS Super Deluxe RC2T | Status |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | Stroke $S_{\max}$ | `170.0 mm` | `170.0 mm` | `65.0 mm` | `65.0 mm` | `[VERIFIED OEM]` |
-| Spring Range (Base @ 75kg) | `50–140 PSI` (`89`) | `50–140 PSI` (`89`) | `100–300 PSI` (`185`) | `300–650 lb/in` (`350`) | `[VERIFIED OEM]` |
+| Spring Range (Base @ 75kg) | `50–140 PSI` (`89`) | `50–140 PSI` (`89`) | `100–300 PSI` (`185`) | `300–650 lb/in` (`350`) | `[VERIFIED OEM]`; X2 `185 PSI` `[CALIBRATED ESTIMATE]` |
 | Tokens / Preload (Stock) | `0–5 × 10 cc` (`2`) | `0–5 × 10 cc` (`2`) | `0–4 × 4.097 cc` (`1`) | `2.0–5.0 turns` (`2.0`) | `[VERIFIED OEM]` |
 | $A_{\text{pos}}$ / $A_{\text{neg}}$ (`mm²`) | `746.78 / 668.24` | `746.78 / 668.24` | `1297.17 / 845.00` | N/A | Fox 38 `[VERIFIED OEM]`; X2 $A_{\text{neg}}$ `[CALIBRATED ESTIMATE]` |
 | $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `195 / 40 cc` / `3.0 mm` | `195 / 40 cc` / `3.0 mm` | `113 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
 | Dynamic Air Exponent $\gamma_{\text{dyn}}$ | `1.30` | `1.30` | `1.30` | N/A | `[CALIBRATED ESTIMATE]` |
 | Reservoir Gas Pressure / Shaft | N/A | N/A | N/A | `200 PSI` / `10 mm` (`108 N`) | Pressure `[VERIFIED OEM]`; shaft `[CALIBRATED ESTIMATE]` |
 | Static Sag @ 75 kg, stock (`29er`) | `20.0%` (`34.0 mm`) | `20.0%` (`34.0 mm`) | `29.6%` (`19.2 mm`) | `27.8%` (`18.1 mm`) | Computed |
-| Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]` |
+| Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]`; X2 `16` LSC/LSR reported by reviews, Fox states no total |
 | $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→10000` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{LSR}}$ `[Open→Base→Closed]` | `480→880→1600` | `460→920→1650` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |

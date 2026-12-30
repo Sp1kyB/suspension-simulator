@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-Changes since `v1.1.0`. Three spring estimates changed, so sag, travel and force results differ from `v1.1.0`; the rest is documentation, tests and repository work.
+Changes since `v1.1.0`. Three spring estimates changed, so sag, travel and force results differ from `v1.1.0`; the Fox 38 GRIP2 rebound dials are renumbered, and the rest is documentation, tests and repository work.
 
 ### Added
 - [`LICENSE`](./LICENSE): all rights reserved, no open-source licence ([#81](https://github.com/Sp1kyB/suspension-simulator/issues/81)).
@@ -22,13 +22,14 @@ Changes since `v1.1.0`. Three spring estimates changed, so sag, travel and force
 - Fox 38 base air volume estimate raised from `182` to `195 cc`, so five volume spacers give an `8:1` compression ratio instead of `26:1` ([#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)). The stock fork now just reaches the `98%` bottom-out mark on the Big Drop (`98.7%` peak, was `97.8%`).
 - The coil shock includes the push of its `200 PSI` gas reservoir, about `108 N` on an estimated `10 mm` shaft ([#94](https://github.com/Sp1kyB/suspension-simulator/issues/94)).
 - Stock static sag at 75 kg is now: Fox 38 `20.0%` (was `19.3%`), Super Deluxe Coil `27.8%` (was `30.3%`), Float X2 unchanged at `29.6%`.
+- Fox 38 GRIP2 base rebound at 75 kg is now LSR `6`, HSR `5` clicks out, as in Fox's manual (was `8` and `6`). Damping at the stock setting is unchanged; other click positions and the recommended GRIP2 rebound clicks damp differently ([#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
+- The Float X2 `185 psi` baseline is now labelled an estimate, and its `16`-click low-speed range as reported by reviews rather than verified. No behaviour change ([#95](https://github.com/Sp1kyB/suspension-simulator/issues/95), [#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
 - Docs now name the Fox 38 as the Factory trim, matching the app and its Kashima 3D model ([#80](https://github.com/Sp1kyB/suspension-simulator/issues/80)).
 - All audit reports now live in [`docs/audits/`](./docs/audits/README.md), and all plan documents in [`docs/plan/`](./docs/plan/).
 
 ### Fixed
 - README, physics reference, blueprint and guides corrected against the code: test counts, solver step rates, telemetry sizes, linkage figures, dependency versions, file tree and gate status.
 - Changelog: PR #85 commits listed, a description for every `v1.1.0` commit, and size figures for merge commits.
-- Two Fox click settings that disagree with Fox's manuals are recorded as [open discrepancies](./docs/DECISIONS_AND_RISKS.md#open-oem-discrepancies); the simulator values are unchanged.
 - Versioning policy describes GitHub Releases and post-`1.0.0` SemVer.
 - A missing page icon logged a 404 in the browser console, which failed the Playwright smoke tests in full Chromium.
 

@@ -316,7 +316,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Nominal Stroke $S_{\max}$** | `170.0 mm` | `170.0 mm` | `65.0 mm` (`230 mm` E2E) | `65.0 mm` (`230 mm` E2E) | `[VERIFIED OEM]` Fox / SRAM |
 | **Spring Type** | Float NA2 EVOL Air | Float NA2 EVOL Air | EVOL Twin-Tube Air | Linear Steel Metric Coil | `[VERIFIED OEM]` |
-| **PSI Range / Coil Rates** | `50–140 PSI` (`89` @ 75kg) | `50–140 PSI` (`89` @ 75kg) | `100–300 PSI` (`185` @ 75kg) | `300–650 lb/in` (`50 lb` step; `350` @ 75kg) | `[VERIFIED OEM]` `ridefox.com` / `sram.com` |
+| **PSI Range / Coil Rates** | `50–140 PSI` (`89` @ 75kg) | `50–140 PSI` (`89` @ 75kg) | `100–300 PSI` (`185` @ 75kg) | `300–650 lb/in` (`50 lb` step; `350` @ 75kg) | `[VERIFIED OEM]` `ridefox.com` / `sram.com`; X2 `185 PSI` `[CALIBRATED ESTIMATE]` (Fox starts at body weight in lb) |
 | **Tokens / Preload Range** | `0–5` tokens (`2` stock) | `0–5` tokens (`2` stock) | `0–4` tokens (`1` stock) | `2.0–5.0 turns` (`1.0 mm/turn`, `2.0` stock) | `[VERIFIED OEM]` Fox NA2 / X2 & RS Manual |
 | **Token Volume $V_{\text{tok}}$** | `10.0 cc` (`234-44-189`) | `10.0 cc` (`234-44-189`) | `4.097 cc` (`0.25 in³`, `233-00-240`) | N/A | `[VERIFIED OEM]` Fox Parts Drawings |
 | **Air Bore $D_{\text{pos}}$ / $A_{\text{pos}}$** | `30.836 mm` / `746.78 mm²` | `30.836 mm` / `746.78 mm²` | `40.64 mm` / `1297.17 mm²` | N/A | `[VERIFIED OEM]` Fox `1.214"` & `1.600"` sleeves |
@@ -325,9 +325,9 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **Dimple Port $s_{\text{eq}}$ & $\gamma_{\text{dyn}}$** | `3.0 mm`, $\gamma = 1.30$ | `3.0 mm`, $\gamma = 1.30$ | `2.5 mm`, $\gamma = 1.30$ | N/A | `[CALIBRATED ESTIMATE]` |
 | **Reservoir Gas $P_{\text{res}}$ / Shaft $d_{\text{shaft}}$** | N/A | N/A | N/A | `200 PSI` / `10 mm` (`108 N`) | Pressure `[VERIFIED OEM]` RockShox service manual; shaft `[CALIBRATED ESTIMATE]` (`27.8%` sag @ 75kg) |
 | **HSC Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 range is disputed, see [open discrepancies](../DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
-| **HSR Clicks (Base @ 75kg)** | `8 clicks` (`6 out`) | `8 clicks` (`6 out`) | `8 clicks` (`4 out`) | **Hidden / Fixed Factory Shim** | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`8 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. GRIP2 base clicks and Float X2 range are disputed, see [open discrepancies](../DECISIONS_AND_RISKS.md#open-oem-discrepancies) |
+| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 `16` is reported by reviews; Fox states no total |
+| **HSR Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`6 out`) | `8 clicks` (`4 out`) | **Hidden / Fixed Factory Shim** | `[VERIFIED OEM]` Fox & RockShox Guides |
+| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`6 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. Float X2 `16` is reported by reviews; Fox states no total |
 | **External HBO Dial** | None | None | None | **`5 positions`** (`Pos 3` base, last `20%` stroke) | `[VERIFIED OEM]` RS Super Deluxe Coil RC2T |
 | **Seal Breakaway / Dynamic** | `26 N` / `16 N` (+$\mu_b N_b$) | `26 N` / `16 N` (+$\mu_b N_b$) | `28 N` / `18 N` | `16 N` / `11 N` | `[CALIBRATED ESTIMATE]` SKF/Shockcraft `15–40 N` |
 | **Bottom-Out Bumper ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$)** | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `56 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `54 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` MCU durometer curve |
@@ -337,7 +337,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 
 | Damper Model | $c_{\text{LSC}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSC}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},c}$ (m/s) | $c_{\text{LSR}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSR}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},r}$ (m/s) | Cross-Talk $\kappa_{\text{ct}}$ |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.48$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=1.06$) | `240 → 400 → 700` ($v_k: 0.25 \to 0.50$) | `0.18` (20mm VVC) |
+| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.48$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `480 → 880 → 1600` ($\zeta=1.06$) | `240 → 400 → 700` ($v_k: 0.21875 \to 0.46875$) | `0.18` (20mm VVC) |
 | **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.53$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `460 → 920 → 1650` ($\zeta=1.11$) | `230 → 380 → 720` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
 | **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.38$ base, $1.21$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.83$) | `1600 → 2800 → 4800` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
 | **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.36$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.75$) | **Fixed:** `2600` ($v_k = 0.14$) | `0.03` (+HBO `1000..48000`) |
