@@ -1,0 +1,19 @@
+export { SimViewportCanvas, type SimViewportCanvasProps } from './SimViewportCanvas';
+export {
+  FullBikeEnduroRig,
+  type FullBikeEnduroRigProps,
+  type FullBikeRigHandle,
+} from './rigs/FullBikeEnduroRig';
+export { Fox38ProceduralRig, type Fox38ProceduralRigProps } from './rigs/Fox38ProceduralRig';
+export { FloatX2ProceduralRig, type FloatX2ProceduralRigProps } from './rigs/FloatX2ProceduralRig';
+export { SuperDeluxeCoilRig, type SuperDeluxeCoilRigProps } from './rigs/SuperDeluxeCoilRig';
+export {
+  useImperativeRigSync,
+  type UseImperativeRigSyncOptions,
+} from './hooks/useImperativeRigSync';
+export {
+  FOX38_DIM,
+  RIG_PALETTE,
+  SHOCK_230X65_DIM,
+  type ProceduralRigHandle,
+} from './rigs/rigTypes';
