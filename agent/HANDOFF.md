@@ -1,6 +1,11 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-30] Agent: Claude remediation lead | Branch: `claude/project-thread-pquedg`
+- **Completed:** `v1.1.0` release prep: version bump, versioned changelog, audit findings moved to GitHub Issues (6 open, 69 closed).
+- **Gotchas:** `docs/ISSUE_TRACKER.md` is now only an index; file new issues on GitHub. CI runs have stayed queued, none completed.
+- **Next:** merge the release PR, tag `v1.1.0` on the merge commit.
+
 ## [2026-12-30] Agent: Claude remediation lead | Branch: `fix/audit-remediation` (PR #9)
 - **Completed:** all Wave 1-3 issues except ISS-038 (75 kg only) and ISS-072 (LICENSE choice). 239 unit + 8 browser tests, lint, typecheck, build pass.
 - **Excluded:** ISS-071, 073, 074, 075 (sign-off). No `src/types/**` changes.
@@ -24,9 +29,3 @@
 - **Verification:** Tests 213 passed (213); typecheck and build pass.
 - **Gotchas:** Vitest 5 needs Node 22.12+. CI e2e frame-time limit (4 ms JS) could flake on slow runners.
 - **Next:** Wave 3: WS-J (ISS-040, 041, 069).
-
-## [2026-12-30] Agent: Claude remediation lead (opus) | Branch: `fix/audit-remediation`
-- **Completed:** ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 (`bbcecf7`), cluster WS-H. Continuous shaker phase, rounded square edges, Float X2 closed LSC 10000, strict non-finite check, hardened golden/energy/tolerance tests. ISS-038 partial (75 kg only).
-- **Verification:** Tests 213 passed (213); typecheck and build pass.
-- **Gotchas:** ISS-038: closing LSC still adds 0.2-0.5 pp berm dive at 95-115 kg. Square-Edge HBO test now runs at 15 m/s, same thresholds.
-- **Next:** WS-I (ISS-055, 056, 057, 070).

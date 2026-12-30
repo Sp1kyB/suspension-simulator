@@ -2,7 +2,7 @@
 
 > **A browser-based, deterministic physics simulator for mountain bike suspension dynamics—built with React 19, Three.js (`@react-three/fiber`), Web Workers, and HTML5 Canvas 2D (`uPlot`).**
 
-**Current Status:** `v1.0.0 — Full MVP Complete (M1–M5). Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
+**Current Status:** `v1.1.0 — Audit Remediation Release. Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
 
 ---
 
@@ -83,9 +83,9 @@ What is verified today, and what is not:
 - **Trail solve time:** about `20–50 ms` inside the Web Worker.
 - **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.
 - **Gate 3 (golden feel and kinematics):** the Gate 3 test files are part of the Vitest suite, but Gates 1–3 are not declared passed.
-- **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`) but has not yet run (see `ISS-056` in [docs/ISSUE_TRACKER.md](./docs/ISSUE_TRACKER.md)).
+- **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`), but no run has completed yet.
 
-Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Open verification work is tracked in [docs/ISSUE_TRACKER.md](./docs/ISSUE_TRACKER.md) (`ISS-053`).
+Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Open work is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues).
 
 ---
 

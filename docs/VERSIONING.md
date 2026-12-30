@@ -23,7 +23,10 @@ After `1.0.0`, the project transitions to standard SemVer (`MAJOR.MINOR.PATCH`).
 | `v0.2.0` | Released (pre-1.0) | Milestone 2 — Physics Core & Gate 1 | `M2-01`–`M2-07` + Verification Gate 1 | `ad9f66d` | 2026-12-30 |
 | `v0.3.0` | Released (pre-1.0) | Milestone 3 — Worker, State, Telemetry & UI | `M3-01`–`M3-04` | `8b38ef7` | 2026-12-30 |
 | `v0.4.0` | Released (pre-1.0) | Milestone 4 — Procedural 3D Rigs | `M4-01`–`M4-02` | `9a82da0` (`0e45e6f`, PR #6) | 2026-12-30 |
-| `v1.0.0` | Current (Full MVP Release) | Milestone 5 — Integration, Gate 2 & Release Sign-Off | `M5-01`–`M5-03` + Gates 2 & 3 | `87cb54b` (PR #7 merge on `main`) | 2026-12-30 |
+| `v1.0.0` | Released (Full MVP Release) | Milestone 5 — Integration, Gate 2 & Release Sign-Off | `M5-01`–`M5-03` + Gates 2 & 3 | `87cb54b` (PR #7 merge on `main`) | 2026-12-30 |
+| `v1.0.1` | Released | Audit Wave 1: critical stabilisation | See changelog | `81d0e90` | 2026-12-30 |
+| `v1.0.2` | Released | Audit Wave 2: quality, testing and CI | See changelog | `3875bd7` | 2026-12-30 |
+| `v1.1.0` | Current | Audit Wave 3: performance and polish | See changelog | Release PR merge commit | 2026-12-30 |
 
 > **Note:** All milestone releases (`v0.1.0`–`v0.4.0` pre-releases, and `v1.0.0` upon merge) are published as annotated Git tags **and** GitHub Releases.
 
