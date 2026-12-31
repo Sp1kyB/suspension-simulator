@@ -573,4 +573,4 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 | 2026-12-31 | Checked Milestone 6 resolves #88, #89 and #83; closed #84 as nothing left to fix | Sonnet 5.6 | `33a987b` |
 | 2026-12-31 | Square edges and bumps follow a rigid wheel's path (#92); packing limit 5 to 4 approved by the owner | Opus | `2b1f4f4` |
 | 2026-12-31 | Braking forces at the contact patches (#91, pedalling blocked on `src/types/**`) | Opus | `16c6d01` |
-| 2026-12-31 | Faster full-bike solve (#105, first run still over 100 ms) | Opus | |
+| 2026-12-31 | Faster full-bike solve (#105, first run still over 100 ms) | Opus | `559b3c2` |
