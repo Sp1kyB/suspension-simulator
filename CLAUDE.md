@@ -14,6 +14,6 @@
 4. **GitHub Issues & PRs (`gh` CLI) Dual-Sync:**
    - **New bugs:** Always log newly discovered bugs in **both** GitHub Issues (`gh issue create`) and `docs/audits/ISSUE_TRACKER.md`.
    - **Bug fixes:** Ensure the `in-progress` label exists (`gh label create "in-progress" --color "fbca04" --force` if needed), add it when starting (`gh issue edit <num> --add-label "in-progress"`), and remove it + close with the short commit SHA (`gh issue close <num> --comment "Resolved in \`<sha>\` on \`<branch>\`."`) **and** mark `[x]` in `docs/audits/ISSUE_TRACKER.md` upon passing verification.
-   - **PRs & Changelog:** Every change must update `CHANGELOG.md` under `## [Unreleased]` and repeat the exact same notes under **Changelog** in the PR description (`gh pr create` / `gh pr edit`).
+   - **PRs & Changelog:** Every change must update `CHANGELOG.md` under `## [Unreleased]` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) and repeat the exact same notes under **Changelog** in the PR description (`gh pr create` / `gh pr edit`).
    - **Mandatory Handoff:** Prepend an entry to `agent/HANDOFF.md` (max 5 kept) on **every** action before stopping or looping.
 5. **Local Permissions:** Unattended terminal permissions (`npm`, `npx`, `git`, `gh`) are configured in gitignored `.claude/settings.local.json`.

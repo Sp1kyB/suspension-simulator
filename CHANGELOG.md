@@ -10,6 +10,10 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
+### Documentation
+
+- Agent rules, commands and skills now say that a finished app change goes under its own new version, with the version bumped.
+
 ### Planned
 
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):

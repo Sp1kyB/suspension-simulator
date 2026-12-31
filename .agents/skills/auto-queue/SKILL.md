@@ -32,7 +32,7 @@ Repeat until quota is exhausted or a Hard Stop triggers:
 4. Run the task's exact `Verify Gate` command until green (max **3 attempts**; escalate to `Carbon` / `Opus` at `High` effort on attempt 3).
 5. **Checkpoint immediately before touching the next task:**
    - Commit code/tests cleanly (`feat(<TASK-ID>): <short summary>`) and capture `git rev-parse --short HEAD`.
-   - Update `CHANGELOG.md` under `## [Unreleased]` (and repeat the same notes in the PR's **Changelog** section when opening/updating a PR).
+   - Update `CHANGELOG.md` under `## [Unreleased]` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (and repeat the same notes in the PR's **Changelog** section when opening/updating a PR).
    - Mark `[x]` with the short commit SHA in `agent/TASKS.md` (if any new bug was discovered, log it in both GitHub Issues and `docs/audits/ISSUE_TRACKER.md`).
    - **Mandatory Handoff:** Prepend a concise entry to `agent/HANDOFF.md` (max 10 lines; include model + effort level; **retain only the latest 5 entries**).
    - Commit tracker/changelog/handoff updates (or include cleanly) and run `git push -u origin HEAD`.
