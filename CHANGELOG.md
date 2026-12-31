@@ -8,6 +8,30 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Planned
+
+Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
+
+- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
+- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
+- **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+
+---
+
+## [2.2.1-alpha.1] — 2026-12-31
+
+**Experimental: Capra bike model.** On the `feat/m7-realistic-models` branch, behind a switch that is off by default. It changes the look only; this version also brings in the rebound retune from `main`.
+
+### Added
+
+- **M7-05 (`fb597da`):** a "Capra model (experimental)" button in the 3D view. In Full Bike view it draws a YT Capra style mullet (size M) whose linkage, shock, fork and wheels follow the simulated stroke. The model (about 210 KB) loads only once the switch is on, and the usual bike shows until then or if it fails.
+- Its CAD source in `scripts/capra-cad/`.
+
+### Known limits
+
+- The Capra's pivots, tube widths and component shapes are estimates from photos. It is not YT's CAD.
+- It is always a mullet, even with the 29er setup. The rider and terrain still follow the simulated bike, so hands, feet and tyre contact can be slightly off.
+
 ### Changed
 
 - Rebound damping is lighter so shaft speeds match measured ride data: Fox 38 (GRIP2 and GRIP X2) at 0.6 of the old values, Float X2 at 0.7 and Super Deluxe Coil at about 0.77. Stock p95 rebound is now about 670 to 700 mm/s at the fork and 243 to 244 mm/s at the rear ([#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)).
@@ -17,13 +41,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Real ride data review with sources and a fix plan ([report](./docs/audits/telemetry-review-v2.1.1.md)); logged [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114).
 
-### Planned
+### Commit-by-Commit Log
 
-Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
-
-- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
-- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
-- **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `b73c1ef` | `feat(M7)` | Experimental realistic models switch (#119) | Squash merge into `main` | Released as `2.2.0-alpha.1`. |
+| `b6ffd9d` | `fix(physics)` | Match rebound shaft speed to real ride data (#118) | Merged into this branch | Lighter rebound damping. |
+| `fb597da` | `feat(M7-05)` | Experimental Capra model switch | Scene, store, UI, tests, model and CAD source | Visual only, off by default. |
 
 ---
 
@@ -601,6 +625,7 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.1...main
+[2.2.1-alpha.1]: https://github.com/Sp1kyB/suspension-simulator/commits/feat/m7-realistic-models
 [2.2.0-alpha.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.1
 [2.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.1
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
