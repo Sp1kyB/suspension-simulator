@@ -8,6 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- **Capra model (experimental):** the Capra now wears the app's CAD Fox 38 fork and the fitted CAD shock (Float X2 or Super Deluxe Coil), with their dials, coil spring, spacer markers and bottom-out glow, whether or not "Realistic models" is on. Its own plain fork and shock show only until those files load, or if they fail. Studio reflections come on with it, and the front brake hose now ends at the fork crown. This changes the look only, not the physics or results. With the Capra switch off nothing changes and no CAD file is downloaded.
+
 ### Planned
 
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
