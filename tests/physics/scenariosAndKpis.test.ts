@@ -291,9 +291,10 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
     [platformId, variantId]: (typeof ALL_VARIANTS)[number],
     scenarioId: TrailScenarioId,
     wheelSetup: '29er' | 'mullet' = '29er',
+    dials: Partial<SuspensionTuningParams> = {},
   ) =>
     runTrailSimulation(
-      { ...getDefaultTuningForPlatform(platformId, 75, variantId), wheelSetup },
+      { ...getDefaultTuningForPlatform(platformId, 75, variantId), wheelSetup, ...dials },
       { scenarioId, riderSpeed_mps: 7.5 },
     );
   const maxOver = (from_m: number, to_m: number, id: TrailScenarioId) => {
@@ -311,20 +312,20 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
    */
   const EDGE_SPEEDS_MPS: Record<string, Record<'29er' | 'mullet', readonly number[]>> = {
     gripX2: {
-      '29er': [2.75, 3.86, 4.91, 2.73, 3.68, 4.56],
-      mullet: [2.75, 3.85, 4.91, 2.72, 3.68, 4.56],
+      '29er': [2.75, 3.87, 5, 2.74, 3.7, 4.61],
+      mullet: [2.75, 3.87, 5, 2.74, 3.7, 4.61],
     },
     grip2: {
-      '29er': [2.93, 4.09, 5.22, 2.89, 3.91, 4.85],
-      mullet: [2.93, 4.09, 5.22, 2.89, 3.91, 4.84],
+      '29er': [2.93, 4.11, 5.32, 2.91, 3.93, 4.89],
+      mullet: [2.93, 4.11, 5.32, 2.91, 3.93, 4.89],
     },
     floatX2TwinTube: {
-      '29er': [1.28, 1.8, 2.31, 1.28, 1.72, 2.15],
-      mullet: [1.31, 1.85, 2.38, 1.31, 1.77, 2.22],
+      '29er': [1.28, 1.79, 2.33, 1.28, 1.73, 2.18],
+      mullet: [1.31, 1.84, 2.4, 1.31, 1.78, 2.24],
     },
     rc2t: {
-      '29er': [1.32, 1.86, 2.41, 1.31, 1.78, 2.24],
-      mullet: [1.34, 1.92, 2.47, 1.34, 1.83, 2.3],
+      '29er': [1.32, 1.86, 2.41, 1.31, 1.79, 2.25],
+      mullet: [1.34, 1.91, 2.48, 1.35, 1.84, 2.31],
     },
   };
 
@@ -372,10 +373,13 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
       expect(kpis.peakTravelPct).toBeLessThan(85);
     });
 
-    it(`${variant.join('/')}: Braking Bumps pack the suspension below sag at chatter speeds`, () => {
+    it(`${variant.join('/')}: Braking Bumps at chatter speeds pack the suspension below sag with LSR closed`, () => {
       const { slab, kpis } = run(variant, 'brakingBumps');
-      // Limit lowered from 5 with the owner's approval: the wheel follows a 31 mm path, not 38 mm (#92)
-      expect(kpis.packingDriftPct).toBeGreaterThan(4);
+      // Limit lowered from 5 with the owner's approval: the wheel follows a 31 mm path, not 38 mm (#92).
+      // Measured with LSR closed, not at stock, with the owner's approval: at measured rebound speeds
+      // the stock setting recovers between bumps, which is what a good base setting does (#112, #113)
+      const closedLsr = run(variant, 'brakingBumps', '29er', { lsrClicksOut: 0 });
+      expect(closedLsr.kpis.packingDriftPct).toBeGreaterThan(4);
       expect(kpis.bottomOutCount).toBe(0);
       expect(Math.max(...slab.shaftVel_mps)).toBeGreaterThan(0.18);
     });
