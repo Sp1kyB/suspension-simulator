@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-108 issues: 21 open, 87 closed as of 2026-12-31. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
+108 issues: 10 open, 98 closed as of 2026-12-31. This tracker is for bugs; features and other work are in the [actions list](../../agent/TASKS.md), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
 
 ## Master Summary Table
 
@@ -17,23 +17,23 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P1` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
 | GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P3` | `[ ]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
 | GH-124 | [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) | `P2` | `[ ]` | Rider's feet do not sit on the pedals of the experimental bike model |  |
-| GH-125 | [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125) | `P3` | `[ ]` | Model wheel rotation so the simulator can show wheelspin |  |
-| GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[ ]` | Sag O-rings on fork and shock should track maximum travel and reset each run |  |
+| GH-125 | [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125) | `P3` | `[x]` | Model wheel rotation so the simulator can show wheelspin | moved to `T-10` |
+| GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[x]` | Sag O-rings on fork and shock should track maximum travel and reset each run | moved to `T-01` |
 | GH-130 | [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) | `P2` | `[ ]` | 29er/mullet selector does not change the Capra model |  |
-| GH-131 | [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) | `P3` | `[ ]` | Add physics modelling for different wheelset sizes |  |
-| GH-132 | [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) | `P2` | `[ ]` | Draw the floor as a mesh grid so obstacles are easier to see |  |
-| GH-134 | [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) | `P2` | `[ ]` | Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines |  |
-| ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
+| GH-131 | [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) | `P3` | `[x]` | Add physics modelling for different wheelset sizes | moved to `T-11` |
+| GH-132 | [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) | `P2` | `[x]` | Draw the floor as a mesh grid so obstacles are easier to see | moved to `T-02` |
+| GH-134 | [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) | `P2` | `[x]` | Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines | moved to `T-09` |
+| ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[x]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* | moved to `T-13` |
 | ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
 | ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
 | PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
-| GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[ ]` | 12 s trail solve takes longer than the 100 ms target |  |
-| GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[ ]` | Check Full Bike frame rate on a real graphics card |  |
+| GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[x]` | 12 s trail solve takes longer than the 100 ms target | moved to `T-16` |
+| GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[x]` | Check Full Bike frame rate on a real graphics card | moved to `T-15` |
 | GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[ ]` | Browser tests time out on slow CI runners (Live Dyno, Live Drop) |  |
 | GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[ ]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg |  |
-| GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[ ]` | Fine-tune the 3D bike model |  |
-| GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[ ]` | Lower the saddle on the bike model |  |
-| GH-133 | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | `P3` | `[ ]` | Add a toggle for realistic ground |  |
+| GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | moved to `T-20` |
+| GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[x]` | Lower the saddle on the bike model | moved to `T-04` |
+| GH-133 | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | `P3` | `[x]` | Add a toggle for realistic ground | moved to `T-05` |
 | ISS-001 | [#10](https://github.com/Sp1kyB/suspension-simulator/issues/10) | `P0` | `[x]` | ISS-001: `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `090f288` |
 | ISS-002 | [#11](https://github.com/Sp1kyB/suspension-simulator/issues/11) | `P0` | `[x]` | ISS-002: Non-finite acceleration crash on Fox 38 GRIP X2 `115 kg / 50 PSI / 2.0 m` drop | `2ad1d66` |
 | ISS-003 | [#12](https://github.com/Sp1kyB/suspension-simulator/issues/12) | `P0` | `[x]` | ISS-003: End-stop wall injects `> 1 J` energy in `40/768` corners (up to `+543.5 J`) | `2ad1d66` |
@@ -222,7 +222,9 @@ To decide: recalibrate the HBO constants, or leave them until travel on the full
 
 ### ISS-073: ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)*
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82)
+**Priority / Status / Target:** `P3` / `[x]` / [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-13`.
 
 - **Sources / Evidence:** `CL-052` (`FIX-14`) · Static audit
 - **Affected Files:** `src/types/suspension.ts`
@@ -259,7 +261,9 @@ To decide: recalibrate the HBO constants, or leave them until travel on the full
 
 ### GH-105: 12 s trail solve takes longer than the 100 ms target
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105)
+**Priority / Status / Target:** `P3` / `[x]` / [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-16`.
 
 Milestone 6 Gate 4 item 8 (`docs/plan/full-bike-rider-terrain.md`) asks for a 12 s trail solve under 100 ms in the worker.
 
@@ -269,7 +273,9 @@ Not yet measured on the owner's machine.
 
 ### GH-106: Check Full Bike frame rate on a real graphics card
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106)
+**Priority / Status / Target:** `P3` / `[x]` / [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-15`.
 
 The terrain floor and rider figure added in Milestone 6 (#101) have only been checked with software WebGL, where frame time matches the previous release after the floor mesh was simplified.
 
@@ -622,7 +628,9 @@ From reading the code: the rider figure puts the feet at fixed spindle positions
 
 ### GH-125: Model wheel rotation so the simulator can show wheelspin
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125)
+**Priority / Status / Target:** `P3` / `[x]` / [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-10`.
 
 **Applies to:** `main`
 
@@ -639,7 +647,9 @@ Adding this is new simulated behaviour and is likely to need new fields in the l
 
 ### GH-126: Fine-tune the 3D bike model
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126)
+**Priority / Status / Target:** `P3` / `[x]` / [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-20`.
 
 **Applies to:** `feat/m7-realistic-models` (label `experimental`)
 
@@ -647,7 +657,9 @@ Owner request: model fine tuning. Logged as visual tuning of the experimental 3D
 
 ### GH-127: Sag O-rings on fork and shock should track maximum travel and reset each run
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127)
+**Priority / Status / Target:** `P2` / `[x]` / [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-01`.
 
 **Applies to:** `main` and `feat/m7-realistic-models`
 
@@ -661,7 +673,9 @@ Current state: the Fox 38 and Float X2 rigs (procedural and CAD) draw an O-ring 
 
 ### GH-128: Lower the saddle on the bike model
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128)
+**Priority / Status / Target:** `P3` / `[x]` / [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-04`.
 
 **Applies to:** `main` and `feat/m7-realistic-models`
 
@@ -681,7 +695,9 @@ From reading the code: `CapraBike` is never given the wheel setup, and the CAD m
 
 ### GH-131: Add physics modelling for different wheelset sizes
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131)
+**Priority / Status / Target:** `P3` / `[x]` / [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-11`.
 
 **Applies to:** `main`
 
@@ -693,7 +709,9 @@ New sizes are likely to need changes to the locked `src/types/**` contracts, whi
 
 ### GH-132: Draw the floor as a mesh grid so obstacles are easier to see
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132)
+**Priority / Status / Target:** `P2` / `[x]` / [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-02`.
 
 **Applies to:** `main`
 
@@ -703,7 +721,9 @@ Today `src/scene/TerrainFloor.tsx` draws a dark surface with a cross line every 
 
 ### GH-133: Add a toggle for realistic ground
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133)
+**Priority / Status / Target:** `P3` / `[x]` / [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-05`.
 
 **Applies to:** `main`
 
@@ -711,7 +731,9 @@ Owner request: a toggle for a realistic ground option, alongside the plain floor
 
 ### GH-134: Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134)
+**Priority / Status / Target:** `P2` / `[x]` / [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134)
+
+Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-09`.
 
 **Applies to:** `main`
 

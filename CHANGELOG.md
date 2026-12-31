@@ -14,6 +14,12 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 - Agent rules, commands and skills now say that a finished app change goes under its own new version, with the version bumped.
 
+### Changed
+
+- `agent/TASKS.md` is now the actions list of all remaining work that is not a bug, rebuilt from the plans and audits. Finished milestone tables were removed (they remain in git history).
+- Eleven feature and check requests (#82, #105, #106, #125 to #128, #131 to #134) moved from GitHub Issues to the actions list. The issue tracker now holds bugs only.
+- Agent rules: check the actions list before building a feature, mark the row in progress, and delete it when done.
+
 ### Planned
 
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):

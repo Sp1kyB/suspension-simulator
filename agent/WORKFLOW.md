@@ -70,7 +70,7 @@ Never let two concurrent agents edit overlapping paths in the same batch (`src/t
    ```powershell
    git fetch origin; git merge origin/main
    ```
-   If `agent/TASKS.md` or `agent/HANDOFF.md` conflicts, keep both `origin/main`'s spec updates and the branch's `[x]` checkmarks/SHAs, remove conflict markers, then:
+   If `agent/TASKS.md` or `agent/HANDOFF.md` conflicts, keep both `origin/main`'s spec updates and the branch's `[~]` marks and row removals, remove conflict markers, then:
    ```powershell
    git add agent/TASKS.md agent/HANDOFF.md; git commit -m "chore: merge latest main"; git push -u origin HEAD
    ```
@@ -129,11 +129,11 @@ Run in **Auto-Queue Mode** per `AGENTS.md` (default effort: `Medium`). Read `AGE
    - Inspect existing work (`git diff`), finish implementing it against the spec, pass its `Verify Gate`, and complete its commit/push checkpoint before moving on.
 
 ### Continuous Execution Loop (Repeat Until Quota Exhausted or Hard Stop)
-1. Pick the next unblocked `[ ]` task in `agent/TASKS.md` in milestone order (respect all blocking Verification Gates and frozen `src/types/**` boundaries).
+1. Pick the next unblocked `[ ]` task in `agent/TASKS.md` in priority order (respect all blocking Verification Gates and frozen `src/types/**` boundaries).
 2. Mark it `[~]` in `agent/TASKS.md`, implement it cleanly (escalating from Standard `Sonnet`/`Neon` to Heavyweight `Opus`/`Carbon` at `High` effort after 2 failed verify attempts), and run its exact `Verify Gate` command until green (max 3 attempts).
 3. Immediately checkpoint before touching the next task:
    - Commit code/tests (`feat(<TASK-ID>): <short summary>`) and capture `git rev-parse --short HEAD`.
-   - Mark `[x]` with the short commit SHA in `agent/TASKS.md`.
+   - Delete the finished row from `agent/TASKS.md`.
    - Prepend a concise entry to `agent/HANDOFF.md` (retain only the latest 5 entries).
    - Commit tracker updates (or include cleanly) and `git push -u origin HEAD`.
 4. Loop immediately to step 1 without waiting for user input.
@@ -142,7 +142,7 @@ Run in **Auto-Queue Mode** per `AGENTS.md` (default effort: `Medium`). Read `AGE
 Stop and report clearly ONLY if:
 - A task requires modifying frozen contracts (`src/types/**`),
 - A `Verify Gate` fails after 3 fix attempts, or
-- All eligible tasks in `agent/TASKS.md` are `[x]`.
+- No eligible rows are left in `agent/TASKS.md`.
 ```
 
 ### Prompt C — Unsupervised Issue Solver (GitHub Issues + Local Tracker)
@@ -224,7 +224,7 @@ Read `AGENTS.md`, `agent/TASKS.md`, and the top entry of `agent/HANDOFF.md` firs
 **Effort Level:** `Medium` *(default unless overridden here)*
 
 Execute ONLY the assigned Task IDs in order:
-1. Mark them `[~]` in `agent/TASKS.md` while working.
+1. Mark their rows `[~]` in `agent/TASKS.md` while working and delete each row once it is done (`AGENTS.md` §5).
 2. Implement cleanly against `docs/plan/` and `src/types/**`.
 3. Run each task's exact verification command until green.
 4. Complete the full Checkpoint & Handoff Contract in `AGENTS.md` (commit, update `agent/TASKS.md`, prepend `agent/HANDOFF.md`, push).

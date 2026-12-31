@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-tqg8m5`
+- **Completed:** rebuilt `agent/TASKS.md` as the actions list of non-bug work; moved #82, #105, #106, #125-#128, #131-#134 into it; added the task list rule to `AGENTS.md` §5.
+- **Key files:** `agent/TASKS.md`, `AGENTS.md`, `docs/audits/ISSUE_TRACKER.md`, commands and skills.
+- **Verification:** documentation only; no code or tests changed, so gates not re-run.
+- **Gotchas:** close the 11 moved issues only after this PR merges. It sits on PR #137, which merges first. #90 left alone.
+- **Next:** `T-01`, `T-02` (ready now).
+
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-kpcbno`
 - **Completed:** renumbered the version history (owner approved, part of #137): 42 versions on `main` up to `v2.1.5` plus `2.2.0-alpha.1` to `alpha.4`.
 - **Key files:** `CHANGELOG.md`, `docs/VERSIONING.md`, `AGENTS.md`; release script and notes in the project files, `release-notes/renumbered/`.
@@ -28,9 +35,3 @@
 - **Verification:** no code changed, so tests were not run.
 - **Gotchas:** #125 likely needs new `src/types/**` fields (owner sign-off). The scope of #126 is still to be confirmed.
 - **Next:** owner prioritises #124 to #128.
-
-## [2026-12-31] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-su6ffh`
-- **Completed:** the owner asked for the experimental models to live on `feat/m7-realistic-models`, not `main`. Restored that branch at `62b0b0d` and reverted #119 and #120 here. Kept #118 and the #117 coil fix (`87673db`).
-- **Verification:** full unit suite, types, lint and build pass; browser tests run in CI on the pull request.
-- **Gotchas:** merging `main` into the experimental branch after this lands would delete the CAD models; keep the branch's side. To bring the models back to `main`, revert the reverts first.
-- **Next:** Milestone 7 pull requests target `feat/m7-realistic-models`.

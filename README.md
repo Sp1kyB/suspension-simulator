@@ -96,7 +96,7 @@ What is verified today, and what is not:
 - **Gate 3 (golden feel and kinematics):** the Gate 3 test files are part of the Vitest suite, but Gates 1–3 are not declared passed.
 - **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`) but it is currently disabled, so pull requests get no automatic checks. Run the checks above locally.
 
-Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Open work is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues).
+Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Bugs are tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues) and other remaining work in [agent/TASKS.md](./agent/TASKS.md).
 
 ---
 

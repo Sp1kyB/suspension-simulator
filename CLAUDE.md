@@ -12,6 +12,7 @@
    - Pre-configured model-tier subagents live in `.claude/agents/` (`opus-fixer.md`, `sonnet-fixer.md`, `haiku-fixer.md`).
    - Reusable workflow slash commands live in `.claude/commands/` (`auto-queue.md`, `issue-solver.md`, `change-request.md`, `adversarial-audit.md`).
 4. **GitHub Issues & PRs (`gh` CLI) Dual-Sync:**
+   - **Features and other non-bug work:** check `agent/TASKS.md` first, mark the row `[~]`, and delete it when done (`AGENTS.md` §5).
    - **New bugs:** Always log newly discovered bugs in **both** GitHub Issues (`gh issue create`) and `docs/audits/ISSUE_TRACKER.md`.
    - **Bug fixes:** Ensure the `in-progress` label exists (`gh label create "in-progress" --color "fbca04" --force` if needed), add it when starting (`gh issue edit <num> --add-label "in-progress"`), and remove it + close with the short commit SHA (`gh issue close <num> --comment "Resolved in \`<sha>\` on \`<branch>\`."`) **and** mark `[x]` in `docs/audits/ISSUE_TRACKER.md` upon passing verification.
    - **PRs & Changelog:** Every change must update `CHANGELOG.md` under `## [Unreleased]` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) and repeat the exact same notes under **Changelog** in the PR description (`gh pr create` / `gh pr edit`).
