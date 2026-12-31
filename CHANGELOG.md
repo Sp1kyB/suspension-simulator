@@ -8,7 +8,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-- Docs: marked [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) and [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) in progress; the rebound retune awaits sign-off.
+### Changed
+
+- Rebound damping is lighter so shaft speeds match measured ride data: Fox 38 (GRIP2 and GRIP X2) at 0.6 of the old values, Float X2 at 0.7 and Super Deluxe Coil at about 0.77. Stock p95 rebound is now about 670 to 700 mm/s at the fork and 243 to 244 mm/s at the rear ([#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)).
+- Three physics test definitions updated with the owner's approval: Braking Bumps packing is checked with rebound fully closed, the GRIP2 open-rebound pogo check uses the first extension only (above stock, no 1.1x margin), and the Float X2 high-speed compression check reads the 115 mm edge hit. Golden values re-pinned with unchanged tolerances.
 
 ### Documentation
 

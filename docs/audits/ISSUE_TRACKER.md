@@ -98,8 +98,8 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | ISS-071 | [#80](https://github.com/Sp1kyB/suspension-simulator/issues/80) | `P3` | `[x]` | ISS-071: Naming & finish mismatch: `Performance Elite` (docs) vs. `Factory` / Kashima (code/3D) | `566fe67` |
 | ISS-072 | [#81](https://github.com/Sp1kyB/suspension-simulator/issues/81) | `P3` | `[x]` | ISS-072: `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `566fe67` |
 | PHY-10 | [#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) | `P3` | `[x]` | Five fork spacers leave only 5 cc of air at full travel | `8243d9d` |
-| PHY-11 | [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) | `P2` | `[~]` | Fork rebound shaft speed is well below real ride data |  |
-| PHY-12 | [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) | `P3` | `[~]` | Rear shock rebound shaft speed is below real ride data |  |
+| PHY-11 | [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) | `P2` | `[x]` | Fork rebound shaft speed is well below real ride data | `7ceb9e7` |
+| PHY-12 | [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) | `P3` | `[x]` | Rear shock rebound shaft speed is below real ride data | `7ceb9e7` |
 | PHY-13 | [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114) | `P3` | `[ ]` | Rear shock fastest compression is about twice real ride data |  |
 
 ## Issue Details
@@ -570,7 +570,7 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 
 ### PHY-11: Fork rebound shaft speed is well below real ride data
 
-**Priority / Status / Target:** `P2` / `[~]` / [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112)
+**Priority / Status / Target:** `P2` / `[x]` / [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) · Resolved in `7ceb9e7`
 
 - **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
 - **Affected Files:** `src/data/models.ts` (rebound envelopes)
@@ -579,7 +579,7 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 
 ### PHY-12: Rear shock rebound shaft speed is below real ride data
 
-**Priority / Status / Target:** `P3` / `[~]` / [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)
+**Priority / Status / Target:** `P3` / `[x]` / [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) · Resolved in `7ceb9e7`
 
 - **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
 - **Affected Files:** `src/data/models.ts` (rebound envelopes)
