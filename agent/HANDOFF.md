@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-9k8vf9`
+- **Completed:** real ride data review, documentation only. Logged #112, #113, #114 (PHY-11 to PHY-13).
+- **Key files:** `docs/audits/telemetry-review-v2.1.1.md`, `docs/audits/ISSUE_TRACKER.md`.
+- **Verification:** no code changed, so tests were not run.
+- **Gotchas:** S2 data has no licence, do not commit it. Scaled rebound values are untested against the suite.
+- **Next:** owner decides whether to start the rebound retune (plan phase 2).
+
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-ywjqsw`
 - **Completed:** merged `main` (#109) into PR #110; resolved `CHANGELOG.md`, `docs/VERSIONING.md` and this log. #109's Unreleased notes are now under `2.1.1`.
 - **Fixed:** rules for branch safety, rollback, pull without rebase and slash command names.
@@ -22,8 +29,3 @@
 - **Rule:** each PR adds its notes under Unreleased in `CHANGELOG.md` and repeats them under Changelog in its description.
 - **Verification:** lint, typecheck, 515 unit tests, build and 8 browser tests pass.
 - **Next:** merge, then publish the `v2.1.0` release.
-
-## [2026-12-31] Agent: Claude remediation lead (Sonnet; Opus/Sonnet subagents) | Branch: `fix/audit-remediation`
-- **Completed:** every GitHub issue on `docs/audits/ISSUE_TRACKER.md`; closed #88, #89, #83, #84; #92 `2b1f4f4`; braking for #91 `16c6d01`; #96 `223241d` (closed); faster solve for #105.
-- **Open:** #91 pedalling and #82 (`Blocked: requires src/types/** sign-off`), #105 first run over 100 ms, #103, #104, #106. #90 left alone by the owner.
-- **Gotchas:** the owner approved packing limit 5 to 4 (#92) and GRIP2 dive limit 5 to 4.4 (#96).
