@@ -21,6 +21,7 @@ Status: `[ ]` to do · `[~]` in progress · `[!]` waiting (see "Needs"). Priorit
 | `T-06` | P3 | Add an X-ray / cutaway view toggle. The rigs already take a `cutaway` prop that nothing sets. | [development plan](../docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions) | Full suite | Sonnet | `[ ]` |
 | `T-07` | P3 | Firm up the ride data: ask the S2 author for permission to reuse it, read [Zenodo 15882317](https://zenodo.org/records/15882317), and look for enduro or downhill rear shock data. Helps [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114). | [telemetry review](../docs/audits/telemetry-review-v2.1.1.md) fix plan, phase 1 | Findings recorded | Opus | `[ ]` |
 | `T-08` | P3 | Check tyre stiffness `85/95 N/mm` (tagged `[VERIFIED]`) against the published figure of about 60, then justify or re-tag it. | [physics review](../docs/audits/physics-review-v1.1.0.md) | Source cited; `npm test` | Opus | `[ ]` |
+| `T-26` | P3 | Archive finished and superseded audits and plans (branch `claude/project-thread-sd56ee`). | Owner request | Links resolve; full unit suite | Haiku | `[~]` |
 
 ## Needs the owner's sign-off to change `src/types/**`
 
