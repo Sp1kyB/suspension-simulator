@@ -10,7 +10,7 @@
 - **The rider moves.** Rider mass sits on springy, damped legs and arms instead of being bolted to the frame.
 - **The bike rides on the terrain.** Full Bike view shows a basic floor with the same shape as the terrain on the graph.
 
-Out of scope: pedalling and braking forces ([#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)), matching a real frame's leverage ([#90](https://github.com/Sp1kyB/suspension-simulator/issues/90)), the other component fixes ([#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)), steering, and any scenery.
+Out of scope: matching a real frame's leverage ([#90](https://github.com/Sp1kyB/suspension-simulator/issues/90)), the other component fixes ([#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)), steering, and any scenery. Braking and pedalling forces were also left out and followed in [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91): see [implementation_plan.md §2.3](./implementation_plan.md).
 
 ## 2. State and geometry
 
@@ -30,7 +30,7 @@ $$m_b \ddot z_b = F_{w,f} + F_{w,r} - F_{\text{leg}} - F_{\text{arm}} - m_b g_0 
 $$I_b \ddot\theta_b = a_f F_{w,f} + a_r F_{w,r} - a_{\text{leg}} F_{\text{leg}} - a_{\text{arm}} F_{\text{arm}} - M_G$$
 $$m_d \ddot z_d = F_{\text{leg}} + F_{\text{arm}} - m_d g_0 - \tfrac{m_d}{M} G, \qquad I_d \ddot\phi_d = b_{\text{leg}} F_{\text{leg}} + b_{\text{arm}} F_{\text{arm}}$$
 
-$G = \sum_i m_{s,i} g_0\, g_{\text{ext},i}$ and $M_G = \sum_i (x_i - x_c)\, m_{s,i} g_0\, g_{\text{ext},i}$ carry the existing per-end G-load. $a$ and $b$ are lever arms from the frame and rider centres. Wheel equations are unchanged.
+$G = \sum_i m_{s,i} g_0\, g_{\text{ext},i}$ and $M_G = \sum_i (x_i - x_c)\, m_{s,i} g_0\, g_{\text{ext},i}$ carry the existing per-end G-load. On Braking Bumps, forces at the contact patches replace it ([#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)). $a$ and $b$ are lever arms from the frame and rider centres. Wheel equations are unchanged.
 
 ## 4. Rider model
 
@@ -102,7 +102,7 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 
 ## 9. Verification Gate 4
 
-1. *Matches the current solver where it should:* rider locked, rear delay off and $I_b = M\,|a_f a_r|$ gives fork and shock stroke within `0.1%` of travel of `QuarterBikeSolver` on all five courses.
+1. *Matches the current solver where it should:* rider locked, rear delay off, the old fixed braking load and $I_b = M\,|a_f a_r|$ gives fork and shock stroke within `0.1%` of travel of `QuarterBikeSolver` on all five courses.
 2. *Matches the reference model:* with the rider on, peak travel within `1` point of [`half.mjs`](../audits/physics-review-scripts/half.mjs) on Braking Bumps, Square-Edge, Big Drop and Berms.
 3. *Sag:* both ends settle within `0.1%` of travel of `solveStaticSag`, rider on or locked.
 4. *Stability:* the Gate 1 limits hold at both ends. With the front and rear dials at opposite extremes, a `2.0 m` drop gives no `NaN`.
@@ -118,11 +118,11 @@ A new rider speed or course keeps the playhead's time, so the bike moves to the 
 
 ### Golden scenarios
 
-Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er. Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92). The mullet is within `0.6` points everywhere. The model matches `half.mjs` within `0.02` points on all five courses. Nothing bottoms out.
+Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er. Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92), braking as of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91). The mullet is within `0.6` points everywhere. The model matches `half.mjs` within `0.02` points on all five courses when both brake with the old fixed G-load. Nothing bottoms out.
 
 | Course | Fork + Float X2 | Fork + Super Deluxe Coil | Single-end model (fork / X2 / coil) | Peak rider g |
 | :--- | :--- | :--- | :--- | :--- |
-| Braking Bumps | `34.0%` / `45.2%` | `34.0%` / `43.9%` | `41.6%` / `51.0%` / `49.6%` | `1.1` |
+| Braking Bumps | `42.0%` / `39.8%` | `41.9%` / `38.0%` | `41.6%` / `51.0%` / `49.6%` | `1.0` |
 | Square-Edge Hits | `42.5%` / `53.5%` | `42.3%` / `53.8%` | `78.9%` / `89.5%` / `91.4%` | `1.6` |
 | Big Drop | `72.6%` / `76.7%` | `71.8%` / `87.3%` | `98.7%` / `98.0%` / `98.8%` | `3.3` |
 | Berms / G-Outs | `50.5%` / `65.1%` | `50.6%` / `76.5%` | `52.1%` / `64.1%` / `75.3%` | `0.6` |

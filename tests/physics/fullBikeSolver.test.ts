@@ -271,6 +271,7 @@ describe('Gate 4 #1 — Matches QuarterBikeSolver within 0.1% of travel (rider l
             riderEnabled: false,
             disableRearDelay: true,
             dynamicIndex: 1.0,
+            singleEndBrakingLoad: true, // the single-end model has no contact-patch forces (#91)
           });
           const qFront = runTrailSimulation(setup.front, trail);
           const qRear = runTrailSimulation(setup.rear, trail);

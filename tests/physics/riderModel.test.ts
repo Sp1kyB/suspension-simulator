@@ -328,10 +328,12 @@ describe('Gate 4 #2 — Matches half.mjs Reference Model within 1.0 Point of Pea
         const setup = createBikeSetup(rearPlatformId, 75, '29er', 'gripX2', false);
         const duration_s = TRAIL_SCENARIOS[scenarioId].duration_s;
 
-        const full = runFullBikeTrailSimulation(setup, {
-          scenarioId,
-          riderSpeed_mps: 7.5,
-        });
+        // half.mjs brakes with the fixed per-end G-load, not contact-patch forces (#91)
+        const full = runFullBikeTrailSimulation(
+          setup,
+          { scenarioId, riderSpeed_mps: 7.5 },
+          { singleEndBrakingLoad: true },
+        );
         const ref = half.run({
           front: setup.front,
           rear: setup.rear,

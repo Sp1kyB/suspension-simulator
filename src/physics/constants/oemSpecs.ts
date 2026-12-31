@@ -91,6 +91,29 @@ export const FRAME_CG_X_M = 0.15;
 export const FRAME_PITCH_INERTIA_KGM2 = 0.9;
 
 // ============================================================================
+// Brake & Chain Forces at the Contact Patches (#91)
+// ============================================================================
+
+/** Height of the bike-and-rider centre of mass above the ground [m], as used by the v1.1.0 physics review [CALIBRATED ESTIMATE] */
+export const COMBINED_CG_HEIGHT_M = 1.1;
+
+/** Steady braking on the Braking Bumps course [g]; gravity on a 17 degree descent balances it at constant speed [CALIBRATED ESTIMATE] */
+export const BRAKING_DECEL_G = 0.3;
+
+/** Front brake's share of the total braking force [-] [CALIBRATED ESTIMATE] */
+export const BRAKE_FRONT_SHARE = 0.65;
+
+/** Most a tyre can push along loose ground, as a fraction of its vertical load [-] [CALIBRATED ESTIMATE] */
+export const TYRE_GRIP_COEFFICIENT = 0.7;
+
+/** Chainring and rear cog teeth used for anti-squat [CALIBRATED ESTIMATE] */
+export const CHAINRING_TEETH = 32;
+export const REAR_COG_TEETH = 21;
+
+/** Bicycle chain pitch, 1/2 inch [mm] */
+export const CHAIN_PITCH_MM = 12.7;
+
+// ============================================================================
 // Dual Wheel-Setup Chassis Profiles — Table A (§2.9, ADR-P7)
 // ============================================================================
 

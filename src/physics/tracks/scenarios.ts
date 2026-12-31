@@ -10,7 +10,7 @@ import type {
   TrailScenarioId,
   WheelSetupId,
 } from '../../types/contracts';
-import { WHEEL_SETUP_CHASSIS_PROFILES } from '../constants/oemSpecs';
+import { BRAKING_DECEL_G, WHEEL_SETUP_CHASSIS_PROFILES } from '../constants/oemSpecs';
 import { type AxlePath, buildAxlePath, readAxlePathInto } from './axlePath';
 
 function clamp(v: number, min: number, max: number): number {
@@ -167,8 +167,22 @@ export function evaluateRawTerrainElevation_m(
   return deckElevation_m(scenarioId, d_m) + obstacleHeight_m(scenarioId, d_m);
 }
 
+/** Braking envelope over the Braking Bumps, 0 to 1. */
+function brakingEnvelope(d_m: number): number {
+  return smoothWindow(d_m, BRAKING_START_M, BRAKING_END_M, 0.5);
+}
+
+/**
+ * Deceleration the rider asks of the brakes with the front wheel at d_m [g]. The full-bike solver
+ * turns it into forces at the contact patches (#91).
+ */
+export function evaluateBrakingDecel_g(scenarioId: TrailScenarioId, d_m: number): number {
+  return scenarioId === 'brakingBumps' ? BRAKING_DECEL_G * brakingEnvelope(d_m) : 0;
+}
+
 /**
  * Evaluate external vertical G-load channel g_ext(t) [dimensionless g].
+ * Its braking part serves the single-end model only, which has no pitch or frame geometry.
  */
 export function evaluateExternalG(
   scenarioId: TrailScenarioId,
@@ -180,7 +194,7 @@ export function evaluateExternalG(
     case 'brakingBumps': {
       const d_m = riderSpeed_mps * t_s;
       const peakG = end === 'front' ? 0.25 : -0.15;
-      return peakG * smoothWindow(d_m, BRAKING_START_M, BRAKING_END_M, 0.5);
+      return peakG * brakingEnvelope(d_m);
     }
 
     case 'bermsGOuts': {

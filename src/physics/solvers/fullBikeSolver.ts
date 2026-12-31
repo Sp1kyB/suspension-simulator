@@ -36,23 +36,34 @@ import {
 } from '../components';
 import { getFrameGeometry } from '../constants/frameGeometry';
 import {
+  BRAKE_FRONT_SHARE,
+  CHAINRING_TEETH,
+  COMBINED_CG_HEIGHT_M,
   GLOBAL_CHASSIS_SPEC,
   GRAVITY_MPS2,
   MAX_SHAFT_SPEED_MPS,
   M_PER_MM,
+  REAR_COG_TEETH,
   SUSPENSION_MODELS,
   TRAIL_SCENARIOS,
+  TYRE_GRIP_COEFFICIENT,
   WHEEL_SETUP_CHASSIS_PROFILES,
   computeSprungMass_kg,
   getUnsprungMass_kg,
 } from '../constants/oemSpecs';
 import {
+  type HorstLinkHermiteLut,
   type KinematicsAdapter,
   createKinematicsAdapterForPlatform,
   createKinematicsScratch,
+  getHorstLinkLut,
 } from '../kinematics';
 import { type ChassisAccelerationStats, computeRunKpis } from '../kpi/computeKpis';
-import { getScenarioHitWindows, sampleTerrainInto } from '../tracks/scenarios';
+import {
+  evaluateBrakingDecel_g,
+  getScenarioHitWindows,
+  sampleTerrainInto,
+} from '../tracks/scenarios';
 import {
   BASE_PHYSICS_DT_S,
   OUTPUT_SAMPLE_RATE_HZ,
@@ -200,6 +211,19 @@ export interface FullBikeSolverOptions {
   /** Optional custom terrain mode; defaults to 'trail' when trailConfig is provided, else 'flatZero'. */
   readonly terrainMode?: 'trail' | 'flatZero';
   readonly trailConfig?: TrailRunConfig;
+  /**
+   * Brake with the single-end model's fixed G-load instead of forces at the contact patches, for
+   * comparison with models that have no frame geometry.
+   */
+  readonly singleEndBrakingLoad?: boolean;
+  /** Pedal steadily from t = 0. No course is pedalled, so the app never sets this (#91). */
+  readonly pedalling?: PedallingInput;
+}
+
+export interface PedallingInput {
+  /** Crank torque averaged over a turn [N*m]; it swings from 0 to twice this, twice per turn. */
+  readonly meanCrankTorque_Nm: number;
+  readonly cadence_rpm: number;
 }
 
 /**
@@ -251,6 +275,18 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   private readonly disableAdaptiveSubstepping: boolean;
   private readonly terrainMode: 'trail' | 'flatZero';
   private readonly trailConfig: TrailRunConfig | null;
+
+  private readonly singleEndBrakingLoad: boolean;
+  private readonly pedalling: PedallingInput | null;
+
+  private totalMass_kg = 0;
+  /** Forward travel of the front contact patch per metre of fork-side wheel compression [-] */
+  private frontPatchSlope = 0;
+  /** Null on the 1:1 bench, which has no linkage */
+  private rearLut: HorstLinkHermiteLut | null = null;
+  private rearWheelRadius_m = 0;
+  /** Total braking force asked for at the instant of the front terrain sample [N] */
+  private brakeDemand_N = 0;
 
   private offFront_m = 0;
   private offRear_m = 0;
@@ -316,6 +352,8 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.disableAdaptiveSubstepping = options.disableAdaptiveSubstepping ?? false;
     this.terrainMode = options.terrainMode ?? (options.trailConfig ? 'trail' : 'flatZero');
     this.trailConfig = options.trailConfig ?? null;
+    this.singleEndBrakingLoad = options.singleEndBrakingLoad ?? false;
+    this.pedalling = options.pedalling ?? null;
 
     this.frontMaxStroke_m = SUSPENSION_MODELS[setup.front.platformId].maxStroke_m;
     this.rearMaxStroke_m = SUSPENSION_MODELS[setup.rear.platformId].maxStroke_m;
@@ -367,6 +405,12 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const aR = this.rearAxleX_m - xC;
 
     this.totalSprungMass_kg = M;
+    this.totalMass_kg = M + this.frontUnsprungMass_kg + this.rearUnsprungMass_kg;
+    const inFrame = setup.front.rigMode === 'inFrame';
+    // The fork carries its wheel back as it carries it up, and the brake locks wheel to fork
+    this.frontPatchSlope = inFrame ? -1 / Math.tan(geom.hta_rad) : 0;
+    this.rearLut = inFrame ? getHorstLinkLut(wheelSetup) : null;
+    this.rearWheelRadius_m = geom.rearWheelRadius_mm * M_PER_MM;
     this.sprungCgX_m = xC;
     this.frontCgLever_m = aF;
     this.rearCgLever_m = aR;
@@ -528,6 +572,50 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.rearShaftPort.patchTuning(setup.rear);
   }
 
+  /** Braking Bumps is the only course ridden on the brakes. */
+  private brakesAtContactPatches(): boolean {
+    return this.trailConfig?.scenarioId === 'brakingBumps' && !this.singleEndBrakingLoad;
+  }
+
+  /**
+   * Horizontal ground force on the front contact patch, + forward [N]. A tyre cannot push harder
+   * than its grip allows, so the brake lets go when the wheel leaves the ground.
+   */
+  private frontGroundForce(tyreForce_N: number): number {
+    if (this.brakeDemand_N === 0) return 0;
+    return -Math.min(BRAKE_FRONT_SHARE * this.brakeDemand_N, TYRE_GRIP_COEFFICIENT * tyreForce_N);
+  }
+
+  private rearBrakeForce(tyreForce_N: number): number {
+    if (this.brakeDemand_N === 0) return 0;
+    return -Math.min(
+      (1 - BRAKE_FRONT_SHARE) * this.brakeDemand_N,
+      TYRE_GRIP_COEFFICIENT * tyreForce_N,
+    );
+  }
+
+  /** Ground force from the chain driving the rear wheel [N]. */
+  private rearDriveForce(t_s: number, tyreForce_N: number): number {
+    if (this.pedalling === null) return 0;
+    const crankAngle_rad = (this.pedalling.cadence_rpm * 2 * Math.PI * t_s) / 60;
+    const crankTorque_Nm =
+      this.pedalling.meanCrankTorque_Nm * (1 - Math.cos(2 * crankAngle_rad));
+    return Math.min(
+      (crankTorque_Nm * REAR_COG_TEETH) / (CHAINRING_TEETH * this.rearWheelRadius_m),
+      TYRE_GRIP_COEFFICIENT * tyreForce_N,
+    );
+  }
+
+  /** Force with which the rear linkage turns ground forces into suspension compression [N]. */
+  private rearLinkageCompression(brake_N: number, drive_N: number, deltaZw_m: number): number {
+    if (this.rearLut === null) return 0;
+    const deltaZw_mm = deltaZw_m / M_PER_MM;
+    let force_N = 0;
+    if (brake_N !== 0) force_N += brake_N * this.rearLut.evaluateBrakePatchSlope(deltaZw_mm);
+    if (drive_N !== 0) force_N += drive_N * this.rearLut.evaluateDrivePatchSlope(deltaZw_mm);
+    return force_N;
+  }
+
   private sampleFrontTerrainAt(t_s: number): void {
     const clampedT = Math.max(0, t_s);
     if (clampedT === this.frontTerrainScratchTime_s) return;
@@ -541,6 +629,16 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
         this.wheelSetup,
         this.frontTerrainScratch,
       );
+      if (this.brakesAtContactPatches()) {
+        this.frontTerrainScratch.externalG = 0;
+        this.brakeDemand_N =
+          this.totalMass_kg *
+          GRAVITY_MPS2 *
+          evaluateBrakingDecel_g(
+            this.trailConfig.scenarioId,
+            this.trailConfig.riderSpeed_mps * clampedT,
+          );
+      }
       return;
     }
     this.frontTerrainScratch.elevation_m = 0;
@@ -562,6 +660,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
         this.wheelSetup,
         this.rearTerrainScratch,
       );
+      if (this.brakesAtContactPatches()) this.rearTerrainScratch.externalG = 0;
       return;
     }
     this.rearTerrainScratch.elevation_m = 0;
@@ -610,10 +709,13 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       this.frontKinematics.computeBushingNormalLoad(fTyreF),
       this.frontForceScratch,
     );
-    const fWheelF = this.frontKinematics.projectShaftForceToWheel(
-      this.frontForceScratch.total_N,
-      frontKin.motionRatio,
-    );
+    // Net vertical force between wheel and frame: the shaft's, less the share the ground force takes
+    const groundF_N = this.frontGroundForce(fTyreF);
+    const fWheelF =
+      this.frontKinematics.projectShaftForceToWheel(
+        this.frontForceScratch.total_N,
+        frontKin.motionRatio,
+      ) - groundF_N * this.frontPatchSlope;
     const aUf = (fTyreF - fWheelF) / this.frontUnsprungMass_kg - GRAVITY_MPS2;
 
     // Rear end tyre, kinematics & 1D shaft port
@@ -631,16 +733,23 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       this.rearKinematics.computeBushingNormalLoad(fTyreR),
       this.rearForceScratch,
     );
-    const fWheelR = this.rearKinematics.projectShaftForceToWheel(
-      this.rearForceScratch.total_N,
-      rearKin.motionRatio,
-    );
+    const brakeR_N = this.rearBrakeForce(fTyreR);
+    const driveR_N = this.rearDriveForce(t_s, fTyreR);
+    const fWheelR =
+      this.rearKinematics.projectShaftForceToWheel(
+        this.rearForceScratch.total_N,
+        rearKin.motionRatio,
+      ) - this.rearLinkageCompression(brakeR_N, driveR_N, zUr - zSr);
     const aUr = (fTyreR - fWheelR) / this.rearUnsprungMass_kg - GRAVITY_MPS2;
 
     // External braking / cornering G-loads per end (plan §3)
     const fGf = this.frontSprungMass_kg * GRAVITY_MPS2 * this.frontTerrainScratch.externalG;
     const fGr = this.rearSprungMass_kg * GRAVITY_MPS2 * this.rearTerrainScratch.externalG;
-    const mG = this.frontCgLever_m * fGf + this.rearCgLever_m * fGr;
+    // Ground forces act a centre-of-mass height below the body's inertia (weight transfer)
+    const mG =
+      this.frontCgLever_m * fGf +
+      this.rearCgLever_m * fGr -
+      (groundF_N + brakeR_N + driveR_N) * COMBINED_CG_HEIGHT_M;
 
     let aB: number;
     let alphaB: number;
@@ -900,10 +1009,13 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       this.frontKinematics.computeBushingNormalLoad(fTyreF),
       this.frontForceScratch,
     );
-    const fWheelF = this.frontKinematics.projectShaftForceToWheel(
-      this.frontForceScratch.total_N,
-      this.frontKinScratch.motionRatio,
-    );
+    // Net vertical force between wheel and frame: the shaft's, less the share the ground force takes
+    const groundF_N = this.frontGroundForce(fTyreF);
+    const fWheelF =
+      this.frontKinematics.projectShaftForceToWheel(
+        this.frontForceScratch.total_N,
+        this.frontKinScratch.motionRatio,
+      ) - groundF_N * this.frontPatchSlope;
 
     const zSr = this.offRear_m + zB + lR * thetaB;
     const vSr = vB + lR * omegaB;
@@ -919,14 +1031,21 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       this.rearKinematics.computeBushingNormalLoad(fTyreR),
       this.rearForceScratch,
     );
-    const fWheelR = this.rearKinematics.projectShaftForceToWheel(
-      this.rearForceScratch.total_N,
-      this.rearKinScratch.motionRatio,
-    );
+    const brakeR_N = this.rearBrakeForce(fTyreR);
+    const driveR_N = this.rearDriveForce(this.currentTime_s, fTyreR);
+    const fWheelR =
+      this.rearKinematics.projectShaftForceToWheel(
+        this.rearForceScratch.total_N,
+        this.rearKinScratch.motionRatio,
+      ) - this.rearLinkageCompression(brakeR_N, driveR_N, deltaZwR);
 
     const fGf = this.frontSprungMass_kg * GRAVITY_MPS2 * this.frontTerrainScratch.externalG;
     const fGr = this.rearSprungMass_kg * GRAVITY_MPS2 * this.rearTerrainScratch.externalG;
-    const mG = this.frontCgLever_m * fGf + this.rearCgLever_m * fGr;
+    // Ground forces act a centre-of-mass height below the body's inertia (weight transfer)
+    const mG =
+      this.frontCgLever_m * fGf +
+      this.rearCgLever_m * fGr -
+      (groundF_N + brakeR_N + driveR_N) * COMBINED_CG_HEIGHT_M;
 
     let aB: number;
     let alphaB: number;
@@ -1164,6 +1283,8 @@ export interface RunFullBikeTrailSimulationOptions {
   readonly dynamicIndex?: number;
   /** Sample rear terrain at t instead of max(0, t - L_wb / v). */
   readonly disableRearDelay?: boolean;
+  /** Brake with the single-end model's fixed G-load, for comparison with models without geometry. */
+  readonly singleEndBrakingLoad?: boolean;
 }
 
 export interface FullBikeTrailSimulationResult {
@@ -1206,6 +1327,7 @@ export function runFullBikeTrailSimulation(
     riderEnabled: options.riderEnabled,
     dynamicIndex: options.dynamicIndex,
     disableRearDelay: options.disableRearDelay,
+    singleEndBrakingLoad: options.singleEndBrakingLoad,
     disableAdaptiveSubstepping: options.disableAdaptiveSubstepping,
   });
 

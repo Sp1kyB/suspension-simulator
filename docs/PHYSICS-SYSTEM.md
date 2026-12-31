@@ -197,7 +197,18 @@ With tyre compression $\delta_t \triangleq z_r(t) - z_u(t)$, rate $\dot{\delta}_
 $$\delta_{\text{eff}}(\delta_t) = \epsilon_t \ln\!\left(1 + \exp\!\left(\frac{\delta_t}{\epsilon_t}\right)\right)$$
 $$F_{\text{tyre}}(\delta_t, \dot{\delta}_t) = \begin{cases} 0 & \text{if } \delta_t \le -4\epsilon_t \\ \max\!\Big(0,\; k_t \,\delta_{\text{eff}}(\delta_t) + c_t \,\sigma\!\left(\frac{\delta_t}{\epsilon_t}\right) \dot{\delta}_t \Big) & \text{otherwise} \end{cases}$$
 
-This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives sustained braking dive and centrifugal cornering loads. A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
+This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives centrifugal cornering loads. In the single-end model it also stands in for braking; the full bike brakes at the contact patches instead (below). A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
+
+### Braking & Chain Forces at the Contact Patches (Full Bike)
+
+Each tyre can also push along the ground with a force $X_i$ (+ forward), limited by grip and so zero in the air. With $\sigma_i = \mathrm{d}x_{\text{patch},i} / \mathrm{d}\Delta z_{w,i}$, how far the contact patch moves forward per metre of wheel compression, virtual work gives a compression force $X_i \sigma_i$ beside the spring's, and the pitch moment is the whole weight transfer, counted once:
+$$F_{w,i} = \frac{F_{\text{shaft},i}}{MR_i} - X_i \sigma_i, \qquad M_{\text{nose-up}} = H \sum_i X_i, \qquad |X_i| \le \mu F_{\text{tyre},i}$$
+
+- **Fork:** $\sigma_f = -\cot\theta_{\text{HTA}}$. `350 N` of front braking pushes `154 N` along the fork.
+- **Rear brake:** the caliper is on the seatstay, so $\sigma_{\text{brake}} = x'_{\text{axle}} + R_w \theta'_{\text{ss}}$. Anti-rise is $-\sigma L_{\text{wb}} / H$: `33%` at 30% sag.
+- **Chain:** the wheel turns with the taut upper chain run, $\sigma_{\text{drive}} = x'_{\text{axle}} + R_w (\mathbf{v}_{\text{axle}} \cdot \hat{\mathbf{u}}_{\text{chain}}) / r_{\text{cog}}$. Anti-squat with 32/21 gearing is `105%` at 30% sag and `15%` at full travel (29er); `77%` and `8%` on the mullet.
+- **Where it applies:** Braking Bumps asks for `0.3 g`, 65% at the front. No course is pedalled, so chain force acts only through the solver's `pedalling` option.
+- **Not modelled:** the rider holds their posture, so their inertia goes straight to the frame; speed stays constant, as if gravity on a descent balanced the brakes; wheel inertia in the linkage terms (under 6 N); the brake's effect on fork bushing load.
 
 ---
 
@@ -233,7 +244,7 @@ Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0,
 
 | Scenario | Primary Tuning Target | Input Profile |
 | :--- | :--- | :--- |
-| **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$; the wheel's path is `31 mm` high), $g_{\text{ext}}$ braking transfer (`+0.25 g` F / `-0.15 g` R) |
+| **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$; the wheel's path is `31 mm` high), braking at the contact patches (`0.3 g` asked for, §8); the single-end model uses $g_{\text{ext}}$ `+0.25 g` F / `-0.15 g` R |
 | **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 vertical steps (`0.055`, `0.085`, `0.115 m`) with a `0.8 m` ramp down; the wheel starts to climb $\sqrt{2 R_w h - h^2}$ before each (`0.195–0.269 m`) |
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
 | **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses (`1.4 s` each) |

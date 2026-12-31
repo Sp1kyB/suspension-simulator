@@ -144,7 +144,7 @@ $$z_r(d) = \max_{|x| \le R_w}\left[z_g(d + x) + \sqrt{R_w^2 - x^2} - R_w\right]$
 It is built once per course and radius on a `1 mm` grid (`src/physics/tracks/axlePath.ts`), averaged over `20 mm` for the tread (`TREAD_SMOOTHING_M` `[CALIBRATED ESTIMATE]`), and read back so that velocity is the exact derivative of elevation. The `65 mm` contact-patch filter used up to `v2.0.0` is gone: on top of the rolling circle it would smooth each edge twice ([#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)). Drop faces are read directly, not rolled over: even at `2 m/s` the wheel leaves the lip without touching the rounded corner.
 
 1. **Braking Bumps / Stutter Chatter (Tests LSR Packing & Small-Bump Traction):**
-   - Series of 18 rectified half-sine washboard bumps (`wavelength` $\lambda_b = 0.55\text{ m}$, `height` $H_b = 0.042\text{ m}$) for $d \in [4, 14]\text{ m}$, paired with moderate braking weight-transfer G-load $g_{\text{ext}}(t) = +0.25\,\text{smoothstep}$ (front) / $-0.15$ (rear). The wheel cannot reach the bottom of the gaps, so its path is `31 mm` high.
+   - Series of 18 rectified half-sine washboard bumps (`wavelength` $\lambda_b = 0.55\text{ m}$, `height` $H_b = 0.042\text{ m}$) for $d \in [4, 14]\text{ m}$, ridden on the brakes. The full bike applies the braking force at the contact patches, as described below ([#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)). The single-end model has no frame geometry and keeps the G-load $g_{\text{ext}}(t) = +0.25\,\text{smoothstep}$ (front) / $-0.15$ (rear). The wheel cannot reach the bottom of the gaps, so its path is `31 mm` high.
 2. **Square-Edge Rock / Root Hits (Tests HSC Spike Absorption vs. Harshness):**
    - Three spaced asymmetric steep-onset obstacles at $d \in \{5.0, 9.5, 14.5\}\text{ m}$ with heights $\{0.055, 0.085, 0.115\}\text{ m}$ and a true vertical step up. A flat top (`0.23 / 0.28 / 0.33 m`; Mixed Enduro roots `0.23 / 0.28 / 0.32 m`, layout `[CALIBRATED ESTIMATE]`) leads to a `0.8 m` cosine ramp down. A 29-inch wheel first touches a step of height $h$ at $\sqrt{2 R_w h - h^2}$ before it (`0.195 / 0.237 / 0.269 m`) and rises at up to `7.3 m/s` at `7.5 m/s`. Peak shaft speeds, 75 kg and stock dials: full bike `1.4–2.3 m/s` fork and `0.9–1.4 m/s` shock; single-end model `3.0–5.6 m/s` and `1.3–2.5 m/s`. These are results, not targets: the earlier `2.0–4.2` / `0.8–1.6 m/s` target is withdrawn because the edge had to be rounded to meet it. $g_{\text{ext}}(t) = 0$. Mixed Enduro uses the same edge shape.
 3. **Big Drop / Flat Landing (Tests Tokens, Bottom-Out Elastomer, HBO & Rebound Pogo):**
@@ -155,6 +155,17 @@ It is built once per course and radius on a `1 mm` grid (`src/physics/tracks/axl
    - Fixed course in distance (layout `[CALIBRATED ESTIMATE]`; times are at the default `7.5 m/s`): High-Speed Chatter ($d \in [7.5, 26.25]\text{ m}$, `40 mm` / `0.55 m`, $1.0\text{–}3.5\text{ s}$) $\to$ `1.2 g` Berm with `180 mm` roller ($d \in [30, 43.5]\text{ m}$, $4.0\text{–}5.8\text{ s}$) $\to$ Square-Edge Root Garden ($d \in [47.25, 63.75]\text{ m}$, `55 / 80 / 105 mm` hits at $48.0, 53.25, 58.5\text{ m}$, $6.3\text{–}8.5\text{ s}$) $\to$ `1.2 m` Drop-to-Flat Recovery (lip at $d = 67.5\text{ m}$, `0.1 m` face, $9.0\text{–}12.0\text{ s}$).
    - The whole course before the lip sits on a flat deck at $z_r = 1.2\text{ m}$ (as in Big Drop), so there is no takeoff ramp or kicker. The berm load envelope follows distance; its `1.2 g` peak does not scale with speed.
    - The run is always `12.0 s`, so the lip is only reached at `5.7 m/s` or faster.
+
+**Braking and chain forces (full bike, [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)):** a ground force $X_i$ (+ forward) at each contact patch adds $X_i\sigma_i$ of suspension compression, where $\sigma_i$ is the forward patch travel per metre of wheel compression, and one pitch moment $H\sum_i X_i$. $\sigma$ comes from the head angle at the fork, and from the 4-bar linkage at the rear (512-node tables in `horstLinkSolver.ts`, one for the seatstay-mounted brake and one for the chain). All constants are `[CALIBRATED ESTIMATE]`:
+
+| Constant | Value |
+| :--- | :--- |
+| Combined centre of mass height $H$ (`COMBINED_CG_HEIGHT_M`) | `1.1 m` |
+| Braking asked for on Braking Bumps (`BRAKING_DECEL_G`) / front share (`BRAKE_FRONT_SHARE`) | `0.3 g` / `0.65` |
+| Tyre grip limit (`TYRE_GRIP_COEFFICIENT`) | `0.7` |
+| Gear for anti-squat (`CHAINRING_TEETH` / `REAR_COG_TEETH`) | `32 / 21` |
+
+No course is pedalled. `FullBikeSolver` accepts a crank torque and cadence, but choosing pedalling in the app needs a new course or run setting in `src/types/**`.
 
 ### 2.4 Unilateral Tyre Contact Mechanics
 
