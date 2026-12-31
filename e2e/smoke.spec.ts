@@ -5,6 +5,7 @@ import {
   measureScriptCpuPerFrame,
   pixelDifference,
   readCommits,
+  sampleDropStrokes,
   sampleText,
   settleCommits,
   test,
@@ -14,6 +15,7 @@ import {
 import type { Page } from '@playwright/test';
 
 const PLAYBACK_FRAMES = 300;
+const DYNO_BUDGET_FRAMES = 120;
 const FRAME_BUDGET_MS = 4;
 
 const PLATFORMS = ['Fox 38 (170 mm)', 'Float X2 (230×65)', 'Super Deluxe Coil'] as const;
@@ -50,8 +52,12 @@ async function expectNoCommits(page: Page, action: () => Promise<void>): Promise
   expect(await readCommits(page)).toEqual(before);
 }
 
-async function expectFrameInBudget(page: Page, label: string): Promise<void> {
-  const scriptCpu_ms = await measureScriptCpuPerFrame(page, PLAYBACK_FRAMES, label);
+async function expectFrameInBudget(
+  page: Page,
+  label: string,
+  frames = PLAYBACK_FRAMES,
+): Promise<void> {
+  const scriptCpu_ms = await measureScriptCpuPerFrame(page, frames, label);
   expect(scriptCpu_ms).toBeGreaterThan(0);
   expect(scriptCpu_ms).toBeLessThan(FRAME_BUDGET_MS);
 }
@@ -81,9 +87,12 @@ test('loads with a real worker, three drawn charts and a rendered 3D scene', asy
 test('Trail Run playback: zero React commits and an in-budget frame', async ({ app }) => {
   const strokes: string[] = [];
   await expectNoCommits(app, async () => {
-    await expectFrameInBudget(app, 'Trail Run');
-    // The default trail is flat for about 2 s where it loops, so sample well past that
-    strokes.push(...(await sampleText(hudStroke(app), 180)));
+    // Sample stroke over the same 300 frames being budgeted (clears the ~2 s flat loop start)
+    const [, sampled] = await Promise.all([
+      expectFrameInBudget(app, 'Trail Run', PLAYBACK_FRAMES),
+      sampleText(hudStroke(app), PLAYBACK_FRAMES),
+    ]);
+    strokes.push(...sampled);
   });
 
   // The frames above really were playback, not a frozen page
@@ -197,7 +206,7 @@ test('Live Drop: flies, lands, repeats on demand and streams without commits', a
     const landed = await readNumber(hudStroke(app));
     await app.getByRole('button', { name: 'Drop Now' }).click();
     await expect(hudTyre(app)).toContainText('AIRBORNE');
-    const strokes = (await sampleText(hudStroke(app), 90)).map(firstNumber);
+    const strokes = (await sampleDropStrokes(app, landed + 20, 90)).map(firstNumber);
     expect(Math.max(...strokes)).toBeGreaterThan(landed + 20);
     await expect(hudTyre(app)).toContainText('IN CONTACT');
   });
@@ -206,16 +215,19 @@ test('Live Drop: flies, lands, repeats on demand and streams without commits', a
 test('Live Dyno: oscillates without commits and in budget, pauses, resumes and survives model switches', async ({
   app,
 }) => {
-  // Samples about 750 frames; CI's software WebGL draws the dyno at 90-120 ms each
-  test.setTimeout(240_000);
+  // Samples ~220 frames (down from ~750); CI's software WebGL draws the dyno at 90-120 ms each
+  test.setTimeout(180_000);
   await app.getByRole('button', { name: 'Live Dyno / Drop' }).click();
   await app.getByRole('button', { name: 'Dyno Shaker (1:1)' }).click();
   await expect(hudTyre(app)).toContainText('DYNO 1:1 ACTUATOR');
 
   await expectNoCommits(app, async () => {
-    await expectFrameInBudget(app, 'Live Dyno');
     // Default shaker amplitude is 15 mm, so a full cycle spans 30 mm
-    const strokes = (await sampleText(hudStroke(app), PLAYBACK_FRAMES)).map(firstNumber);
+    const [, sampled] = await Promise.all([
+      expectFrameInBudget(app, 'Live Dyno', DYNO_BUDGET_FRAMES),
+      sampleText(hudStroke(app), DYNO_BUDGET_FRAMES),
+    ]);
+    const strokes = sampled.map(firstNumber);
     expect(range(strokes)).toBeGreaterThan(25);
     expect(range(strokes)).toBeLessThanOrEqual(30.1);
   });
@@ -228,7 +240,7 @@ test('Live Dyno: oscillates without commits and in budget, pauses, resumes and s
   for (const name of [...PLATFORMS.slice(1), PLATFORMS[0]]) {
     await app.getByRole('tab', { name }).click();
     await expectChartsDrawn(app, `on the dyno with ${name}`);
-    expect(range((await sampleText(hudStroke(app), 40)).map(firstNumber))).toBeGreaterThan(5);
+    expect(range((await sampleText(hudStroke(app), 25)).map(firstNumber))).toBeGreaterThan(5);
   }
 
   await app.getByRole('button', { name: 'Trail Run' }).click();

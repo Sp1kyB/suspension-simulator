@@ -134,6 +134,42 @@ export function sampleText(locator: Locator, frames: number): Promise<string[]> 
 }
 
 /**
+ * Samples Live Drop HUD stroke text once per animation frame, stopping early once the tyre reads
+ * `IN CONTACT` and peak stroke has exceeded `minPeak` (or after `maxFrames`).
+ */
+export function sampleDropStrokes(
+  page: Page,
+  minPeak: number,
+  maxFrames: number,
+): Promise<string[]> {
+  return page.evaluate(
+    ({ minPeak, maxFrames }) =>
+      new Promise<string[]>((resolve) => {
+        const hud = document.querySelector('[aria-label="Live Viewport Telemetry"]');
+        const rows = hud?.querySelectorAll('.viewport-hud__row');
+        const strokeEl = rows?.[0];
+        const tyreEl = rows?.[2];
+        const out: string[] = [];
+        let peak = -Infinity;
+        const step = () => {
+          const text = strokeEl?.textContent ?? '';
+          out.push(text);
+          const match = text.match(/-?\d+(\.\d+)?/);
+          if (match) peak = Math.max(peak, Number(match[0]));
+          const landed = (tyreEl?.textContent ?? '').includes('IN CONTACT');
+          if (out.length >= maxFrames || (peak > minPeak && landed)) {
+            resolve(out);
+          } else {
+            requestAnimationFrame(step);
+          }
+        };
+        requestAnimationFrame(step);
+      }),
+    { minPeak, maxFrames },
+  );
+}
+
+/**
  * Plays `count` frames and returns the average main-thread CPU time spent in JavaScript per frame
  * [ms]. CPU time leaves out waiting for the software rasterizer, which runs in another process and
  * does not exist on a machine with a GPU. Wall times are logged for reference only.

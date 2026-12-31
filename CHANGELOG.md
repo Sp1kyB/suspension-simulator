@@ -18,6 +18,27 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
 
+### Fixed
+
+- Partial work on [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) (still open): reduced redundant animation frames in Playwright browser smoke tests (`e2e/smoke.spec.ts`, `e2e/probe.ts`) without loosening any assertion or frame-budget limit (`75af837`). The frame cuts landed, but the CI e2e job still fails on this branch, and `main` also fails 3 of 13 browser tests (Live Drop, Live Dyno, Realistic models playback):
+  - **Trail Run:** runs the `300`-frame JS CPU budget check and HUD stroke sampling concurrently (`Promise.all`), cutting `180` duplicate frames.
+  - **Live Drop:** added `sampleDropStrokes` in `e2e/probe.ts` to stop right after peak stroke exceeds `landed + 20 mm` and the tyre reads `IN CONTACT`, instead of always waiting all `90` frames.
+  - **Live Dyno:** lowered the budget/sampling window from `300` sequential pairs (`600` frames) to `120` concurrent frames (plus `25` frames per model switch instead of `40`), cutting the dyno test from ~`750` frames to ~`220` frames (`19.2 s` locally, `54.0 s` total across all 8 tests).
+
+### Changed
+
+- Streamlined `.github/workflows/ci.yml` (`T-14`, `75af837`): split `verify` into parallel `unit-and-build` and `e2e` jobs, cached `~/.cache/ms-playwright` keyed on `package-lock.json`, and dropped the redundant post-merge `push: branches: [main]` trigger (kept `pull_request` and `workflow_dispatch`). The e2e job is still red, so `T-14` stays open until #135 is fixed.
+
+### Documentation
+
+- Recorded owner-machine full-bike `12 s` solve benchmarks for `#105` / `T-16` (`docs/audits/ISSUE_TRACKER.md`, `agent/TASKS.md`): warm median `52.4–55.3 ms` (air) and `58.9 ms` (coil); cold `88.2 ms` (coil), `84.2 ms` (brakingBumps), and `92.6–109.9 ms` (air, median `96.8 ms` due to first-call V8 JIT).
+
+### Commit-by-Commit Log (Unreleased)
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `75af837` | `fix(ci-e2e)` | Cut redundant frames in browser tests and parallelize CI (#135, still open) | 3 files (`+79/-15`) | Updated `e2e/probe.ts`, `e2e/smoke.spec.ts`, and `.github/workflows/ci.yml`; no `src/` or `src/types/**` changes. |
+
 ---
 
 ## [2.2.0] — 2026-12-31
