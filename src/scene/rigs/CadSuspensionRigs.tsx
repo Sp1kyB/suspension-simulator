@@ -1,0 +1,717 @@
+/**
+ * Hybrid CAD (.glb) + Procedural Suspension Rigs (M7-01, ADR-P3)
+ * Loads Draco-compressed CAD shells from /models/*.glb via drei's useGLTF
+ * (using local /draco/ decoders for offline reliability) and drives all
+ * 60 fps stroke articulation imperatively via ProceduralRigHandle with
+ * ZERO React commits and ZERO per-frame heap allocations.
+ *
+ * Keeps procedural functional subsystems:
+ *  - Fox 38: Boost thru-axle, sag O-ring, emissive bottom-out cue, cutaway InstancedMesh token stack
+ *  - Float X2: cutaway InstancedMesh EVOL volume token stack, emissive bottom-out cue
+ *  - Super Deluxe Coil: zero-GC dynamic helical coil BufferGeometry snapped to CAD collar & cup
+ */
+
+import { useGLTF } from '@react-three/drei';
+import {
+  Component,
+  forwardRef,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+} from 'react';
+import * as THREE from 'three';
+import { FloatX2ProceduralRig, type FloatX2ProceduralRigProps } from './FloatX2ProceduralRig';
+import { Fox38ProceduralRig, type Fox38ProceduralRigProps } from './Fox38ProceduralRig';
+import {
+  clampNumber,
+  FOX38_DIM,
+  RIG_PALETTE,
+  SHOCK_230X65_DIM,
+  type ProceduralRigHandle,
+} from './rigTypes';
+import { SuperDeluxeCoilRig, type SuperDeluxeCoilRigProps } from './SuperDeluxeCoilRig';
+
+export const DRACO_DECODER_PATH = '/draco/';
+const FOX_FORK_GLB = '/models/fox-fork.glb';
+const FLOAT_X2_GLB = '/models/float-x2.glb';
+const SUPER_DELUXE_GLB = '/models/super-deluxe-coil.glb';
+
+export const canLoadBrowserGlb = (): boolean =>
+  typeof window !== 'undefined' && typeof fetch === 'function';
+
+// Preload GLBs only in a browser environment (never during Node/Vitest unit tests)
+if (canLoadBrowserGlb()) {
+  useGLTF.preload(FOX_FORK_GLB, DRACO_DECODER_PATH);
+  useGLTF.preload(FLOAT_X2_GLB, DRACO_DECODER_PATH);
+  useGLTF.preload(SUPER_DELUXE_GLB, DRACO_DECODER_PATH);
+}
+
+// ============================================================================
+// Shared ErrorBoundary + material lifecycle helpers
+// ============================================================================
+
+export interface RigErrorBoundaryProps {
+  readonly fallback: ReactNode;
+  readonly children: ReactNode;
+}
+
+interface RigErrorBoundaryState {
+  readonly hasError: boolean;
+}
+
+export class RigErrorBoundary extends Component<RigErrorBoundaryProps, RigErrorBoundaryState> {
+  override state: RigErrorBoundaryState = { hasError: false };
+
+  static getDerivedStateFromError(): RigErrorBoundaryState {
+    return { hasError: true };
+  }
+
+  override render(): ReactNode {
+    if (this.state.hasError) {
+      return this.props.fallback;
+    }
+    return this.props.children;
+  }
+}
+
+export function cloneSceneWithUniqueMaterials(source: THREE.Object3D): THREE.Object3D {
+  const clone = source.clone(true);
+  clone.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      if (Array.isArray(child.material)) {
+        child.material = child.material.map((m) => m.clone());
+      } else if (child.material) {
+        child.material = child.material.clone();
+      }
+    }
+  });
+  return clone;
+}
+
+export function disposeClonedMaterials(root: THREE.Object3D): void {
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      if (Array.isArray(child.material)) {
+        for (const m of child.material) {
+          m.dispose();
+        }
+      } else if (child.material) {
+        child.material.dispose();
+      }
+    }
+  });
+}
+
+function setGroupOpacity(
+  root: THREE.Object3D | null | undefined,
+  translucent: boolean,
+  opacity = 0.28,
+): void {
+  if (!root) {
+    return;
+  }
+  root.traverse((child) => {
+    if (child instanceof THREE.Mesh) {
+      child.renderOrder = translucent ? 2 : 0;
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      for (const m of mats) {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          m.transparent = translucent;
+          m.opacity = translucent ? opacity : 1;
+          m.depthWrite = !translucent;
+          m.needsUpdate = true;
+        }
+      }
+    }
+  });
+}
+
+// ============================================================================
+// 1. Fox 38 Hybrid CAD Rig
+// ============================================================================
+
+const FORK_MAX_TOKENS = 5;
+const FORK_TOKEN_HEIGHT_M = 0.016;
+const FORK_TOKEN_TOP_Y_M = -0.042;
+const FORK_PISTON_BASE_Y_M = -0.21;
+
+const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
+  function Fox38CadInner({ volumeTokens, cutaway = false, position, rotation }, ref) {
+    const gltf = useGLTF(FOX_FORK_GLB, DRACO_DECODER_PATH);
+    const clonedScene = useMemo(() => cloneSceneWithUniqueMaterials(gltf.scene), [gltf.scene]);
+
+    const lowerNodeRef = useRef<THREE.Object3D | null>(null);
+    const lowerOverlayRef = useRef<THREE.Group | null>(null);
+    const pistonGroupRef = useRef<THREE.Group | null>(null);
+    const tokenMeshRef = useRef<THREE.InstancedMesh | null>(null);
+    const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+    const lastBottomOutRef = useRef(false);
+
+    const overlayGeos = useMemo(() => {
+      const token = new THREE.CylinderGeometry(0.0132, 0.0128, FORK_TOKEN_HEIGHT_M * 0.86, 18);
+      const airPiston = new THREE.CylinderGeometry(0.0148, 0.0148, 0.018, 22);
+      const airShaft = new THREE.CylinderGeometry(0.0048, 0.0048, 0.32, 14);
+      const boostAxle = new THREE.CylinderGeometry(0.0075, 0.0075, FOX38_DIM.axleWidth_m, 20);
+      const sagORing = new THREE.TorusGeometry(0.0205, 0.0024, 10, 24);
+      const bottomOutRing = new THREE.TorusGeometry(0.0225, 0.004, 10, 24);
+      return { token, airPiston, airShaft, boostAxle, sagORing, bottomOutRing };
+    }, []);
+
+    const overlayMats = useMemo(() => {
+      const tokenOrange = new THREE.MeshStandardMaterial({
+        color: '#ff7a18',
+        metalness: 0.12,
+        roughness: 0.42,
+      });
+      const cncSilver = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.cncSilver,
+        metalness: 0.88,
+        roughness: 0.2,
+      });
+      const anodizedBlack = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.anodizedBlack,
+        metalness: 0.68,
+        roughness: 0.3,
+      });
+      const rubber = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.rubberDark,
+        metalness: 0.05,
+        roughness: 0.85,
+      });
+      const bottomOut = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.elastomerAmber,
+        metalness: 0.08,
+        roughness: 0.52,
+        emissive: RIG_PALETTE.zeroColor,
+        emissiveIntensity: 0,
+      });
+      return { tokenOrange, cncSilver, anodizedBlack, rubber, bottomOut };
+    }, []);
+
+    useEffect(() => {
+      const lower = clonedScene.getObjectByName('lower') ?? clonedScene.getObjectByName('fox38-lowers') ?? null;
+      if (lower) {
+        lower.name = 'fox38-lowers';
+      }
+      lowerNodeRef.current = lower;
+      const stanchionAir = clonedScene.getObjectByName('stanchion_air');
+      setGroupOpacity(stanchionAir, cutaway, 0.26);
+    }, [clonedScene, cutaway]);
+
+    useEffect(() => {
+      bottomOutMatRef.current = overlayMats.bottomOut;
+      return () => {
+        disposeClonedMaterials(clonedScene);
+        for (const g of Object.values(overlayGeos)) {
+          g.dispose();
+        }
+        for (const m of Object.values(overlayMats)) {
+          m.dispose();
+        }
+      };
+    }, [clonedScene, overlayGeos, overlayMats]);
+
+    useEffect(() => {
+      const mesh = tokenMeshRef.current;
+      if (!mesh) {
+        return;
+      }
+      const count = Math.round(clampNumber(volumeTokens, 0, FORK_MAX_TOKENS));
+      mesh.count = count;
+      const mat4 = new THREE.Matrix4();
+      for (let i = 0; i < count; i += 1) {
+        mat4.makeTranslation(0, FORK_TOKEN_TOP_Y_M - i * FORK_TOKEN_HEIGHT_M, 0);
+        mesh.setMatrixAt(i, mat4);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }, [volumeTokens]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+          const clamped = clampNumber(stroke_m, -0.015, FOX38_DIM.maxStroke_m + 0.01);
+          if (lowerNodeRef.current) {
+            lowerNodeRef.current.position.y = clamped;
+          }
+          if (lowerOverlayRef.current) {
+            lowerOverlayRef.current.position.y = clamped;
+          }
+          if (pistonGroupRef.current) {
+            pistonGroupRef.current.position.y = FORK_PISTON_BASE_Y_M + clamped;
+          }
+          if (bottomOutActive !== lastBottomOutRef.current && bottomOutMatRef.current) {
+            lastBottomOutRef.current = bottomOutActive;
+            bottomOutMatRef.current.emissive.set(
+              bottomOutActive ? RIG_PALETTE.bottomOutEmissive : RIG_PALETTE.zeroColor,
+            );
+            bottomOutMatRef.current.emissiveIntensity = bottomOutActive ? 1.4 : 0;
+          }
+        },
+      }),
+      [],
+    );
+
+    const legZ = FOX38_DIM.stanchionHalfSpacing_m;
+
+    return (
+      <group
+        position={position ? [position[0], position[1], position[2]] : undefined}
+        rotation={rotation ? [rotation[0], rotation[1], rotation[2]] : undefined}
+        name="fox38-procedural-rig"
+      >
+        <primitive object={clonedScene} />
+
+        {/* Internal cutaway air chamber (visible when cutaway is toggled) */}
+        <group position={[0, 0, -legZ]} visible={cutaway}>
+          <instancedMesh
+            ref={tokenMeshRef}
+            args={[overlayGeos.token, overlayMats.tokenOrange, FORK_MAX_TOKENS]}
+            frustumCulled={false}
+          />
+          <group ref={pistonGroupRef} position={[0, FORK_PISTON_BASE_Y_M, 0]}>
+            <mesh geometry={overlayGeos.airPiston} material={overlayMats.cncSilver} />
+            <mesh
+              geometry={overlayGeos.airShaft}
+              material={overlayMats.cncSilver}
+              position={[0, -0.16, 0]}
+            />
+          </group>
+        </group>
+
+        {/* Functional lower overlays: Boost axle, sag O-ring, emissive bottom-out cue */}
+        <group ref={lowerOverlayRef}>
+          <mesh
+            geometry={overlayGeos.boostAxle}
+            material={overlayMats.anodizedBlack}
+            position={[FOX38_DIM.axleOffset_m, -FOX38_DIM.axleToCrown0_m, 0]}
+            rotation={[Math.PI * 0.5, 0, 0]}
+          />
+          <mesh
+            geometry={overlayGeos.sagORing}
+            material={overlayMats.rubber}
+            position={[0, -0.212, legZ]}
+            rotation={[Math.PI * 0.5, 0, 0]}
+          />
+          <mesh
+            geometry={overlayGeos.bottomOutRing}
+            material={overlayMats.bottomOut}
+            position={[0, -0.224, legZ]}
+            rotation={[Math.PI * 0.5, 0, 0]}
+          />
+        </group>
+      </group>
+    );
+  },
+);
+
+export const Fox38HybridRig = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
+  function Fox38HybridRig(props, ref) {
+    const fallback = <Fox38ProceduralRig ref={ref} {...props} />;
+    if (!canLoadBrowserGlb()) {
+      return fallback;
+    }
+    return (
+      <RigErrorBoundary fallback={fallback}>
+        <Suspense fallback={fallback}>
+          <Fox38CadInner ref={ref} {...props} />
+        </Suspense>
+      </RigErrorBoundary>
+    );
+  },
+);
+
+// ============================================================================
+// 2. Fox Float X2 Hybrid CAD Rig
+// ============================================================================
+
+const X2_MAX_TOKENS = 4;
+const X2_TOKEN_HEIGHT_M = 0.011;
+const X2_TOKEN_TOP_Y_M = -0.155;
+
+const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps>(
+  function FloatX2CadInner({ volumeTokens, cutaway = false, position, rotation }, ref) {
+    const gltf = useGLTF(FLOAT_X2_GLB, DRACO_DECODER_PATH);
+    const clonedScene = useMemo(() => cloneSceneWithUniqueMaterials(gltf.scene), [gltf.scene]);
+
+    const lowerNodeRef = useRef<THREE.Object3D | null>(null);
+    const lowerOverlayRef = useRef<THREE.Group | null>(null);
+    const tokenMeshRef = useRef<THREE.InstancedMesh | null>(null);
+    const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+    const lastBottomOutRef = useRef(false);
+
+    const overlayGeos = useMemo(() => {
+      const tokenRing = new THREE.TorusGeometry(0.0195, 0.004, 10, 22);
+      const bottomOutRing = new THREE.TorusGeometry(0.0205, 0.0032, 10, 24);
+      return { tokenRing, bottomOutRing };
+    }, []);
+
+    const overlayMats = useMemo(() => {
+      const foxOrange = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.foxOrange,
+        metalness: 0.25,
+        roughness: 0.35,
+      });
+      const bottomOut = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.elastomerAmber,
+        metalness: 0.08,
+        roughness: 0.52,
+        emissive: RIG_PALETTE.zeroColor,
+        emissiveIntensity: 0,
+      });
+      return { foxOrange, bottomOut };
+    }, []);
+
+    useEffect(() => {
+      lowerNodeRef.current = clonedScene.getObjectByName('lower') ?? null;
+      const airSleeve = clonedScene.getObjectByName('air_sleeve');
+      setGroupOpacity(airSleeve, cutaway, 0.28);
+    }, [clonedScene, cutaway]);
+
+    useEffect(() => {
+      bottomOutMatRef.current = overlayMats.bottomOut;
+      return () => {
+        disposeClonedMaterials(clonedScene);
+        for (const g of Object.values(overlayGeos)) {
+          g.dispose();
+        }
+        for (const m of Object.values(overlayMats)) {
+          m.dispose();
+        }
+      };
+    }, [clonedScene, overlayGeos, overlayMats]);
+
+    useEffect(() => {
+      const mesh = tokenMeshRef.current;
+      if (!mesh) {
+        return;
+      }
+      const count = Math.round(clampNumber(volumeTokens, 0, X2_MAX_TOKENS));
+      mesh.count = count;
+      const mat4 = new THREE.Matrix4();
+      const rot = new THREE.Matrix4().makeRotationX(Math.PI * 0.5);
+      for (let i = 0; i < count; i += 1) {
+        mat4.makeTranslation(0, X2_TOKEN_TOP_Y_M - i * X2_TOKEN_HEIGHT_M, 0).multiply(rot);
+        mesh.setMatrixAt(i, mat4);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+    }, [volumeTokens]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+          const clamped = clampNumber(stroke_m, -0.008, SHOCK_230X65_DIM.maxStroke_m + 0.004);
+          if (lowerNodeRef.current) {
+            lowerNodeRef.current.position.y = clamped;
+          }
+          if (lowerOverlayRef.current) {
+            lowerOverlayRef.current.position.y = clamped;
+          }
+          if (bottomOutActive !== lastBottomOutRef.current && bottomOutMatRef.current) {
+            lastBottomOutRef.current = bottomOutActive;
+            bottomOutMatRef.current.emissive.set(
+              bottomOutActive ? RIG_PALETTE.bottomOutEmissive : RIG_PALETTE.zeroColor,
+            );
+            bottomOutMatRef.current.emissiveIntensity = bottomOutActive ? 1.5 : 0;
+          }
+        },
+      }),
+      [],
+    );
+
+    return (
+      <group
+        position={position ? [position[0], position[1], position[2]] : undefined}
+        rotation={rotation ? [rotation[0], rotation[1], rotation[2]] : undefined}
+        name="float-x2-hybrid-rig"
+      >
+        <primitive object={clonedScene} />
+
+        <group ref={lowerOverlayRef}>
+          <instancedMesh
+            ref={tokenMeshRef}
+            args={[overlayGeos.tokenRing, overlayMats.foxOrange, X2_MAX_TOKENS]}
+            visible={cutaway}
+            frustumCulled={false}
+          />
+          <mesh
+            geometry={overlayGeos.bottomOutRing}
+            material={overlayMats.bottomOut}
+            position={[0, -0.145, 0]}
+            rotation={[Math.PI * 0.5, 0, 0]}
+          />
+        </group>
+      </group>
+    );
+  },
+);
+
+export const FloatX2HybridRig = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps>(
+  function FloatX2HybridRig(props, ref) {
+    const fallback = <FloatX2ProceduralRig ref={ref} {...props} />;
+    if (!canLoadBrowserGlb()) {
+      return fallback;
+    }
+    return (
+      <RigErrorBoundary fallback={fallback}>
+        <Suspense fallback={fallback}>
+          <FloatX2CadInner ref={ref} {...props} />
+        </Suspense>
+      </RigErrorBoundary>
+    );
+  },
+);
+
+// ============================================================================
+// 3. RockShox Super Deluxe Coil Hybrid CAD Rig (CAD body + dynamic helical coil)
+// ============================================================================
+
+const HELIX_TURNS = 7.5;
+const AXIAL_SEGS = 140;
+const RADIAL_SEGS = 10;
+const COIL_MEAN_RADIUS_M = 0.0228; // matches CAD preload collar / retainer cup OD (~50.8 mm)
+const CAD_COIL_TOP_BASE_Y_M = -0.0547; // measured preload collar bottom in super-deluxe-coil.glb
+const CAD_COIL_BOT_BASE_Y_M = -0.1994; // measured retainer cup top in super-deluxe-coil.glb
+const PRELOAD_PITCH_M = 0.001;
+
+function buildHelixGeometry(): {
+  geometry: THREE.BufferGeometry;
+  positions: Float32Array;
+  normals: Float32Array;
+} {
+  const ringStride = RADIAL_SEGS + 1;
+  const vertexCount = (AXIAL_SEGS + 1) * ringStride;
+  const positions = new Float32Array(vertexCount * 3);
+  const normals = new Float32Array(vertexCount * 3);
+  const indices = new Uint32Array(AXIAL_SEGS * RADIAL_SEGS * 6);
+
+  let ptr = 0;
+  for (let i = 0; i < AXIAL_SEGS; i += 1) {
+    for (let j = 0; j < RADIAL_SEGS; j += 1) {
+      const a = i * ringStride + j;
+      const b = (i + 1) * ringStride + j;
+      const c = (i + 1) * ringStride + (j + 1);
+      const d = i * ringStride + (j + 1);
+      indices[ptr++] = a;
+      indices[ptr++] = d;
+      indices[ptr++] = b;
+      indices[ptr++] = b;
+      indices[ptr++] = d;
+      indices[ptr++] = c;
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+  return { geometry, positions, normals };
+}
+
+function updateHelixVertices(
+  geometry: THREE.BufferGeometry,
+  positions: Float32Array,
+  normals: Float32Array,
+  topY: number,
+  bottomY: number,
+  wireRadius: number,
+): void {
+  const totalAngle = HELIX_TURNS * Math.PI * 2;
+  const height = bottomY - topY;
+  const dYdT = height / totalAngle;
+  const ringStride = RADIAL_SEGS + 1;
+  const dPhi = (Math.PI * 2) / RADIAL_SEGS;
+
+  for (let i = 0; i <= AXIAL_SEGS; i += 1) {
+    const u = i / AXIAL_SEGS;
+    const t = u * totalAngle;
+    const cosT = Math.cos(t);
+    const sinT = Math.sin(t);
+
+    const cx = COIL_MEAN_RADIUS_M * cosT;
+    const cy = topY + u * height;
+    const cz = COIL_MEAN_RADIUS_M * sinT;
+
+    const tx0 = -COIL_MEAN_RADIUS_M * sinT;
+    const ty0 = dYdT;
+    const tz0 = COIL_MEAN_RADIUS_M * cosT;
+    const tLen = Math.hypot(tx0, ty0, tz0);
+    const tx = tx0 / tLen;
+    const ty = ty0 / tLen;
+    const tz = tz0 / tLen;
+
+    const nx = cosT;
+    const ny = 0;
+    const nz = sinT;
+
+    const bx = ty * nz - tz * ny;
+    const by = tz * nx - tx * nz;
+    const bz = tx * ny - ty * nx;
+
+    for (let j = 0; j <= RADIAL_SEGS; j += 1) {
+      const phi = j * dPhi;
+      const cosP = Math.cos(phi);
+      const sinP = Math.sin(phi);
+
+      const rx = cosP * nx + sinP * bx;
+      const ry = cosP * ny + sinP * by;
+      const rz = cosP * nz + sinP * bz;
+
+      const idx3 = (i * ringStride + j) * 3;
+      positions[idx3] = cx + wireRadius * rx;
+      positions[idx3 + 1] = cy + wireRadius * ry;
+      positions[idx3 + 2] = cz + wireRadius * rz;
+
+      normals[idx3] = rx;
+      normals[idx3 + 1] = ry;
+      normals[idx3 + 2] = rz;
+    }
+  }
+
+  (geometry.getAttribute('position') as THREE.BufferAttribute).needsUpdate = true;
+  (geometry.getAttribute('normal') as THREE.BufferAttribute).needsUpdate = true;
+}
+
+const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilRigProps>(
+  function SuperDeluxeCoilCadInner(
+    { coilRate_lbIn, coilPreloadTurns, position, rotation },
+    ref,
+  ) {
+    const gltf = useGLTF(SUPER_DELUXE_GLB, DRACO_DECODER_PATH);
+    const clonedScene = useMemo(() => cloneSceneWithUniqueMaterials(gltf.scene), [gltf.scene]);
+
+    const lowerNodeRef = useRef<THREE.Object3D | null>(null);
+    const preloadNodeRef = useRef<THREE.Object3D | null>(null);
+    const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
+    const lastStrokeRef = useRef(Number.NaN);
+    const lastPreloadRef = useRef(Number.NaN);
+    const lastWireRef = useRef(Number.NaN);
+    const lastBottomOutRef = useRef(false);
+
+    const coilWireRadius = clampNumber(
+      0.0052 + ((coilRate_lbIn - 300) / 350) * 0.001,
+      0.005,
+      0.0064,
+    );
+    const preloadOffset_m = clampNumber(coilPreloadTurns, 0, 6) * PRELOAD_PITCH_M;
+    const helix = useMemo(() => buildHelixGeometry(), []);
+
+    const coilMat = useMemo(
+      () =>
+        new THREE.MeshStandardMaterial({
+          color: RIG_PALETTE.rockShoxRed,
+          metalness: 0.34,
+          roughness: 0.28,
+        }),
+      [],
+    );
+
+    useEffect(() => {
+      lowerNodeRef.current = clonedScene.getObjectByName('lower') ?? null;
+      preloadNodeRef.current = clonedScene.getObjectByName('preload_collar') ?? null;
+
+      // Locate bumper mesh material inside lower for emissive bottom-out cue
+      let foundBumper: THREE.MeshStandardMaterial | null = null;
+      clonedScene.traverse((child) => {
+        if (child instanceof THREE.Mesh && child.name.includes('Shaft008')) {
+          if (child.material instanceof THREE.MeshStandardMaterial) {
+            foundBumper = child.material;
+          }
+        }
+      });
+      bottomOutMatRef.current = foundBumper;
+    }, [clonedScene]);
+
+    useEffect(() => {
+      const stroke = Number.isFinite(lastStrokeRef.current) ? lastStrokeRef.current : 0;
+      const topY = CAD_COIL_TOP_BASE_Y_M - preloadOffset_m - coilWireRadius;
+      const botY = CAD_COIL_BOT_BASE_Y_M + stroke + coilWireRadius;
+      updateHelixVertices(helix.geometry, helix.positions, helix.normals, topY, botY, coilWireRadius);
+      lastPreloadRef.current = preloadOffset_m;
+      lastWireRef.current = coilWireRadius;
+      if (preloadNodeRef.current) {
+        preloadNodeRef.current.position.y = -preloadOffset_m;
+      }
+    }, [helix, preloadOffset_m, coilWireRadius]);
+
+    useEffect(() => {
+      return () => {
+        disposeClonedMaterials(clonedScene);
+        helix.geometry.dispose();
+        coilMat.dispose();
+      };
+    }, [clonedScene, helix, coilMat]);
+
+    useImperativeHandle(
+      ref,
+      () => ({
+        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+          const clamped = clampNumber(stroke_m, -0.008, SHOCK_230X65_DIM.maxStroke_m + 0.004);
+          if (lowerNodeRef.current) {
+            lowerNodeRef.current.position.y = clamped;
+          }
+
+          if (
+            clamped !== lastStrokeRef.current ||
+            preloadOffset_m !== lastPreloadRef.current ||
+            coilWireRadius !== lastWireRef.current
+          ) {
+            lastStrokeRef.current = clamped;
+            lastPreloadRef.current = preloadOffset_m;
+            lastWireRef.current = coilWireRadius;
+            const topY = CAD_COIL_TOP_BASE_Y_M - preloadOffset_m - coilWireRadius;
+            const botY = CAD_COIL_BOT_BASE_Y_M + clamped + coilWireRadius;
+            updateHelixVertices(
+              helix.geometry,
+              helix.positions,
+              helix.normals,
+              topY,
+              botY,
+              coilWireRadius,
+            );
+          }
+
+          if (bottomOutActive !== lastBottomOutRef.current && bottomOutMatRef.current) {
+            lastBottomOutRef.current = bottomOutActive;
+            bottomOutMatRef.current.emissive.set(
+              bottomOutActive ? RIG_PALETTE.bottomOutEmissive : RIG_PALETTE.zeroColor,
+            );
+            bottomOutMatRef.current.emissiveIntensity = bottomOutActive ? 1.5 : 0;
+          }
+        },
+      }),
+      [helix, preloadOffset_m, coilWireRadius],
+    );
+
+    return (
+      <group
+        position={position ? [position[0], position[1], position[2]] : undefined}
+        rotation={rotation ? [rotation[0], rotation[1], rotation[2]] : undefined}
+        name="super-deluxe-coil-hybrid-rig"
+      >
+        <primitive object={clonedScene} />
+        <mesh geometry={helix.geometry} material={coilMat} name="helical-coil-spring" />
+      </group>
+    );
+  },
+);
+
+export const SuperDeluxeCoilHybridRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoilRigProps>(
+  function SuperDeluxeCoilHybridRig(props, ref) {
+    const fallback = <SuperDeluxeCoilRig ref={ref} {...props} />;
+    if (!canLoadBrowserGlb()) {
+      return fallback;
+    }
+    return (
+      <RigErrorBoundary fallback={fallback}>
+        <Suspense fallback={fallback}>
+          <SuperDeluxeCoilCadInner ref={ref} {...props} />
+        </Suspense>
+      </RigErrorBoundary>
+    );
+  },
+);

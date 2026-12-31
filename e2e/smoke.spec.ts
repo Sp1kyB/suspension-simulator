@@ -57,8 +57,9 @@ async function expectFrameInBudget(page: Page, label: string): Promise<void> {
 }
 
 test('loads with a real worker, three drawn charts and a rendered 3D scene', async ({ app }) => {
-  expect(app.workers()).toHaveLength(1);
-  expect(app.workers()[0]!.url()).toContain('physics.worker');
+  // Three.js DRACOLoader spawns decoder workers alongside the single physics worker
+  const physicsWorkers = app.workers().filter((w) => w.url().includes('physics.worker'));
+  expect(physicsWorkers).toHaveLength(1);
   await expectChartsDrawn(app, 'after load');
 
   // The probe is only meaningful if both React renderers report to it
