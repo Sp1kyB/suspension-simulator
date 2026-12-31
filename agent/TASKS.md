@@ -100,4 +100,4 @@ Specification: [hybrid-cad-rigs-and-linkage.md](../docs/plan/hybrid-cad-rigs-and
 - [ ] #90: researched; not built. The owner wants it left open.
 - [ ] #91 (pedalling) and #82: need owner sign-off to change `src/types/**`.
 - [ ] #103, #104, #114: need a calibration decision. #105, #106: need timing on real hardware.
-- [ ] #124 to #128, #130 to #136: open; see the [issue tracker](../docs/audits/ISSUE_TRACKER.md).
+- [ ] #124 to #128, #130 to #136, #138: open. Work in the batch order in the [issue tracker](../docs/audits/ISSUE_TRACKER.md#batches).

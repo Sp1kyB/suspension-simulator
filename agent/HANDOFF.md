@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-kpcbno`
+- **Completed:** logged #138 (rebound too bouncy, `P1`, log only); re-prioritised and batched all open issues (`batch:*`, `area:*`, `needs-signoff`, `blocked` labels).
+- **Key files:** `docs/audits/ISSUE_TRACKER.md` (Batches table), `CHANGELOG.md`.
+- **Verification:** documentation only; gates re-run, see PR #137.
+- **Gotchas:** `2.2.0` ships the rebound change that #138 questions. #90 is parked; do not touch.
+- **Next:** #138 (`batch:rebound-damping`), then `batch:bike-visuals` needs no sign-off.
+
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-kpcbno`
 - **Completed:** records catch-up over all project threads; prepared `2.2.0`. Covers #118 (rebound retune, #112/#113, `b6ffd9d`), which had no entry. Logged #135, #136.
 - **Key files:** `CHANGELOG.md`, `docs/VERSIONING.md`, `agent/TASKS.md`, `docs/audits/ISSUE_TRACKER.md`, `README.md`, `package.json`.
 - **Verification:** typecheck, lint, 520 unit tests, build and 8 browser tests pass. CI workflow is disabled, so pull requests get no automatic checks.
@@ -27,8 +34,3 @@
 - **Verification:** no code changed, so tests were not run.
 - **Gotchas:** S2 data has no licence, do not commit it. Scaled rebound values are untested against the suite.
 - **Next:** owner decides whether to start the rebound retune (plan phase 2).
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-ywjqsw`
-- **Completed:** merged `main` (#109) into PR #110; resolved `CHANGELOG.md`, `docs/VERSIONING.md` and this log. #109's Unreleased notes are now under `2.1.1`.
-- **Fixed:** rules for branch safety, rollback, pull without rebase and slash command names.
-- **Next:** owner review of #110, then publish `v2.1.1` on its merge commit.

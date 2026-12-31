@@ -45,6 +45,11 @@ This version does not include the experimental CAD or bike models. They were on 
 - Logged [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) (mesh floor), [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) (realistic ground toggle) and [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) (more terrain options).
 - Logged [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) (browser tests time out on slow runners) and [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) (Capra brake hose and caliper).
 - Brought the changelog, task board, issue tracker, handoff log, versioning table and README up to date.
+- Logged [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) (rebound seems too bouncy), reviewed the priority of every open issue and grouped them into batches in the [issue tracker](./docs/audits/ISSUE_TRACKER.md#batches).
+
+### Known issues
+
+- Rebound may feel too bouncy ([#138](https://github.com/Sp1kyB/suspension-simulator/issues/138)). The lighter rebound damping above is the likely cause; this has not been tested.
 
 ### Commit-by-Commit Log
 
