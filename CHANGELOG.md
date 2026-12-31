@@ -20,6 +20,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ### Fixed
 
+- Fixed [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) (`6fe4164`, owner-approved Option A) and completed `T-03`: retuned split LSR/HSR rebound envelopes across all 4 damper variants (`src/data/models.ts`) so Full Bike `bigDrop` has `0 ms` post-landing top-out on all 4 pairs, full-integral GRIP2 pogo separation is restored (`tests/physics/goldenPhysicsFeel.test.ts`), rear `p95` stays inside `[240, 248] mm/s`, and front `p95` lands in `[550, 620] mm/s`. Float X2 open HSR set to `1030 N·s/m` to keep all 384 extreme `2.0 m` drop corners inside `-5.0 mm`. Updated ride-data comparison recorded in `docs/audits/telemetry-review-v2.1.1.md`.
 - Partial work on [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) (still open): reduced redundant animation frames in Playwright browser smoke tests (`e2e/smoke.spec.ts`, `e2e/probe.ts`) without loosening any assertion or frame-budget limit (`75af837`). The frame cuts landed, but the CI e2e job still fails on this branch, and `main` also fails 3 of 13 browser tests (Live Drop, Live Dyno, Realistic models playback):
   - **Trail Run:** runs the `300`-frame JS CPU budget check and HUD stroke sampling concurrently (`Promise.all`), cutting `180` duplicate frames.
   - **Live Drop:** added `sampleDropStrokes` in `e2e/probe.ts` to stop right after peak stroke exceeds `landed + 20 mm` and the tyre reads `IN CONTACT`, instead of always waiting all `90` frames.
@@ -38,6 +39,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
 | `75af837` | `fix(ci-e2e)` | Cut redundant frames in browser tests and parallelize CI (#135, still open) | 3 files (`+79/-15`) | Updated `e2e/probe.ts`, `e2e/smoke.spec.ts`, and `.github/workflows/ci.yml`; no `src/` or `src/types/**` changes. |
+| `6fe4164` | `fix(physics)` | Resolve #138 — eliminate post-landing rebound top-out and bounce (`T-03`) | 10 files (`+95/-59`) | Split LSR/HSR rebound envelopes in `src/data/models.ts`; restored strict GRIP2 pogo test; added `0 ms` bigDrop top-out regression; updated docs & `T-03` telemetry table. |
 
 ---
 

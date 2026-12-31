@@ -15,7 +15,6 @@ Status: `[ ]` to do · `[~]` in progress · `[!]` waiting (see "Needs"). Priorit
 | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
 | `T-01` | P2 | Sag O-rings on fork and shock: push to maximum travel, stay there, reset on each new run. Add one to the shock (the coil rig has none). Zero React commits during playback. | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | Full suite | Sonnet | `[ ]` |
 | `T-02` | P2 | Draw the floor as a mesh grid so obstacles are easier to see (`src/scene/TerrainFloor.tsx`). | [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) | Full suite | Sonnet | `[ ]` |
-| `T-03` | P2 | Re-run the real ride data comparison after the `2.1.5` rebound retune and record the new figures. Helps [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138). | [telemetry review](../docs/audits/telemetry-review-v2.1.1.md) fix plan, phase 5 | New figures in the review | Opus | `[ ]` |
 | `T-04` | P3 | Lower the saddle on the bike model (`FullBikeEnduroRig.tsx`; also `scripts/capra-cad/build_capra.py`). | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | Full suite | Sonnet | `[ ]` |
 | `T-05` | P3 | Add a toggle for realistic ground, alongside the plain floor. | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | Full suite | Sonnet | `[ ]` |
 | `T-06` | P3 | Add an X-ray / cutaway view toggle. The rigs already take a `cutaway` prop that nothing sets. | [development plan](../docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions) | Full suite | Sonnet | `[ ]` |

@@ -10,12 +10,12 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | :--- | :---: | :---: | :---: | :--- | :---: |
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
-| GH-138 | [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) | `P1` | `[ ]` | Rebound physics seem off, too much bounce |  |
+| GH-138 | [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) | `P1` | `[x]` | Rebound physics seem off, too much bounce | `6fe4164` |
 | PHY-03 | [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90) | `P1` | `[ ]` | Rear leverage curve does not match the bikes it is named after |  |
 | PHY-04 | [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91) | `P2` | `[ ]` | Pedalling and braking forces never reach the suspension |  |
 | PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[x]` | Square-edge terrain input is about half as abrupt as a real step | `2b1f4f4` |
-| GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P1` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
-| GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P3` | `[ ]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
+| GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P1` | `[~]` | Nothing bottoms out on stock settings with the full-bike model |  |
+| GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P3` | `[~]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
 | GH-124 | [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) | `P2` | `[ ]` | Rider's feet do not sit on the pedals of the experimental bike model |  |
 | GH-125 | [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125) | `P3` | `[x]` | Model wheel rotation so the simulator can show wheelspin | moved to `T-10` |
 | GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[x]` | Sag O-rings on fork and shock should track maximum travel and reset each run | moved to `T-01` |
@@ -761,13 +761,11 @@ Left over from #122: no brake hose reaches the front caliper, and the caliper sl
 
 ### GH-138: Rebound physics seem off, too much bounce
 
-**Priority / Status / Target:** `P1` / `[ ]` / [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138)
+**Priority / Status / Target:** `P1` / `[x]` / [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) · Resolved in `6fe4164`
 
 **Applies to:** `main`
 
-Owner report: "Rebound phsycis seem off, too much bounce".
-
-**Likely cause (inference, not tested):** #118 (`b6ffd9d`) lowered rebound damping to match ride data (#112, #113) and loosened the GRIP2 bounce check in `tests/physics/goldenPhysicsFeel.test.ts`. Logged only; no physics changed.
+Owner-approved Option A: retuned split LSR/HSR rebound envelopes across all 4 damper variants (`src/data/models.ts`) so `bigDrop` has `0 ms` post-landing top-out on all 4 pairs, full-integral GRIP2 pogo separation is restored, rear `p95` stays in `[240, 248] mm/s`, and front `p95` lands in `[550, 620] mm/s` (`tests/physics/reboundShaftSpeed.test.ts`). Float X2 open HSR set to `1030 N·s/m` to keep all 384 extreme `2.0 m` drop corners inside `-5.0 mm`. Updated ride-data comparison recorded in `docs/audits/telemetry-review-v2.1.1.md` (`T-03`).
 
 ## Batches
 
