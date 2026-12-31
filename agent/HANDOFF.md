@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Antigravity (Gemini Neon, Medium) | Branch: `fix/issue-remediation`
+- **Completed:** resolved `#135` (`adee1da`, 13/13 browser tests in `1.4m`); completed diagnostic rebound sweep for `#138` and marked `needs-signoff` (no physics or test limits changed).
+- **Key files:** `e2e/smoke.spec.ts`, `e2e/probe.ts`, `docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`.
+- **Verification:** `typecheck`, `lint`, `553/553` unit tests, `build`, and `13/13` Playwright tests passed (no version bump per `AGENTS.md` Rule 10; `e2e/` + docs only).
+- **Gotchas:** `#138` front Fox 38 has **0** zero-top-out digressive solutions inside `reboundShaftSpeed.test.ts` `[651, 730] mm/s` (best in-band: `lsr=1.20×, hsr=0.50×, knee=0.50×` still `194 ms` top-out on `bigDrop`); rear `floatX2` can reach `0 ms` top-out at `p95=242 mm/s`. CI must confirm `e2e` job green on the PR.
+- **Next:** owner decision on `#138` (relax front `p95` band vs accept compromise) and `#103`/`#91`; experimental 3D issues (`#124`, `#130`, `#136`) remain `in-progress`.
+
 ## [2026-12-31] Agent: Claude (Haiku 5.5, Medium effort) | Branch: `fix/perf-ci-batch`
 - **Completed:** merged `origin/main` (PR #142, `2.2.0` records) into PR #141 as a merge commit; resolved conflicts in `CHANGELOG.md` and `agent/HANDOFF.md`. Corrected #135 to open (`docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`, `agent/TASKS.md`).
 - **Key files:** `CHANGELOG.md`, `agent/HANDOFF.md`, `agent/TASKS.md`, `docs/audits/ISSUE_TRACKER.md`.
@@ -29,10 +36,3 @@
 - **Verification:** typecheck, lint, 553 unit tests, build and 13 browser tests, all passing locally.
 - **Gotchas:** merge with a merge commit, not a squash. Third-party CAD licences are still unchecked (`T-22`). Publish `v2.2.0` on the merge commit.
 - **Next:** owner reviews and merges; then `T-01`, `T-02`.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-tqg8m5`
-- **Completed:** rebuilt `agent/TASKS.md` as the actions list of non-bug work; moved #82, #105, #106, #125-#128, #131-#134 into it; added the task list rule to `AGENTS.md` §5.
-- **Key files:** `agent/TASKS.md`, `AGENTS.md`, `docs/audits/ISSUE_TRACKER.md`, commands and skills.
-- **Verification:** documentation only; no code or tests changed, so gates not re-run.
-- **Gotchas:** close the 11 moved issues only after this PR merges. It sits on PR #137, which merges first. #90 left alone.
-- **Next:** `T-01`, `T-02` (ready now).
