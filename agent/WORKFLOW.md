@@ -88,7 +88,7 @@ Never let two concurrent agents edit overlapping paths in the same batch (`src/t
 4. **Release Numbering, Changelog & Tagging (per [`docs/VERSIONING.md`](../docs/VERSIONING.md)):**
    - **Every change** updates `CHANGELOG.md` under `## [Unreleased]` (with Commit-by-Commit Log rows and issue/PR links) **and** repeats those exact notes in the PR's **Changelog** section.
    - **Every bug** is logged in both GitHub Issues (`gh issue create`) and `docs/audits/ISSUE_TRACKER.md`; every bug fix updates both with the resolving SHA.
-   - **Every release** follows SemVer (`MAJOR.MINOR.PATCH`): bump `package.json` first (`npm version <X.Y.Z> --no-git-tag-version`), promote `## [Unreleased]` in `CHANGELOG.md`, add a row to `docs/VERSIONING.md`, verify the full suite, merge, and publish a GitHub Release tagged `vX.Y.Z` on the merge commit (avoid pushing standalone tags before publishing).
+   - **Every finished app change** adds one to the last version number in its own pull request and gets a GitHub Release tagged `vX.Y.Z` on the merge commit; documents and tests alone get no version. Bump `package.json` first (`npm version <X.Y.Z> --no-git-tag-version`), move the notes to that version in `CHANGELOG.md`, add a row to `docs/VERSIONING.md`, and verify the full suite (avoid pushing standalone tags before publishing).
 
 ---
 

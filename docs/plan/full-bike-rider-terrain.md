@@ -1,7 +1,7 @@
 # Plan: Full-Bike Solver, Rider Model & Terrain Floor (Milestone 6)
 
 > **Status:** built, `M6-01` to `M6-09`. Gate 4 results are in [§9](#9-verification-gate-4).
-> **Sources:** [physics review of `v1.1.0`](../audits/physics-review-v1.1.0.md), [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) and [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89).
+> **Sources:** [physics review of `v1.0.13`](../audits/physics-review-v1.1.0.md), [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) and [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89).
 > **Companion Docs:** [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md) · [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) · [TASKS.md](../../agent/TASKS.md)
 
 ## 1. Goal

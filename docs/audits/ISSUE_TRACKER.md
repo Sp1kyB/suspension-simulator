@@ -125,7 +125,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 **Priority / Status / Target:** `P0` / `[x]` / [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) · Resolved in `de1f9ef`
 
-- **Sources / Evidence:** Physics review of `v1.1.0` (`8c960b7`). Reported by Ben: selecting a fork or shock makes the other one rigid.
+- **Sources / Evidence:** Physics review of `v1.0.13`, then numbered `v1.1.0` (`8c960b7`). Reported by Ben: selecting a fork or shock makes the other one rigid.
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts`, `src/physics/solvers/liveStepper.ts`, `src/worker/requestHandler.ts`, `src/telemetry/playbackController.ts`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/types/contracts.ts`, `src/types/telemetry.ts`
 - **Problem & Details:** The worker request carries one component's settings, and the solver has four states: one body mass and one wheel. The other end is drawn at a constant `passiveEndSag_m`, and pitch is worked out from geometry. Selection should only change which end the graphs show.
 - **Effect:** The two ends of a real bike affect each other. In the reference model, closing fork compression changed shock stroke by up to 2 points of travel on Square-Edge Hits.
@@ -242,7 +242,7 @@ To decide: recalibrate the HBO constants, or leave them until travel on the full
 
 **Priority / Status / Target:** `P3` / `[x]` / [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84)
 
-- **Re-checked after `v1.1.0`:** neither part is visible on GitHub now. No two commits on `main` share a title or a patch, and `docs/archive/` is not in the repository or its history.
+- **Re-checked after `v1.0.13`:** neither part is visible on GitHub now. No two commits on `main` share a title or a patch, and `docs/archive/` is not in the repository or its history.
 - **Sources / Evidence:** `IT-018` · Repo/git audit
 - **Affected Files:** Git history (`332bddf`), `docs/archive/Carbon_Plan_Context.md`
 - **Problem & Details:** Merging `origin/main` into a rebased feature branch created duplicate commit pairs across M2–M3 (functional code is unaffected), and an archived context doc holds `2` pre-reorg `file:///` links.
@@ -751,7 +751,7 @@ Each open issue has one priority and one `batch:` label on GitHub. Priorities: `
 
 | Order | Batch label | Issues | Why here | Blocked on |
 | :---: | :--- | :--- | :--- | :--- |
-| 1 | `batch:rebound-damping` | #138, #114 | Owner-reported feel problem, and `2.2.0` ships the change behind it | #138: which setups feel wrong, and approval for any test limit change. #114: a second rear shock dataset |
+| 1 | `batch:rebound-damping` | #138, #114 | Owner-reported feel problem, and `2.1.4` shipped the change behind it | #138: which setups feel wrong, and approval for any test limit change. #114: a second rear shock dataset |
 | 2 | `batch:travel-calibration` | #103, #104 | Damping changes travel use, so settle batch 1 first | #103: owner decision on rider constants or courses. #104: #103 |
 | 3 | `batch:perf-ci` | #135, #105, #106 | Automatic checks are off until the browser tests are reliable | #135: owner go-ahead (asked to wait). #105, #106: timing on the owner's computer |
 | 4 | `batch:bike-visuals` | #127, #128 | Ready now; can run beside batches 1 to 3 | Nothing |
@@ -781,3 +781,4 @@ Related, not duplicates: #125 and #131 both need wheel rotational inertia; #103 
 | 2026-12-31 | Resolved #117 (coil spring visible up close) | Opus | `87673db` |
 | 2026-12-31 | Records catch-up: logged #135 and #136, corrected the #112 and #113 SHA and the counts | Sonnet 5.6 | |
 | 2026-12-31 | Logged #138; reviewed priorities of all open issues and grouped them into batches | Sonnet 5.6 | |
+| 2026-12-31 | Versions split into finer numbers (see [VERSIONING.md](../VERSIONING.md)) | Sonnet 5.6 | |

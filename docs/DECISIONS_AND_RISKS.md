@@ -19,7 +19,7 @@
 | **ADR-P6** | **Desktop-First Dashboard (`≥1280×800`) & Fixed-Axis Canvas Charts** — Lock chart axes to per-platform physical domains using Canvas 2D (`uPlot` + overlay). | High-density engineering telemetry + WebGL needs desktop width; locked axes keep A/B shifts visually honest (out-of-range forces show an edge indicator instead of auto-scaling). | Mobile/tablet responsive layouts; React SVG charting (`Recharts`/`Visx`); auto-scaling axes. |
 | **ADR-P7** | **Dual Wheel-Setup Profiles (`29er` \| `mullet`)** — Support Full 29er (`29" F / 29" R`, default) and Dedicated Mullet/MX (`29" F / 27.5" R`, Santa Cruz Nomad V6 Size L High reference) via a Top Control Bar segmented toggle. | Enables direct A/B ghost comparisons of 29" vs. 27.5" rear wheel geometry, unsprung mass, and roll-over while rendering both wheel radii to scale flush on `z = 0`. | Hardcoding a single 29er-only chassis geometry table. |
 
-### Milestone 6 Decisions (Built, From the `v1.1.0` Physics Review)
+### Milestone 6 Decisions (Built, From the `v1.0.13` Physics Review)
 
 | ID | Decision | Rationale | Rejected Alternatives |
 | :--- | :--- | :--- | :--- |
@@ -44,7 +44,7 @@
 | **ADR-04** | **Closed-Form 2D Circle–Circle 4-Bar Horst-Link + 512-Node Cubic-Hermite LUT** (`230.000 → 165.000 mm` E2E, `LR: 2.805 → 2.217:1`, `161.5 mm` wheel travel). | Zero shock-eyelet detachment (`< 1e-12 mm` closure error) and O(1) runtime evaluation without iterative solver drift or branch-flipping. | Arbitrary `LR(s)` polynomial without physical pivots; per-substep Newton–Raphson IK. |
 | **ADR-05** | **Dedicated ES-Module Web Worker + Transferable SoA `Float32Array` Slabs** (`224–336 KB` per Trail Run) + Non-React `PlaybackController` singleton. | Zero-copy handoff without COOP/COEP header deployment friction; keeps Zustand strictly low-frequency so playback executes with `0` React commits. | `SharedArrayBuffer` + `Atomics` (COOP/COEP hosting friction; remains drop-in ready); main-thread physics or Zustand playback ticks. |
 | **ADR-06** | **`uPlot` (`^1.6.31`) + Transparent 60 fps Overlay `<canvas>`** per chart. | Bottom `uPlot` canvas redraws only on parameter change; top overlay clears and draws only the operating dot + playhead hairline inside `useFrame` (`< 0.15 ms`). | Full `uPlot` redraw at 60 Hz; SVG chart libraries (`Recharts`, `Nivo`). |
-| **ADR-07** | **Verified React 19 + R3F v9 + Drei v10 + Zustand v5 + Vite 6 + Vitest 3 Stack** *(Vitest 5 since `v1.1.0`, ISS-057)* (no `@types/uplot`—bundled `dist/uPlot.d.ts` only). | Eliminates npm `ERESOLVE` peer-dependency conflicts and reconciler mismatches. | Mixing React 19 with R3F v8 or Zustand v4; installing conflicting `@types/uplot`. |
+| **ADR-07** | **Verified React 19 + R3F v9 + Drei v10 + Zustand v5 + Vite 6 + Vitest 3 Stack** *(Vitest 5 since `v1.0.11`, ISS-057)* (no `@types/uplot`—bundled `dist/uPlot.d.ts` only). | Eliminates npm `ERESOLVE` peer-dependency conflicts and reconciler mismatches. | Mixing React 19 with R3F v8 or Zustand v4; installing conflicting `@types/uplot`. |
 | **ADR-08** | **Fox Float X2 MY2021–2025 Twin-Tube EVOL Lock** (`300 PSI` max, `0–4 × 0.25 in³` spacers). | Matches widely documented twin-tube EVOL dyno & service manual baseline cleanly. | Mixing MY2026+ monotube (`350 PSI`, dual pos/neg spacers) specs into the same model. |
 
 ---

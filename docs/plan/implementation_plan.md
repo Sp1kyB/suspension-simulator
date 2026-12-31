@@ -1,6 +1,6 @@
 # Implementation Plan — Interactive MTB Suspension Simulator
 
-> **Status:** Engineering Blueprint, implemented through `M5-03` and updated for the `v1.1.0` audit fixes (see `agent/TASKS.md` and `CHANGELOG.md`).
+> **Status:** Engineering Blueprint, implemented through `M5-03` and updated for the audit fixes up to `v1.0.13` (see `agent/TASKS.md` and `CHANGELOG.md`).
 > **Source of Truth:** [Plan.md](./Plan.md) · **ADRs, Risk Register & Governance:** [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md)
 > **Development Paradigm:** Contract-first, multi-agent parallel architecture with explicit `[Carbon]`, `[Neon]`, and `[Helium]` model routing tags across every implementation task.
 

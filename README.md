@@ -2,7 +2,7 @@
 
 > **A browser-based, deterministic physics simulator for mountain bike suspension dynamics—built with React 19, Three.js (`@react-three/fiber`), Web Workers, and HTML5 Canvas 2D (`uPlot`).**
 
-**Current Status:** `v2.2.0 — Rebound Matched to Ride Data. Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
+**Current Status:** `v2.1.5 — Coil Spring Fix; Experimental Models on Their Own Branch. Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
 
 ---
 
