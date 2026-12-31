@@ -19,6 +19,7 @@ import {
   preloadCadModels,
   SuperDeluxeCoilHybridRig,
 } from './rigs/CadSuspensionRigs';
+import { preloadCapraModel } from './rigs/CapraBike';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
 import type { ProceduralRigHandle } from './rigs/rigTypes';
 import { ViewportErrorBoundary } from './ViewportErrorBoundary';
@@ -106,6 +107,13 @@ export function SceneContent({
       preloadCadModels();
     }
   }, [realisticModels]);
+
+  const capraModel = useSimConfigStore((s) => s.capraModel);
+  useEffect(() => {
+    if (capraModel) {
+      preloadCapraModel();
+    }
+  }, [capraModel]);
 
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);

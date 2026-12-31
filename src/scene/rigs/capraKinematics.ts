@@ -1,0 +1,112 @@
+/**
+ * Pose maths for the experimental Capra model. Pure and allocation-free: every part is a rigid 2D
+ * motion in the x-y plane, applied to geometry modelled in the unloaded rest pose.
+ * Appearance only; nothing here feeds the physics.
+ */
+
+import { CAPRA_FORK_UP, CAPRA_PIVOTS, CAPRA_POSES } from './capraPoses';
+
+/** A point p of a part at rest moves to rot(p, angle) + (x, y). Lengths in mm, angle in rad. */
+export interface CapraPartPose {
+  x: number;
+  y: number;
+  angle: number;
+}
+
+export const CAPRA_PARTS = [
+  'chainstay',
+  'seatstay',
+  'rocker',
+  'shockBody',
+  'clevis',
+  'rearWheel',
+  'derailleur',
+  'forkLower',
+  'frontWheel',
+] as const;
+
+export type CapraPartName = (typeof CAPRA_PARTS)[number];
+export type CapraPose = Readonly<Record<CapraPartName, CapraPartPose>>;
+
+export function createCapraPose(): CapraPose {
+  return Object.fromEntries(
+    CAPRA_PARTS.map((name) => [name, { x: 0, y: 0, angle: 0 }]),
+  ) as unknown as CapraPose;
+}
+
+const { main: M, horst0: H0, rockerSeatstay0: S0, rockerFrame: R } = CAPRA_PIVOTS;
+const { shockUpper0: U0, shockLower: F, axle0: A0 } = CAPRA_PIVOTS;
+
+const CHAINSTAY_ANGLE0 = Math.atan2(H0[1] - M[1], H0[0] - M[0]);
+const SEATSTAY_ANGLE0 = Math.atan2(S0[1] - H0[1], S0[0] - H0[0]);
+const ROCKER_ANGLE0 = Math.atan2(S0[1] - R[1], S0[0] - R[0]);
+const SHOCK_ANGLE0 = Math.atan2(U0[1] - F[1], U0[0] - F[0]);
+
+/** Rotate by `angle` about the rest point (fromX, fromY), which lands on (toX, toY). */
+function setPivot(
+  out: CapraPartPose,
+  fromX: number,
+  fromY: number,
+  toX: number,
+  toY: number,
+  angle: number,
+): void {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  out.x = toX - (cos * fromX - sin * fromY);
+  out.y = toY - (sin * fromX + cos * fromY);
+  out.angle = angle;
+}
+
+function setSlide(out: CapraPartPose, x: number, y: number): void {
+  out.x = x;
+  out.y = y;
+  out.angle = 0;
+}
+
+/** Writes every moving part's pose into `out`. The rear stroke is clamped to the table. */
+export function solveCapraPose(
+  rearStroke_mm: number,
+  frontStroke_mm: number,
+  out: CapraPose,
+): CapraPose {
+  const last = CAPRA_POSES.length - 1;
+  let i = 1;
+  while (i < last && CAPRA_POSES[i]![0] < rearStroke_mm) {
+    i += 1;
+  }
+  const a = CAPRA_POSES[i - 1]!;
+  const b = CAPRA_POSES[i]!;
+  const t = Math.min(1, Math.max(0, (rearStroke_mm - a[0]) / (b[0] - a[0])));
+  const hx = a[1] + (b[1] - a[1]) * t;
+  const hy = a[2] + (b[2] - a[2]) * t;
+  const sx = a[3] + (b[3] - a[3]) * t;
+  const sy = a[4] + (b[4] - a[4]) * t;
+
+  setPivot(out.chainstay, M[0], M[1], M[0], M[1], Math.atan2(hy - M[1], hx - M[0]) - CHAINSTAY_ANGLE0);
+
+  // The seatstay carries the rear axle and the upper shock eye
+  const stay = Math.atan2(sy - hy, sx - hx) - SEATSTAY_ANGLE0;
+  setPivot(out.seatstay, H0[0], H0[1], hx, hy, stay);
+  const cos = Math.cos(stay);
+  const sin = Math.sin(stay);
+  const ux = hx + cos * (U0[0] - H0[0]) - sin * (U0[1] - H0[1]);
+  const uy = hy + sin * (U0[0] - H0[0]) + cos * (U0[1] - H0[1]);
+  const ax = hx + cos * (A0[0] - H0[0]) - sin * (A0[1] - H0[1]);
+  const ay = hy + sin * (A0[0] - H0[0]) + cos * (A0[1] - H0[1]);
+
+  setPivot(out.rocker, R[0], R[1], R[0], R[1], Math.atan2(sy - R[1], sx - R[0]) - ROCKER_ANGLE0);
+
+  const shock = Math.atan2(uy - F[1], ux - F[0]) - SHOCK_ANGLE0;
+  setPivot(out.shockBody, F[0], F[1], F[0], F[1], shock);
+  setPivot(out.clevis, U0[0], U0[1], ux, uy, shock);
+
+  setSlide(out.rearWheel, ax - A0[0], ay - A0[1]);
+  setSlide(out.derailleur, ax - A0[0], ay - A0[1]);
+
+  const forkX = CAPRA_FORK_UP[0] * frontStroke_mm;
+  const forkY = CAPRA_FORK_UP[1] * frontStroke_mm;
+  setSlide(out.forkLower, forkX, forkY);
+  setSlide(out.frontWheel, forkX, forkY);
+  return out;
+}

@@ -73,6 +73,8 @@ export interface SimConfigState {
   readonly viewportMode: ViewportMode;
   /** Experimental CAD fork and shocks in the 3D view. Appearance only; never part of a tuning. */
   readonly realisticModels: boolean;
+  /** Experimental Capra bike in the full-bike view. Appearance only; never part of a tuning. */
+  readonly capraModel: boolean;
   readonly savedNonDynoRigMode: MechanicalRigMode;
   readonly weightUnit: WeightUnit;
   readonly trail: TrailRunConfig;
@@ -108,6 +110,7 @@ export interface SimConfigState {
   setSimulationMode: (mode: SimulationMode) => void;
   setViewportMode: (mode: ViewportMode) => void;
   setRealisticModels: (enabled: boolean) => void;
+  setCapraModel: (enabled: boolean) => void;
   setRigMode: (rigMode: MechanicalRigMode) => void;
   setWeightUnit: (unit: WeightUnit) => void;
   setTrailScenario: (scenarioId: TrailScenarioId) => void;
@@ -181,6 +184,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   simulationMode: 'trailRun',
   viewportMode: 'fullBike',
   realisticModels: false,
+  capraModel: false,
   savedNonDynoRigMode: 'inFrame',
   weightUnit: 'kg',
   trail: {
@@ -441,6 +445,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   },
 
   setRealisticModels: (enabled) => set({ realisticModels: enabled }),
+  setCapraModel: (enabled) => set({ capraModel: enabled }),
 
   setRigMode: (rigMode) => {
     const state = get();
