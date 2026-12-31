@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pttqwz`
+- **Completed:** merged `feat/m7-realistic-models` into `main` as `2.1.6` (owner request). Models stay behind switches, off by default.
+- **Key files:** code, tests and assets are identical to the experimental branch; only records and version differ from it.
+- **Verification:** typecheck, lint, 553 unit tests, build and 13 browser tests, all passing locally.
+- **Gotchas:** merge with a merge commit, not a squash. Third-party CAD licences are still unchecked (`T-22`). Publish `v2.1.6` on the merge commit.
+- **Next:** owner reviews and merges; then `T-01`, `T-02`.
+
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-tqg8m5`
 - **Completed:** rebuilt `agent/TASKS.md` as the actions list of non-bug work; moved #82, #105, #106, #125-#128, #131-#134 into it; added the task list rule to `AGENTS.md` §5.
 - **Key files:** `agent/TASKS.md`, `AGENTS.md`, `docs/audits/ISSUE_TRACKER.md`, commands and skills.
@@ -28,10 +35,3 @@
 - **Verification:** typecheck, lint, 520 unit tests, build and 8 browser tests pass. CI workflow is disabled, so pull requests get no automatic checks.
 - **Gotchas:** `v2.1.5` does not contain the CAD models of `2.2.0-alpha.1`. Records on `feat/m7-realistic-models` are behind `main`; never merge `main` there without keeping its models.
 - **Next:** see the newest entry.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-zbrny3`
-- **Completed:** logged #124 to #128, #130, #131 and #132 to #134 (documentation only). New label `experimental` marks issues that only apply to `feat/m7-realistic-models`.
-- **Key files:** `docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`.
-- **Verification:** no code changed, so tests were not run.
-- **Gotchas:** #125 likely needs new `src/types/**` fields (owner sign-off). The scope of #126 is still to be confirmed.
-- **Next:** owner prioritises #124 to #128.

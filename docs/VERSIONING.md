@@ -11,7 +11,7 @@ Version numbers have the form `MAJOR.MINOR.PATCH`, with these rules (approved by
 - **First and second number** (`MAJOR.MINOR`): change only for a big step, such as the finished MVP (`1.0`), the full-bike model (`2.0`) or the terrain and braking work (`2.1`). The owner decides when.
 - **Last number** (`PATCH`): every finished change to the app adds one, whether it is a fix, a small feature or a change in simulated behaviour. Its pull request bumps the version, and it gets a GitHub Release when the pull request merges.
 - **No version** for changes to documents or tests alone. Their notes wait under **Unreleased** and move into the next version.
-- **Experimental work** (on `feat/m7-realistic-models`) is released as pre-releases `2.2.0-alpha.N`, adding one to `N` for each finished change.
+- **Experimental work** kept off `main` is released as pre-releases `2.2.0-alpha.N`, adding one to `N` for each finished change. The experimental models have been on `main`, switched off, since `2.1.6`.
 
 ## Version History
 
@@ -63,6 +63,7 @@ Versions before `1.0.0`, and `-alpha` and `-beta` versions, are published as pre
 | `v2.1.3` | Faster trail solving | `e51a183` | New number. It was part of the old `2.1.0`. |
 | `v2.1.4` | Lighter rebound damping | `b6ffd9d` | New number. It was part of the planned `2.2.0`, which was never released. It also holds the documents-only changes of the old `2.1.1`. This commit still contains the experimental CAD models, switched off. |
 | `v2.1.5` | Coil spring stays visible, experimental models off main | merge of PR #137 | New number. It is the rest of the planned `2.2.0`, which was never released. |
+| `v2.1.6` | Experimental models on `main`, switched off | merge of `feat/m7-realistic-models` | New number. |
 | `v2.2.0-alpha.1` | CAD fork and shocks (experimental) | `b73c1ef` | Number and commit unchanged. A pre-release, later moved off `main`. |
 | `v2.2.0-alpha.2` | Capra model (experimental) | `c0d053c` | Was `2.2.1-alpha.1`, which was never released. |
 | `v2.2.0-alpha.3` | CAD fork and shocks fitted to the Capra (experimental) | `0c54d7a` | New number. This step had no version before. |

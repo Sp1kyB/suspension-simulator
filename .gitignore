@@ -51,3 +51,7 @@ assets-raw/
 
 # Bundled physics for the audit check scripts
 docs/audits/physics-review-scripts/phys.mjs
+
+# Python bytecode
+__pycache__/
+*.pyc

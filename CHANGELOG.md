@@ -10,6 +10,21 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
+---
+
+## [2.1.6] — 2026-12-31
+
+**Experimental models on main, switched off.** This version is the merge of `feat/m7-realistic-models` into `main`. The pre-releases `2.2.0-alpha.1` to `2.2.0-alpha.4` below describe each model.
+
+### Added
+
+- Three buttons in the 3D view, all off by default: "Realistic models" (CAD fork and shocks), "Capra model" and "Horst bike". With all three off, the app draws the same bike as `2.1.5`. Physics and results do not change.
+
+### Known limits
+
+- The models come partly from third-party CAD files whose licences have not been checked, and this repository is public.
+- Open issues with the models: [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) (feet off the pedals), [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) (the Capra is always a mullet) and [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) (Capra brake hose and caliper).
+
 ### Documentation
 
 - Agent rules, commands and skills now say that a finished app change goes under its own new version, with the version bumped.
@@ -190,6 +205,13 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | `c54e740` | `docs(audit)` | Log #130 and #131 | 3 files (`+27/-1`) | Docs only. |
 | `2bda2ad` | `docs(audit)` | Log #132 to #134 | 3 files (`+34/-1`) | Docs only. |
 | `0dd3ea7` | `merge` | PR #129 | 3 files (`+132/-5`) | Merge commit. |
+| `8deb793` | `docs(records)` | Bring changelog, trackers and handoff up to date | 5 files (`+101/-20`) | Docs only. |
+| `5efc927` | `chore(release)` | `2.2.0` version, changelog and versioning table | 6 files (`+52/-23`) | Version later renumbered. |
+| `7e3efcd` | `docs(tracker)` | Log #138 and batch the open issues | 4 files (`+56/-19`) | Docs only. |
+| `030bf4b` | `chore(release)` | Split the version history, set `2.1.5` | 14 files (`+895/-352`) | |
+| `b804ee2` | `docs(governance)` | Point agent commands and skills at the release rule | 9 files (`+13/-9`) | Docs only. |
+| `19cb4b2` | `docs(tasks)` | Rebuild the actions list and add the task list rules | 13 files (`+158/-157`) | Docs only. |
+| `2d806ca` | `merge` | PR #137 | | This commit is `v2.1.5`. |
 | `4b339bb` | `chore` | Initial repository setup | 2 files (`+47`) | Added `.gitignore` (+44) and `README.md` (+3). |
 | `cb1820c` | `docs` | Add project spec, blueprint, ADRs, and risk register | 4 files (`+802/-2`) | Added `Plan.md` (+96), `docs/DECISIONS_AND_RISKS.md` (+75), `implementation_plan.md` (+594), and expanded `README.md` (+37/-2). |
 | `119caad` | `docs` | Add Claude + Antigravity multi-agent governance, task board, and workflow playbook | 6 files (`+166`) | Added `AGENTS.md` (+23), `CLAUDE.md` (+3), `HANDOFF.md` (+9), `TASKS.md` (+52), `docs/WORKFLOW.md` (+75), and updated `README.md` (+4). |
@@ -1157,7 +1179,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ---
 
-[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.5...main
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.6...main
+[2.1.6]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.6
 [2.2.0-alpha.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.4
 [2.2.0-alpha.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.3
 [2.2.0-alpha.2]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.2

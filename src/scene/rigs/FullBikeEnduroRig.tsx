@@ -15,6 +15,7 @@ import { getFrameGeometry } from '../../physics/constants/frameGeometry';
 import { FRAME_CG_X_M } from '../../physics/constants/oemSpecs';
 import { getHorstLinkLut } from '../../physics/kinematics/horstLinkSolver';
 import { getDefaultTuningForPlatform } from '../../data/models';
+import { selectStudioLook, useSimConfigStore } from '../../store/useSimConfigStore';
 import type { PlaybackFrameView } from '../../telemetry/playbackController';
 import type {
   DamperVariantId,
@@ -22,11 +23,15 @@ import type {
   SuspensionTuningParams,
   WheelSetupId,
 } from '../../types/contracts';
-import { FloatX2ProceduralRig } from './FloatX2ProceduralRig';
+import {
+  FloatX2HybridRig,
+  Fox38HybridRig,
+  SuperDeluxeCoilHybridRig,
+} from './CadSuspensionRigs';
+import { CapraBike, type CapraBikeHandle } from './CapraBike';
+import { HORST_DIM, HorstSlot, setChainMatrix } from './HorstBike';
 import { RiderFigure, type RiderFigureHandle } from './RiderFigure';
-import { Fox38ProceduralRig } from './Fox38ProceduralRig';
 import { FOX38_DIM, RIG_PALETTE, type ProceduralRigHandle } from './rigTypes';
-import { SuperDeluxeCoilRig } from './SuperDeluxeCoilRig';
 
 export interface FullBikeRigHandle {
   applyPose(frame: PlaybackFrameView): void;
@@ -190,6 +195,13 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     const rearWheelGroupRef = useRef<THREE.Group | null>(null);
     const frontWheelGroupRef = useRef<THREE.Group | null>(null);
 
+    const proceduralBikeRef = useRef<THREE.Group | null>(null);
+    const capraRef = useRef<CapraBikeHandle | null>(null);
+    const capraModel = useSimConfigStore((s) => s.capraModel);
+    const horstModel = useSimConfigStore((s) => s.horstModel);
+    const horstChainRef = useRef<THREE.Group | null>(null);
+    const horstHoseRef = useRef<THREE.Group | null>(null);
+
     const forkRef = useRef<ProceduralRigHandle | null>(null);
     const rearShockRef = useRef<ProceduralRigHandle | null>(null);
 
@@ -197,6 +209,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     const lut = useMemo(() => getHorstLinkLut(wheelSetup), [wheelSetup]);
 
     // Derived static coordinates in SI metres relative to BB = (0, 0, 0)
+    const studioLook = useSimConfigStore(selectStudioLook);
     const layout = useMemo(() => {
       const yBb0 = geom.bbHeight_mm * MM_TO_M;
       const cosHta = Math.cos(geom.hta_rad);
@@ -236,7 +249,9 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
       ];
 
       // Exact front wheel axle at s = 0 (flush on Y = 0)
-      const frontAxle0X = (geom.pAxle0.x + geom.wheelbase_mm) * MM_TO_M;
+      const frontAxle0X = horstModel
+        ? HORST_DIM.frontAxleX_m
+        : (geom.pAxle0.x + geom.wheelbase_mm) * MM_TO_M;
       const frontAxle0Y = (geom.frontWheelRadius_mm - geom.bbHeight_mm) * MM_TO_M;
 
       // Exact fork crown position so Fox38ProceduralRig axle lands on frontAxle0
@@ -260,7 +275,9 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         htUpper[1] + 0.025 * sinHta,
         0,
       ];
-      const barCenter: [number, number, number] = [stemBase[0] + 0.045, stemBase[1] + 0.02, 0];
+      const barCenter: readonly [number, number, number] = horstModel
+        ? HORST_DIM.gripCentre
+        : [stemBase[0] + 0.045, stemBase[1] + 0.02, 0];
 
       // Seat tube line through BB -> pRockerFrame -> seat collar
       const stLen = Math.hypot(pRf[0], pRf[1]);
@@ -303,7 +320,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         frontWheelRadius_m: geom.frontWheelRadius_mm * MM_TO_M,
         rearWheelRadius_m: geom.rearWheelRadius_mm * MM_TO_M,
       };
-    }, [geom]);
+    }, [geom, horstModel]);
 
     const materials = useMemo(() => {
       const frame = new THREE.MeshStandardMaterial({
@@ -356,6 +373,8 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         metalness: 0.1,
         roughness: 0.88,
       });
+      // Lambert ignores the studio reflections that come with the CAD models
+      const studioFloor = new THREE.MeshLambertMaterial({ color: '#0e141c' });
 
       return {
         frame,
@@ -368,6 +387,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         spoke,
         rotor,
         floor,
+        studioFloor,
       };
     }, []);
 
@@ -403,6 +423,8 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             bikeRootRef.current.position.y = layout.yBb0 + bikePose.chassisHeave_m;
             bikeRootRef.current.rotation.z = bikePose.chassisPitch_rad;
           }
+
+          capraRef.current?.applyPose(bikePose);
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;
@@ -473,6 +495,14 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           if (rearWheelGroupRef.current) {
             rearWheelGroupRef.current.position.set(axleX, axleY, 0);
           }
+          if (horstChainRef.current) {
+            horstChainRef.current.matrixAutoUpdate = false;
+            setChainMatrix(horstChainRef.current.matrix, axleX, axleY);
+            horstChainRef.current.matrixWorldNeedsUpdate = true;
+          }
+          if (horstHoseRef.current) {
+            horstHoseRef.current.scale.y = 1 - frontStroke / HORST_DIM.hoseLength_m;
+          }
         },
       }),
       [layout, lut],
@@ -511,7 +541,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           <mesh
             position={[0.18, 0, 0]}
             rotation={[-Math.PI * 0.5, 0, 0]}
-            material={materials.floor}
+            material={studioLook ? materials.studioFloor : materials.floor}
             name="ground-datum-plane"
           >
             <planeGeometry args={[12, 8]} />
@@ -533,305 +563,344 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             riderX_m={FRAME_CG_X_M + computeRiderFrameLever_m(75, wheelSetup)}
           />
 
-          {/* Front Triangle */}
-          <group name="front-triangle">
-            {/* Down Tube */}
-            <FrameTube
-              start={[0.0, 0.0, 0]}
-              end={layout.htLower}
-              radius={0.028}
-              material={materials.frame}
-            />
-            {/* Top Tube */}
-            <FrameTube
-              start={[layout.seatCollar[0] * 0.88, layout.seatCollar[1] * 0.88, 0]}
-              end={layout.htUpper}
-              radius={0.021}
-              material={materials.frame}
-            />
-            {/* Seat Tube */}
-            <FrameTube
-              start={[0, 0, 0]}
-              end={layout.seatCollar}
-              radius={0.02}
-              material={materials.frame}
-            />
-            {/* Head Tube */}
-            <FrameTube
-              start={layout.htLower}
-              end={layout.htUpper}
-              radius={0.026}
-              material={materials.frame}
-            />
-            {/* Shock Lower Mount Gusset */}
-            <FrameTube
-              start={[0, 0.015, 0]}
-              end={layout.pSl}
-              radius={0.016}
-              material={materials.frameAccent}
-            />
-
-            {/* BB Shell, Crankset & Chainring */}
-            <mesh rotation={[Math.PI * 0.5, 0, 0]} material={materials.anodizedBlack}>
-              <cylinderGeometry args={[0.03, 0.03, 0.088, 20]} />
-            </mesh>
-            <mesh
-              position={[0, 0, 0.052]}
-              rotation={[Math.PI * 0.5, 0, 0]}
-              material={materials.cncSilver}
-            >
-              <cylinderGeometry args={[0.068, 0.068, 0.005, 24]} />
-            </mesh>
-            <FrameTube
-              start={[0, 0, 0.062]}
-              end={[0.135, -0.105, 0.062]}
-              radius={0.01}
-              material={materials.anodizedBlack}
-            />
-            <FrameTube
-              start={[0, 0, -0.062]}
-              end={[-0.135, 0.105, -0.062]}
-              radius={0.01}
-              material={materials.anodizedBlack}
-            />
-
-            {/* Dropper Post & Saddle */}
-            <FrameTube
-              start={layout.seatCollar}
-              end={layout.saddlePos}
-              radius={0.015}
-              material={materials.anodizedBlack}
-            />
-            <mesh position={layout.saddlePos} rotation={[0, 0, 0.06]} material={materials.tyre}>
-              <boxGeometry args={[0.25, 0.028, 0.13]} />
-            </mesh>
-
-            {/* Stem & Handlebars */}
-            <FrameTube
-              start={layout.stemBase}
-              end={layout.barCenter}
-              radius={0.016}
-              material={materials.anodizedBlack}
-            />
-            <mesh
-              position={layout.barCenter}
-              rotation={[Math.PI * 0.5, 0, 0]}
-              material={materials.anodizedBlack}
-            >
-              <cylinderGeometry args={[0.013, 0.013, 0.78, 16]} />
-            </mesh>
-
-            {/* Fixed Frame Pivot Bolts */}
-            {[layout.pMain, layout.pRf, layout.pSl].map((pt, i) => (
-              <mesh
-                key={i}
-                position={pt}
-                rotation={[Math.PI * 0.5, 0, 0]}
-                material={materials.cncSilver}
-              >
-                <cylinderGeometry args={[0.011, 0.011, 0.072, 16]} />
-              </mesh>
-            ))}
-          </group>
-
-          {/* Front Fork (Fox 38 at exact 63.9 deg HTA) */}
-          <group position={layout.crown} rotation={[0, 0, layout.forkRotZ]}>
-            <Fox38ProceduralRig
-              ref={forkRef}
-              damperVariantId={forkSetup.damperVariantId === 'gripX2' ? 'gripX2' : 'grip2'}
-              volumeTokens={forkSetup.volumeTokens}
-              lscClicksOut={forkSetup.lscClicksOut}
-              hscClicksOut={forkSetup.hscClicksOut}
-              lsrClicksOut={forkSetup.lsrClicksOut}
-              hsrClicksOut={forkSetup.hsrClicksOut}
-              cutaway={showForkCutaway}
-            />
-          </group>
-
-          {/* Front Wheel (29" — 372 mm radius) */}
-          <group
-            ref={frontWheelGroupRef}
-            position={[layout.frontAxle0X, layout.frontAxle0Y, 0]}
-          >
-            <ProceduralWheel
-              outerRadius_m={layout.frontWheelRadius_m}
-              tyreMat={materials.tyre}
-              rimMat={materials.rim}
-              spokeMat={materials.spoke}
-              hubMat={materials.anodizedBlack}
-              rotorMat={materials.rotor}
-              name="front-wheel-29"
-            />
-          </group>
-
-          {/* Rear 4-Bar Linkage: Chainstay */}
-          <group
-            ref={chainstayGroupRef}
-            position={layout.pMain}
-            rotation={[
-              0,
-              0,
-              Math.atan2(
-                layout.pHorst0[1] - layout.pMain[1],
-                layout.pHorst0[0] - layout.pMain[0],
-              ),
-            ]}
-            name="chainstay-link"
-          >
-            <FrameTube
-              start={[0, 0, -STAY_HALF_WIDTH_M]}
-              end={[layout.lCs_m, 0, -STAY_HALF_WIDTH_M]}
-              radius={0.013}
-              material={materials.frame}
-            />
-            <FrameTube
-              start={[0, 0, STAY_HALF_WIDTH_M]}
-              end={[layout.lCs_m, 0, STAY_HALF_WIDTH_M]}
-              radius={0.013}
-              material={materials.frame}
-            />
-            <FrameTube
-              start={[0.02, 0, -STAY_HALF_WIDTH_M]}
-              end={[0.02, 0, STAY_HALF_WIDTH_M]}
-              radius={0.013}
-              material={materials.frame}
-            />
-            {/* Horst pivot cap */}
-            <mesh
-              position={[layout.lCs_m, 0, 0]}
-              rotation={[Math.PI * 0.5, 0, 0]}
-              material={materials.cncSilver}
-            >
-              <cylinderGeometry args={[0.009, 0.009, STAY_HALF_WIDTH_M * 2 + 0.016, 14]} />
-            </mesh>
-          </group>
-
-          {/* Rear 4-Bar Linkage: Seatstay + Rigid Dropout Arm to Rear Axle */}
-          <group
-            ref={seatstayGroupRef}
-            position={layout.pHorst0}
-            rotation={[
-              0,
-              0,
-              Math.atan2(
-                layout.pRss0[1] - layout.pHorst0[1],
-                layout.pRss0[0] - layout.pHorst0[0],
-              ),
-            ]}
-            name="seatstay-link"
-          >
-            <FrameTube
-              start={[0, 0, -STAY_HALF_WIDTH_M]}
-              end={[layout.lSs_m, 0, -ROCKER_HALF_WIDTH_M]}
-              radius={0.011}
-              material={materials.frame}
-            />
-            <FrameTube
-              start={[0, 0, STAY_HALF_WIDTH_M]}
-              end={[layout.lSs_m, 0, ROCKER_HALF_WIDTH_M]}
-              radius={0.011}
-              material={materials.frame}
-            />
-            {/* Rigid dropout extension from Horst pivot to rear axle */}
-            <FrameTube
-              start={[0, 0, -STAY_HALF_WIDTH_M]}
-              end={[layout.axU_m, layout.axN_m, -STAY_HALF_WIDTH_M]}
-              radius={0.012}
-              material={materials.frameAccent}
-            />
-            <FrameTube
-              start={[0, 0, STAY_HALF_WIDTH_M]}
-              end={[layout.axU_m, layout.axN_m, STAY_HALF_WIDTH_M]}
-              radius={0.012}
-              material={materials.frameAccent}
-            />
-            {/* Rocker-seatstay pivot cap */}
-            <mesh
-              position={[layout.lSs_m, 0, 0]}
-              rotation={[Math.PI * 0.5, 0, 0]}
-              material={materials.cncSilver}
-            >
-              <cylinderGeometry args={[0.009, 0.009, ROCKER_HALF_WIDTH_M * 2 + 0.018, 14]} />
-            </mesh>
-          </group>
-
-          {/* Rear 4-Bar Linkage: Rocker Link */}
-          <group ref={rockerGroupRef} position={layout.pRf} name="rocker-link">
-            {[-ROCKER_HALF_WIDTH_M, ROCKER_HALF_WIDTH_M].map((zOff, idx) => (
-              <group key={idx}>
+          {/* Everything but the rider, hidden while the Capra model stands in for it */}
+          <group ref={proceduralBikeRef} name="procedural-bike">
+            {/* Front Triangle */}
+            <group name="front-triangle">
+              <HorstSlot enabled={horstModel} part="frame">
+                {/* Down Tube */}
                 <FrameTube
-                  start={[0, 0, zOff]}
-                  end={[layout.rockerToRss[0], layout.rockerToRss[1], zOff]}
-                  radius={0.012}
-                  material={materials.linkage}
+                  start={[0.0, 0.0, 0]}
+                  end={layout.htLower}
+                  radius={0.028}
+                  material={materials.frame}
                 />
+                {/* Top Tube */}
                 <FrameTube
-                  start={[0, 0, zOff]}
-                  end={[layout.rockerToSu[0], layout.rockerToSu[1], zOff]}
-                  radius={0.012}
-                  material={materials.linkage}
+                  start={[layout.seatCollar[0] * 0.88, layout.seatCollar[1] * 0.88, 0]}
+                  end={layout.htUpper}
+                  radius={0.021}
+                  material={materials.frame}
                 />
+                {/* Seat Tube */}
                 <FrameTube
-                  start={[layout.rockerToRss[0], layout.rockerToRss[1], zOff]}
-                  end={[layout.rockerToSu[0], layout.rockerToSu[1], zOff]}
+                  start={[0, 0, 0]}
+                  end={layout.seatCollar}
+                  radius={0.02}
+                  material={materials.frame}
+                />
+                {/* Head Tube */}
+                <FrameTube
+                  start={layout.htLower}
+                  end={layout.htUpper}
+                  radius={0.026}
+                  material={materials.frame}
+                />
+                {/* Shock Lower Mount Gusset */}
+                <FrameTube
+                  start={[0, 0.015, 0]}
+                  end={layout.pSl}
+                  radius={0.016}
+                  material={materials.frameAccent}
+                />
+
+                {/* BB Shell, Crankset & Chainring */}
+                <mesh rotation={[Math.PI * 0.5, 0, 0]} material={materials.anodizedBlack}>
+                  <cylinderGeometry args={[0.03, 0.03, 0.088, 20]} />
+                </mesh>
+                <mesh
+                  position={[0, 0, 0.052]}
+                  rotation={[Math.PI * 0.5, 0, 0]}
+                  material={materials.cncSilver}
+                >
+                  <cylinderGeometry args={[0.068, 0.068, 0.005, 24]} />
+                </mesh>
+                <FrameTube
+                  start={[0, 0, 0.062]}
+                  end={[0.135, -0.105, 0.062]}
                   radius={0.01}
-                  material={materials.linkage}
+                  material={materials.anodizedBlack}
                 />
-              </group>
-            ))}
-            {/* Upper shock eyelet axle pin */}
-            <mesh
-              position={layout.rockerToSu}
-              rotation={[Math.PI * 0.5, 0, 0]}
-              material={materials.cncSilver}
+                <FrameTube
+                  start={[0, 0, -0.062]}
+                  end={[-0.135, 0.105, -0.062]}
+                  radius={0.01}
+                  material={materials.anodizedBlack}
+                />
+
+                {/* Dropper Post & Saddle */}
+                <FrameTube
+                  start={layout.seatCollar}
+                  end={layout.saddlePos}
+                  radius={0.015}
+                  material={materials.anodizedBlack}
+                />
+                <mesh position={layout.saddlePos} rotation={[0, 0, 0.06]} material={materials.tyre}>
+                  <boxGeometry args={[0.25, 0.028, 0.13]} />
+                </mesh>
+
+                {/* Stem & Handlebars */}
+                <FrameTube
+                  start={layout.stemBase}
+                  end={layout.barCenter}
+                  radius={0.016}
+                  material={materials.anodizedBlack}
+                />
+                <mesh
+                  position={layout.barCenter}
+                  rotation={[Math.PI * 0.5, 0, 0]}
+                  material={materials.anodizedBlack}
+                >
+                  <cylinderGeometry args={[0.013, 0.013, 0.78, 16]} />
+                </mesh>
+
+                {/* Fixed Frame Pivot Bolts */}
+                {[layout.pMain, layout.pRf, layout.pSl].map((pt, i) => (
+                  <mesh
+                    key={i}
+                    position={pt}
+                    rotation={[Math.PI * 0.5, 0, 0]}
+                    material={materials.cncSilver}
+                  >
+                    <cylinderGeometry args={[0.011, 0.011, 0.072, 16]} />
+                  </mesh>
+                ))}
+              </HorstSlot>
+            </group>
+
+            {/* Front Fork (Fox 38 at exact 63.9 deg HTA) */}
+            <group position={layout.crown} rotation={[0, 0, layout.forkRotZ]}>
+              <Fox38HybridRig
+                ref={forkRef}
+                damperVariantId={forkSetup.damperVariantId === 'gripX2' ? 'gripX2' : 'grip2'}
+                volumeTokens={forkSetup.volumeTokens}
+                lscClicksOut={forkSetup.lscClicksOut}
+                hscClicksOut={forkSetup.hscClicksOut}
+                lsrClicksOut={forkSetup.lsrClicksOut}
+                hsrClicksOut={forkSetup.hsrClicksOut}
+                cutaway={showForkCutaway}
+              />
+            </group>
+
+            {/* Front Wheel (29" — 372 mm radius) */}
+            <group
+              ref={frontWheelGroupRef}
+              position={[layout.frontAxle0X, layout.frontAxle0Y, 0]}
             >
-              <cylinderGeometry args={[0.0085, 0.0085, ROCKER_HALF_WIDTH_M * 2 + 0.014, 14]} />
-            </mesh>
-          </group>
+              <HorstSlot enabled={horstModel} part="frontWheel">
+                <ProceduralWheel
+                  outerRadius_m={layout.frontWheelRadius_m}
+                  tyreMat={materials.tyre}
+                  rimMat={materials.rim}
+                  spokeMat={materials.spoke}
+                  hubMat={materials.anodizedBlack}
+                  rotorMat={materials.rotor}
+                  name="front-wheel-29"
+                />
+              </HorstSlot>
+            </group>
 
-          {/* Rear Shock (tracks shockUpper -> shockLower with zero detachment) */}
-          <group
-            ref={rearShockMountRef}
-            position={layout.pSu0}
-            rotation={[0, 0, initShockRotZ]}
-            name="rear-shock-mount"
-          >
-            {shockSetup.platformId === 'superDeluxeCoil' ? (
-              <SuperDeluxeCoilRig
-                ref={rearShockRef}
-                coilRate_lbIn={shockSetup.coilRate_lbIn}
-                coilPreloadTurns={shockSetup.coilPreloadTurns}
-                hboPosition={shockSetup.hboPosition}
-                lscClicksOut={shockSetup.lscClicksOut}
-                hscClicksOut={shockSetup.hscClicksOut}
-                lsrClicksOut={shockSetup.lsrClicksOut}
-              />
-            ) : (
-              <FloatX2ProceduralRig
-                ref={rearShockRef}
-                volumeTokens={shockSetup.volumeTokens}
-                lscClicksOut={shockSetup.lscClicksOut}
-                hscClicksOut={shockSetup.hscClicksOut}
-                lsrClicksOut={shockSetup.lsrClicksOut}
-                hsrClicksOut={shockSetup.hsrClicksOut}
-                cutaway={showRearCutaway}
-              />
-            )}
-          </group>
+            {/* Rear 4-Bar Linkage: Chainstay */}
+            <group
+              ref={chainstayGroupRef}
+              position={layout.pMain}
+              rotation={[
+                0,
+                0,
+                Math.atan2(
+                  layout.pHorst0[1] - layout.pMain[1],
+                  layout.pHorst0[0] - layout.pMain[0],
+                ),
+              ]}
+              name="chainstay-link"
+            >
+              <HorstSlot enabled={horstModel} part="chainstay">
+                <FrameTube
+                  start={[0, 0, -STAY_HALF_WIDTH_M]}
+                  end={[layout.lCs_m, 0, -STAY_HALF_WIDTH_M]}
+                  radius={0.013}
+                  material={materials.frame}
+                />
+                <FrameTube
+                  start={[0, 0, STAY_HALF_WIDTH_M]}
+                  end={[layout.lCs_m, 0, STAY_HALF_WIDTH_M]}
+                  radius={0.013}
+                  material={materials.frame}
+                />
+                <FrameTube
+                  start={[0.02, 0, -STAY_HALF_WIDTH_M]}
+                  end={[0.02, 0, STAY_HALF_WIDTH_M]}
+                  radius={0.013}
+                  material={materials.frame}
+                />
+                {/* Horst pivot cap */}
+                <mesh
+                  position={[layout.lCs_m, 0, 0]}
+                  rotation={[Math.PI * 0.5, 0, 0]}
+                  material={materials.cncSilver}
+                >
+                  <cylinderGeometry args={[0.009, 0.009, STAY_HALF_WIDTH_M * 2 + 0.016, 14]} />
+                </mesh>
+              </HorstSlot>
+            </group>
 
-          {/* Rear Wheel (switches visibly between 29" 372 mm and 27.5" 353 mm) */}
-          <group ref={rearWheelGroupRef} position={layout.pAxle0}>
-            <ProceduralWheel
-              outerRadius_m={layout.rearWheelRadius_m}
-              tyreMat={materials.tyre}
-              rimMat={materials.rim}
-              spokeMat={materials.spoke}
-              hubMat={materials.anodizedBlack}
-              rotorMat={materials.rotor}
-              name={wheelSetup === 'mullet' ? 'rear-wheel-27-5' : 'rear-wheel-29'}
+            {/* Rear 4-Bar Linkage: Seatstay + Rigid Dropout Arm to Rear Axle */}
+            <group
+              ref={seatstayGroupRef}
+              position={layout.pHorst0}
+              rotation={[
+                0,
+                0,
+                Math.atan2(
+                  layout.pRss0[1] - layout.pHorst0[1],
+                  layout.pRss0[0] - layout.pHorst0[0],
+                ),
+              ]}
+              name="seatstay-link"
+            >
+              <HorstSlot enabled={horstModel} part={wheelSetup === 'mullet' ? 'seatstayMullet' : 'seatstay29er'}>
+                <FrameTube
+                  start={[0, 0, -STAY_HALF_WIDTH_M]}
+                  end={[layout.lSs_m, 0, -ROCKER_HALF_WIDTH_M]}
+                  radius={0.011}
+                  material={materials.frame}
+                />
+                <FrameTube
+                  start={[0, 0, STAY_HALF_WIDTH_M]}
+                  end={[layout.lSs_m, 0, ROCKER_HALF_WIDTH_M]}
+                  radius={0.011}
+                  material={materials.frame}
+                />
+                {/* Rigid dropout extension from Horst pivot to rear axle */}
+                <FrameTube
+                  start={[0, 0, -STAY_HALF_WIDTH_M]}
+                  end={[layout.axU_m, layout.axN_m, -STAY_HALF_WIDTH_M]}
+                  radius={0.012}
+                  material={materials.frameAccent}
+                />
+                <FrameTube
+                  start={[0, 0, STAY_HALF_WIDTH_M]}
+                  end={[layout.axU_m, layout.axN_m, STAY_HALF_WIDTH_M]}
+                  radius={0.012}
+                  material={materials.frameAccent}
+                />
+                {/* Rocker-seatstay pivot cap */}
+                <mesh
+                  position={[layout.lSs_m, 0, 0]}
+                  rotation={[Math.PI * 0.5, 0, 0]}
+                  material={materials.cncSilver}
+                >
+                  <cylinderGeometry args={[0.009, 0.009, ROCKER_HALF_WIDTH_M * 2 + 0.018, 14]} />
+                </mesh>
+              </HorstSlot>
+            </group>
+
+            {/* Rear 4-Bar Linkage: Rocker Link */}
+            <group ref={rockerGroupRef} position={layout.pRf} name="rocker-link">
+              <HorstSlot enabled={horstModel} part="rocker">
+                {[-ROCKER_HALF_WIDTH_M, ROCKER_HALF_WIDTH_M].map((zOff, idx) => (
+                  <group key={idx}>
+                    <FrameTube
+                      start={[0, 0, zOff]}
+                      end={[layout.rockerToRss[0], layout.rockerToRss[1], zOff]}
+                      radius={0.012}
+                      material={materials.linkage}
+                    />
+                    <FrameTube
+                      start={[0, 0, zOff]}
+                      end={[layout.rockerToSu[0], layout.rockerToSu[1], zOff]}
+                      radius={0.012}
+                      material={materials.linkage}
+                    />
+                    <FrameTube
+                      start={[layout.rockerToRss[0], layout.rockerToRss[1], zOff]}
+                      end={[layout.rockerToSu[0], layout.rockerToSu[1], zOff]}
+                      radius={0.01}
+                      material={materials.linkage}
+                    />
+                  </group>
+                ))}
+                {/* Upper shock eyelet axle pin */}
+                <mesh
+                  position={layout.rockerToSu}
+                  rotation={[Math.PI * 0.5, 0, 0]}
+                  material={materials.cncSilver}
+                >
+                  <cylinderGeometry args={[0.0085, 0.0085, ROCKER_HALF_WIDTH_M * 2 + 0.014, 14]} />
+                </mesh>
+              </HorstSlot>
+            </group>
+
+            {/* Rear Shock (tracks shockUpper -> shockLower with zero detachment) */}
+            <group
+              ref={rearShockMountRef}
+              position={layout.pSu0}
+              rotation={[0, 0, initShockRotZ]}
+              name="rear-shock-mount"
+            >
+              {shockSetup.platformId === 'superDeluxeCoil' ? (
+                <SuperDeluxeCoilHybridRig
+                  ref={rearShockRef}
+                  coilRate_lbIn={shockSetup.coilRate_lbIn}
+                  coilPreloadTurns={shockSetup.coilPreloadTurns}
+                  hboPosition={shockSetup.hboPosition}
+                  lscClicksOut={shockSetup.lscClicksOut}
+                  hscClicksOut={shockSetup.hscClicksOut}
+                  lsrClicksOut={shockSetup.lsrClicksOut}
+                />
+              ) : (
+                <FloatX2HybridRig
+                  ref={rearShockRef}
+                  volumeTokens={shockSetup.volumeTokens}
+                  lscClicksOut={shockSetup.lscClicksOut}
+                  hscClicksOut={shockSetup.hscClicksOut}
+                  lsrClicksOut={shockSetup.lsrClicksOut}
+                  hsrClicksOut={shockSetup.hsrClicksOut}
+                  cutaway={showRearCutaway}
+                />
+              )}
+            </group>
+
+            {/* Rear Wheel (switches visibly between 29" 372 mm and 27.5" 353 mm) */}
+            <group ref={rearWheelGroupRef} position={layout.pAxle0}>
+              <HorstSlot enabled={horstModel} part="rearWheel">
+                <ProceduralWheel
+                  outerRadius_m={layout.rearWheelRadius_m}
+                  tyreMat={materials.tyre}
+                  rimMat={materials.rim}
+                  spokeMat={materials.spoke}
+                  hubMat={materials.anodizedBlack}
+                  rotorMat={materials.rotor}
+                  name={wheelSetup === 'mullet' ? 'rear-wheel-27-5' : 'rear-wheel-29'}
+                />
+              </HorstSlot>
+              <HorstSlot
+                enabled={horstModel}
+                part="rearTyre"
+                scale={layout.rearWheelRadius_m / HORST_DIM.tyreRadius_m}
+              />
+            </group>
+            <HorstSlot enabled={horstModel} part="chain" groupRef={horstChainRef} />
+            <HorstSlot
+              enabled={horstModel}
+              part="brakeHose"
+              groupRef={horstHoseRef}
+              position={HORST_DIM.hoseTop}
+              rotationZ={layout.forkRotZ}
             />
           </group>
         </group>
+
+        {capraModel ? (
+          <CapraBike
+            ref={capraRef}
+            replaces={proceduralBikeRef}
+            forkSetup={forkSetup}
+            shockSetup={shockSetup}
+            forkCutaway={showForkCutaway}
+            shockCutaway={showRearCutaway}
+          />
+        ) : null}
       </group>
     );
   },
