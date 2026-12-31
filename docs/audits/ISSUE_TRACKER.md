@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-90 issues: 13 open, 77 closed when this file was rebuilt. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
+93 issues: 16 open, 77 closed when this file was rebuilt. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
 
 ## Master Summary Table
 
@@ -98,6 +98,9 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | ISS-071 | [#80](https://github.com/Sp1kyB/suspension-simulator/issues/80) | `P3` | `[x]` | ISS-071: Naming & finish mismatch: `Performance Elite` (docs) vs. `Factory` / Kashima (code/3D) | `566fe67` |
 | ISS-072 | [#81](https://github.com/Sp1kyB/suspension-simulator/issues/81) | `P3` | `[x]` | ISS-072: `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `566fe67` |
 | PHY-10 | [#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) | `P3` | `[x]` | Five fork spacers leave only 5 cc of air at full travel | `8243d9d` |
+| PHY-11 | [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) | `P2` | `[ ]` | Fork rebound shaft speed is well below real ride data |  |
+| PHY-12 | [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) | `P3` | `[ ]` | Rear shock rebound shaft speed is below real ride data |  |
+| PHY-13 | [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114) | `P3` | `[ ]` | Rear shock fastest compression is about twice real ride data |  |
 
 ## Issue Details
 
@@ -565,6 +568,33 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 
 **Priority / Status / Target:** `P3` / `[x]` / [#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) · Resolved in `8243d9d`
 
+### PHY-11: Fork rebound shaft speed is well below real ride data
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112)
+
+- **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
+- **Affected Files:** `src/data/models.ts` (rebound envelopes)
+- **Problem & Details:** At stock clicks the simulated GRIP X2 reaches `450 mm/s` rebound at p95, against `651–730` in real enduro data.
+- **High-Level Approach:** Rebound plan, phase 2. See the review's fix plan.
+
+### PHY-12: Rear shock rebound shaft speed is below real ride data
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)
+
+- **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
+- **Affected Files:** `src/data/models.ts` (rebound envelopes)
+- **Problem & Details:** At stock clicks the simulated Float X2 reaches `178 mm/s` rebound at p95, against `240–248` in the one real dataset.
+- **High-Level Approach:** Rebound plan, phase 2. See the review's fix plan.
+
+### PHY-13: Rear shock fastest compression is about twice real ride data
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114)
+
+- **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
+- **Affected Files:** Not yet known
+- **Problem & Details:** The simulated Float X2 reaches `2042 mm/s` compression at p99.9, against `1053–1170` in the one real dataset.
+- **High-Level Approach:** Investigate, phase 3. See the review's fix plan.
+
 ## Change Log
 
 | Date | Change | Model | Commit |
@@ -575,3 +605,4 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 | 2026-12-31 | Braking forces at the contact patches (#91, pedalling blocked on `src/types/**`) | Opus | `16c6d01` |
 | 2026-12-31 | Faster full-bike solve (#105, first run still over 100 ms) | Opus | `559b3c2` |
 | 2026-12-31 | Fork bushings loaded through their overhang (#96); GRIP2 dive limit 5 to 4.4 approved by the owner | Sonnet | `223241d` |
+| 2026-12-31 | Logged #112, #113 and #114 from the real ride data review | Sonnet 5.6 | |
