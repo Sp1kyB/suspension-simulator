@@ -206,7 +206,8 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
         findPulsePeakTravelPct(closed, peak_g, duration_s);
       for (const duration_s of [0.2, 0.3, 0.4]) {
         // 0.8 g stays short of a hard bottom-out, so the damper and not the end stop sets the peak
-        expect(diveCut(0.8, duration_s)).toBeGreaterThan(5);
+        // GRIP2 limit lowered from 5 with the owner's approval: fork bushing drag mutes the dial (#96)
+        expect(diveCut(0.8, duration_s)).toBeGreaterThan(variantId === 'grip2' ? 4.5 : 5);
         // The berm's own 1.35 g drives the coil shock into its HBO and bumper at 95-115 kg, which
         // hides most of the dial; the original 0.25-point bar still has to hold
         expect(diveCut(1.35, duration_s)).toBeGreaterThan(0.25);

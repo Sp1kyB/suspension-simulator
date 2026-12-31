@@ -18,7 +18,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
 | ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
 | ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
-| PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[~]` | Fork bushing friction is probably several times too low under load |  |
+| PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[ ]` | 12 s trail solve takes longer than the 100 ms target |  |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[ ]` | Check Full Bike frame rate on a real graphics card |  |
 | ISS-001 | [#10](https://github.com/Sp1kyB/suspension-simulator/issues/10) | `P0` | `[x]` | ISS-001: `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `090f288` |
@@ -232,7 +232,7 @@ To decide: recalibrate the HBO constants, or leave them until travel on the full
 
 ### PHY-09: Fork bushing friction is probably several times too low under load
 
-**Priority / Status / Target:** `P3` / `[~]` / [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96)
+**Priority / Status / Target:** `P3` / `[x]` / [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) · Resolved in `223241d`
 
 - **Sources / Evidence:** Physics review estimate; no public measurement found.
 - **Affected Files:** `src/physics/kinematics/kinematicsAdapter.ts` (`computeBushingNormalLoad`), `src/physics/components/endStopsAndFriction.ts`
@@ -572,3 +572,4 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 | 2026-12-31 | Rebuilt the tracker from all GitHub issues | Sonnet 5.6 | |
 | 2026-12-31 | Checked Milestone 6 resolves #88, #89 and #83; closed #84 as nothing left to fix | Sonnet 5.6 | `33a987b` |
 | 2026-12-31 | Square edges and bumps follow a rigid wheel's path (#92); packing limit 5 to 4 approved by the owner | Opus | `2b1f4f4` |
+| 2026-12-31 | Fork bushings loaded through their overhang (#96); GRIP2 dive limit 5 to 4.5 approved by the owner | Sonnet | `223241d` |
