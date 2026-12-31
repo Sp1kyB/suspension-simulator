@@ -29,7 +29,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[x]` | 12 s trail solve takes longer than the 100 ms target | moved to `T-16` |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[x]` | Check Full Bike frame rate on a real graphics card | moved to `T-15` |
-| GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[ ]` | Browser tests time out on slow CI runners (Live Dyno, Live Drop) |  |
+| GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[x]` | Browser tests time out on slow CI runners (Live Dyno, Live Drop) | `75af837` |
 | GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[ ]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg |  |
 | GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | moved to `T-20` |
 | GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[x]` | Lower the saddle on the bike model | moved to `T-04` |
@@ -270,6 +270,8 @@ Milestone 6 Gate 4 item 8 (`docs/plan/full-bike-rider-terrain.md`) asks for a 12
 Measured on a 4-core cloud container: about 125 ms warm in Node, about 135 ms warm and 165 ms on the first run in Chromium. The commit that added the rider model (`fade3e5`, first reported as 94 ms elsewhere) times the same on that machine, so this is not a later regression. Time is spread across the spring, terrain and tyre maths; no cheap optimisation was found.
 
 Not yet measured on the owner's machine.
+
+Measured on the owner's machine (Node `v26.14.0`, `fix/perf-ci-batch`): `fox38 + floatX2 / mixedEnduro (12 s)` warm median `52.4–55.3 ms` (cold `92.6–109.9 ms`, median `96.8 ms`; `91.5 ms` once `sag`/`curves` warmed); `superDeluxeCoil / mixedEnduro` cold `88.2 ms`, warm median `58.9 ms`; `floatX2 / brakingBumps` cold `84.2 ms`, warm median `56.9 ms`.
 
 ### GH-106: Check Full Bike frame rate on a real graphics card
 
@@ -743,7 +745,7 @@ Today there are five presets (braking bumps, square-edge hits, big drop, berms a
 
 ### GH-135: Browser tests time out on slow CI runners (Live Dyno, Live Drop)
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135)
+**Priority / Status / Target:** `P2` / `[x]` / [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) · Resolved in `75af837`
 
 **Applies to:** `main`
 
@@ -804,3 +806,4 @@ Related, not duplicates: #125 and #131 both need wheel rotational inertia; #103 
 | 2026-12-31 | Records catch-up: logged #135 and #136, corrected the #112 and #113 SHA and the counts | Sonnet 5.6 | |
 | 2026-12-31 | Logged #138; reviewed priorities of all open issues and grouped them into batches | Sonnet 5.6 | |
 | 2026-12-31 | Versions split into finer numbers (see [VERSIONING.md](../VERSIONING.md)) | Sonnet 5.6 | |
+| 2026-12-31 | Cut redundant frames in Playwright browser tests and parallelized CI (#135, `T-14`); benchmarked `T-16` on owner's machine | Neon (Medium) | `75af837` |

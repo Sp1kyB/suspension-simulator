@@ -1,6 +1,14 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Antigravity (Neon, Medium effort) | Branch: `fix/perf-ci-batch`
+- **Completed:** `#135` (`75af837`), `T-14` (CI split into parallel `unit-and-build` + `e2e` jobs with Playwright cache, dropped `push: main`), benchmarked `#105`/`T-16` on owner's machine.
+- **Key files:** `e2e/probe.ts`, `e2e/smoke.spec.ts`, `.github/workflows/ci.yml`, `docs/audits/ISSUE_TRACKER.md`, `agent/TASKS.md`, `CHANGELOG.md`.
+- **Verification:** `lint`, `typecheck`, `520/520` unit tests (`37.8 s`), `build` (`2.58 s`), and `8/8` Playwright tests via local Chrome (`54.0 s`; Trail `1.15 ms/frame`, Dyno `1.38 ms/frame`, Drop `5.1 s`).
+- **Benchmarks (`#105`/`T-16`, Node v26.14.0):** warm median `52.4–55.3 ms` air / `58.9 ms` coil; cold `88.2 ms` coil, `84.2 ms` brakingBumps, `92.6–109.9 ms` air (median `96.8 ms`, borderline JIT).
+- **Gotchas:** No `src/` or `src/types/**` changes, so no version bump (`AGENTS.md` Rule 10). `gh workflow list` shows `CI` active. Left `T-15` `[!]` (needs real-GPU check) and `T-16` `[!]`.
+- **Next:** Owner review & merge PR; watch parallel CI run times on GitHub.
+
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-tqg8m5`
 - **Completed:** rebuilt `agent/TASKS.md` as the actions list of non-bug work; moved #82, #105, #106, #125-#128, #131-#134 into it; added the task list rule to `AGENTS.md` §5.
 - **Key files:** `agent/TASKS.md`, `AGENTS.md`, `docs/audits/ISSUE_TRACKER.md`, commands and skills.
@@ -28,10 +36,3 @@
 - **Verification:** typecheck, lint, 520 unit tests, build and 8 browser tests pass. CI workflow is disabled, so pull requests get no automatic checks.
 - **Gotchas:** `v2.1.5` does not contain the CAD models of `2.2.0-alpha.1`. Records on `feat/m7-realistic-models` are behind `main`; never merge `main` there without keeping its models.
 - **Next:** see the newest entry.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-zbrny3`
-- **Completed:** logged #124 to #128, #130, #131 and #132 to #134 (documentation only). New label `experimental` marks issues that only apply to `feat/m7-realistic-models`.
-- **Key files:** `docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`.
-- **Verification:** no code changed, so tests were not run.
-- **Gotchas:** #125 likely needs new `src/types/**` fields (owner sign-off). The scope of #126 is still to be confirmed.
-- **Next:** owner prioritises #124 to #128.

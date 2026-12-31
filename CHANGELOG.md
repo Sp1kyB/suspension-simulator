@@ -10,15 +10,30 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
-### Documentation
+### Fixed
 
-- Agent rules, commands and skills now say that a finished app change goes under its own new version, with the version bumped.
+- Reduced redundant animation frames in Playwright browser smoke tests (`e2e/smoke.spec.ts`, `e2e/probe.ts`) without loosening any assertion or frame-budget limit ([#135](https://github.com/Sp1kyB/suspension-simulator/issues/135), `75af837`):
+  - **Trail Run:** runs the `300`-frame JS CPU budget check and HUD stroke sampling concurrently (`Promise.all`), cutting `180` duplicate frames.
+  - **Live Drop:** added `sampleDropStrokes` in `e2e/probe.ts` to stop right after peak stroke exceeds `landed + 20 mm` and the tyre reads `IN CONTACT`, instead of always waiting all `90` frames.
+  - **Live Dyno:** lowered the budget/sampling window from `300` sequential pairs (`600` frames) to `120` concurrent frames (plus `25` frames per model switch instead of `40`), cutting the dyno test from ~`750` frames to ~`220` frames (`19.2 s` locally, `54.0 s` total across all 8 tests).
 
 ### Changed
 
+- Streamlined `.github/workflows/ci.yml` (`T-14`, `75af837`): split `verify` into parallel `unit-and-build` and `e2e` jobs, cached `~/.cache/ms-playwright` keyed on `package-lock.json`, and dropped the redundant post-merge `push: branches: [main]` trigger (kept `pull_request` and `workflow_dispatch`).
 - `agent/TASKS.md` is now the actions list of all remaining work that is not a bug, rebuilt from the plans and audits. Finished milestone tables were removed (they remain in git history).
 - Eleven feature and check requests (#82, #105, #106, #125 to #128, #131 to #134) moved from GitHub Issues to the actions list. The issue tracker now holds bugs only.
 - Agent rules: check the actions list before building a feature, mark the row in progress, and delete it when done.
+
+### Documentation
+
+- Agent rules, commands and skills now say that a finished app change goes under its own new version, with the version bumped.
+- Recorded owner-machine full-bike `12 s` solve benchmarks for `#105` / `T-16` (`docs/audits/ISSUE_TRACKER.md`, `agent/TASKS.md`): warm median `52.4–55.3 ms` (air) and `58.9 ms` (coil); cold `88.2 ms` (coil), `84.2 ms` (brakingBumps), and `92.6–109.9 ms` (air, median `96.8 ms` due to first-call V8 JIT).
+
+### Commit-by-Commit Log (Unreleased)
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `75af837` | `fix(ci-e2e)` | Cut redundant frames in browser tests and parallelize CI (#135) | 3 files (`+79/-15`) | Updated `e2e/probe.ts`, `e2e/smoke.spec.ts`, and `.github/workflows/ci.yml`; no `src/` or `src/types/**` changes. |
 
 ### Planned
 
