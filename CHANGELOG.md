@@ -8,15 +8,48 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+---
+
+## [2.1.0] - Unreleased
+
+**Truer terrain, braking forces and fork friction.** Changes since `v2.0.0`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#102](https://github.com/Sp1kyB/suspension-simulator/pull/102), [#107](https://github.com/Sp1kyB/suspension-simulator/pull/107).
+
 ### Changed
 - Square edges and braking bumps are true shapes, and each wheel follows the path a rigid wheel would (#92).
 - Braking acts at the tyre contact patches in the full bike, with anti-rise and the front brake's pull along the fork (#91, braking only).
 - Fork bushing friction is loaded through the fork's overhang, about `45 N` at rest. Fork travel falls by a few points on most courses (#96).
 - A warm `12 s` full-bike solve is about a quarter faster (#105).
+- Test limits lowered with the owner's approval: braking-bump packing from `5` to `4`, GRIP2 low-speed compression dive from `5` to `4.4` points.
 
-## [2.0.0] - Unreleased
+### Fixed
+- The full-bike worker test no longer fails on a slow CI runner ([#102](https://github.com/Sp1kyB/suspension-simulator/pull/102)).
 
-**Milestone 6: the full bike, a moving rider and a terrain floor.** Changes since `v1.1.0`, including the `1.2.0` work merged in PR #99, which was never published. Trail Runs and Drop Tests now simulate both ends of the bike with a rider on springy legs, so travel, g and force results are not comparable with `v1.1.0`. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)).
+### Documentation
+- [Issue tracker](./docs/audits/ISSUE_TRACKER.md) now lists every GitHub issue.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `3943c70` | `test(M6-05)` | Stop the full-bike worker test failing on a slow CI runner | 1 file (`+4/-3`) | Test only. |
+| `a80e3d6` | `merge` | Merge PR #102 from `Sp1kyB/claude/project-thread-vg9vq5` | 1 file (`+4/-3`) | Merged the test fix into `main`. |
+| `321505f` | `docs(tracker)` | Add every GitHub issue to the issue tracker | 1 file (`+570/-88`) | Rebuilt `docs/audits/ISSUE_TRACKER.md`. |
+| `c7d33ea` | `docs(tracker)` | Mark #83, #84, #88 and #89 resolved | 1 file (`+9/-8`) | Updated the tracker. |
+| `2b1f4f4` | `fix(terrain)` | Follow a rigid wheel's path over true steps (#92) | 16 files (`+399/-157`) | Added `axlePath.ts` and reshaped square edges and braking bumps. |
+| `16c6d01` | `fix(physics)` | Put brake forces at the contact patches (#91) | 13 files (`+522/-38`) | Full bike only. Pedalling forces are solved but no course uses them yet. |
+| `189e230` | `test(terrain)` | Lower the braking-bump packing limit to 4 (#92) | 2 files (`+5/-3`) | Approved by the owner. |
+| `223241d` | `fix(physics)` | Load the fork bushings through their overhang (#96) | 13 files (`+121/-63`) | Added bushing drag at rest. |
+| `91bba19` | `test(damper)` | Lower the GRIP2 dive limit to 4.5 (#96) | 2 files (`+5/-3`) | Approved by the owner. |
+| `559b3c2` | `perf(physics)` | Speed up the full-bike trail solve (#105) | 10 files (`+347/-258`) | No intended change in results. |
+| `4c05d41` | `docs(tracker)` | Log the #105 commit | 1 file (`+1/-1`) | Updated the tracker. |
+| `96961b2` | `test(damper)` | Lower the GRIP2 dive limit to 4.4 (#96) | 3 files (`+6/-5`) | Approved by the owner. |
+| `e51a183` | `merge` | Merge PR #107 from `Sp1kyB/fix/audit-remediation` | 30 files (`+1876/-515`) | Merged the terrain, braking, friction and speed changes into `main`. |
+
+---
+
+## [2.0.0] — 2026-12-31
+
+**Milestone 6: the full bike, a moving rider and a terrain floor.** Changes since `v1.1.0`, including the `1.2.0` work merged in PR #99, which was never published. Trail Runs and Drop Tests now simulate both ends of the bike with a rider on springy legs, so travel, g and force results are not comparable with `v1.1.0`. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#85](https://github.com/Sp1kyB/suspension-simulator/pull/85), [#86](https://github.com/Sp1kyB/suspension-simulator/pull/86), [#98](https://github.com/Sp1kyB/suspension-simulator/pull/98), [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99), [#100](https://github.com/Sp1kyB/suspension-simulator/pull/100), [#101](https://github.com/Sp1kyB/suspension-simulator/pull/101). Released at `e419cdc`.
 
 ### Added
 - **Both ends always move.** The fork, the fitted shock, the frame and the rider are solved together, and the rear wheel meets each bump `0.17 s` after the front at `7.5 m/s`. Choosing a component changes only the graphs, dials and cards ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)).
@@ -98,6 +131,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 | `1169d51` | `docs(agent)` | Mark `M6-07` and `M6-08` done | 1 file (`+2/-2`) | Updated the task board. |
 | `3e3bd09` | `fix(M6-08)` | Pitch the rider figure about the solver's rider centre | 4 files (`+217/-3`) | Moved the pivot from `0.20 m` to about `0.04 m` ahead of the bottom bracket, and added the Gate 4 edge-case tests. |
 | `5bf9a07` | `test(M6-09)` | Pin golden scenarios on the full bike | 2 files (`+177/-0`) | Added `goldenFullBike.test.ts` and Mixed Enduro to the `half.mjs` check. |
+| `6abfeda` | `merge` | Merge PR #100 from `Sp1kyB/claude/project-thread-qqyg4i` | 1 file (`+1/-1`) | Merged the lint fix into `main`. |
+| `3ac1073` | `chore(release)` | v2.0.0 docs and version for Milestone 6 | 13 files (`+126/-64`) | Set `2.0.0` and recorded the Gate 4 results, golden numbers and rider constants. |
+| `78362be` | `fix(M6-07)` | Draw a simplified floor mesh near the bike | 2 files (`+88/-22`) | Halved the floor's frame time and gave the dyno smoke test longer to run. |
+| `87a1ccc` | `merge` | Merge `main` into the Milestone 6 branch | Merge commit | Brought in the PR #100 lint fix. |
+| `e419cdc` | `merge` | Merge PR #101 from `Sp1kyB/claude/project-thread-vg9vq5` | 42 files (`+2936/-296`) | Merged `M6-04` to `M6-09` into `main`. This commit is `v2.0.0`. |
 
 ### Planned
 
@@ -112,6 +150,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 ## [1.1.0] — 2026-12-30
 
 **Audit remediation ([PR #9](https://github.com/Sp1kyB/suspension-simulator/pull/9)).** Released at its merge commit, `afd7225`; `package.json` was bumped to `1.1.0` afterwards in [PR #85](https://github.com/Sp1kyB/suspension-simulator/pull/85). The tracker import and the first three fixes (ISS-001, ISS-005, ISS-006) reached `main` just before it, through [PR #8](https://github.com/Sp1kyB/suspension-simulator/pull/8). Resolves 69 of the 75 audit findings, tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit).
+
+Pull requests: [#8](https://github.com/Sp1kyB/suspension-simulator/pull/8), [#9](https://github.com/Sp1kyB/suspension-simulator/pull/9).
 
 ### Added
 - Playwright smoke tests against the real app: `npm run test:e2e` ([ISS-028](https://github.com/Sp1kyB/suspension-simulator/issues/37)).
@@ -208,6 +248,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 **Milestone 5: Integration, Live Mode & Gates 2 & 3 Release Sign-Off (`M5-01`–`M5-03` — Full MVP Release)**
 
+Pull requests: [#7](https://github.com/Sp1kyB/suspension-simulator/pull/7).
+
 ### Added
 - **End-to-End Integration Wiring (`M5-01`):** Connected `useSimConfigStore`, `PhysicsWorkerClient`, `PlaybackController`, `DashboardLayout`, and `SimViewportCanvas` inside `src/App.tsx`. Preserves zero-commit `onLiveTick` streaming, React 19 `<StrictMode>` double-mount safety (stops live loop without disposing singleton worker), structural-key vs. in-place live patching, non-resetting Drop Height slider edits, and single-frame `Isolated ↔ Full Bike` rig lockstep.
 - **Verification Gate 2 Test Suite (`M5-02`):** Added `tests/zeroCommitPlayback.test.tsx` (in-file Node DOM shim + `uplot` mock, zero extra devDependencies) asserting `0` React `<Profiler>` commits across 300 frames at 60 fps in both Trail Run and Live Dyno modes, `5 s` / `10 s` tab-switch `dt_wall <= 50 ms` clamps, and `Isolated ↔ Full Bike` A/B ghost preservation.
@@ -238,6 +280,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 ## [0.4.0] — 2026-12-30
 
 **Milestone 4: Procedural 3D Components & Articulated Full-Bike Rig (`M4-01`–`M4-02`)**
+
+Pull requests: [#6](https://github.com/Sp1kyB/suspension-simulator/pull/6).
 
 ### Added
 - **Isolated Procedural Three.js Rigs (`M4-01`):** Parametric component rigs with cutaway-ready internals (`Fox38ProceduralRig.tsx`, `FloatX2ProceduralRig.tsx`, `SuperDeluxeCoilRig.tsx` with zero-GC pre-allocated helical coil mesh) and shared dimensions/types (`src/scene/rigs/rigTypes.ts`).
@@ -301,6 +345,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 **Milestone 2: Headless 2-DOF Physics Engine, 4-Bar Kinematics & Gate 1 (`M2-01`–`M2-07` + 29er/Mullet CR)**
 
+Pull requests: [#4](https://github.com/Sp1kyB/suspension-simulator/pull/4), [#5](https://github.com/Sp1kyB/suspension-simulator/pull/5).
+
 ### Added
 - **OEM Spec Tables & Dual Wheel-Setup Geometry (`M2-01`):** Verified OEM lookup tables (`src/physics/constants/oemSpecs.ts`) for Fox 38 GRIP2/X2, Float X2, and RS Super Deluxe RC2T, plus dual `29er`/`mullet` frame geometry (`src/physics/constants/frameGeometry.ts`).
 - **Closed-Form 4-Bar Horst-Link Kinematics (`M2-02`):** Closed-form solver parameterized by `WheelSetupId` (`src/physics/kinematics/horstLinkSolver.ts`), 512-node Hermite LUT and kinematics adapters (`kinematicsAdapter.ts`, `index.ts`), and closure test (`tests/kinematics/kinematicsClosure.test.ts`).
@@ -352,6 +398,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 **Milestone 1: Foundation, Frozen TypeScript Contracts & Planning (`M1-01`–`M1-02`, Stake 1 architecture/docs)**
 
+Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2](https://github.com/Sp1kyB/suspension-simulator/pull/2), [#3](https://github.com/Sp1kyB/suspension-simulator/pull/3).
+
 ### Added
 - **Repository Initialization:** `.gitignore` and starter `README.md` (`4b339bb`).
 - **Workspace Scaffold (`M1-01`):** Vite 6 + React 19 + TypeScript 5.7 + R3F v9 (`@react-three/fiber`, `@react-three/drei`, `three`) + `uPlot` + Zustand v5 + Vitest 3 workspace (`package.json`, `package-lock.json`, `tsconfig.json`, `vite.config.ts`, `index.html`, `src/main.tsx`, `src/App.tsx`).
@@ -378,7 +426,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | `5599fba` | `chore(M1)` | Update `TASKS.md` and `HANDOFF.md` for `M1-01` and `M1-02` | 2 files (`+9/-2`) | Marked `M1-01` (`f98e333`) and `M1-02` (`51afa59`) complete and logged handoff state. |
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
-[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v1.1.0...main
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.0.0...main
+[2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0
 [1.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.0.0
