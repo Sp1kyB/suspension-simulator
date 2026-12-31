@@ -8,10 +8,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Added
-- **M7-01 (`d261d9e`):** Hybrid Draco `.glb` suspension rigs (`fox-fork.glb`, `float-x2.glb`, `super-deluxe-coil.glb`, batch-joined total `162.4 KB`), local offline `/draco/` decoders, `StudioEnvironment` procedural `<Environment resolution={64}>` IBL, and `CadSuspensionRigs.tsx` with `<Suspense>` + `RigErrorBoundary` procedural fallbacks.
-- **M7-02 (`feat/m7-cad-rigs`):** Modular Draco `.glb` 4-bar bike chassis & knobby wheel (`bike-4bar-{front-triangle,chainstay,seatstay,rocker}.glb`, `bike-wheel.glb` at exact `0.372 m` radius, batch-joined total `168.0 KB`), `CadBikeParts.tsx` wired into `FullBikeEnduroRig.tsx`, `MeshLambertMaterial` ground datum, and `tests/cadHybridRigs.test.tsx`.
-
 ### Documentation
 
 - Real ride data review with sources and a fix plan ([report](./docs/audits/telemetry-review-v2.1.1.md)); logged [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114).
@@ -23,6 +19,26 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 - **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+
+---
+
+## [2.2.0-alpha.1] — 2026-12-31
+
+**Experimental: CAD fork and shock models.** A pre-release from the `claude/project-thread-su6ffh` branch, not merged to `main`. Physics and results are the same as `main`. The frame and wheels are the same as before.
+
+### Added
+- **M7-01 (`d261d9e`):** CAD models for the Fox fork, Float X2 and Super Deluxe Coil, with offline Draco decoders and studio lighting. The earlier shapes show while a model loads or if it fails.
+- `scripts/convert-cad/export_step_to_obj_ocp.py` converts STEP files without FreeCAD.
+
+### Fixed
+- **Float X2 model:** removed a 37 mm gold tube that is not in the CAD, coloured the real damper shaft gold, and scaled the whole shock evenly to 230 mm instead of pulling its ends apart. Machined edges are crisp, the dials face the camera, and each dial is a separate part, ready to be turned.
+- The Trail Run browser test samples past the flat stretch where the trail loops, so it no longer fails by chance.
+
+### Removed
+- **M7-02:** the CAD bike frame and wheels, rejected by the owner.
+
+### Known problems
+- Dials do not turn on the CAD models yet, and some setup details are missing ([#116](https://github.com/Sp1kyB/suspension-simulator/issues/116)).
 
 ---
 
@@ -574,6 +590,7 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.1...main
+[2.2.0-alpha.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.1
 [2.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.1
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0

@@ -1,6 +1,14 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-su6ffh`
+- **Completed:** merged `main` into M7; Float X2 model fixed; CAD bike (`M7-02`) removed on the owner's order, do not bring it back; version `2.2.0-alpha.1`.
+- **Rule:** experimental pre-release only. Do not merge this branch to `main` without the owner's word.
+- **Key files:** `scripts/convert-cad/build_suspension_glbs.py`, `public/models/float-x2.glb`, `src/scene/rigs/CadSuspensionRigs.tsx`.
+- **Verification:** lint, typecheck, 521 unit tests, build and 8 browser tests.
+- **Gotchas:** the `bpy` pip package has no Draco encoder; compress its output with `gltf-transform draco`.
+- **Next:** #116, turn the dials (`dial_*` nodes exist on the X2 only).
+
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-9k8vf9`
 - **Completed:** real ride data review, documentation only. Logged #112, #113, #114 (PHY-11 to PHY-13).
 - **Key files:** `docs/audits/telemetry-review-v2.1.1.md`, `docs/audits/ISSUE_TRACKER.md`.
@@ -29,8 +37,3 @@
 - **Fixed:** rules for branch safety, rollback, pull without rebase and slash command names.
 - **Next:** owner review of #110, then publish `v2.1.1` on its merge commit.
 
-## [2026-12-31] Agent: Antigravity (Neon, Medium effort) | Branch: `multi-agent-governance-v2.1.1`
-- **Completed:** Formalized cross-tool multi-agent governance for Antigravity & Claude Code (`AGENTS.md`, `CLAUDE.md`, `agent/*`, `.agents/skills/*`, `.claude/commands/*`, `.claude/agents/*`, `.claude/settings.local.json`), bumped version to `2.1.1`, updated `CHANGELOG.md` and `docs/VERSIONING.md`.
-- **Rules added:** Cross-tool tiers (`Haiku`=`Helium`, `Sonnet`=`Neon`, `Opus`=`Carbon`), default `Medium` effort, mandatory `agent/HANDOFF.md` + `CHANGELOG.md`/PR changelog on all changes, dual GitHub Issue + `ISSUE_TRACKER.md` bug logging/resolution, and SemVer release/tag rules (`docs/VERSIONING.md`).
-- **Verification:** `515/515` unit tests pass, `vite build` passes, `tsc` clean in `src/` & `tests/` (`eslint`/`@playwright/test` not installed locally; CI runs full suite on PR).
-- **Next:** Owner review, merge PR, and publish GitHub Release `v2.1.1` on the merge commit.

@@ -12,7 +12,6 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { getDefaultTuningForPlatform } from '../src/data/models';
 import {
-  CAD_WHEEL_BASE_RADIUS_M,
   FloatX2HybridRig,
   Fox38HybridRig,
   FullBikeEnduroRig,
@@ -39,14 +38,6 @@ const SUSPENSION_GLBS = [
   'fox-fork.glb',
   'float-x2.glb',
   'super-deluxe-coil.glb',
-] as const;
-
-const BIKE_GLBS = [
-  'bike-4bar-front-triangle.glb',
-  'bike-4bar-chainstay.glb',
-  'bike-4bar-seatstay.glb',
-  'bike-4bar-rocker.glb',
-  'bike-wheel.glb',
 ] as const;
 
 function readGlbHeader(fileUrl: URL): { magic: string; version: number; length: number; size: number } {
@@ -104,19 +95,30 @@ describe('Gate 5.1 — Offline Draco decoders & GLB asset budgets', () => {
     expect(totalBytes).toBeLessThan(600 * 1024);
   });
 
-  it('keeps total modular bike + wheel .glb payload valid and under 1.5 MB', () => {
-    let totalBytes = 0;
-    for (const name of BIKE_GLBS) {
-      const file = new URL(name, MODELS_BASE_URL);
-      expect(fs.existsSync(file), `${name} exists`).toBe(true);
-      const header = readGlbHeader(file);
-      expect(header.magic, `${name} magic`).toBe('glTF');
-      expect(header.version, `${name} glTF version`).toBe(2);
-      expect(header.length, `${name} declared length`).toBe(header.size);
-      totalBytes += header.size;
+  it('ships no CAD bike models', () => {
+    // The owner rejected the converted CAD bike: the frame and wheels stay procedural
+    for (const part of ['front-triangle', 'chainstay', 'seatstay', 'rocker']) {
+      expect(fs.existsSync(new URL(`bike-4bar-${part}.glb`, MODELS_BASE_URL))).toBe(false);
     }
-    expect(totalBytes).toBeLessThan(1.5 * 1024 * 1024);
-    expect(CAD_WHEEL_BASE_RADIUS_M).toBe(0.372);
+    expect(fs.existsSync(new URL('bike-wheel.glb', MODELS_BASE_URL))).toBe(false);
+  });
+
+  it('keeps the Float X2 dials as separate nodes and has one gold shaft', () => {
+    const bytes = fs.readFileSync(new URL('float-x2.glb', MODELS_BASE_URL));
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + view.getUint32(12, true))));
+    const names: string[] = json.nodes.map((n: { name: string }) => n.name);
+    for (const name of ['upper', 'lower', 'air_sleeve', 'dial_blue', 'dial_red', 'dial_lower']) {
+      expect(names).toContain(name);
+    }
+    expect(names.filter((n) => n.includes('Kashima'))).toHaveLength(1);
+
+    // The shaft must match the CAD (25 mm scaled by 230 / 150.6), not the old 37 mm stand-in tube
+    const shaft = json.nodes.find((n: { name: string }) => n.name.includes('Kashima'));
+    const prim = json.meshes[shaft.mesh].primitives[0];
+    const { min, max } = json.accessors[prim.attributes.POSITION];
+    expect(max[0] - min[0]).toBeCloseTo(0.0382, 3);
+    expect(max[1] - min[1]).toBeGreaterThan(0.065);
   });
 });
 

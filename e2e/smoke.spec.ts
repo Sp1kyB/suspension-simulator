@@ -83,7 +83,8 @@ test('Trail Run playback: zero React commits and an in-budget frame', async ({ a
   const strokes: string[] = [];
   await expectNoCommits(app, async () => {
     await expectFrameInBudget(app, 'Trail Run');
-    strokes.push(...(await sampleText(hudStroke(app), 60)));
+    // The default trail is flat for about 2 s where it loops, so sample well past that
+    strokes.push(...(await sampleText(hudStroke(app), 180)));
   });
 
   // The frames above really were playback, not a frozen page

@@ -330,7 +330,8 @@ export const Fox38HybridRig = forwardRef<ProceduralRigHandle, Fox38ProceduralRig
 
 const X2_MAX_TOKENS = 4;
 const X2_TOKEN_HEIGHT_M = 0.011;
-const X2_TOKEN_TOP_Y_M = -0.155;
+const X2_TOKEN_TOP_Y_M = -0.125;
+const X2_CAN_TOP_Y_M = -0.1129; // measured air can lip in float-x2.glb
 
 const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps>(
   function FloatX2CadInner({ volumeTokens, cutaway = false, position, rotation }, ref) {
@@ -344,8 +345,8 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
     const lastBottomOutRef = useRef(false);
 
     const overlayGeos = useMemo(() => {
-      const tokenRing = new THREE.TorusGeometry(0.0195, 0.004, 10, 22);
-      const bottomOutRing = new THREE.TorusGeometry(0.0205, 0.0032, 10, 24);
+      const tokenRing = new THREE.TorusGeometry(0.0252, 0.004, 10, 22);
+      const bottomOutRing = new THREE.TorusGeometry(0.0208, 0.0022, 10, 36);
       return { tokenRing, bottomOutRing };
     }, []);
 
@@ -441,7 +442,7 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
           <mesh
             geometry={overlayGeos.bottomOutRing}
             material={overlayMats.bottomOut}
-            position={[0, -0.145, 0]}
+            position={[0, X2_CAN_TOP_Y_M + 0.002, 0]}
             rotation={[Math.PI * 0.5, 0, 0]}
           />
         </group>

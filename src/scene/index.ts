@@ -5,14 +5,6 @@ export {
   type FullBikeRigHandle,
 } from './rigs/FullBikeEnduroRig';
 export {
-  CadChainstay,
-  CadFrontTriangle,
-  CadRocker,
-  CadSeatstay,
-  CadWheel,
-  CAD_WHEEL_BASE_RADIUS_M,
-} from './rigs/CadBikeParts';
-export {
   Fox38HybridRig,
   FloatX2HybridRig,
   SuperDeluxeCoilHybridRig,

@@ -7,7 +7,7 @@ origin/axis contracts in src/scene/rigs/rigTypes.ts:
   - public/models/super-deluxe-coil.glb (origin=upper eyelet, axis=-Y, E2E=0.230m, piggyback=+X)
 
 Usage:
-  blender --background --python scripts/convert-cad/build_suspension_glbs.py -- <extracted_dir> <obj_dir> <out_glb_dir>
+  blender --background --python scripts/convert-cad/build_suspension_glbs.py -- <extracted_dir> <obj_dir> <out_glb_dir> [fork|x2|coil]
 """
 
 import math
@@ -249,90 +249,131 @@ def build_fox_fork(stl_path: str, out_path: str):
 # ============================================================================
 # 2. Fox Float X2 (from fox_float_x2.obj -> public/models/float-x2.glb)
 # ============================================================================
+X2_CAD_EYE_TO_EYE_MM = 150.6  # bushing centres at x = 19.0 and x = -131.6
+X2_CAD_UPPER_EYE_X_MM = 19.0
+X2_CAD_SHAFT_RADIUS_MM = 12.5
+X2_EYE_TO_EYE_M = 0.230
+
+
+def shade_smooth_with_sharp_edges(obj, angle_deg: float = 32.0):
+    """Smooth shading that keeps machined edges crisp instead of smearing normals across them."""
+    obj.data.set_sharp_from_angle(angle=math.radians(angle_deg))
+
+
+def set_origin(obj, origin: Vector):
+    """Move the object's origin without moving its vertices, so a dial can turn about its axis."""
+    obj.data.transform(Matrix.Translation(-origin))
+    obj.location = origin
+
+
 def build_float_x2(obj_path: str, out_path: str):
     reset_scene()
     bpy.ops.wm.obj_import(filepath=obj_path, forward_axis="Y", up_axis="Z")
-    parts = [o for o in bpy.data.objects if o.type == "MESH"]
+    parts = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
 
-    # STEP (mm) -> Blender (m): upper eyelet at (0,0,0), axis=-Z (Three.js -Y), piggyback=+X
+    # The CAD is a scaled-down shock: 150.6 mm eye to eye with 12 mm bushings. One uniform scale to
+    # 230 mm keeps its proportions and leaves 83 mm of visible shaft, enough for the 65 mm stroke.
+    # STEP (mm) -> Blender (m): upper eyelet at the origin, axis = -Z (Three.js -Y), piggyback = +X.
+    # Mirrored in depth so the dials face +Z in Three.js, the side the default camera looks from.
+    k = X2_EYE_TO_EYE_M / X2_CAD_EYE_TO_EYE_MM
     m_step_to_blender = Matrix((
-        (0.0,  0.001,  0.0,   0.0),
-        (0.0,  0.0,   -0.001, 0.0),
-        (0.001, 0.0,   0.0,  -0.019),
-        (0.0,  0.0,    0.0,   1.0),
+        (0.0, k, 0.0, 0.0),
+        (0.0, 0.0, k, 0.0),
+        (k, 0.0, 0.0, -X2_CAD_UPPER_EYE_X_MM * k),
+        (0.0, 0.0, 0.0, 1.0),
     ))
-    apply_transform_to_meshes(parts, m_step_to_blender)
+    apply_transform_to_meshes(list(parts.values()), m_step_to_blender)
 
-    # Extend lower group outward so E2E = 0.230 m
-    lower_names = {"SPZ_SHOCK_LOWER", "SPZ_SHOCK_BUSH", "SPZ_SHOCK_VALVE", "SPZ_SHOCK_ADJUSTER_5"}
-    extend_z = -0.230 - (-0.1506)
-    m_ext = Matrix.Translation(Vector((0.0, 0.0, extend_z)))
-    for p in parts:
-        if p.name in lower_names:
-            apply_transform_to_meshes([p], m_ext)
-
-    # Kashima inner damper body bridging upper (-0.070) to lower (-0.175)
-    bpy.ops.mesh.primitive_cylinder_add(
-        vertices=36,
-        radius=0.0185,
-        depth=0.115,
-        location=(0.0, 0.0, -0.118),
-    )
-    kashima_tube = bpy.context.active_object
-    kashima_tube.name = "KashimaInnerBody"
-    parts.append(kashima_tube)
-
-    mat_kashima = make_pbr_mat("KashimaGold", (0.76, 0.56, 0.19, 1.0), 0.88, 0.19)
-    mat_black = make_pbr_mat("AnodizedBlack", (0.07, 0.08, 0.10, 1.0), 0.68, 0.28)
-    mat_sleeve = make_pbr_mat("EvolAirSleeve", (0.08, 0.09, 0.11, 1.0), 0.58, 0.30)
-    mat_blue = make_pbr_mat("FoxBlue", (0.07, 0.34, 0.86, 1.0), 0.78, 0.24)
-    mat_red = make_pbr_mat("FoxRed", (0.82, 0.10, 0.10, 1.0), 0.74, 0.26)
-    mat_brass = make_pbr_mat("BrassBushing", (0.78, 0.62, 0.16, 1.0), 0.82, 0.28)
-    mat_silver = make_pbr_mat("CncSilver", (0.76, 0.80, 0.84, 1.0), 0.90, 0.20)
+    mat_kashima = make_pbr_mat("KashimaGold", (0.76, 0.50, 0.15, 1.0), 0.88, 0.24)
+    mat_black = make_pbr_mat("AnodizedBlack", (0.07, 0.08, 0.10, 1.0), 0.60, 0.36)
+    mat_sleeve = make_pbr_mat("EvolAirSleeve", (0.045, 0.05, 0.06, 1.0), 0.50, 0.28)
+    mat_blue = make_pbr_mat("FoxBlue", (0.03, 0.20, 0.80, 1.0), 0.60, 0.28)
+    mat_red = make_pbr_mat("FoxRed", (0.75, 0.04, 0.05, 1.0), 0.60, 0.28)
+    mat_brass = make_pbr_mat("BrassBushing", (0.78, 0.62, 0.16, 1.0), 0.70, 0.34)
 
     g_upper = create_empty("upper")
     g_lower = create_empty("lower")
     g_air_sleeve = create_empty("air_sleeve", parent=g_lower)
 
-    for p in parts:
-        nm = p.name
-        if nm == "KashimaInnerBody":
-            p.data.materials.append(mat_kashima)
-            p.parent = g_upper
-            clean_and_decimate(p, 1.0)
-        elif nm == "SPZ_SHOCK_LOWER":
-            p.data.materials.append(mat_sleeve)
-            p.parent = g_air_sleeve
-            clean_and_decimate(p, 0.14)
-        elif nm in lower_names:
-            if "BUSH" in nm:
-                p.data.materials.append(mat_brass)
-            elif "ADJUSTER_5" in nm:
-                p.data.materials.append(mat_red)
-            else:
-                p.data.materials.append(mat_silver)
-            p.parent = g_lower
-            clean_and_decimate(p, 0.12)
-        else:
-            if "BUSH" in nm:
-                p.data.materials.append(mat_brass)
-            elif nm in ("SPZ_SHOCK_ADJUSTER_1", "SPZ_SHOCK_ADJUSTER_4"):
-                p.data.materials.append(mat_blue)
-            elif nm in ("SPZ_SHOCK_ADJUSTER_2", "SPZ_SHOCK_ADJUSTER_3"):
-                p.data.materials.append(mat_red)
-            else:
-                p.data.materials.append(mat_black)
-            p.parent = g_upper
-            clean_and_decimate(p, 0.10)
+    # name -> (material, parent, share of triangles kept)
+    layout = {
+        "SPZ_SHOCK_UPPER": (mat_black, g_upper, 0.30),
+        "SPZ_SHOCK_ADJUSTER_1": (mat_blue, g_upper, 0.12),
+        "SPZ_SHOCK_ADJUSTER_2": (mat_red, g_upper, 0.12),
+        "SPZ_SHOCK_ADJUSTER_3": (mat_blue, g_upper, 0.08),
+        "SPZ_SHOCK_ADJUSTER_4": (mat_blue, g_upper, 0.08),
+        "SPZ_SHOCK_BUSH_2": (mat_brass, g_upper, 0.06),
+        "SPZ_SHOCK_LOWER": (mat_sleeve, g_air_sleeve, 0.20),
+        "SPZ_SHOCK_ADJUSTER_5": (mat_red, g_lower, 0.03),
+        "SPZ_SHOCK_VALVE": (mat_black, g_lower, 0.05),
+        "SPZ_SHOCK_BUSH": (mat_brass, g_lower, 0.06),
+    }
+    assert set(layout) == set(parts), f"Unexpected STEP parts: {set(parts) ^ set(layout)}"
 
-    b1 = [p for p in parts if p.name == "SPZ_SHOCK_BUSH"][0]
-    b2 = [p for p in parts if p.name == "SPZ_SHOCK_BUSH_2"][0]
-    c1 = (world_bbox([b1])[0] + world_bbox([b1])[1]) * 0.5
-    c2 = (world_bbox([b2])[0] + world_bbox([b2])[1]) * 0.5
-    print(f"  [FloatX2] Upper eyelet Z={c2.z:.4f} m | Lower eyelet Z={c1.z:.4f} m | E2E={(c2.z - c1.z):.4f} m")
+    # The damper shaft is part of the same solid as the head: split it off so it can be gold
+    upper = parts["SPZ_SHOCK_UPPER"]
+    shaft_r = X2_CAD_SHAFT_RADIUS_MM * k
+    head_z = (-0.7 - X2_CAD_UPPER_EYE_X_MM) * k
+    bm = bmesh.new()
+    bm.from_mesh(upper.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    shaft_faces = [
+        f for f in bm.faces
+        if all(math.hypot(v.co.x, v.co.y) < shaft_r * 1.01 and v.co.z < head_z for v in f.verts)
+    ]
+    assert shaft_faces, "Damper shaft not found in SPZ_SHOCK_UPPER"
+    bmesh.ops.split(bm, geom=shaft_faces)
+    shaft_bm = bm.copy()
+    for mesh_bm, keep_shaft in ((bm, False), (shaft_bm, True)):
+        doomed = [
+            f for f in mesh_bm.faces
+            if all(math.hypot(v.co.x, v.co.y) < shaft_r * 1.01 and v.co.z < head_z for v in f.verts)
+            != keep_shaft
+        ]
+        bmesh.ops.delete(mesh_bm, geom=doomed, context="FACES")
+    shaft_mesh = bpy.data.meshes.new("KashimaShaft")
+    shaft_bm.to_mesh(shaft_mesh)
+    bm.to_mesh(upper.data)
+    bm.free()
+    shaft_bm.free()
+    shaft = bpy.data.objects.new("KashimaShaft", shaft_mesh)
+    bpy.context.collection.objects.link(shaft)
+    parts["KashimaShaft"] = shaft
+    layout["KashimaShaft"] = (mat_kashima, g_upper, 1.0)
 
-    join_group_by_material(g_upper, "x2_upper")
-    join_group_by_material(g_lower, "x2_lower")
+    for name, (mat, parent, ratio) in layout.items():
+        p = parts[name]
+        p.data.materials.clear()
+        p.data.materials.append(mat)
+        p.parent = parent
+        clean_and_decimate(p, ratio)
+        shade_smooth_with_sharp_edges(p)
+
+    # Adjusters stay separate nodes with their origin on their own axis, so the app can turn them
+    dials = {
+        "SPZ_SHOCK_ADJUSTER_1": "dial_blue",
+        "SPZ_SHOCK_ADJUSTER_2": "dial_red",
+        "SPZ_SHOCK_ADJUSTER_5": "dial_lower",
+    }
+    for name, node in dials.items():
+        mn, mx = world_bbox([parts[name]])
+        set_origin(parts[name], (mn + mx) * 0.5)
+        parts[name].name = node
+
+    def centre_z(name):
+        mn, mx = world_bbox([parts[name]])
+        return (mn.z + mx.z) * 0.5
+
+    e2e = centre_z("SPZ_SHOCK_BUSH_2") - centre_z("SPZ_SHOCK_BUSH")
+    can_top = world_bbox([parts["SPZ_SHOCK_LOWER"]])[1].z
+    print(f"  [FloatX2] E2E={e2e:.4f} m | visible shaft={world_bbox([shaft])[1].z - can_top:.4f} m | can top Y={can_top:.4f} m")
+    assert abs(e2e - X2_EYE_TO_EYE_M) < 5e-4
+
+    def is_dial(o):
+        return o.name.startswith("dial_")
+
+    join_group_by_material(g_upper, "x2_upper", keep_separate_pred=is_dial)
+    join_group_by_material(g_lower, "x2_lower", keep_separate_pred=is_dial)
     join_group_by_material(g_air_sleeve, "x2_sleeve")
     export_glb(out_path)
 
@@ -436,18 +477,24 @@ def main():
     idx = argv.index("--") + 1
     extracted_dir, obj_dir, out_glb_dir = argv[idx], argv[idx + 1], argv[idx + 2]
 
-    build_fox_fork(
-        os.path.join(extracted_dir, "Fox36.stl"),
-        os.path.join(out_glb_dir, "fox-fork.glb"),
-    )
-    build_float_x2(
-        os.path.join(obj_dir, "fox_float_x2.obj"),
-        os.path.join(out_glb_dir, "float-x2.glb"),
-    )
-    build_super_deluxe_coil(
-        os.path.join(obj_dir, "super_deluxe_coil.obj"),
-        os.path.join(out_glb_dir, "super-deluxe-coil.glb"),
-    )
+    # Optional 4th argument limits the run to one model: fork, x2 or coil
+    only = argv[idx + 3] if len(argv) > idx + 3 else None
+
+    if only in (None, "fork"):
+        build_fox_fork(
+            os.path.join(extracted_dir, "Fox36.stl"),
+            os.path.join(out_glb_dir, "fox-fork.glb"),
+        )
+    if only in (None, "x2"):
+        build_float_x2(
+            os.path.join(obj_dir, "fox_float_x2.obj"),
+            os.path.join(out_glb_dir, "float-x2.glb"),
+        )
+    if only in (None, "coil"):
+        build_super_deluxe_coil(
+            os.path.join(obj_dir, "super_deluxe_coil.obj"),
+            os.path.join(out_glb_dir, "super-deluxe-coil.glb"),
+        )
 
 
 if __name__ == "__main__":
