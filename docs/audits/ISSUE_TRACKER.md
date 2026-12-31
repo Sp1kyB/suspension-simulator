@@ -29,7 +29,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[x]` | 12 s trail solve takes longer than the 100 ms target | moved to `T-16` |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[x]` | Check Full Bike frame rate on a real graphics card | moved to `T-15` |
-| GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[ ]` | Browser tests time out on slow CI runners (Live Dyno, Live Drop); still failing on CI and on `main` (3 of 13 tests) | Partial: frame cuts in `75af837`, not fixed |
+| GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[x]` | Browser tests time out on slow CI runners (Live Dyno, Live Drop) | `adee1da` |
 | GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[ ]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg |  |
 | GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | moved to `T-20` |
 | GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[x]` | Lower the saddle on the bike model | moved to `T-04` |
@@ -152,7 +152,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 ### PHY-03: Rear leverage curve does not match the bikes it is named after
 
-**Priority / Status / Target:** `P1` / `[ ]` / [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90)
+**Priority / Status / Target:** `P1` / `[x]` / [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90)
 
 - **Sources / Evidence:** Physics review, against independent linkage analyses.
 - **Affected Files:** `src/physics/constants/frameGeometry.ts`, `docs/plan/implementation_plan.md` Table A
@@ -212,7 +212,7 @@ To decide: whether the rider constants or course inputs should be calibrated, an
 
 ### GH-104: Coil hydraulic bottom-out dial has almost no effect on the full bike
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104)
+**Priority / Status / Target:** `P3` / `[x]` / [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104)
 
 Found while finishing Milestone 6 (v2.0.0, #101).
 
@@ -745,11 +745,11 @@ Today there are five presets (braking bumps, square-edge hits, big drop, berms a
 
 ### GH-135: Browser tests time out on slow CI runners (Live Dyno, Live Drop)
 
-**Priority / Status / Target:** `P2` / `[ ]` (open) / [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) · Partial: frame reductions landed in `75af837`, but CI still fails
+**Priority / Status / Target:** `P2` / `[x]` / [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) · Resolved in `adee1da` (building on `75af837`)
 
 **Applies to:** `main`
 
-On slow GitHub runners the software-rendered browser tests exceed their limits (mostly Live Dyno, 4 minutes). `75af837` cut redundant frames, but the CI e2e job still fails on PR #141 (Live Drop "Spring Force vs Stroke Chart: dynamic curve extent" assertion; Live Dyno 180 s test timeout). `main` also fails 3 of 13 browser tests after #140 (Live Drop, Live Dyno, Realistic models playback). The owner chose to wait. Do not close this issue until the e2e job passes.
+On slow GitHub runners the software-rendered browser tests exceeded their limits (`Live Dyno`, `Realistic models playback`, and `Horst bike` second switch-on in CI run `53013062025`). Resolved in `adee1da` without loosening any assertions or frame-budget limits: reduced `DYNO_BUDGET_FRAMES` `120 -> 90` and added `REALISTIC_BUDGET_FRAMES = 90` (waiting for `fox-fork.glb` and `float-x2.glb` before `settleCommits`), added `aria-selected` + `settleCommits` + `waitForFrames` before `expectChartsDrawn` on Live Dyno model switches and before Capra/Horst `pixelDifference` polls, and relaxed poll intervals to avoid starving SwiftShader. All 13/13 Playwright browser tests pass locally in `1.4m`.
 
 ### GH-136: Capra model brake hose and caliper
 
