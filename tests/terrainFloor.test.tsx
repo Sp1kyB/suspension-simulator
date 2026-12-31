@@ -95,4 +95,67 @@ describe('TerrainFloor', () => {
     expect(Math.abs(floor.update(context, 9.005) - atLip)).toBeLessThan(0.05);
     floor.dispose();
   });
+
+  const trail = { scenarioId: 'squareEdgeHits' as const, riderSpeed_mps: 7.5 };
+  const context = { trail, wheelSetup: '29er' as const };
+
+  it('grids the floor both ways, with the longitudinal lines following the profile (T-02)', () => {
+    const floor = createTerrainFloor();
+    // 9 s into mixedEnduro is the drop lip, so the drawn stretch has real height in it
+    floor.update({ ...context, trail: { ...trail, scenarioId: 'mixedEnduro' } }, 9);
+    const lanes = floor.laneLines.geometry;
+    const pos = lanes.getAttribute('position');
+    const { start, count } = lanes.drawRange;
+    const lanesZ = new Set<number>();
+    let worst = 0;
+    let minY = Infinity;
+    let maxY = -Infinity;
+    for (let n = start; n < start + count; n += 2) {
+      const a = lanes.index!.getX(n);
+      const b = lanes.index!.getX(n + 1);
+      expect(pos.getZ(a)).toBe(pos.getZ(b));
+      expect(pos.getX(b)).toBeGreaterThan(pos.getX(a));
+      lanesZ.add(pos.getZ(a));
+      minY = Math.min(minY, pos.getY(a));
+      maxY = Math.max(maxY, pos.getY(a));
+      // Midway along the segment it still lies just above the surface
+      const x = (pos.getX(a) + pos.getX(b)) / 2 + floor.group.position.x;
+      const y = (pos.getY(a) + pos.getY(b)) / 2;
+      worst = Math.max(worst, Math.abs(y - floorHeightAt(floor.surface, x) - 0.002));
+    }
+    expect([...lanesZ].sort((p, q) => p - q)).toEqual(Array.from({ length: 17 }, (_, k) => -4 + k / 2));
+    expect(worst).toBeLessThan(0.0005);
+    expect(maxY - minY).toBeGreaterThan(0.03);
+
+    const cross = floor.crossLines.geometry.getAttribute('position');
+    // 16 pieces per cross line: one 8 m piece reaching behind the camera is not drawn in software WebGL
+    for (let v = 0; v < 32; v += 2) {
+      expect(cross.getZ(v + 1) - cross.getZ(v)).toBeCloseTo(0.5, 6);
+    }
+    expect(cross.getX(32) - cross.getX(0)).toBeCloseTo(0.25, 5);
+    expect(floor.crossLines.geometry.drawRange.count).toBeGreaterThan(100);
+    floor.dispose();
+  });
+
+  it('realistic ground swaps in a repeatable dirt texture without the grid, and back (T-05)', () => {
+    const floor = createTerrainFloor();
+    floor.update(context, 3);
+    const plain = floor.surface.material;
+    floor.setRealistic(true);
+    const textured = floor.surface.material as THREE.MeshLambertMaterial;
+    expect(textured.map).toBeInstanceOf(THREE.DataTexture);
+    expect(floor.crossLines.visible || floor.laneLines.visible).toBe(false);
+    const other = createTerrainFloor();
+    other.setRealistic(true);
+    const again = (other.surface.material as THREE.MeshLambertMaterial).map as THREE.DataTexture;
+    expect(again.image.data).toEqual((textured.map as THREE.DataTexture).image.data);
+
+    floor.setRealistic(false);
+    expect(floor.surface.material).toBe(plain);
+    expect(floor.crossLines.visible && floor.laneLines.visible).toBe(true);
+    floor.setRealistic(true);
+    expect(floor.surface.material).toBe(textured);
+    floor.dispose();
+    other.dispose();
+  });
 });

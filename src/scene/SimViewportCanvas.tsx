@@ -117,6 +117,7 @@ export function SceneContent({
     }
   }, [capraModel]);
 
+  const realisticGround = useSimConfigStore((s) => s.realisticGround);
   const horstModel = useSimConfigStore((s) => s.horstModel);
   useEffect(() => {
     if (horstModel) {
@@ -175,7 +176,7 @@ export function SceneContent({
 
       {viewportMode === 'fullBike' ? (
         <group ref={worldRef} name="terrain-world">
-          <TerrainFloor ref={terrainRef} />
+          <TerrainFloor ref={terrainRef} realistic={realisticGround} />
           <FullBikeEnduroRig
             ref={fullBikeRef}
             wheelSetup={wheelSetup}
@@ -238,6 +239,9 @@ export function SimViewportCanvas({
       <ViewportErrorBoundary driveClock={driveClock}>
         <Canvas
           dpr={[1, 2]}
+          // Whole CSS pixels: three.js rounds a fractional size one way on resize and another after an
+          // off-screen pass (the studio environment), which shifts the picture and the grid lines
+          resize={{ offsetSize: true }}
           camera={{ fov: 35, near: 0.05, far: 40, position: [0.22, 0.72, 2.38] }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
