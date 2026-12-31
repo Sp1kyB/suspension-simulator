@@ -1,6 +1,6 @@
 # Plan: Full-Bike Solver, Rider Model & Terrain Floor (Milestone 6)
 
-> **Status:** plan only. Nothing here is built. The other plan documents describe the current code.
+> **Status:** built, `M6-01` to `M6-09`. Gate 4 results are in [§9](#9-verification-gate-4).
 > **Sources:** [physics review of `v1.1.0`](../audits/physics-review-v1.1.0.md), [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) and [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89).
 > **Companion Docs:** [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md) · [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) · [TASKS.md](../../agent/TASKS.md)
 
@@ -71,7 +71,7 @@ Changing the selected component swaps the displayed results only. Rider mass, wh
 
 ## 7. Contract changes
 
-`src/types/**` is frozen, so `M6-01` needs the owner's sign-off ([#83](https://github.com/Sp1kyB/suspension-simulator/issues/83)). New messages are added next to the old ones, which stay: Live Dyno and `1:1 Direct Bench` still use them (§5).
+`src/types/**` is frozen, so `M6-01` needed the owner's sign-off, given on 2026-12-30 ([#83](https://github.com/Sp1kyB/suspension-simulator/issues/83)). New messages are added next to the old ones, which stay: Live Dyno and `1:1 Direct Bench` still use them (§5).
 
 | Type | Change |
 | :--- | :--- |
@@ -90,7 +90,7 @@ Changing the selected component swaps the displayed results only. Rider mass, wh
 
 Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact files and commands are in [agent/TASKS.md](../../agent/TASKS.md).
 
-- **`M6-01` `[Carbon]` Contracts:** Add the §7 types. Blocked until the owner approves changing `src/types/**`.
+- **`M6-01` `[Carbon]` Contracts:** Add the §7 types.
 - **`M6-02` `[Carbon]` Full-bike solver, rider locked to the frame:** `FullBikeSolver` in `src/physics/solvers/fullBikeSolver.ts`, reusing the current substep tiers. The stiffer end sets the substep for the whole bike.
 - **`M6-03` `[Carbon]` Rider model:** `src/physics/components/riderBody.ts`, §4.
 - **`M6-04` `[Carbon]` Live Drop Test on the full bike:** both wheels land together; Live Dyno stays single-end.
@@ -111,3 +111,22 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 7. *Floor:* its height at $v t$ equals the front end's `terrainZ_m` within `1 mm` on every course at `2.0`, `7.5` and `15.0 m/s`.
 8. *Speed:* `0` React commits over 300 frames, and a `12 s` trail solve under `100 ms` in the worker.
 9. *Edge cases:* no fault or visible jump when scrubbing to the first or last sample, changing speed during playback, switching the selected component mid-drop, using a `45 kg` or `120 kg` rider, or switching to the mullet.
+
+**Results (2026-12-31):** items 1–7 and 9 pass, and so does the React commit half of item 8. The solve time half does not on the 4-core test machine: `125 ms` in Node and `135 ms` in the Chromium worker once warm. Commit `fade3e5`, where `94 ms` was first recorded, takes `127–130 ms` on the same machine, so this is the machine and not a slowdown.
+
+A new rider speed or course keeps the playhead's time, so the bike moves to the place on the new run that it reaches at that time.
+
+### Golden scenarios
+
+Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er. The mullet is within `0.5` points everywhere. The model matches `half.mjs` within `0.02` points on all five courses. Nothing bottoms out.
+
+| Course | Fork + Float X2 | Fork + Super Deluxe Coil | Single-end model (fork / X2 / coil) | Peak rider g |
+| :--- | :--- | :--- | :--- | :--- |
+| Braking Bumps | `33.7%` / `45.3%` | `33.7%` / `44.1%` | `44.8%` / `52.1%` / `50.8%` | `1.1` |
+| Square-Edge Hits | `36.1%` / `52.7%` | `36.0%` / `52.8%` | `71.5%` / `82.6%` / `86.3%` | `1.5` |
+| Big Drop | `72.6%` / `76.7%` | `71.8%` / `87.3%` | `98.7%` / `98.0%` / `98.8%` | `3.3` |
+| Berms / G-Outs | `50.7%` / `65.1%` | `50.7%` / `76.5%` | `52.0%` / `63.9%` / `75.0%` | `0.6` |
+| Mixed Enduro | `71.2%` / `75.5%` | `70.3%` / `86.8%` | `97.7%` / `97.3%` / `98.1%` | `3.2` |
+
+- **No value was retuned.** The lower travel comes from the rider's legs, not from a component, and there is no ride data to tune against.
+- **Hydraulic bottom-out barely matters now.** Position 1 to 5 changes Big Drop travel by `0.3` points, because the coil stops short of the end of its stroke. It was calibrated on the single-end model, where position 1 bottomed out.

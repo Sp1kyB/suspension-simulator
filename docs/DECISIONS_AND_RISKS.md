@@ -11,7 +11,7 @@
 
 | ID | Decision | Rationale | Rejected Alternatives |
 | :--- | :--- | :--- | :--- |
-| **ADR-P1** | **Hybrid Simulation Execution** — Pre-computed deterministic runs for Trail Scenarios + Live interactive Dyno/Drop Test mode. | Pre-computation (measured `~20–50 ms` in Web Worker) enables instant scrubbing, exact A/B ghost alignment, and full-run KPIs; Live Mode adds manual drop trigger (`0.5–2.0 m`), dyno shaker (`0.5–15 Hz`), and live-tunable dials. | Pure live-streaming only (breaks scrubbing & upfront KPIs); pure pre-computed only (no real-time dial experimentation). |
+| **ADR-P1** | **Hybrid Simulation Execution** — Pre-computed deterministic runs for Trail Scenarios + Live interactive Dyno/Drop Test mode. | Pre-computation (`~20–50 ms` in Web Worker for one end, `~0.1–0.2 s` for the full bike) enables instant scrubbing, exact A/B ghost alignment, and full-run KPIs; Live Mode adds manual drop trigger (`0.5–2.0 m`), dyno shaker (`0.5–15 Hz`), and live-tunable dials. | Pure live-streaming only (breaks scrubbing & upfront KPIs); pure pre-computed only (no real-time dial experimentation). |
 | **ADR-P2** | **2-DOF MVP → 4-DOF Ready Architecture** — Start with single-end 2-DOF quarter-bike; freeze 1D shaft & kinematics ports for future 4-DOF half-bike. | Isolates tuning interdependencies cleanly in MVP while allowing future front+rear heave/pitch + wheelbase delay without rewriting force laws or 3D rigs. | Building 4-DOF from day 1 (high tuning complexity); hardcoding 2-DOF wheel-rate math into spring/damper modules. |
 | **ADR-P3** | **Procedural Three.js Assets; Post-MVP X-Ray Cutaway** — Generate all 3D forks, shocks, coils, and bike links parametrically in Three.js; structure internal pistons/tokens cutaway-ready now, defer X-ray shader to post-MVP. | Eliminates external `.glb`/CAD rigging brittleness for dynamic stroke, token counts, and helical coil compression while keeping MVP focused. | External static `.glb` models; blocking MVP on custom cutaway shaders. |
 | **ADR-P4** | **Fox 38 Damper Variant Toggle (`GRIP2` \| `GRIP X2`)** — Support both dampers inside the Fox 38 view rather than separate dropdown entries. | Keeps primary selector clean (3 platforms) while allowing direct A/B ghost comparison of GRIP2 (`16` LSC clicks, higher cross-talk) vs. GRIP X2 (`18` LSC clicks, 24 mm 23-shim valve). | Supporting only one revision; cluttering top dropdown with 4 models. |
@@ -19,12 +19,12 @@
 | **ADR-P6** | **Desktop-First Dashboard (`≥1280×800`) & Fixed-Axis Canvas Charts** — Lock chart axes to per-platform physical domains using Canvas 2D (`uPlot` + overlay). | High-density engineering telemetry + WebGL needs desktop width; locked axes keep A/B shifts visually honest (out-of-range forces show an edge indicator instead of auto-scaling). | Mobile/tablet responsive layouts; React SVG charting (`Recharts`/`Visx`); auto-scaling axes. |
 | **ADR-P7** | **Dual Wheel-Setup Profiles (`29er` \| `mullet`)** — Support Full 29er (`29" F / 29" R`, default) and Dedicated Mullet/MX (`29" F / 27.5" R`, Santa Cruz Nomad V6 Size L High reference) via a Top Control Bar segmented toggle. | Enables direct A/B ghost comparisons of 29" vs. 27.5" rear wheel geometry, unsprung mass, and contact-patch filtering while rendering both wheel radii to scale flush on `z = 0`. | Hardcoding a single 29er-only chassis geometry table. |
 
-### Milestone 6 Decisions (Planned, From the `v1.1.0` Physics Review)
+### Milestone 6 Decisions (Built, From the `v1.1.0` Physics Review)
 
 | ID | Decision | Rationale | Rejected Alternatives |
 | :--- | :--- | :--- | :--- |
 | **ADR-P8** | **Always Simulate Both Ends; Selection Only Changes the Graphs** — In-frame runs solve the fork and the fitted shock together. Replaces the single-end part of ADR-P2; the `1:1` bench stays single-end. | A frozen end is not how a bike behaves, and choosing what to look at should not change the physics ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)). | Two separate single-end solves (both ends move, but frame pitch and coupling stay wrong). |
-| **ADR-P9** | **Rider on Sprung Legs and Arms** — One rider mass with height and pitch, joined at pedals and bars. Built together with ADR-P8. | A rigid rider overstates impact travel: Square-Edge fork peak is `71%` rigid against `35%` in the review's reference model ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). | Rigid rider (current); full jointed-body model (many more constants, no public data to set them). |
+| **ADR-P9** | **Rider on Sprung Legs and Arms** — One rider mass with height and pitch, joined at pedals and bars. Built together with ADR-P8. | A rigid rider overstates impact travel: Square-Edge fork peak is `71%` rigid against `35%` in the review's reference model ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). | Rigid rider (used until `v2.0.0`); full jointed-body model (many more constants, no public data to set them). |
 | **ADR-P10** | **Basic Terrain Floor From the Graph's Own Profile** — One plain surface in Full Bike view, at true scale, built from the solver's terrain function. Replaces the "no 3D trail" rule. | Shows what each wheel is hitting, and cannot disagree with the graph because both read the same function. | Modelled trail with scenery; keeping a flat ground plane. |
 
 ### Milestone 7 Decisions (Planned, Hybrid CAD Models & Dual Linkage)
@@ -81,14 +81,18 @@ Verified OEM specs (`[VERIFIED OEM]` — Fox `ridefox.com`, SRAM/RockShox manual
 | **Mixed Enduro Course Layout** | Chatter `7.5–26.25 m`, berm `30–43.5 m`, roots `47.25–63.75 m` (hits at `48.0 / 53.25 / 58.5 m`), `1.2 m` drop lip at `67.5 m` with a `0.1 m` face, flat `1.2 m` deck before it. | Reproduces the §2.3 segment times at `7.5 m/s`; hit spacing and impact speed scale with rider speed. |
 | **Mullet (`27.5"` Rear) Offset Constants** | `rearWheelRadius_m = 0.353 m` (`~19 mm` smaller than `29"`), `P_axle0 = (-435.0, +9.0) mm` (preserving `344 mm` BB height & `63.9°` HTA), `m_u,r = 5.20 kg` (`-0.15 kg` wheel/tyre delta), `L_patch,r = 0.063 m`. | Aligns with verified Santa Cruz Nomad V6 Size L High MX geometry (`63.8°` HTA, `443 mm` CS, `27 mm` BB drop, `1269 mm` WB) and renders both wheels flush on `z = 0`. |
 
-### Planned Rider & Full-Bike Constants (Milestone 6)
+### Rider & Full-Bike Constants (Milestone 6)
 
-Not in the code yet. Values and sources are in [full-bike-rider-terrain.md](./plan/full-bike-rider-terrain.md).
+In `src/physics/constants/oemSpecs.ts` unless noted. Sources are in [full-bike-rider-terrain.md](./plan/full-bike-rider-terrain.md).
 
-| Parameter Group | Planned Values, all `[CALIBRATED ESTIMATE]` | Acceptance Check |
+| Parameter Group | Values, all `[CALIBRATED ESTIMATE]` | Acceptance Check |
 | :--- | :--- | :--- |
-| **Rider Body** | `0.943` of kitted rider mass; `2.75 Hz`; damping ratio `0.35`; legs/arms `85/15%`; hands `0.50 m` ahead of the pedals; pitch inertia `8 kg·m²` | Gate 4 checks 2, 3 and 5. No rider measurement is available to confirm the values. |
-| **Frame Body** | Centre `0.15 m` ahead of the bottom bracket; pitch inertia `0.9 kg·m²` | Gate 4 checks 1 and 2. |
+| **Rider Body** | `RIDER_SPRUNG_MASS_FRACTION = 0.943` of kitted rider mass; `RIDER_NATURAL_FREQ_HZ = 2.75`; `RIDER_DAMPING_RATIO = 0.35`; `RIDER_LEG_SHARE` / `RIDER_ARM_SHARE = 0.85 / 0.15`; `RIDER_PEDAL_X_M = 0`, `RIDER_BAR_X_M = 0.50 m`; `RIDER_REF_INERTIA_KGM2 = 8` at `RIDER_REF_MASS_KG = 74`, scaling with mass | Gate 4 checks 2, 3 and 5. No rider measurement is available to confirm the values. |
+| **Frame Body** | `FRAME_CG_X_M = 0.15 m` ahead of the bottom bracket; `FRAME_PITCH_INERTIA_KGM2 = 0.9` | Gate 4 checks 1 and 2. |
+| **Fork Friction Substep Band** | `STRIBECK_WALL_VEL_BAND_MPS = 0.006 m/s` in `fullBikeSolver.ts`: `8 kHz` steps while the fork's shaft is nearly still | Gate 4 checks 4 and 5. The light frame made `4 kHz` unstable there. |
+| **Rider Figure (drawing only)** | Limbs `0.45 m` thigh and shin, `0.32 m` upper arm and forearm; hip, shoulder and head positions in `RiderFigure.tsx` | Feet and hands within `1 mm` of pedals and bars. No effect on the physics. |
+
+**`M6-09` recheck:** all values were kept. Moving to the full bike lowers stock Big Drop travel from about `98%` to `72%` (fork), `77%` (Float X2) and `87%` (coil), so nothing bottoms out at 75 kg. The hydraulic bottom-out and end-stop values above were calibrated on the single-end model and still hold there: position 1 no longer bottoms out in a full-bike Trail Run. Golden values are pinned in `tests/physics/goldenFullBike.test.ts`.
 
 --- | :--- |
 | Fox 38 GRIP2 base rebound at 75 kg: LSR `8`, HSR `6` clicks out | [2021 36/38 manual](https://tech.ridefox.com/bike/owners-manuals/1082/fork--2021-36mm-or-38mm), 73–77 kg row: LSR `6`, HSR `5` |

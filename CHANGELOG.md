@@ -6,26 +6,29 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
-## [1.2.0] - Unreleased (PR #99)
+## [2.0.0] - Unreleased
 
-Changes since `v1.1.0`. Milestone 6 (full bike, rider, terrain floor) is partly built: the solver and rider model exist but are not yet wired into the app, so the UI still runs the single-end solver. Three spring estimates changed, so sag, travel and force results differ from `v1.1.0`; the Fox 38 GRIP2 rebound dials are renumbered, and the rest is documentation, tests and repository work.
+**Milestone 6: the full bike, a moving rider and a terrain floor.** Changes since `v1.1.0`, including the `1.2.0` work merged in PR #99, which was never published. Trail Runs and Drop Tests now simulate both ends of the bike with a rider on springy legs, so travel, g and force results are not comparable with `v1.1.0`. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)).
 
 ### Added
-- **Milestone 6, tasks `M6-01` to `M6-03` (not yet used by the app):**
-  - Contracts in `src/types/**` (owner approved): `BikeSetupTuning`, `ChassisSlab`, `ChassisSampleCursor`, `RiderKpiSummary`, `EndRunResult`, six new `BikePoseSnapshot` fields, `dof` now `2 | 6`, and new `PRECOMPUTE_BIKE_RUN`, `START_LIVE_BIKE`, `PATCH_BIKE_PARAMS`, `BIKE_RUN_COMPLETE` and `BIKE_LIVE_TICK` worker messages next to the old ones.
-  - `FullBikeSolver` (`src/physics/solvers/fullBikeSolver.ts`): 12-state frame, wheels and rider solver, both ends solved together, rear wheel sees the terrain `L_wb / v` later, stiffer end sets the substep.
-  - Rider model (`src/physics/components/riderBody.ts`): rider mass on sprung legs and arms. All constants are `[CALIBRATED ESTIMATE]`.
-  - Tests: `tests/physics/fullBikeSolver.test.ts` and `tests/physics/riderModel.test.ts` (82 tests). Peak travel is within 0.01 point of the `half.mjs` reference; a 12 s trail solve takes about 94 ms.
-  - Still to build: live full-bike Drop Test (`M6-04`), worker and KPI wiring (`M6-05`), selector and store changes (`M6-06`), terrain floor (`M6-07`), rider figure (`M6-08`), tuning recheck and release (`M6-09`).
+- **Both ends always move.** The fork, the fitted shock, the frame and the rider are solved together, and the rear wheel meets each bump `0.17 s` after the front at `7.5 m/s`. Choosing a component changes only the graphs, dials and cards ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)).
+- **A rider on springy legs and arms** ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). The g card shows the rider's g on full-bike runs and the frame's g on the bench. All rider values are estimates.
+- **Full-bike Drop Test.** Both wheels land together, and dials, shock, wheels and rider can change mid-drop.
+- **Terrain floor** in Full Bike view, at true scale, built from the same profile as the graph.
+- **Rider figure** that follows the simulated rider, feet on the pedals and hands on the bars.
+- Pinned baselines keep both ends of the bike.
+- Contracts in `src/types/**` (owner approved): both-ends setups, results and worker messages, next to the single-end ones that Live Dyno and the `1:1` bench still use.
+- Golden tests for the full bike on all five courses, and tests for the edge cases in Gate 4 item 9.
 - [`LICENSE`](./LICENSE): all rights reserved, no open-source licence ([#81](https://github.com/Sp1kyB/suspension-simulator/issues/81)).
 - Golden tests: closing low-speed compression cuts dive in a 0.2-0.4 s compression for every damper, wheel setup and 75-115 kg rider. The slight extra dive on the berm course for heavier riders comes from the rollers overlapping the berm load and is expected ([#47](https://github.com/Sp1kyB/suspension-simulator/issues/47)).
 - [Physics and maths review of `v1.1.0`](./docs/audits/physics-review-v1.1.0.md), with its findings filed as issues [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) under the new `physics` label.
-- [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): a full-bike solver with both ends active, a rider model and a basic terrain floor. Not built yet.
+- [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): the specification, with Gate 4 results and golden numbers.
 - [Plan for Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md): hybrid Draco `.glb` CAD suspension & bike rigs plus a `[4-Bar Horst | 6-Bar Enduro]` linkage toggle. Not built yet.
 
 ### Changed
+- Stock bikes use less travel with a rider who can absorb hits. Big Drop peaks at 75 kg are about `72%` on the fork, `77%` on the Float X2 and `87%` on the coil, where the single-end model gives about `98%`. Nothing bottoms out on stock dials ([all numbers](./docs/plan/full-bike-rider-terrain.md#golden-scenarios)).
 - Air springs use a dynamic exponent of `1.3` instead of `1.2`, a better fit for fast hits ([#93](https://github.com/Sp1kyB/suspension-simulator/issues/93)). Static sag is unaffected.
-- Fox 38 base air volume estimate raised from `182` to `195 cc`, so five volume spacers give an `8:1` compression ratio instead of `26:1` ([#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)). The stock fork now just reaches the `98%` bottom-out mark on the Big Drop (`98.7%` peak, was `97.8%`).
+- Fox 38 base air volume estimate raised from `182` to `195 cc`, so five volume spacers give an `8:1` compression ratio instead of `26:1` ([#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)). In the single-end model the stock fork now just reaches the `98%` bottom-out mark on the Big Drop (`98.7%` peak, was `97.8%`).
 - The coil shock includes the push of its `200 PSI` gas reservoir, about `108 N` on an estimated `10 mm` shaft ([#94](https://github.com/Sp1kyB/suspension-simulator/issues/94)).
 - Stock static sag at 75 kg is now: Fox 38 `20.0%` (was `19.3%`), Super Deluxe Coil `27.8%` (was `30.3%`), Float X2 unchanged at `29.6%`.
 - Fox 38 GRIP2 base rebound at 75 kg is now LSR `6`, HSR `5` clicks out, as in Fox's manual (was `8` and `6`). Damping at the stock setting is unchanged; other click positions and the recommended GRIP2 rebound clicks damp differently ([#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
@@ -38,6 +41,11 @@ Changes since `v1.1.0`. Milestone 6 (full bike, rider, terrain floor) is partly 
 - Changelog: PR #85 commits listed, a description for every `v1.1.0` commit, and size figures for merge commits.
 - Versioning policy describes GitHub Releases and post-`1.0.0` SemVer.
 - A missing page icon logged a 404 in the browser console, which failed the Playwright smoke tests in full Chromium.
+
+### Known issues
+- A `12 s` full-bike run takes about `135 ms` in the Chromium worker on the 4-core test machine, over the `100 ms` Gate 4 target.
+- The coil's hydraulic bottom-out dial changes Big Drop travel by only about `0.3` points, because the shock no longer reaches the end of its stroke there.
+- The rider values have no measurement behind them. Compare setups rather than trusting absolute travel.
 
 ### Commit-by-Commit Log
 
@@ -57,12 +65,36 @@ Changes since `v1.1.0`. Milestone 6 (full bike, rider, terrain floor) is partly 
 | `230426a` | `docs(audits)` | Preserve raw Antigravity `v1.0.0` audit report | 2 files (`+313/-2`) | Added the report and listed it in the audits index. |
 | `88c102b` | `docs(plan)` | List Milestone 7 in `DEVELOPMENT-PLAN.md` | 1 file (`+2/-1`) | Added the roadmap row. |
 | `7dea423` | `docs(audits)` | Preserve unified `v1.0.0` triage and strategy report | 3 files (`+780/-2`) | Added the merged 75-finding report and linked it from the audits index. |
+| `178bd9c` | `docs` | Link the Milestone 7 plan and list branch commits | 3 files (`+9/-2`) | Added the rows above and links to the plan. |
+| `06aecf6` | `merge` | Merge PR #98 from `Sp1kyB/claude/project-thread-fo8mov` | 41 files (`+1788/-48`) | Merged the physics review, the audits and the Milestone 6 and 7 plans into `main`. |
+| `f15e47b` | `feat(M6-01)` | Add full-bike, rider and both-ends contracts | 4 files (`+131/-10`) | New setup, result, chassis and message types in `src/types/**`. |
+| `e508697` | `feat(M6-02)` | Implement the 6-DOF `FullBikeSolver` with rear terrain delay | 3 files (`+1723/-0`) | Added the solver with the rider locked to the frame, and its tests. |
+| `22bf1da` | `fix(tests)` | Test LSC dive with a short compression (#47) | 1 file (`+65/-2`) | Isolated the low-speed compression dial from the berm rollers. |
+| `566fe67` | `fix(repo)` | Name the Fox 38 Factory trim and add `LICENSE` (#80, #81) | 6 files (`+25/-4`) | Corrected the docs and added the all-rights-reserved licence. |
+| `bebdd08` | `docs(handoff)` | Record #47, #80, #81 and the research | 2 files (`+14/-6`) | Updated the handoff log and changelog. |
+| `fade3e5` | `feat(M6-03)` | Add the sprung rider body to `FullBikeSolver` | 6 files (`+1100/-54`) | Added `riderBody.ts`, its constants and the checks against `half.mjs`. |
+| `8243d9d` | `fix(physics)` | Air exponent, fork volume and coil gas force (#93, #94, #97) | 14 files (`+158/-63`) | Changed three spring estimates and the tests and docs that depend on them. |
+| `023aa3f` | `docs(agent)` | Record `M6-01` to `M6-03` progress | 2 files (`+11/-10`) | Updated the task board and handoff log. |
+| `2f178cf` | `fix(data)` | GRIP2 rebound clicks and X2 verification tags (#87, #95) | 11 files (`+53/-26`) | Matched Fox's manual and relabelled two Float X2 values. |
+| `201d3f9` | `docs(handoff)` | Record the commit for #87 and #95 | 1 file (`+1/-1`) | Added the commit hash. |
+| `10b44ca` | `merge` | Add Milestone 6 progress to PR #99 | 13 files (`+2911/-20`) | Merged `M6-01` to `M6-03` into the fixes branch. |
+| `ad4164d` | `chore(release)` | Bump to `1.2.0` | 3 files (`+11/-5`) | Set the version, which was never published. |
+| `99212e5` | `merge` | Merge PR #99 from `Sp1kyB/claude/project-thread-qqyg4i` | 29 files (`+3227/-116`) | Merged the fixes and `M6-01` to `M6-03` into `main`. |
+| `0f670b4` | `fix(lint)` | Drop an unused initial value in `FullBikeSolver` | 1 file (`+1/-1`) | Cleared a lint error. |
+| `33a987b` | `feat(M6-04)` | Run the Live Drop Test on the full bike | 3 files (`+300/-21`) | Added `FullBikeLiveStepper` and its tests. |
+| `ba518bc` | `feat(M6-05)` | Worker messages for full-bike runs and live drops | 3 files (`+368/-30`) | Added the both-ends requests and replies to the worker and its client. |
+| `db2ffab` | `fix(M6-04)` | Leave the solver state untouched when a live setup is patched | 1 file (`+3/-26`) | Removed a re-basing step that moved the bike. |
+| `de1f9ef` | `feat(M6-06)` | Selecting a component changes only the graphs, dials and cards | 15 files (`+1073/-150`) | The app now runs the full bike in Trail Run and Drop Test. |
+| `4a3fead` | `docs(agent)` | Mark `M6-04` to `M6-06` done | 1 file (`+3/-3`) | Updated the task board. |
+| `be66786` | `feat(M6-07,M6-08)` | Terrain floor and rider figure in the Full Bike view | 10 files (`+635/-31`) | Added both to the 3D scene, with tests. |
+| `1169d51` | `docs(agent)` | Mark `M6-07` and `M6-08` done | 1 file (`+2/-2`) | Updated the task board. |
+| `3e3bd09` | `fix(M6-08)` | Pitch the rider figure about the solver's rider centre | 4 files (`+217/-3`) | Moved the pivot from `0.20 m` to about `0.04 m` ahead of the bottom bracket, and added the Gate 4 edge-case tests. |
+| `5bf9a07` | `test(M6-09)` | Pin golden scenarios on the full bike | 2 files (`+177/-0`) | Added `goldenFullBike.test.ts` and Mixed Enduro to the `half.mjs` check. |
 
 ### Planned
 
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
 
-- **Full-Bike Solver, Rider Model & Terrain Floor:** Now [Milestone 6](./docs/plan/full-bike-rider-terrain.md).
 - **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
@@ -339,6 +371,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v1.1.0...main
+[2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0
 [1.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.1.0
 [1.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.0.0
 [0.4.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v0.4.0

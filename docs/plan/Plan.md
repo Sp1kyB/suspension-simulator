@@ -31,7 +31,7 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 
 - **DOF Scope & Upgrade Path:**
   - **Phase 1 / MVP:** Start with a **single-end 2-DOF quarter-bike model** (sprung rider/frame mass + unsprung wheel/lower mass with tyre compliance) so tuning effects on the selected component are isolated and clear.
-  - **Phase 2 / Milestone 6 (planned):** Replace the single-end model for in-frame runs with a **full-bike model**. It has four motions for the bike (frame height, frame pitch, front wheel, rear wheel) and two for the rider (height and pitch). See [full-bike-rider-terrain.md](./full-bike-rider-terrain.md).
+  - **Phase 2 / Milestone 6 (built):** Replace the single-end model for in-frame runs with a **full-bike model**. It has four motions for the bike (frame height, frame pitch, front wheel, rear wheel) and two for the rider (height and pitch). See [full-bike-rider-terrain.md](./full-bike-rider-terrain.md).
     - **Both ends are always simulated.** The fork and the fitted shock both move in every in-frame run ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)).
     - **Selecting a fork or shock changes only the graphs, dials and KPI cards.** It never changes the physics or restarts the run. Fitting a different shock (Float X2 or Super Deluxe Coil) is a setup change and does recompute.
     - **Rider model:** a rider mass carried on the pedals and bars by springy, damped legs and arms, not bolted to the frame ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). Rider constants are `[CALIBRATED ESTIMATE]`.
@@ -65,10 +65,10 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 #### Functional Features
 1. **Dual-Mode 3D Visualisation:**
    - **Isolated Component Mode:** Interactive 3D view of the selected fork or shock compressing through its stroke.
-   - **Full Bike Mode:** Simplified, articulated 3D full-suspension MTB showing the selected suspension mounted in context, accurately reflecting static sag, exact closed-loop 4-bar linkage movement (zero eyelet detachment), and chassis reaction. (Until Milestone 6, the unselected end stays passive at static sag. From Milestone 6, both ends and a simple rider figure move from the solver.)
+   - **Full Bike Mode:** Simplified, articulated 3D full-suspension MTB showing the selected suspension mounted in context, accurately reflecting static sag, exact closed-loop 4-bar linkage movement (zero eyelet detachment), and chassis reaction. (Both ends and a simple rider figure move from the solver. On the Live Dyno and the `1:1` bench, the unselected end stays passive at static sag.)
 2. **Terrain & Obstacle Track (Input Signal + Basic Floor):**
    - Mathematical height-vs-distance profile (contact-patch filtered) plus external G-load channel fed into the wheel contact patch.
-   - **Basic 3D floor (Milestone 6, planned):** Full Bike view shows a plain floor whose shape is the same terrain profile as the Travel vs. Time graph, moving under the wheels in step with the playhead. It is one simple surface: no scenery, textures or trail modelling.
+   - **Basic 3D floor (Milestone 6):** Full Bike view shows a plain floor whose shape is the same terrain profile as the Travel vs. Time graph, moving under the wheels in step with the playhead. It is one simple surface: no scenery, textures or trail modelling.
    - Selectable test scenarios: *Braking Bumps / Stutter Chatter* (packing & rebound), *Square-Edge Rock/Root Hits* (HSC), *Big Drop / Flat Landing* (bottom-out, HBO & tokens), *Berms / G-Outs* (mid-stroke support & LSC), and *Mixed Trail Run*.
    - Playback controls: play/pause, slow-motion (`0.1×–1.0×`), scrubbable timeline, and rider forward speed—plus mode switch to **Live Dyno / Drop Test**.
 3. **Suspension Selector & Context-Aware Tuning Controls:**
