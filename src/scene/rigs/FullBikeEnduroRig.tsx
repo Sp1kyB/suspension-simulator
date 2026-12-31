@@ -15,7 +15,7 @@ import { getFrameGeometry } from '../../physics/constants/frameGeometry';
 import { FRAME_CG_X_M } from '../../physics/constants/oemSpecs';
 import { getHorstLinkLut } from '../../physics/kinematics/horstLinkSolver';
 import { getDefaultTuningForPlatform } from '../../data/models';
-import { selectCadModels, useSimConfigStore } from '../../store/useSimConfigStore';
+import { selectStudioLook, useSimConfigStore } from '../../store/useSimConfigStore';
 import type { PlaybackFrameView } from '../../telemetry/playbackController';
 import type {
   DamperVariantId,
@@ -209,7 +209,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     const lut = useMemo(() => getHorstLinkLut(wheelSetup), [wheelSetup]);
 
     // Derived static coordinates in SI metres relative to BB = (0, 0, 0)
-    const studioLook = useSimConfigStore(selectCadModels);
+    const studioLook = useSimConfigStore(selectStudioLook);
     const layout = useMemo(() => {
       const yBb0 = geom.bbHeight_mm * MM_TO_M;
       const cosHta = Math.cos(geom.hta_rad);
@@ -373,7 +373,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         metalness: 0.1,
         roughness: 0.88,
       });
-      // Lambert ignores the studio reflections that come with the realistic models
+      // Lambert ignores the studio reflections that come with the CAD models
       const studioFloor = new THREE.MeshLambertMaterial({ color: '#0e141c' });
 
       return {
@@ -424,12 +424,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             bikeRootRef.current.rotation.z = bikePose.chassisPitch_rad;
           }
 
-          capraRef.current?.applyPose(
-            bikePose.rearStroke_m,
-            bikePose.frontStroke_m,
-            bikePose.chassisHeave_m,
-            bikePose.chassisPitch_rad,
-          );
+          capraRef.current?.applyPose(bikePose);
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;
@@ -896,7 +891,16 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           </group>
         </group>
 
-        {capraModel ? <CapraBike ref={capraRef} replaces={proceduralBikeRef} /> : null}
+        {capraModel ? (
+          <CapraBike
+            ref={capraRef}
+            replaces={proceduralBikeRef}
+            forkSetup={forkSetup}
+            shockSetup={shockSetup}
+            forkCutaway={showForkCutaway}
+            shockCutaway={showRearCutaway}
+          />
+        ) : null}
       </group>
     );
   },

@@ -14,6 +14,10 @@ from pivots import P
 groups, st0 = bc.build()
 g = {(grp, n): (s, c) for grp, items in groups.items() for n, s, c in items}
 parts = {}                                   # node -> {colour: [shapes]}
+# The app shows its own CAD fork and shock once they load, hiding every "simple*" node. Each rides
+# on the moving part named here; the yoke, mount bolts, caliper and wheels are never hidden.
+CHILD_OF = {"simpleForkLower": "forkLower", "simpleShockBody": "shockBody",
+            "simpleShockShaft": "clevis"}
 def add(node, shape, col):
     parts.setdefault(node, {}).setdefault(tuple(col), []).append(shape)
 kids = lambda key: list(g[key][0])           # compound children keep build order
@@ -45,18 +49,18 @@ for i, s in enumerate(bolts):
     add("seatstay" if i in (2, 6) else "rocker", s, bc.ANOD)
 body = kids(("shock", "shock_body"))
 for i, s in enumerate(body):                  # child 4 is the moving eye's pin
-    add("clevis" if i == 4 else "shockBody", s, col(("shock", "shock_body")))
-add("shockBody", g[("shock", "shock_dials")][0], bc.BLUE)
+    add("simpleShockShaft" if i == 4 else "simpleShockBody", s, col(("shock", "shock_body")))
+add("simpleShockBody", g[("shock", "shock_dials")][0], bc.BLUE)
 for n in ("shock_shaft", "shock_eye"):
-    add("clevis", *g[("shock", n)])
+    add("simpleShockShaft", *g[("shock", n)])
 for n in ("shock_mount", "shock_bolt"):
     add("frame", *g[("shock", n)])
 for n in ("stanchions", "crown", "steerer"):
-    add("forkUpper", *g[("fork", n)])
+    add("simpleForkUpper", *g[("fork", n)])
 for n in ("lowers", "front_axle"):
-    add("forkLower", *g[("fork", n)])
+    add("simpleForkLower", *g[("fork", n)])
 for i, s in enumerate(kids(("fork", "fork_dials"))):   # wiper, dial, wiper, dial
-    add("forkLower" if i % 2 == 0 else "forkUpper", s, bc.BLUE if i % 2 else bc.ANOD)
+    add("simpleForkLower" if i % 2 == 0 else "simpleForkUpper", s, bc.BLUE if i % 2 else bc.ANOD)
 for n in ("chainring", "spider", "cranks", "pedals", "chain_guide"):
     add("frame", *g[("drivetrain", n)])
 add("rearWheel", *g[("drivetrain", "cassette")])
@@ -72,7 +76,10 @@ scene = trimesh.Scene()
 mats = {}
 tri = 0
 for node, by_col in parts.items():
-    scene.graph.update(frame_from="world", frame_to=node)
+    parent = CHILD_OF.get(node, "world")
+    if parent != "world":
+        scene.graph.update(frame_from="world", frame_to=parent)
+    scene.graph.update(frame_from=parent, frame_to=node)
     for k, (colour, shapes) in enumerate(by_col.items()):
         V, F = [], []
         n = 0

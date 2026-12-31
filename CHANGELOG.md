@@ -13,6 +13,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - **M7-06 (`886583d`):** a "Horst bike (experimental)" button in the 3D view, off by default. In Full Bike view it draws a detailed Horst-link bike on the basic bike's own pivots and geometry, so the simulated linkage drives it directly. It works as a 29er and a mullet, with the CAD fork and either CAD shock. The model (about 940 KB) loads only once the switch is on, and the basic bike shows until then or if it fails. Only one of the Capra and Horst bikes shows at a time.
 - Its source in `scripts/horst-cad/`.
 
+### Changed
+
+- **Capra model (experimental):** the Capra now wears the app's CAD Fox 38 fork and the fitted CAD shock (Float X2 or Super Deluxe Coil), with their dials, coil spring, spacer markers and bottom-out glow, whether or not "Realistic models" is on. Its own plain fork and shock show only until those files load, or if they fail. Studio reflections come on with it, and the front brake hose now ends at the fork crown. This changes the look only, not the physics or results. With the Capra switch off nothing changes and no CAD file is downloaded.
+
 ### Known limits
 
 - The Horst bike is a mesh for the app, not editable CAD. The frame shape is an estimate; only the pivots and geometry come from the simulator.

@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 /**
  * Hybrid CAD (.glb) + Procedural Suspension Rigs (M7-01, ADR-P3)
  * Loads Draco-compressed CAD shells from /models/*.glb via drei's useGLTF
@@ -19,6 +20,7 @@ import {
   Suspense,
   useEffect,
   useImperativeHandle,
+  useLayoutEffect,
   useMemo,
   useRef,
 } from 'react';
@@ -35,17 +37,33 @@ import {
 } from './rigTypes';
 import { SuperDeluxeCoilRig, type SuperDeluxeCoilRigProps } from './SuperDeluxeCoilRig';
 
-export const DRACO_DECODER_PATH = '/draco/';
-const FOX_FORK_GLB = '/models/fox-fork.glb';
-const FLOAT_X2_GLB = '/models/float-x2.glb';
-const SUPER_DELUXE_GLB = '/models/super-deluxe-coil.glb';
+export const DRACO_DECODER_PATH = `${import.meta.env.BASE_URL}draco/`;
+const FOX_FORK_GLB = `${import.meta.env.BASE_URL}models/fox-fork.glb`;
+const FLOAT_X2_GLB = `${import.meta.env.BASE_URL}models/float-x2.glb`;
+const SUPER_DELUXE_GLB = `${import.meta.env.BASE_URL}models/super-deluxe-coil.glb`;
 
 export const canLoadBrowserGlb = (): boolean =>
   typeof window !== 'undefined' && typeof fetch === 'function';
 
-/** True when a switch that shows the CAD models is on and this environment can load the files. */
-function useCadModels(): boolean {
-  return useSimConfigStore(selectCadModels) && canLoadBrowserGlb();
+/** For a host that needs the CAD part itself (the Capra bike) rather than a choice of the two. */
+export interface CadHostProps {
+  /** Load the CAD model whatever the "Realistic models" switch says, with no procedural stand-in. */
+  readonly forceCad?: boolean;
+  /** Called with true once the CAD model is on screen, and with false when it leaves. */
+  readonly onCadMount?: (mounted: boolean) => void;
+}
+
+/** True when the CAD model is wanted (switch or host) and this environment can load the files. */
+function useCadModels(forceCad: boolean): boolean {
+  const switchedOn = useSimConfigStore(selectCadModels);
+  return (switchedOn || forceCad) && canLoadBrowserGlb();
+}
+
+function useReportMount(onCadMount: CadHostProps['onCadMount']): void {
+  useLayoutEffect(() => {
+    onCadMount?.(true);
+    return () => onCadMount?.(false);
+  }, [onCadMount]);
 }
 
 /** Fetches every CAD model. Called only once the switch is on, so nobody else downloads them. */
@@ -175,7 +193,7 @@ const FORK_CAD_LEG_X_M = 0.0022;
 const FORK_CAD_SEAL_TOP_Y_M = -0.2603;
 const FORK_CAD_CAP_TOP_Y_M = -0.0115;
 
-const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
+const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps & CadHostProps>(
   function Fox38CadInner(
     {
       damperVariantId,
@@ -187,10 +205,12 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
       cutaway = false,
       position,
       rotation,
+      onCadMount,
     },
     ref,
   ) {
     const gltf = useGLTF(FOX_FORK_GLB, DRACO_DECODER_PATH);
+    useReportMount(onCadMount);
     const clonedScene = useMemo(() => cloneSceneWithUniqueMaterials(gltf.scene), [gltf.scene]);
 
     const lowerNodeRef = useRef<THREE.Object3D | null>(null);
@@ -388,10 +408,10 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
   },
 );
 
-export const Fox38HybridRig = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
+export const Fox38HybridRig = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps & CadHostProps>(
   function Fox38HybridRig(props, ref) {
-    const useCad = useCadModels();
-    const fallback = <Fox38ProceduralRig ref={ref} {...props} />;
+    const useCad = useCadModels(props.forceCad ?? false);
+    const fallback = props.forceCad ? null : <Fox38ProceduralRig ref={ref} {...props} />;
     if (!useCad) {
       return fallback;
     }
@@ -414,7 +434,7 @@ const X2_TOKEN_HEIGHT_M = 0.011;
 const X2_TOKEN_TOP_Y_M = -0.125;
 const X2_CAN_TOP_Y_M = -0.1129; // measured air can lip in float-x2.glb
 
-const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps>(
+const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps & CadHostProps>(
   function FloatX2CadInner(
     {
       volumeTokens,
@@ -425,10 +445,12 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
       cutaway = false,
       position,
       rotation,
+      onCadMount,
     },
     ref,
   ) {
     const gltf = useGLTF(FLOAT_X2_GLB, DRACO_DECODER_PATH);
+    useReportMount(onCadMount);
     const clonedScene = useMemo(() => cloneSceneWithUniqueMaterials(gltf.scene), [gltf.scene]);
 
     const lowerNodeRef = useRef<THREE.Object3D | null>(null);
@@ -568,10 +590,10 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
   },
 );
 
-export const FloatX2HybridRig = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps>(
+export const FloatX2HybridRig = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps & CadHostProps>(
   function FloatX2HybridRig(props, ref) {
-    const useCad = useCadModels();
-    const fallback = <FloatX2ProceduralRig ref={ref} {...props} />;
+    const useCad = useCadModels(props.forceCad ?? false);
+    const fallback = props.forceCad ? null : <FloatX2ProceduralRig ref={ref} {...props} />;
     if (!useCad) {
       return fallback;
     }
@@ -696,7 +718,7 @@ function updateHelixVertices(
   (geometry.getAttribute('normal') as THREE.BufferAttribute).needsUpdate = true;
 }
 
-const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilRigProps>(
+const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilRigProps & CadHostProps>(
   function SuperDeluxeCoilCadInner(
     {
       coilRate_lbIn,
@@ -707,10 +729,12 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
       lsrClicksOut,
       position,
       rotation,
+      onCadMount,
     },
     ref,
   ) {
     const gltf = useGLTF(SUPER_DELUXE_GLB, DRACO_DECODER_PATH);
+    useReportMount(onCadMount);
     const clonedScene = useMemo(() => cloneSceneWithUniqueMaterials(gltf.scene), [gltf.scene]);
 
     const lowerNodeRef = useRef<THREE.Object3D | null>(null);
@@ -844,10 +868,10 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
   },
 );
 
-export const SuperDeluxeCoilHybridRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoilRigProps>(
+export const SuperDeluxeCoilHybridRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoilRigProps & CadHostProps>(
   function SuperDeluxeCoilHybridRig(props, ref) {
-    const useCad = useCadModels();
-    const fallback = <SuperDeluxeCoilRig ref={ref} {...props} />;
+    const useCad = useCadModels(props.forceCad ?? false);
+    const fallback = props.forceCad ? null : <SuperDeluxeCoilRig ref={ref} {...props} />;
     if (!useCad) {
       return fallback;
     }

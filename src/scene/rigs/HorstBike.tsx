@@ -10,7 +10,7 @@ import { type ReactNode, type Ref, Suspense } from 'react';
 import type * as THREE from 'three';
 import { canLoadBrowserGlb, DRACO_DECODER_PATH, RigErrorBoundary } from './CadSuspensionRigs';
 
-const HORST_GLB = '/models/horst-bike.glb';
+const HORST_GLB = `${import.meta.env.BASE_URL}models/horst-bike.glb`;
 
 export type HorstPartName =
   | 'frame'

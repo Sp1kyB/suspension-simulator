@@ -601,3 +601,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
 /** The CAD fork and shocks show with "Realistic models", and always on the full Horst bike. */
 export const selectCadModels = (s: SimConfigState): boolean =>
   s.realisticModels || (s.horstModel && s.viewportMode === 'fullBike');
+
+/** Studio reflections, which the metals of every CAD model need. */
+export const selectStudioLook = (s: SimConfigState): boolean =>
+  selectCadModels(s) || (s.capraModel && s.viewportMode === 'fullBike');

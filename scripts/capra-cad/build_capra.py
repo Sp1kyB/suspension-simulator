@@ -404,9 +404,11 @@ def cockpit():
         levers.append(cyl((x - 7, s * 240, z + 32), (x + 6, s * 232, z + 30), 16))
         levers.append(sweep_poly([(x + 6, s * 235, z + 30), (x + 44, s * 262, z + 18),
                                   (x + 40, s * 345, z + 16)], 5.5))
+    # The front brake hose ends inside the fork crown: below it the legs and arch move, and a
+    # fixed hose would hang in the air or cut through them
+    crown = HT_BOT + 30 * d + 14 * n
     hoses = [hose([(x + 8, -232, z + 36), (x + 90, -90, z + 30), (x + 100, -30, z - 60),
-                         (HT_BOT[0] + 70, -55, HT_BOT[1] - 90),
-                         (FRONT_AXLE[0] - 40, -20, FRONT_AXLE[1] + 290)], 2.8),
+                         (crown[0] + 34, -40, crown[1] + 22), (crown[0], -34, crown[1])], 2.8),
              hose([(x + 8, 232, z + 36), (x + 75, 80, z + 40),
                          (HT_TOP[0] + 34, 34, HT_TOP[1] - 30)], 2.8)]
     mk = cq.Compound.makeCompound
