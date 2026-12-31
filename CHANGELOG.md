@@ -42,6 +42,10 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 Physics and results do not change.
 
+### Known limits
+
+- [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) is open again: the Live Dyno browser test still fails on some slow CI runners.
+
 ### Commit-by-Commit Log
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
