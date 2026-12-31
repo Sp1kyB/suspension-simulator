@@ -18,6 +18,8 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | GH-124 | [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) | `P2` | `[ ]` | Rider's feet do not sit on the pedals of the experimental bike model |  |
 | GH-125 | [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125) | `P2` | `[ ]` | Model wheel rotation so the simulator can show wheelspin |  |
 | GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[ ]` | Sag O-rings on fork and shock should track maximum travel and reset each run |  |
+| GH-130 | [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) | `P2` | `[ ]` | 29er/mullet selector does not change the Capra model |  |
+| GH-131 | [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) | `P2` | `[ ]` | Add physics modelling for different wheelset sizes |  |
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
 | ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
 | ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
@@ -661,6 +663,28 @@ Owner request: lower the seat.
 
 The saddle is drawn at a fixed height on both the simple bike (`saddlePos` in `FullBikeEnduroRig.tsx`) and the Capra CAD model (`scripts/capra-cad/build_capra.py`).
 
+### GH-130: 29er/mullet selector does not change the Capra model
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130)
+
+**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+
+Owner report: the 29er/mullet setting does not work on the Capra.
+
+From reading the code: `CapraBike` is never given the wheel setup, and the CAD model is built only as a mullet, with a 376 mm front and 358 mm rear tyre radius (`scripts/capra-cad/build_capra.py`). Choosing 29er changes the physics but not the model on screen.
+
+### GH-131: Add physics modelling for different wheelset sizes
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131)
+
+**Applies to:** `main`
+
+Owner request: physics modelling for different sized wheelsets.
+
+What the code does today: two setups only, 29er and mullet. They already differ in frame geometry, rear wheel radius, rear unsprung mass (5.35 or 5.20 kg), weight split and tyre damping. Other sizes (for example 27.5 front and rear) are not available, and wheel rotational inertia is not modelled (#125).
+
+New sizes are likely to need changes to the locked `src/types/**` contracts, which needs owner sign-off.
+
 ## Change Log
 
 | Date | Change | Model | Commit |
@@ -673,3 +697,4 @@ The saddle is drawn at a fixed height on both the simple bike (`saddlePos` in `F
 | 2026-12-31 | Fork bushings loaded through their overhang (#96); GRIP2 dive limit 5 to 4.4 approved by the owner | Sonnet | `223241d` |
 | 2026-12-31 | Logged #112, #113 and #114 from the real ride data review | Sonnet 5.6 | |
 | 2026-12-31 | Logged #124 to #128 from the owner's model and physics requests | Sonnet 5.6 | |
+| 2026-12-31 | Logged #130 and #131 (wheel sizes) | Sonnet 5.6 | |

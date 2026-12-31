@@ -26,6 +26,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Real ride data review with sources and a fix plan ([report](./docs/audits/telemetry-review-v2.1.1.md)); logged [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114).
 - Logged [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) to [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128): pedal placement, wheel rotation and wheelspin, model fine tuning, sag O-rings and saddle height. Added the `experimental` label for issues that only apply to `feat/m7-realistic-models`.
+- Logged [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) (29er/mullet selector does not change the Capra model) and [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) (physics for different wheelset sizes).
 
 ### Planned
 
