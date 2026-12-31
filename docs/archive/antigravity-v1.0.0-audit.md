@@ -1,6 +1,6 @@
 # Antigravity Audit & Issue Tracker (`v1.0.0`)
 
-> **Historical.** Preserved raw report from the Antigravity `v1.0.0` audit (`3a9bfdd`, replaced by the `v1.1.0` index in [ISSUE_TRACKER.md](./ISSUE_TRACKER.md)). Its statuses are out of date, and its `ISS-001`–`ISS-018` numbers are its own — they do **not** match the audit IDs in [Claude-issue-tracker.md](./Claude-issue-tracker.md), [ISSUE_TRACKER.md](./ISSUE_TRACKER.md), or [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit).
+> **Historical.** Preserved raw report from the Antigravity `v1.0.0` audit (`3a9bfdd`, replaced by the `v1.1.0` index in [ISSUE_TRACKER.md](../audits/ISSUE_TRACKER.md)). Its statuses are out of date, and its `ISS-001`–`ISS-018` numbers are its own — they do **not** match the audit IDs in [Claude-issue-tracker.md](./Claude-issue-tracker.md), [ISSUE_TRACKER.md](../audits/ISSUE_TRACKER.md), or [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit).
 >
 > **Status at `v1.1.0`:** `16/18` findings solved; `2` remain open (`ISS-017` → [#80](https://github.com/Sp1kyB/suspension-simulator/issues/80), `ISS-018` → [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84)).
 

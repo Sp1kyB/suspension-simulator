@@ -12,7 +12,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Planned
 
-Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
+Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPMENT-PLAN.md#5-post-mvp-extensions) (archived):
 
 - **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
@@ -32,6 +32,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 ### Documentation
 
 - Recorded owner-machine full-bike `12 s` solve benchmarks for `#105` / `T-16` (`docs/audits/ISSUE_TRACKER.md`, `agent/TASKS.md`): warm median `52.4–55.3 ms` (air) and `58.9 ms` (coil); cold `88.2 ms` (coil), `84.2 ms` (brakingBumps), and `92.6–109.9 ms` (air, median `96.8 ms` due to first-call V8 JIT).
+- Archived finished and superseded records to `docs/archive/`: the raw `v1.0.0` audit reports (`Claude-issue-tracker.md`, `antigravity-v1.0.0-audit.md`), the `v1.0.0` triage and strategy, the audit screenshots (`v1.0.0-evidence/`), and the original development plan (`DEVELOPMENT-PLAN.md`). Links in the README, `docs/audits/`, `docs/PHYSICS-SYSTEM.md`, `agent/TASKS.md` and this file now point to the new locations (`T-26`). See [docs/archive/README.md](./docs/archive/README.md).
 
 ### Commit-by-Commit Log (Unreleased)
 

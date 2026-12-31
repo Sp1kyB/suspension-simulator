@@ -1,13 +1,19 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Haiku 5.5, led by Sonnet 5.6) | Branch: `claude/project-thread-sd56ee`
+- **Completed:** `T-26` archive. Moved the `v1.0.0` audit reports, triage, screenshots and `DEVELOPMENT-PLAN.md` to `docs/archive/` (with README). Kept live docs: `Plan.md`, `implementation_plan.md`, `full-bike-rider-terrain.md`, `hybrid-cad-rigs-and-linkage.md`, physics review + scripts, telemetry review.
+- **Key files:** `docs/archive/`, `docs/audits/README.md`, `docs/audits/ISSUE_TRACKER.md`, `README.md`, `docs/PHYSICS-SYSTEM.md`, `CHANGELOG.md`, `agent/TASKS.md`.
+- **Verification:** documentation only; relative links checked with a script outside the repo.
+- **Gotchas:** PRs #143 and #144 also touch `CHANGELOG.md`, `agent/HANDOFF.md`, `agent/TASKS.md` and `docs/audits/ISSUE_TRACKER.md`, so merge those first. `T-26` number used.
+- **Next:** `T-01`, `T-02`.
+
 ## [2026-12-31] Agent: Claude (Haiku 5.5, Medium effort) | Branch: `fix/perf-ci-batch`
 - **Completed:** merged `origin/main` (PR #142, `2.2.0` records) into PR #141 as a merge commit; resolved conflicts in `CHANGELOG.md` and `agent/HANDOFF.md`. Corrected #135 to open (`docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`, `agent/TASKS.md`).
 - **Key files:** `CHANGELOG.md`, `agent/HANDOFF.md`, `agent/TASKS.md`, `docs/audits/ISSUE_TRACKER.md`.
 - **Verification:** documentation only; gate `npm ci`, `typecheck`, `test`, `lint`, `build` re-run (e2e not run).
 - **Gotchas:** e2e is RED on `main` and on this PR: 3 of 13 browser tests fail (Live Drop, Live Dyno, Realistic models playback). This PR's CI e2e job failed on the Live Drop "dynamic curve extent" assertion and a Live Dyno 180 s timeout. The frame cuts in `75af837` did not fix it, so #135 stays open.
 - **Next:** `#135` (fix the browser tests so e2e passes); then `T-14` (`[!]` until #135 is fixed), then `T-01`, `T-02`.
-
 ## [2026-12-31] Agent: Antigravity (Neon, Medium effort) | Branch: `fix/perf-ci-batch`
 - **Completed:** partial work on `#135` (`75af837`: redundant frames cut in browser tests, not a fix), `T-14` (CI split into parallel `unit-and-build` + `e2e` jobs with Playwright cache, dropped `push: main`), benchmarked `#105`/`T-16` on owner's machine.
 - **Key files:** `e2e/probe.ts`, `e2e/smoke.spec.ts`, `.github/workflows/ci.yml`, `docs/audits/ISSUE_TRACKER.md`, `agent/TASKS.md`, `CHANGELOG.md`.
@@ -15,24 +21,15 @@
 - **Benchmarks (`#105`/`T-16`, Node v26.14.0):** warm median `52.4–55.3 ms` air / `58.9 ms` coil; cold `88.2 ms` coil, `84.2 ms` brakingBumps, `92.6–109.9 ms` air (median `96.8 ms`, borderline JIT).
 - **Gotchas:** No `src/` or `src/types/**` changes, so no version bump (`AGENTS.md` Rule 10). Left `T-15` `[!]` (needs real-GPU check) and `T-16` `[!]`.
 - **Next:** `#135` (still open).
-
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pttqwz`
 - **Completed:** PR #140 merged as `1307fb8` (`2.2.0`). Changelog tidy-up: `Planned` back under Unreleased, commit log rows added.
 - **Key files:** `CHANGELOG.md`.
 - **Verification:** documentation only.
 - **Gotchas:** this session cannot create GitHub Releases, so the owner publishes `v2.2.0` on `1307fb8`. CI is on; browser tests can time out on slow runners (#135).
 - **Next:** `T-01`, `T-02`.
-
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pttqwz`
 - **Completed:** merged `feat/m7-realistic-models` into `main` as `2.2.0` (owner request). Models stay behind switches, off by default.
 - **Key files:** code, tests and assets are identical to the experimental branch; only records and version differ from it.
 - **Verification:** typecheck, lint, 553 unit tests, build and 13 browser tests, all passing locally.
 - **Gotchas:** merge with a merge commit, not a squash. Third-party CAD licences are still unchecked (`T-22`). Publish `v2.2.0` on the merge commit.
 - **Next:** owner reviews and merges; then `T-01`, `T-02`.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-tqg8m5`
-- **Completed:** rebuilt `agent/TASKS.md` as the actions list of non-bug work; moved #82, #105, #106, #125-#128, #131-#134 into it; added the task list rule to `AGENTS.md` §5.
-- **Key files:** `agent/TASKS.md`, `AGENTS.md`, `docs/audits/ISSUE_TRACKER.md`, commands and skills.
-- **Verification:** documentation only; no code or tests changed, so gates not re-run.
-- **Gotchas:** close the 11 moved issues only after this PR merges. It sits on PR #137, which merges first. #90 left alone.
-- **Next:** `T-01`, `T-02` (ready now).

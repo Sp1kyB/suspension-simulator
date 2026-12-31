@@ -1,7 +1,7 @@
 # Physics System Reference — MTB Suspension Simulator
 
 > **Scope:** Complete mathematical and numerical reference for the deterministic suspension engine (2-DOF quarter bike and 6-DOF full bike with rider), closed-loop 4-bar Horst-link kinematics, trail scenarios, KPIs, and verified/calibrated parameters.
-> **Companion Docs:** [README.md](../README.md) · [DEVELOPMENT-PLAN.md](./plan/DEVELOPMENT-PLAN.md) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) · [implementation_plan.md](./plan/implementation_plan.md)
+> **Companion Docs:** [README.md](../README.md) · [DEVELOPMENT-PLAN.md](./archive/DEVELOPMENT-PLAN.md) (archived) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) · [implementation_plan.md](./plan/implementation_plan.md)
 
 ---
 
