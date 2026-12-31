@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-95 issues: 16 open, 79 closed when this file was rebuilt. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
+107 issues: 20 open, 87 closed as of 2026-12-31. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
 
 ## Master Summary Table
 
@@ -28,6 +28,8 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[ ]` | 12 s trail solve takes longer than the 100 ms target |  |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[ ]` | Check Full Bike frame rate on a real graphics card |  |
+| GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P3` | `[ ]` | Browser tests time out on slow CI runners (Live Dyno, Live Drop) |  |
+| GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[ ]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg |  |
 | GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[ ]` | Fine-tune the 3D bike model |  |
 | GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[ ]` | Lower the saddle on the bike model |  |
 | GH-133 | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | `P3` | `[ ]` | Add a toggle for realistic ground |  |
@@ -108,8 +110,8 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | ISS-071 | [#80](https://github.com/Sp1kyB/suspension-simulator/issues/80) | `P3` | `[x]` | ISS-071: Naming & finish mismatch: `Performance Elite` (docs) vs. `Factory` / Kashima (code/3D) | `566fe67` |
 | ISS-072 | [#81](https://github.com/Sp1kyB/suspension-simulator/issues/81) | `P3` | `[x]` | ISS-072: `--passWithNoTests` allows empty suite; missing lint script, `engines`, and `LICENSE` | `566fe67` |
 | PHY-10 | [#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) | `P3` | `[x]` | Five fork spacers leave only 5 cc of air at full travel | `8243d9d` |
-| PHY-11 | [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) | `P2` | `[x]` | Fork rebound shaft speed is well below real ride data | `7ceb9e7` |
-| PHY-12 | [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) | `P3` | `[x]` | Rear shock rebound shaft speed is below real ride data | `7ceb9e7` |
+| PHY-11 | [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) | `P2` | `[x]` | Fork rebound shaft speed is well below real ride data | `b6ffd9d` |
+| PHY-12 | [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) | `P3` | `[x]` | Rear shock rebound shaft speed is below real ride data | `b6ffd9d` |
 | PHY-13 | [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114) | `P3` | `[ ]` | Rear shock fastest compression is about twice real ride data |  |
 | GH-116 | [#116](https://github.com/Sp1kyB/suspension-simulator/issues/116) | `P2` | `[x]` | Experimental CAD models: dials do not turn and setup details are missing. Fixed on `feat/m7-realistic-models`; `main` has no CAD models | `66f2331` |
 | GH-117 | [#117](https://github.com/Sp1kyB/suspension-simulator/issues/117) | `P3` | `[x]` | Coil spring disappears when the camera is close to the shock | `87673db` |
@@ -582,7 +584,7 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 
 ### PHY-11: Fork rebound shaft speed is well below real ride data
 
-**Priority / Status / Target:** `P2` / `[x]` / [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) · Resolved in `7ceb9e7`
+**Priority / Status / Target:** `P2` / `[x]` / [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) · Resolved in `b6ffd9d`
 
 - **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
 - **Affected Files:** `src/data/models.ts` (rebound envelopes)
@@ -591,7 +593,7 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 
 ### PHY-12: Rear shock rebound shaft speed is below real ride data
 
-**Priority / Status / Target:** `P3` / `[x]` / [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) · Resolved in `7ceb9e7`
+**Priority / Status / Target:** `P3` / `[x]` / [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) · Resolved in `b6ffd9d`
 
 - **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
 - **Affected Files:** `src/data/models.ts` (rebound envelopes)
@@ -716,6 +718,22 @@ Owner request: more terrain options, such as proper 3D bumps, rocks, more preset
 
 Today there are five presets (braking bumps, square-edge hits, big drop, berms and G-outs, mixed enduro), each a single height profile along the course. New presets need new `TrailScenarioId` values in the locked `src/types/**` contracts, which needs owner sign-off.
 
+### GH-135: Browser tests time out on slow CI runners (Live Dyno, Live Drop)
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135)
+
+**Applies to:** `main`
+
+On slow GitHub runners the software-rendered browser tests exceed their limits (mostly Live Dyno, 4 minutes). The owner chose to wait. The CI workflow is currently disabled.
+
+### GH-136: Capra model brake hose and caliper
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136)
+
+**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+
+Left over from #122: no brake hose reaches the front caliper, and the caliper slightly overlaps the left fork leg. Look only.
+
 ## Change Log
 
 | Date | Change | Model | Commit |
@@ -730,3 +748,6 @@ Today there are five presets (braking bumps, square-edge hits, big drop, berms a
 | 2026-12-31 | Logged #124 to #128 from the owner's model and physics requests | Sonnet 5.6 | |
 | 2026-12-31 | Logged #130 and #131 (wheel sizes) | Sonnet 5.6 | |
 | 2026-12-31 | Logged #132 to #134 (ground and terrain) | Sonnet 5.6 | |
+| 2026-12-31 | Resolved #112 and #113 (rebound retune, PR #118) | Opus | `b6ffd9d` |
+| 2026-12-31 | Resolved #117 (coil spring visible up close) | Opus | `87673db` |
+| 2026-12-31 | Records catch-up: logged #135 and #136, corrected the #112 and #113 SHA and the counts | Sonnet 5.6 | |

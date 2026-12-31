@@ -3,7 +3,7 @@
 Legend: `[ ]` Todo | `[~]` In Progress | `[x]` Done | `[!]` Blocked
 Source Blueprint: [docs/plan/implementation_plan.md](../docs/plan/implementation_plan.md) §5 · Workflow Rules: [AGENTS.md](../AGENTS.md)
 
-Milestones 1–6 are done. Milestone 7 is planned. Work after `v1.0.0` is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues). Entries below record each task as it was built.
+Milestones 1–6 are done. Milestone 7 is being built on the `feat/m7-realistic-models` branch and is not on `main`. Work after `v1.0.0` is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues). Entries below record each task as it was built.
 
 ---
 
@@ -72,14 +72,19 @@ Specification: [full-bike-rider-terrain.md](../docs/plan/full-bike-rider-terrain
 
 ---
 
-## Milestone 7: Hybrid CAD 3D Models & Dual Linkage Toggle (Planned)
+## Milestone 7: Hybrid CAD 3D Models & Dual Linkage Toggle (on `feat/m7-realistic-models`)
 Specification: [hybrid-cad-rigs-and-linkage.md](../docs/plan/hybrid-cad-rigs-and-linkage.md). `M7-01` and `M7-02` require no `src/types/**` changes and can run independently of Milestone 6; `M7-03` is blocked on owner sign-off for `src/types/**`.
+
+> The status below is for the `feat/m7-realistic-models` branch. The owner moved the experimental models off `main` (#121), so do not rebuild these tasks on `main`, and do not merge `main` into that branch without keeping its models.
 
 | ID | Task | Scope / Files | Verify Gate | Recommended Model | Status | Owner / Commit |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `M7-01` | Convert & rig 3 Draco `.glb` suspension assets (`public/models/`, `public/draco/`, `scripts/convert-cad/`), integrate hybrid `useGLTF` shells + `<Environment>` studio IBL + procedural `<Suspense>` fallbacks in `src/scene/**` | `scripts/convert-cad/**`, `public/models/**`, `public/draco/**`, `src/scene/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 1, 2, 4) | Neon / Sonnet | `[ ]` | — |
-| `M7-02` | Convert & rig modular CAD bike chassis & wheels (`29er`/`mullet` scaled flush on `Y = 0`) and integrate into `FullBikeEnduroRig.tsx` with procedural fallbacks | `scripts/convert-cad/**`, `public/models/**`, `src/scene/rigs/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 1, 2, 4) | Neon / Sonnet | `[ ]` | — |
+| `M7-01` | Convert & rig 3 Draco `.glb` suspension assets (`public/models/`, `public/draco/`, `scripts/convert-cad/`), integrate hybrid `useGLTF` shells + `<Environment>` studio IBL + procedural `<Suspense>` fallbacks in `src/scene/**` | `scripts/convert-cad/**`, `public/models/**`, `public/draco/**`, `src/scene/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 1, 2, 4) | Neon / Sonnet | `[x]` | `d261d9e`, `66f2331` (branch) |
+| `M7-02` | Convert & rig modular CAD bike chassis & wheels (`29er`/`mullet` scaled flush on `Y = 0`) and integrate into `FullBikeEnduroRig.tsx` with procedural fallbacks | `scripts/convert-cad/**`, `public/models/**`, `src/scene/rigs/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 1, 2, 4) | Neon / Sonnet | `[!]` CAD bike rejected by the owner and removed | `567818d` (branch) |
 | `M7-03` | Add `[4-Bar Horst \| 6-Bar Enduro]` linkage toggle (`LinkageArchitectureId`, `sixBarEnduroSolver.ts`, dual 4-bar/6-bar CAD skins, TopControlBar toggle with A/B ghosting). **Blocked:** owner must approve changing `src/types/**` | `src/types/**`, `src/physics/constants/**`, `src/physics/kinematics/**`, `src/scene/rigs/**`, `src/store/**`, `src/ui/**`, `tests/kinematics/**` | `npm run typecheck && npx vitest run && npm run build` (Gate 5: 3, 4) | Carbon / Opus | `[!]` | — |
+| `M7-04` | "Realistic models (experimental)" switch, off by default | `src/store/**`, `src/ui/**`, `src/scene/**`, `tests/**`, `e2e/**` | full suite | Neon / Sonnet | `[x]` | Claude / `0b4d17f` (branch) |
+| `M7-05` | "Capra model (experimental)" switch, off by default | `scripts/capra-cad/**`, `public/models/**`, `src/**`, `tests/**`, `e2e/**` | full suite | Sonnet | `[x]` | Claude / `fb597da`, `5c1c5b0` (branch) |
+| `M7-06` | "Horst bike (experimental)" switch, off by default | `scripts/horst-cad/**`, `public/models/**`, `src/**`, `tests/**`, `e2e/**` | full suite | Opus | `[x]` | Claude / `886583d` (branch) |
 
 ---
 
@@ -88,4 +93,11 @@ Specification: [hybrid-cad-rigs-and-linkage.md](../docs/plan/hybrid-cad-rigs-and
 - [x] #80 and #81: Factory trim naming and `LICENSE` (`566fe67`).
 - [x] #93, #94, #97: air exponent `1.3`, coil gas force `~108 N`, Fox 38 base volume `195 cc` (`8243d9d`).
 - [x] #87, #95: GRIP2 base rebound LSR `6` / HSR `5` with stock damping unchanged; Float X2 pressure and click range retagged (`2f178cf`).
+- [x] #88, #89: full-bike solver and rider (`de1f9ef`, `fade3e5`).
+- [x] #92, #96: true square edges and bushing load (`2b1f4f4`, `223241d`).
+- [x] #112, #113: lighter rebound damping (`b6ffd9d`).
+- [x] #116 (branch only), #117: dials and coil spring (`66f2331`, `87673db`).
 - [ ] #90: researched; not built. The owner wants it left open.
+- [ ] #91 (pedalling) and #82: need owner sign-off to change `src/types/**`.
+- [ ] #103, #104, #114: need a calibration decision. #105, #106: need timing on real hardware.
+- [ ] #124 to #128, #130 to #136: open; see the [issue tracker](../docs/audits/ISSUE_TRACKER.md).

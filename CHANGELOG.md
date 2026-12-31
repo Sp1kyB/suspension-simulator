@@ -24,9 +24,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Documentation
 
-- Real ride data review with sources and a fix plan ([report](./docs/audits/telemetry-review-v2.1.1.md)); logged [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114).
 - Logged [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) to [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128): pedal placement, wheel rotation and wheelspin, model fine tuning, sag O-rings and saddle height. Added the `experimental` label for issues that only apply to `feat/m7-realistic-models`.
 - Logged [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) (29er/mullet selector does not change the Capra model) and [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) (physics for different wheelset sizes).
+- Logged [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) (browser tests time out on slow runners) and [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) (Capra brake hose and caliper).
+- Brought the changelog, task board, issue tracker, handoff log, versioning table and README up to date.
 - Logged [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) (mesh floor), [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) (realistic ground toggle) and [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) (more terrain options).
 
 ### Planned
@@ -39,9 +40,49 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ---
 
+## [2.2.0-alpha.1] — 2026-12-31
+
+**Experimental: CAD fork and shock models.** A pre-release ([#119](https://github.com/Sp1kyB/suspension-simulator/pull/119), released at `b73c1ef`), later moved off `main` to `feat/m7-realistic-models` (see `2.2.0`). The CAD models sit behind a switch that is off by default; with it off, the app looks as it did in `v2.1.1`. Physics and results do not change either way. The frame and wheels are the same as before.
+
+### Added
+- **M7-04:** a "Realistic models (experimental)" button in the 3D view, off by default. CAD files and studio lighting load only once it is on.
+- **M7-01 (`d261d9e`):** CAD models for the Fox fork, Float X2 and Super Deluxe Coil, with offline Draco decoders and studio lighting. The earlier shapes show while a model loads or if it fails.
+- `scripts/convert-cad/export_step_to_obj_ocp.py` converts STEP files without FreeCAD.
+
+### Fixed
+- **Float X2 model:** removed a 37 mm gold tube that is not in the CAD, coloured the real damper shaft gold, and scaled the whole shock evenly to 230 mm instead of pulling its ends apart.
+- **Super Deluxe Coil model:** rebuilt at one even scale, so the bumper no longer runs into the body before full stroke. The spring matches the CAD's size and seats, and the loose rebound knob is back on the lower eyelet.
+- **Fox fork model:** rebuilt with its axle and crown measured from the CAD, which puts the wheel at the right 44 mm offset. The steerer no longer shows above the frame.
+- **Dials turn** on all three CAD models, each with a pointer mark. Volume spacers and the GRIP X2 collar show again ([#116](https://github.com/Sp1kyB/suspension-simulator/issues/116)).
+- The coil spring no longer disappears when the camera is close ([#117](https://github.com/Sp1kyB/suspension-simulator/issues/117)).
+- The Trail Run browser test samples past the flat stretch where the trail loops, so it no longer fails by chance.
+
+### Removed
+- **M7-02:** the CAD bike frame and wheels, rejected by the owner.
+
+### Known limits
+- The fork CAD is a 2015 Fox 36, scaled up so its legs measure 38.3 mm.
+- Three details are not in the CAD and were added so that every setting shows: the coil's high-speed compression ring, the fork's low-speed rebound knob and the fork's GRIP X2 collar.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `d261d9e` | `feat(M7-01)` | CAD suspension models and hybrid rigs | 14 files (`+1445/-18`) | Entered `main` with #119. |
+| `567818d` | `feat(M7-02)` | CAD bike chassis and wheels | 21 files (`+1282/-229`) | Entered `main` with #119; later removed. |
+| `c753c5f` | `chore(M7)` | Merge `main` into the CAD branch | 27 files (`+2714/-233`) | Merge. |
+| `b8cebe6` | `feat(M7)` | Fix the Float X2 model and drop the CAD bike | 24 files (`+500/-1122`) |  |
+| `66f2331` | `feat(M7-01)` | Rebuild coil and fork models and make dials turn (#116, #117) | 13 files (`+655/-283`) |  |
+| `3db475a` | `docs(M7)` | Record the #116 and #117 SHA | 2 files (`+3/-3`) | Docs only. |
+| `0b4d17f` | `feat(M7-04)` | Realistic models switch, off by default | 12 files (`+195/-45`) |  |
+| `cafd1e8` | `docs(M7)` | Record M7-04 | 2 files (`+4/-3`) | Docs only. |
+| `b73c1ef` | `merge` | PR #119 squash merge | 30 files (`+2452/-70`) | This commit is `v2.2.0-alpha.1`. |
+
+---
+
 ## [2.1.1] — 2026-12-31
 
-**Multi-agent governance & native Antigravity/Claude integration.** Documentation and tooling patch release (`docs/VERSIONING.md`). Changes since `v2.1.0`. Pull requests: [#109](https://github.com/Sp1kyB/suspension-simulator/pull/109), [#110](https://github.com/Sp1kyB/suspension-simulator/pull/110).
+**Multi-agent governance & native Antigravity/Claude integration.** Documentation and tooling patch release (`docs/VERSIONING.md`). Changes since `v2.1.0`. Pull requests: [#109](https://github.com/Sp1kyB/suspension-simulator/pull/109), [#110](https://github.com/Sp1kyB/suspension-simulator/pull/110), [#111](https://github.com/Sp1kyB/suspension-simulator/pull/111), [#115](https://github.com/Sp1kyB/suspension-simulator/pull/115). Released at `c93f03c`.
 
 ### Documentation & Tooling
 - Consolidated shared operating rules into root `AGENTS.md` (auto-loaded by Antigravity and imported via `@AGENTS.md` in `CLAUDE.md`) with cross-tool model tiers (`Haiku`/`Helium`, `Sonnet`/`Neon`, `Opus`/`Carbon`) and default `Medium` effort.
@@ -51,6 +92,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 - Agents never push `main` or a local-only branch without being asked, undo only their own edits after a failed fix, and merge (not rebase) when pulling.
 - Each bug-fix wave is now its own version (`1.0.1` to `1.3.0`), and Milestone 6 is released as `2.0.0-alpha.1`, `2.0.0-beta.1` and `2.0.0`.
 - Release titles are the version number; the description of each release is here.
+- Real ride data review with sources and a fix plan ([report](./docs/audits/telemetry-review-v2.1.1.md)); logged [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114).
 
 ### Commit-by-Commit Log
 
@@ -59,6 +101,9 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | `e282ac3` | `docs(changelog)` | Give each bug-fix wave its own version (#109) | 4 files (`+243/-109`) | Split the release history into separate versions. |
 | `21c20f3` | `docs(governance)` | Formalize Antigravity and Claude rules, skills and commands | 22 files (`+721/-161`) | Added shared agent rules, skills, commands and subagents, and set `2.1.1`. |
 | `e68450e` | `chore` | Merge latest `main` into PR #110 | Merge commit | Kept the new release history and moved its notes under `2.1.1`. |
+| `8db7fde` | `docs(governance)` | Squash merge of PR #110 into `main` | 22 files (`+738/-174`) | The governance rules and `2.1.1`. |
+| `3957cd2` | `merge` | PR #111 squash merge | No file changes | Its changes were already in #110. |
+| `c93f03c` | `docs(audit)` | Real ride data review and fix plan (#115) | 5 files (`+178/-6`) | Logged #112 to #114. This commit is `v2.1.1`. |
 
 ---
 
@@ -587,6 +632,7 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.1...main
+[2.2.0-alpha.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.1
 [2.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.1
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0
