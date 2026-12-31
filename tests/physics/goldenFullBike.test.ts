@@ -174,7 +174,7 @@ describe('The dials still do their job on the full bike', () => {
     }
   }
 
-  it('hydraulic bottom-out still acts, but only by a fraction of a point (known limit)', () => {
+  it('hydraulic bottom-out Pos 1 -> Pos 5 gives a meaningful travel reduction on a 2.0 m full-bike drop (#104)', () => {
     const peakOnDrop = (hboPosition: 1 | 5) => {
       const setup = stock('superDeluxeCoil');
       const stepper = new FullBikeLiveStepper(
@@ -189,7 +189,6 @@ describe('The dials still do their job on the full bike', () => {
       return peakPct;
     };
     const saved = peakOnDrop(1) - peakOnDrop(5);
-    expect(saved).toBeGreaterThan(0.1);
-    expect(saved).toBeLessThan(2);
+    expect(saved).toBeGreaterThan(1.5);
   });
 });
