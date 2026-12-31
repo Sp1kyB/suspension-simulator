@@ -2,7 +2,7 @@
 
 > **A browser-based, deterministic physics simulator for mountain bike suspension dynamics—built with React 19, Three.js (`@react-three/fiber`), Web Workers, and HTML5 Canvas 2D (`uPlot`).**
 
-**Current Status:** `v2.1.0 — Truer Terrain, Braking & Fork Friction. Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
+**Current Status:** `v2.2.0 — Rebound Matched to Ride Data. Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
 
 ---
 
@@ -88,13 +88,13 @@ npm run build    # Typecheck (tsc --noEmit) and build production bundle
 
 What is verified today, and what is not:
 
-- **`npm test`:** `515` Vitest tests in `33` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
+- **`npm test`:** `520` Vitest tests in `34` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
 - **`npm run test:e2e`:** `8` Playwright smoke tests pass under headless software WebGL. They assert average main-thread JS time below `4 ms` per frame; measured about `1–2 ms`.
 - **Gate 4 (full bike):** every item is tested and met except the solve time below.
 - **Trail solve time:** the Gate 4 target is under `100 ms` for a `12 s` full-bike run. On the 4-core test machine a warm run now takes about `85 ms` (air shock) or `78 ms` (coil) in Node, but the first run after loading takes about `145 ms` with the air shock. Not yet measured on real hardware.
 - **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.
 - **Gate 3 (golden feel and kinematics):** the Gate 3 test files are part of the Vitest suite, but Gates 1–3 are not declared passed.
-- **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`), but no run has passed yet: those so far were cancelled or are still queued.
+- **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`) but it is currently disabled, so pull requests get no automatic checks. Run the checks above locally.
 
 Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Open work is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues).
 
@@ -103,14 +103,14 @@ Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/D
 ## Documentation
 
 - [Physics System Reference](./docs/PHYSICS-SYSTEM.md) — Governing ODEs, RK4 stability, EVOL/coil/HBO laws, 4-bar kinematics, trail scenarios, KPIs, and OEM parameters.
-- [Development Plan & Architecture](./docs/plan/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 (`18/18` tasks complete), the M6 full-bike model (complete), the planned M7 CAD models, and post-MVP extensions.
+- [Development Plan & Architecture](./docs/plan/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 (`18/18` tasks complete), the M6 full-bike model (complete), the M7 CAD models (on the `feat/m7-realistic-models` branch), and post-MVP extensions.
 - [Agent-Assisted Development Guide](./agent/AGENT-DEVELOPMENT.md) — How programming with agents works in this repo, directory fences, handoff contract, and verification gates.
 - [Changelog](./CHANGELOG.md) — Release notes and version history.
 - [Versioning Policy](./docs/VERSIONING.md) — Semantic versioning rules and how releases are published.
 - [Decisions & Risk Register](./docs/DECISIONS_AND_RISKS.md) — ADRs, gate pass criteria, and the calibrated-parameter ledger.
 - [Product Requirements](./docs/plan/Plan.md) and [Implementation Blueprint](./docs/plan/implementation_plan.md) — Original specification and engineering design.
 - [Full-Bike, Rider & Terrain Plan](./docs/plan/full-bike-rider-terrain.md) — Milestone 6: specification and Gate 4 results.
-- [CAD Models & Linkage Toggle Plan](./docs/plan/hybrid-cad-rigs-and-linkage.md) — Milestone 7, planned and not built.
+- [CAD Models & Linkage Toggle Plan](./docs/plan/hybrid-cad-rigs-and-linkage.md) — Milestone 7, built on `feat/m7-realistic-models` and not part of `main`.
 - [Audits](./docs/audits/README.md) — Every audit report, its evidence and the matching GitHub Issues.
 
 ## Licence

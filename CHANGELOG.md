@@ -8,6 +8,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Planned
+
+Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
+
+- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
+- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
+- **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+
+---
+
+## [2.2.0] — 2026-12-31
+
+**Lighter rebound damping to match real ride data.** Changes since `v2.1.1`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#118](https://github.com/Sp1kyB/suspension-simulator/pull/118), [#119](https://github.com/Sp1kyB/suspension-simulator/pull/119), [#120](https://github.com/Sp1kyB/suspension-simulator/pull/120), [#121](https://github.com/Sp1kyB/suspension-simulator/pull/121), [#129](https://github.com/Sp1kyB/suspension-simulator/pull/129), and the records and release pull request.
+
+This version does not include the experimental CAD or bike models. They were on `main` for a time (`2.2.0-alpha.1`) and now live on `feat/m7-realistic-models`.
+
+### Changed
+
+- Rebound damping is lighter so shaft speeds match measured ride data: Fox 38 (GRIP2 and GRIP X2) at 0.6 of the old values, Float X2 at 0.7 and Super Deluxe Coil at about 0.77. Stock p95 rebound is now about 670 to 700 mm/s at the fork and 243 to 244 mm/s at the rear ([#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)).
+- Three physics test definitions updated with the owner's approval: Braking Bumps packing is checked with rebound fully closed, the GRIP2 open-rebound pogo check uses the first extension only (above stock, no 1.1x margin), and the Float X2 high-speed compression check reads the 115 mm edge hit. Golden values re-pinned with unchanged tolerances.
+
 ### Fixed
 
 - The coil spring no longer disappears when the camera is close ([#117](https://github.com/Sp1kyB/suspension-simulator/issues/117)).
@@ -17,26 +38,32 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - The experimental CAD fork and shock models and the Capra bike model ([#119](https://github.com/Sp1kyB/suspension-simulator/pull/119), [#120](https://github.com/Sp1kyB/suspension-simulator/pull/120)) moved off `main`. They stay on the `feat/m7-realistic-models` branch, which carries the `2.2.x-alpha` versions and their notes.
 
-### Changed
-
-- Rebound damping is lighter so shaft speeds match measured ride data: Fox 38 (GRIP2 and GRIP X2) at 0.6 of the old values, Float X2 at 0.7 and Super Deluxe Coil at about 0.77. Stock p95 rebound is now about 670 to 700 mm/s at the fork and 243 to 244 mm/s at the rear ([#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)).
-- Three physics test definitions updated with the owner's approval: Braking Bumps packing is checked with rebound fully closed, the GRIP2 open-rebound pogo check uses the first extension only (above stock, no 1.1x margin), and the Float X2 high-speed compression check reads the 115 mm edge hit. Golden values re-pinned with unchanged tolerances.
-
 ### Documentation
 
 - Logged [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) to [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128): pedal placement, wheel rotation and wheelspin, model fine tuning, sag O-rings and saddle height. Added the `experimental` label for issues that only apply to `feat/m7-realistic-models`.
 - Logged [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) (29er/mullet selector does not change the Capra model) and [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) (physics for different wheelset sizes).
+- Logged [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) (mesh floor), [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) (realistic ground toggle) and [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) (more terrain options).
 - Logged [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) (browser tests time out on slow runners) and [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) (Capra brake hose and caliper).
 - Brought the changelog, task board, issue tracker, handoff log, versioning table and README up to date.
-- Logged [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) (mesh floor), [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) (realistic ground toggle) and [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) (more terrain options).
 
-### Planned
+### Commit-by-Commit Log
 
-Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
-
-- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
-- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
-- **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `b6ffd9d` | `fix(physics)` | Match rebound shaft speed to real ride data (#118) | 11 files (`+174/-71`) | Resolves #112 and #113. |
+| `18cd58a` | `merge` | Merge `main` into the experimental branch | 11 files (`+174/-71`) | Entered `main` with #120. |
+| `fb597da` | `feat(M7-05)` | Experimental Capra model switch | 16 files (`+1664/-283`) | Later removed from `main`. |
+| `c0d053c` | `chore(release)` | `2.2.1-alpha.1` notes and handoff | 7 files (`+47/-15`) | Later reverted. |
+| `62b0b0d` | `merge` | PR #120 | 23 files (`+1711/-298`) | Merge commit. |
+| `6a1f078` | `revert` | Revert PR #120 | 23 files (`+298/-1711`) |  |
+| `40be476` | `revert` | Revert PR #119 | 30 files (`+70/-2452`) |  |
+| `87673db` | `fix(scene)` | Keep the coil spring visible and steady the Trail Run test (#117) | 3 files (`+14/-2`) |  |
+| `b6845e1` | `docs` | Record the experimental models moving off `main` | 4 files (`+19/-7`) | Docs only. |
+| `622218f` | `merge` | PR #121 | 41 files (`+368/-4139`) | Merge commit. |
+| `4c7379c` | `docs(audit)` | Log #124 to #128 | 3 files (`+73/-5`) | Docs only. |
+| `c54e740` | `docs(audit)` | Log #130 and #131 | 3 files (`+27/-1`) | Docs only. |
+| `2bda2ad` | `docs(audit)` | Log #132 to #134 | 3 files (`+34/-1`) | Docs only. |
+| `0dd3ea7` | `merge` | PR #129 | 3 files (`+132/-5`) | Merge commit. |
 
 ---
 
@@ -631,7 +658,8 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 | `5599fba` | `chore(M1)` | Update `TASKS.md` and `HANDOFF.md` for `M1-01` and `M1-02` | 2 files (`+9/-2`) | Marked `M1-01` (`f98e333`) and `M1-02` (`51afa59`) complete and logged handoff state. |
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
-[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.1...main
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.0...main
+[2.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0
 [2.2.0-alpha.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.1
 [2.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.1
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0

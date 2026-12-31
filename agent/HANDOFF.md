@@ -4,7 +4,7 @@
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-kpcbno`
 - **Completed:** records catch-up over all project threads; prepared `2.2.0`. Covers #118 (rebound retune, #112/#113, `b6ffd9d`), which had no entry. Logged #135, #136.
 - **Key files:** `CHANGELOG.md`, `docs/VERSIONING.md`, `agent/TASKS.md`, `docs/audits/ISSUE_TRACKER.md`, `README.md`, `package.json`.
-- **Verification:** see the pull request. CI workflow is disabled, so pull requests get no automatic checks.
+- **Verification:** typecheck, lint, 520 unit tests, build and 8 browser tests pass. CI workflow is disabled, so pull requests get no automatic checks.
 - **Gotchas:** `v2.2.0` does not contain the CAD models of `2.2.0-alpha.1`. Records on `feat/m7-realistic-models` are behind `main`; never merge `main` there without keeping its models.
 - **Next:** owner merges, then publishes `v2.2.0` on the merge commit.
 
