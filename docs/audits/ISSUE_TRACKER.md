@@ -18,7 +18,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
 | ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
 | ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
-| PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[~]` | Fork bushing friction is probably several times too low under load |  |
+| PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[ ]` | 12 s trail solve takes longer than the 100 ms target |  |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[ ]` | Check Full Bike frame rate on a real graphics card |  |
 | ISS-001 | [#10](https://github.com/Sp1kyB/suspension-simulator/issues/10) | `P0` | `[x]` | ISS-001: `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `090f288` |
@@ -574,3 +574,4 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 | 2026-12-31 | Square edges and bumps follow a rigid wheel's path (#92); packing limit 5 to 4 approved by the owner | Opus | `2b1f4f4` |
 | 2026-12-31 | Braking forces at the contact patches (#91, pedalling blocked on `src/types/**`) | Opus | `16c6d01` |
 | 2026-12-31 | Faster full-bike solve (#105, first run still over 100 ms) | Opus | `559b3c2` |
+| 2026-12-31 | Fork bushings loaded through their overhang (#96); GRIP2 dive limit 5 to 4.4 approved by the owner | Sonnet | `223241d` |

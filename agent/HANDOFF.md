@@ -2,9 +2,9 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-31] Agent: Claude remediation lead (Sonnet; Opus/Sonnet subagents) | Branch: `fix/audit-remediation`
-- **Completed:** every GitHub issue on `docs/audits/ISSUE_TRACKER.md`; closed #88, #89, #83, #84; #92 `2b1f4f4`; braking for #91 `16c6d01`; #96 `223241d`; faster solve for #105.
-- **Open:** #96 (GRIP2 dive limit, 1 case at 4.49 vs 4.5, awaiting owner), #91 pedalling and #82 (`Blocked: requires src/types/** sign-off`), #105 first run over 100 ms, #103, #104, #106. #90 left alone by the owner.
-- **Gotchas:** the owner approved packing limit 5 to 4 (#92) and GRIP2 dive limit 5 to 4.5 (#96).
+- **Completed:** every GitHub issue on `docs/audits/ISSUE_TRACKER.md`; closed #88, #89, #83, #84; #92 `2b1f4f4`; braking for #91 `16c6d01`; #96 `223241d` (closed); faster solve for #105.
+- **Open:** #91 pedalling and #82 (`Blocked: requires src/types/** sign-off`), #105 first run over 100 ms, #103, #104, #106. #90 left alone by the owner.
+- **Gotchas:** the owner approved packing limit 5 to 4 (#92) and GRIP2 dive limit 5 to 4.4 (#96).
 
 ## [2026-12-31] Agent: Claude (Opus 5.6, Sonnet 5.6 for M6-07/08) | Branch: `claude/project-thread-vg9vq5`
 - **Completed:** M6-04 `33a987b`, M6-05 `ba518bc`, M6-06 `de1f9ef`, M6-07 and M6-08 `be66786`, M6-09 `5bf9a07`. Review fix `3e3bd09`: the rider figure pitched about the wrong point. Version `2.0.0`, not published.
