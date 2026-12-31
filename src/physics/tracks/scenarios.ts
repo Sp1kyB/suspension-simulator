@@ -259,25 +259,27 @@ const COURSE_LENGTH_M: Readonly<Record<TrailScenarioId, number>> = {
   mixedEnduro: MIXED_DROP_M,
 };
 
-/** Axle paths built so far, by wheel radius. */
-const axlePaths: Record<TrailScenarioId, Map<number, AxlePath>> = {
-  brakingBumps: new Map(),
-  squareEdgeHits: new Map(),
-  bigDrop: new Map(),
-  bermsGOuts: new Map(),
-  mixedEnduro: new Map(),
+/** Axle paths built so far: one per wheel radius, so a list of two is quicker to search than a Map. */
+const axlePaths: Record<TrailScenarioId, { readonly radius_m: number; readonly path: AxlePath }[]> = {
+  brakingBumps: [],
+  squareEdgeHits: [],
+  bigDrop: [],
+  bermsGOuts: [],
+  mixedEnduro: [],
 };
 
 function getAxlePath(scenarioId: TrailScenarioId, radius_m: number): AxlePath {
-  let path = axlePaths[scenarioId].get(radius_m);
-  if (!path) {
-    path = buildAxlePath(
-      (d_m) => obstacleHeight_m(scenarioId, d_m),
-      COURSE_LENGTH_M[scenarioId],
-      radius_m,
-    );
-    axlePaths[scenarioId].set(radius_m, path);
+  const built = axlePaths[scenarioId];
+  for (let i = 0; i < built.length; i++) {
+    const entry = built[i]!;
+    if (entry.radius_m === radius_m) return entry.path;
   }
+  const path = buildAxlePath(
+    (d_m) => obstacleHeight_m(scenarioId, d_m),
+    COURSE_LENGTH_M[scenarioId],
+    radius_m,
+  );
+  built.push({ radius_m, path });
   return path;
 }
 

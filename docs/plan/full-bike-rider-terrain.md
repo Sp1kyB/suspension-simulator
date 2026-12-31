@@ -114,6 +114,8 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 
 **Results (2026-12-31):** items 1–7 and 9 pass, and so does the React commit half of item 8. The solve time half does not on the 4-core test machine: `125 ms` in Node and `135 ms` in the Chromium worker once warm. Commit `fade3e5`, where `94 ms` was first recorded, takes `127–130 ms` on the same machine, so this is the machine and not a slowdown.
 
+**Later (`#105`):** a warm `12 s` run takes about `85 ms` (air) and `78 ms` (coil) in Node on the same kind of machine. The first run after loading is still about `145 ms` with the air shock.
+
 A new rider speed or course keeps the playhead's time, so the bike moves to the place on the new run that it reaches at that time.
 
 ### Golden scenarios
