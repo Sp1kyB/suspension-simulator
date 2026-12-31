@@ -16,10 +16,17 @@ import type { WheelSetupId } from '../types/contracts';
 const BEHIND_M = 5;
 const AHEAD_M = 8;
 const HALF_WIDTH_M = 4;
-/** Fine enough that straight segments stay within 1 mm of the filtered profile. */
+/** Sampling step of the profile. */
 const STEP_M = 0.005;
+/** Samples this close to a straight line are not given their own slice of the drawn mesh. */
+const TOLERANCE_M = 0.0004;
+const MAX_SLICE_M = 0.5;
 const CROSS_LINE_SPACING_M = 0.5;
+const LINE_EVERY = Math.round(CROSS_LINE_SPACING_M / STEP_M);
 const CAMERA_AVERAGE_M = 2;
+/** Only this stretch around the bike is drawn: the whole course is far more than the view holds. */
+const DRAWN_BEHIND_M = 5;
+const DRAWN_AHEAD_M = 9;
 
 export function getFrontAxleX_m(wheelSetup: WheelSetupId): number {
   const geom = getFrameGeometry(wheelSetup);
@@ -37,13 +44,36 @@ export interface TerrainFloorHandle {
   dispose(): void;
 }
 
+/**
+ * Indices of the samples to draw, so that straight segments between them stay within TOLERANCE_M of
+ * the profile. Thousands of 5 mm slivers cost several times the frame time in software WebGL.
+ */
+function simplifyProfile(heights: Float64Array): number[] {
+  const kept = [0];
+  let anchor = 0;
+  let low = -Infinity;
+  let high = Infinity;
+  for (let i = 1; i < heights.length; i++) {
+    let run = (i - anchor) * STEP_M;
+    const slope = (heights[i]! - heights[anchor]!) / run;
+    if (slope < low || slope > high || run > MAX_SLICE_M) {
+      anchor = i - 1;
+      kept.push(anchor);
+      run = STEP_M;
+      low = -Infinity;
+      high = Infinity;
+    }
+    const rise = heights[i]! - heights[anchor]!;
+    low = Math.max(low, (rise - TOLERANCE_M) / run);
+    high = Math.min(high, (rise + TOLERANCE_M) / run);
+  }
+  kept.push(heights.length - 1);
+  return kept;
+}
+
 export function createTerrainFloor(): TerrainFloorHandle {
-  const surfaceMaterial = new THREE.MeshStandardMaterial({
-    color: '#1b2531',
-    metalness: 0.1,
-    roughness: 0.9,
-    side: THREE.DoubleSide,
-  });
+  // Lambert: the floor fills much of the view, and software WebGL pays for every pixel
+  const surfaceMaterial = new THREE.MeshLambertMaterial({ color: '#1b2531' });
   const lineMaterial = new THREE.LineBasicMaterial({ color: '#33475d' });
   const surface = new THREE.Mesh(new THREE.BufferGeometry(), surfaceMaterial);
   surface.name = 'terrain-surface';
@@ -54,6 +84,8 @@ export function createTerrainFloor(): TerrainFloorHandle {
   group.add(surface, lines);
 
   let key = '';
+  /** Distance along the course of each drawn slice. */
+  let sliceX = new Float64Array(2);
   /** Running sum of the profile heights, for the camera's moving average. */
   let sums = new Float64Array(1);
 
@@ -63,27 +95,36 @@ export function createTerrainFloor(): TerrainFloorHandle {
     const count = Math.ceil((BEHIND_M + length_m + AHEAD_M) / STEP_M) + 1;
     const frontX_m = getFrontAxleX_m(wheelSetup);
 
-    const positions = new Float32Array(count * 6);
-    const indices = new Uint32Array((count - 1) * 6);
-    const linePositions: number[] = [];
-    const lineEvery = Math.round(CROSS_LINE_SPACING_M / STEP_M);
+    const heights = new Float64Array(count);
     const sample = { elevation_m: 0, velocity_mps: 0, externalG: 0 };
     sums = new Float64Array(count + 1);
-
     for (let i = 0; i < count; i++) {
       const d_m = -BEHIND_M + i * STEP_M;
       sampleTerrainInto(scenarioId, d_m / v, v, 'front', wheelSetup, sample);
-      const x = frontX_m + d_m;
-      const y = sample.elevation_m;
-      positions.set([x, y, -HALF_WIDTH_M, x, y, HALF_WIDTH_M], i * 6);
-      sums[i + 1] = sums[i]! + y;
-      if (i % lineEvery === 0) {
-        linePositions.push(x, y + 0.002, -HALF_WIDTH_M, x, y + 0.002, HALF_WIDTH_M);
+      heights[i] = sample.elevation_m;
+      sums[i + 1] = sums[i]! + sample.elevation_m;
+    }
+
+    const kept = simplifyProfile(heights);
+    const positions = new Float32Array(kept.length * 6);
+    const indices = new Uint32Array((kept.length - 1) * 6);
+    sliceX = new Float64Array(kept.length);
+    kept.forEach((i, j) => {
+      const x = frontX_m - BEHIND_M + i * STEP_M;
+      const y = heights[i]!;
+      sliceX[j] = x - frontX_m;
+      positions.set([x, y, -HALF_WIDTH_M, x, y, HALF_WIDTH_M], j * 6);
+      if (j < kept.length - 1) {
+        const a = j * 2;
+        // Wound to face up
+        indices.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], j * 6);
       }
-      if (i < count - 1) {
-        const a = i * 2;
-        indices.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], i * 6);
-      }
+    });
+    const linePositions: number[] = [];
+    for (let i = 0; i < count; i += LINE_EVERY) {
+      const x = frontX_m - BEHIND_M + i * STEP_M;
+      const y = heights[i]! + 0.002;
+      linePositions.push(x, y, -HALF_WIDTH_M, x, y, HALF_WIDTH_M);
     }
 
     surface.geometry.dispose();
@@ -110,6 +151,28 @@ export function createTerrainFloor(): TerrainFloorHandle {
     return (sumTo(to) - sumTo(from)) / (to - from);
   };
 
+  /** First slice reaching past distance d. */
+  const sliceAt = (d_m: number) => {
+    let lo = 0;
+    let hi = sliceX.length - 2;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (sliceX[mid + 1]! < d_m) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+
+  const drawAround = (d_m: number) => {
+    const first = sliceAt(d_m - DRAWN_BEHIND_M);
+    const last = sliceAt(d_m + DRAWN_AHEAD_M);
+    surface.geometry.setDrawRange(first * 6, (last - first + 1) * 6);
+    const lineAt = (d: number) =>
+      Math.max(0, Math.round((d + BEHIND_M) / CROSS_LINE_SPACING_M));
+    const firstLine = lineAt(d_m - DRAWN_BEHIND_M);
+    lines.geometry.setDrawRange(firstLine * 2, (lineAt(d_m + DRAWN_AHEAD_M) - firstLine) * 2);
+  };
+
   return {
     group,
     surface,
@@ -126,6 +189,7 @@ export function createTerrainFloor(): TerrainFloorHandle {
       }
       const d_m = trail.riderSpeed_mps * time_s;
       group.position.x = -d_m;
+      drawAround(d_m);
       return averageHeight(d_m);
     },
     dispose() {
