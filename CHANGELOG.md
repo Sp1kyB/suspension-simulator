@@ -24,9 +24,10 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ## [2.2.0-alpha.1] — 2026-12-31
 
-**Experimental: CAD fork and shock models.** A pre-release from the `claude/project-thread-su6ffh` branch, not merged to `main`. Physics and results are the same as `main`. The frame and wheels are the same as before.
+**Experimental: CAD fork and shock models.** A pre-release. The CAD models sit behind a switch that is off by default; with it off, the app looks as it did in `v2.1.1`. Physics and results do not change either way. The frame and wheels are the same as before.
 
 ### Added
+- **M7-04:** a "Realistic models (experimental)" button in the 3D view, off by default. CAD files and studio lighting load only once it is on.
 - **M7-01 (`d261d9e`):** CAD models for the Fox fork, Float X2 and Super Deluxe Coil, with offline Draco decoders and studio lighting. The earlier shapes show while a model loads or if it fails.
 - `scripts/convert-cad/export_step_to_obj_ocp.py` converts STEP files without FreeCAD.
 

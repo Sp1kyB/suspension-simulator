@@ -19,6 +19,7 @@ import {
   type ProceduralRigHandle,
   SuperDeluxeCoilHybridRig,
 } from '../src/scene';
+import { useSimConfigStore } from '../src/store/useSimConfigStore';
 import { applyDialAngles } from '../src/scene/rigs/CadSuspensionRigs';
 import { FOX38_DIM, SHOCK_230X65_DIM } from '../src/scene/rigs/rigTypes';
 
@@ -296,5 +297,18 @@ describe('Gate 5.2 — Hybrid CAD rigs fall back cleanly with 0 React commits', 
 
       await act(async () => root.unmount());
     }
+  });
+
+  it('keeps the realistic-models switch off by default and outside every tuning', () => {
+    const { realisticModels: initial, ...before } = useSimConfigStore.getState();
+    expect(initial).toBe(false);
+
+    before.setRealisticModels(true);
+    const { realisticModels, ...after } = useSimConfigStore.getState();
+    expect(realisticModels).toBe(true);
+    expect(after).toEqual(before);
+    expect(after.tuning).toBe(before.tuning);
+
+    before.setRealisticModels(false);
   });
 });

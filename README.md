@@ -103,14 +103,14 @@ Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/D
 ## Documentation
 
 - [Physics System Reference](./docs/PHYSICS-SYSTEM.md) — Governing ODEs, RK4 stability, EVOL/coil/HBO laws, 4-bar kinematics, trail scenarios, KPIs, and OEM parameters.
-- [Development Plan & Architecture](./docs/plan/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 (`18/18` tasks complete), the M6 full-bike model (complete), the planned M7 CAD models, and post-MVP extensions.
+- [Development Plan & Architecture](./docs/plan/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 (`18/18` tasks complete), the M6 full-bike model (complete), the experimental M7 CAD models, and post-MVP extensions.
 - [Agent-Assisted Development Guide](./agent/AGENT-DEVELOPMENT.md) — How programming with agents works in this repo, directory fences, handoff contract, and verification gates.
 - [Changelog](./CHANGELOG.md) — Release notes and version history.
 - [Versioning Policy](./docs/VERSIONING.md) — Semantic versioning rules and how releases are published.
 - [Decisions & Risk Register](./docs/DECISIONS_AND_RISKS.md) — ADRs, gate pass criteria, and the calibrated-parameter ledger.
 - [Product Requirements](./docs/plan/Plan.md) and [Implementation Blueprint](./docs/plan/implementation_plan.md) — Original specification and engineering design.
 - [Full-Bike, Rider & Terrain Plan](./docs/plan/full-bike-rider-terrain.md) — Milestone 6: specification and Gate 4 results.
-- [CAD Models & Linkage Toggle Plan](./docs/plan/hybrid-cad-rigs-and-linkage.md) — Milestone 7, planned and not built.
+- [CAD Models & Linkage Toggle Plan](./docs/plan/hybrid-cad-rigs-and-linkage.md) — Milestone 7. The CAD fork and shocks are behind an experimental switch; the CAD bike and linkage toggle are not built.
 - [Audits](./docs/audits/README.md) — Every audit report, its evidence and the matching GitHub Issues.
 
 ## Licence

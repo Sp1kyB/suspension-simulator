@@ -71,9 +71,9 @@ Exact files and commands are tracked in [agent/TASKS.md](../../agent/TASKS.md):
 
 ---
 
-## 6. Experimental Release on `main` (`M7-04`, awaiting the owner's go-ahead)
+## 6. Experimental Release on `main` (`M7-04`)
 
-The CAD fork and shocks go to `main` behind a **Realistic models** switch that is off by default.
+Approved by the owner on 2026-12-31. The CAD fork and shocks go to `main` behind a **Realistic models** switch that is off by default.
 
 1. **Switch:** a "Realistic models (experimental)" button in the 3D viewport header, beside Full Bike / Isolated. It is stored in the view settings in `useSimConfigStore`, not in the tuning, so it cannot affect physics, A/B pins or `src/types/**`.
 2. **Off:** the app draws the same procedural rigs and lighting as today and downloads no CAD file or decoder. The preloads at the top of `CadSuspensionRigs.tsx` move behind the switch, and the studio lighting applies only when it is on.

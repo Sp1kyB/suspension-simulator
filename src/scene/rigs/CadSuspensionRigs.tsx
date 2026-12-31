@@ -23,6 +23,7 @@ import {
   useRef,
 } from 'react';
 import * as THREE from 'three';
+import { useSimConfigStore } from '../../store/useSimConfigStore';
 import { FloatX2ProceduralRig, type FloatX2ProceduralRigProps } from './FloatX2ProceduralRig';
 import { Fox38ProceduralRig, type Fox38ProceduralRigProps } from './Fox38ProceduralRig';
 import {
@@ -42,11 +43,18 @@ const SUPER_DELUXE_GLB = '/models/super-deluxe-coil.glb';
 export const canLoadBrowserGlb = (): boolean =>
   typeof window !== 'undefined' && typeof fetch === 'function';
 
-// Preload GLBs only in a browser environment (never during Node/Vitest unit tests)
-if (canLoadBrowserGlb()) {
-  useGLTF.preload(FOX_FORK_GLB, DRACO_DECODER_PATH);
-  useGLTF.preload(FLOAT_X2_GLB, DRACO_DECODER_PATH);
-  useGLTF.preload(SUPER_DELUXE_GLB, DRACO_DECODER_PATH);
+/** True when the "Realistic models" switch is on and this environment can load the CAD files. */
+function useCadModels(): boolean {
+  return useSimConfigStore((s) => s.realisticModels) && canLoadBrowserGlb();
+}
+
+/** Fetches every CAD model. Called only once the switch is on, so nobody else downloads them. */
+export function preloadCadModels(): void {
+  if (canLoadBrowserGlb()) {
+    useGLTF.preload(FOX_FORK_GLB, DRACO_DECODER_PATH);
+    useGLTF.preload(FLOAT_X2_GLB, DRACO_DECODER_PATH);
+    useGLTF.preload(SUPER_DELUXE_GLB, DRACO_DECODER_PATH);
+  }
 }
 
 // ============================================================================
@@ -382,8 +390,9 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
 
 export const Fox38HybridRig = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
   function Fox38HybridRig(props, ref) {
+    const useCad = useCadModels();
     const fallback = <Fox38ProceduralRig ref={ref} {...props} />;
-    if (!canLoadBrowserGlb()) {
+    if (!useCad) {
       return fallback;
     }
     return (
@@ -561,8 +570,9 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
 
 export const FloatX2HybridRig = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps>(
   function FloatX2HybridRig(props, ref) {
+    const useCad = useCadModels();
     const fallback = <FloatX2ProceduralRig ref={ref} {...props} />;
-    if (!canLoadBrowserGlb()) {
+    if (!useCad) {
       return fallback;
     }
     return (
@@ -836,8 +846,9 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
 
 export const SuperDeluxeCoilHybridRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoilRigProps>(
   function SuperDeluxeCoilHybridRig(props, ref) {
+    const useCad = useCadModels();
     const fallback = <SuperDeluxeCoilRig ref={ref} {...props} />;
-    if (!canLoadBrowserGlb()) {
+    if (!useCad) {
       return fallback;
     }
     return (

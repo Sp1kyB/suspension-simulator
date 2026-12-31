@@ -16,6 +16,7 @@ import { TerrainFloor, type TerrainFloorHandle } from './TerrainFloor';
 import {
   FloatX2HybridRig,
   Fox38HybridRig,
+  preloadCadModels,
   SuperDeluxeCoilHybridRig,
 } from './rigs/CadSuspensionRigs';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
@@ -78,6 +79,7 @@ export function SceneContent({
   cutaway = false,
 }: SimViewportCanvasProps) {
   const viewportMode = useSimConfigStore((s) => s.viewportMode);
+  const realisticModels = useSimConfigStore((s) => s.realisticModels);
   const platformId = useSimConfigStore((s) => s.tuning.platformId);
   const damperVariantId = useSimConfigStore((s) => s.tuning.damperVariantId);
   const wheelSetup = useSimConfigStore((s) => s.tuning.wheelSetup);
@@ -99,6 +101,12 @@ export function SceneContent({
     playbackController.setPlatformSetups(perPlatformTuning, fittedShockId);
   }, [perPlatformTuning, fittedShockId]);
 
+  useEffect(() => {
+    if (realisticModels) {
+      preloadCadModels();
+    }
+  }, [realisticModels]);
+
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);
   const terrainRef = useRef<TerrainFloorHandle | null>(null);
@@ -112,15 +120,24 @@ export function SceneContent({
   return (
     <>
       <color attach="background" args={['#0c1219']} />
-      <ambientLight intensity={0.35} />
-      <hemisphereLight args={['#a9c8e8', '#1d242e', 0.55]} />
-      <directionalLight position={[2.8, 4.2, 3.4]} intensity={1.5} color="#f5f8fc" />
+      {/* The studio environment adds light of its own, so the direct lights are dimmed with it */}
+      <ambientLight intensity={realisticModels ? 0.35 : 0.42} />
+      <hemisphereLight
+        color="#a9c8e8"
+        groundColor="#1d242e"
+        intensity={realisticModels ? 0.55 : 0.65}
+      />
+      <directionalLight
+        position={[2.8, 4.2, 3.4]}
+        intensity={realisticModels ? 1.5 : 1.65}
+        color="#f5f8fc"
+      />
       <directionalLight position={[-2.6, 1.8, -2.4]} intensity={0.85} color="#8ab4f8" />
       <directionalLight position={[0.4, -1.2, 2.2]} intensity={0.35} color="#ffd6a5" />
       {/* Rim light from behind to separate the frame from the background */}
       <directionalLight position={[-1.2, 2.6, -3.0]} intensity={1.1} color="#cfe0ff" />
 
-      <StudioEnvironment />
+      {realisticModels ? <StudioEnvironment /> : null}
 
       <OrbitControls
         ref={controlsRef}

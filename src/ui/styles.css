@@ -386,6 +386,12 @@ body,
   z-index: 4;
 }
 
+.viewport-overlay-top__group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .viewport-overlay-top > * {
   pointer-events: auto;
 }

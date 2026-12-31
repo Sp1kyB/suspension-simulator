@@ -15,6 +15,7 @@ import { getFrameGeometry } from '../../physics/constants/frameGeometry';
 import { FRAME_CG_X_M } from '../../physics/constants/oemSpecs';
 import { getHorstLinkLut } from '../../physics/kinematics/horstLinkSolver';
 import { getDefaultTuningForPlatform } from '../../data/models';
+import { useSimConfigStore } from '../../store/useSimConfigStore';
 import type { PlaybackFrameView } from '../../telemetry/playbackController';
 import type {
   DamperVariantId,
@@ -199,6 +200,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     const lut = useMemo(() => getHorstLinkLut(wheelSetup), [wheelSetup]);
 
     // Derived static coordinates in SI metres relative to BB = (0, 0, 0)
+    const realisticModels = useSimConfigStore((s) => s.realisticModels);
     const layout = useMemo(() => {
       const yBb0 = geom.bbHeight_mm * MM_TO_M;
       const cosHta = Math.cos(geom.hta_rad);
@@ -353,10 +355,13 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         metalness: 0.9,
         roughness: 0.2,
       });
-      // Lambert keeps the matte datum plane out of the studio reflections
-      const floor = new THREE.MeshLambertMaterial({
+      const floor = new THREE.MeshStandardMaterial({
         color: '#0e141c',
+        metalness: 0.1,
+        roughness: 0.88,
       });
+      // Lambert ignores the studio reflections that come with the realistic models
+      const studioFloor = new THREE.MeshLambertMaterial({ color: '#0e141c' });
 
       return {
         frame,
@@ -369,6 +374,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         spoke,
         rotor,
         floor,
+        studioFloor,
       };
     }, []);
 
@@ -512,7 +518,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           <mesh
             position={[0.18, 0, 0]}
             rotation={[-Math.PI * 0.5, 0, 0]}
-            material={materials.floor}
+            material={realisticModels ? materials.studioFloor : materials.floor}
             name="ground-datum-plane"
           >
             <planeGeometry args={[12, 8]} />
