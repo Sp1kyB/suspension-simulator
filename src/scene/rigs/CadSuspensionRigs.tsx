@@ -192,7 +192,11 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
     }, []);
 
     useEffect(() => {
-      lowerNodeRef.current = clonedScene.getObjectByName('lower') ?? null;
+      const lower = clonedScene.getObjectByName('lower') ?? clonedScene.getObjectByName('fox38-lowers') ?? null;
+      if (lower) {
+        lower.name = 'fox38-lowers';
+      }
+      lowerNodeRef.current = lower;
       const stanchionAir = clonedScene.getObjectByName('stanchion_air');
       setGroupOpacity(stanchionAir, cutaway, 0.26);
     }, [clonedScene, cutaway]);
@@ -257,7 +261,7 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
       <group
         position={position ? [position[0], position[1], position[2]] : undefined}
         rotation={rotation ? [rotation[0], rotation[1], rotation[2]] : undefined}
-        name="fox38-hybrid-rig"
+        name="fox38-procedural-rig"
       >
         <primitive object={clonedScene} />
 

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Added
+- **M7-01 (`d261d9e`):** Hybrid Draco `.glb` suspension rigs (`fox-fork.glb`, `float-x2.glb`, `super-deluxe-coil.glb`, batch-joined total `162.4 KB`), local offline `/draco/` decoders, `StudioEnvironment` procedural `<Environment resolution={64}>` IBL, and `CadSuspensionRigs.tsx` with `<Suspense>` + `RigErrorBoundary` procedural fallbacks.
+- **M7-02 (`feat/m7-cad-rigs`):** Modular Draco `.glb` 4-bar bike chassis & knobby wheel (`bike-4bar-{front-triangle,chainstay,seatstay,rocker}.glb`, `bike-wheel.glb` at exact `0.372 m` radius, batch-joined total `168.0 KB`), `CadBikeParts.tsx` wired into `FullBikeEnduroRig.tsx`, `MeshLambertMaterial` ground datum, and `tests/cadHybridRigs.test.tsx`.
+
+---
+
 ## [2.0.0] - Unreleased
 
 **Milestone 6: the full bike, a moving rider and a terrain floor.** Changes since `v1.1.0`, including the `1.2.0` work merged in PR #99, which was never published. Trail Runs and Drop Tests now simulate both ends of the bike with a rider on springy legs, so travel, g and force results are not comparable with `v1.1.0`. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)).

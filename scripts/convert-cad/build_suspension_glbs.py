@@ -89,6 +89,30 @@ def create_empty(name: str, parent=None):
     return empty
 
 
+def join_group_by_material(parent_empty, prefix: str, keep_separate_pred=None):
+    """Join child meshes under `parent_empty` by material to minimize draw calls."""
+    buckets = {}
+    for o in list(bpy.data.objects):
+        if o.type != "MESH" or o.parent != parent_empty or not o.data.materials:
+            continue
+        if keep_separate_pred is not None and keep_separate_pred(o):
+            continue
+        mat_name = o.data.materials[0].name
+        buckets.setdefault(mat_name, []).append(o)
+    for mat_name, grp in buckets.items():
+        if len(grp) == 1:
+            grp[0].name = f"{prefix}_{mat_name}"
+            continue
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in grp:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = grp[0]
+        bpy.ops.object.join()
+        joined = bpy.context.view_layer.objects.active
+        joined.name = f"{prefix}_{mat_name}"
+        joined.parent = parent_empty
+
+
 def export_glb(out_path: str):
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     bpy.ops.export_scene.gltf(
@@ -190,30 +214,34 @@ def build_fox_fork(stl_path: str, out_path: str):
         if p in stanchion_set:
             p.data.materials.append(mat_kashima)
             p.parent = g_stanchion_air if cy > 0 else g_upper
-            clean_and_decimate(p, 0.5)
+            clean_and_decimate(p, 0.25)
         elif p == lowers_obj:
             p.data.materials.append(mat_lowers)
             p.parent = g_lower
-            clean_and_decimate(p, 0.45)
+            clean_and_decimate(p, 0.16)
         elif p == steerer_obj:
             p.data.materials.append(mat_steerer)
             p.parent = g_upper
-            clean_and_decimate(p, 0.7)
+            clean_and_decimate(p, 0.25)
         elif p == crown_obj:
             p.data.materials.append(mat_crown)
             p.parent = g_upper
-            clean_and_decimate(p, 0.45)
+            clean_and_decimate(p, 0.16)
         elif cz < -0.10:
             p.data.materials.append(mat_rubber if cz > -0.30 else mat_silver)
             p.parent = g_lower
-            clean_and_decimate(p, 0.5)
+            clean_and_decimate(p, 0.18)
         else:
             p.data.materials.append(mat_blue if len(p.data.polygons) > 3000 else mat_silver)
             p.parent = g_upper
-            clean_and_decimate(p, 0.25)
+            clean_and_decimate(p, 0.08)
 
-    all_mn, all_mx = world_bbox(parts)
-    _, l_mx = world_bbox([p for p in parts if p.parent == g_lower])
+    join_group_by_material(g_upper, "fork_upper")
+    join_group_by_material(g_stanchion_air, "fork_air")
+    join_group_by_material(g_lower, "fork_lower")
+
+    all_mn, all_mx = world_bbox([o for o in bpy.data.objects if o.type == "MESH"])
+    _, l_mx = world_bbox([o for o in bpy.data.objects if o.type == "MESH" and o.parent == g_lower])
     print(f"  [Fork] Scale={scale_to_m:.5f} | Three.js Y=[{all_mn.z:.3f}, {all_mx.z:.3f}] | Lowers top Y={l_mx.z:.3f} m")
     export_glb(out_path)
 
@@ -275,7 +303,7 @@ def build_float_x2(obj_path: str, out_path: str):
         elif nm == "SPZ_SHOCK_LOWER":
             p.data.materials.append(mat_sleeve)
             p.parent = g_air_sleeve
-            clean_and_decimate(p, 0.40)
+            clean_and_decimate(p, 0.14)
         elif nm in lower_names:
             if "BUSH" in nm:
                 p.data.materials.append(mat_brass)
@@ -284,7 +312,7 @@ def build_float_x2(obj_path: str, out_path: str):
             else:
                 p.data.materials.append(mat_silver)
             p.parent = g_lower
-            clean_and_decimate(p, 0.40)
+            clean_and_decimate(p, 0.12)
         else:
             if "BUSH" in nm:
                 p.data.materials.append(mat_brass)
@@ -295,13 +323,17 @@ def build_float_x2(obj_path: str, out_path: str):
             else:
                 p.data.materials.append(mat_black)
             p.parent = g_upper
-            clean_and_decimate(p, 0.35)
+            clean_and_decimate(p, 0.10)
 
     b1 = [p for p in parts if p.name == "SPZ_SHOCK_BUSH"][0]
     b2 = [p for p in parts if p.name == "SPZ_SHOCK_BUSH_2"][0]
     c1 = (world_bbox([b1])[0] + world_bbox([b1])[1]) * 0.5
     c2 = (world_bbox([b2])[0] + world_bbox([b2])[1]) * 0.5
     print(f"  [FloatX2] Upper eyelet Z={c2.z:.4f} m | Lower eyelet Z={c1.z:.4f} m | E2E={(c2.z - c1.z):.4f} m")
+
+    join_group_by_material(g_upper, "x2_upper")
+    join_group_by_material(g_lower, "x2_lower")
+    join_group_by_material(g_air_sleeve, "x2_sleeve")
     export_glb(out_path)
 
 
@@ -350,7 +382,7 @@ def build_super_deluxe_coil(obj_path: str, out_path: str):
             p.data.materials.append(mat_black)
             p.parent = g_preload
             collar_obj = p
-            clean_and_decimate(p, 0.40)
+            clean_and_decimate(p, 0.14)
         elif "Shaft" in nm:
             if nm == "Deluxe_Coil_Shaft011":
                 p.data.materials.append(mat_brass)
@@ -367,7 +399,7 @@ def build_super_deluxe_coil(obj_path: str, out_path: str):
             else:
                 p.data.materials.append(mat_black)
             p.parent = g_lower
-            clean_and_decimate(p, 0.35)
+            clean_and_decimate(p, 0.10)
         else:
             if nm == "Deluxe_Coil_main_body013":
                 p.data.materials.append(mat_brass)
@@ -381,7 +413,7 @@ def build_super_deluxe_coil(obj_path: str, out_path: str):
             else:
                 p.data.materials.append(mat_black)
             p.parent = g_upper
-            clean_and_decimate(p, 0.20 if nm == "Deluxe_Coil_main_body017" else 0.32)
+            clean_and_decimate(p, 0.06 if nm == "Deluxe_Coil_main_body017" else 0.09)
 
     if up_bush and lo_bush:
         cu = (world_bbox([up_bush])[0] + world_bbox([up_bush])[1]) * 0.5
@@ -391,6 +423,11 @@ def build_super_deluxe_coil(obj_path: str, out_path: str):
         col_mn, _ = world_bbox([collar_obj])
         _, cup_mx = world_bbox([cup_obj])
         print(f"  [SuperDeluxe] Preload collar bottom Y={col_mn.z:.4f} m | Retainer cup top Y={cup_mx.z:.4f} m")
+
+    # Preserve Shaft008 name separately so SuperDeluxeCoilCadInner finds the bottom-out bumper
+    join_group_by_material(g_upper, "rs_upper")
+    join_group_by_material(g_preload, "rs_preload")
+    join_group_by_material(g_lower, "rs_lower", keep_separate_pred=lambda o: "Shaft008" in o.name)
     export_glb(out_path)
 
 

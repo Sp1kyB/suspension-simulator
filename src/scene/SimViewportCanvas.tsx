@@ -31,7 +31,7 @@ function StudioEnvironment() {
     return null;
   }
   return (
-    <Environment resolution={256} frames={1}>
+    <Environment resolution={64} frames={1}>
       <Lightformer
         form="rect"
         intensity={2.2}
