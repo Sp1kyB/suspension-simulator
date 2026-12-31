@@ -310,3 +310,24 @@ test('Realistic models: the standard models stay when the CAD files cannot load'
   await page.waitForTimeout(1000);
   expect(await pixelDifference(page, await captureScene(page))).toBeGreaterThan(0.03);
 });
+
+test('Capra model: on replaces the bike in Full Bike view, off brings it back', async ({ app }) => {
+  const toggle = app.getByRole('button', { name: 'Capra model (experimental)' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await app.getByRole('button', { name: 'Pause' }).click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  const off = await captureScene(app);
+
+  const model = app.waitForResponse((r) => r.url().endsWith('/models/capra-mx-m.glb') && r.ok());
+  await toggle.click();
+  await model;
+  await expect
+    .poll(async () => pixelDifference(app, off, await captureScene(app)))
+    .toBeGreaterThan(0.03);
+
+  await toggle.click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  expect(await pixelDifference(app, off, await captureScene(app))).toBeLessThan(0.01);
+});

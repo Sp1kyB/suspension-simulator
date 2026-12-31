@@ -121,3 +121,7 @@ Tasks in [implementation_plan.md §5.2](./plan/implementation_plan.md#52-milesto
    - **Sub-Agent C (Canvas Charts & UI):** `src/charts/**`, `src/ui/**`
    - `src/types/contracts.ts` and `src/physics/**` are **read-only** during Phase 2; any schema change must go through `[Carbon]` Lead Architect review.
 3. **No Silent Spec Fabrication:** Any physics constant without a cited OEM/published source must be tagged `[CALIBRATED ESTIMATE]` in code comments and registered in Section 3 above.
+
+## Capra visual model (M7-05)
+
+`[CALIBRATED ESTIMATE]`, appearance only, never read by the physics: the pivots in `scripts/capra-cad/pivots.py` (read off photos and adjusted by at most 6 mm to fit points read from YT's leverage chart), the tube widths, the rear triangle's plan view, the component shapes and the tyre radii (376 mm front, 358 mm rear). Side outlines were traced from a photo of the owner's size M mullet. The owner asked for this model after the earlier CAD bike (`M7-02`) was removed.
