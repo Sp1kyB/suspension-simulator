@@ -2,7 +2,7 @@
 
 > **A browser-based, deterministic physics simulator for mountain bike suspension dynamics—built with React 19, Three.js (`@react-three/fiber`), Web Workers, and HTML5 Canvas 2D (`uPlot`).**
 
-**Current Status:** `v2.1.0 — Truer Terrain, Braking & Fork Friction (not published yet; the latest release is v2.0.0). Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
+**Current Status:** `v2.1.0 — Truer Terrain, Braking & Fork Friction. Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
 
 ---
 
