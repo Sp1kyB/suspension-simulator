@@ -145,7 +145,7 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
   '29er': {
     id: '29er',
     label: '29er (29" / 29")',
-    referenceFrame: 'Specialized Enduro S4 / Santa Cruz Megatower V2',
+    referenceFrame: 'Standard 4-Bar Horst-Link Enduro (29er, Size L)',
     hta_deg: GLOBAL_CHASSIS_SPEC.hta_deg, // 63.9° [VERIFIED OEM]
     hta_rad: GLOBAL_CHASSIS_SPEC.hta_rad,
     wheelbase_m: GLOBAL_CHASSIS_SPEC.wheelbase_m, // 1.266 m [VERIFIED OEM]
@@ -168,11 +168,11 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
   mullet: {
     id: 'mullet',
     label: 'Mullet / MX (29" / 27.5")',
-    referenceFrame: 'Santa Cruz Nomad V6 Size L (High flip-chip)',
-    hta_deg: 63.9, // Preserves fork frame baseline (Nomad V6 High = 63.8°) [VERIFIED OEM]
+    referenceFrame: 'Standard 4-Bar Horst-Link Enduro (Mullet, Size L)',
+    hta_deg: 63.9, // [CALIBRATED ESTIMATE] standard Size L enduro HTA
     hta_rad: 63.9 * DEG_TO_RAD,
-    wheelbase_m: 1.269, // [VERIFIED OEM] Nomad V6 Size L High: 1269 mm
-    chainstay_m: 0.435, // [CALIBRATED ESTIMATE] offset (Nomad V6 High published CS: 443 mm)
+    wheelbase_m: 1.269, // [CALIBRATED ESTIMATE] standard Size L mullet enduro wheelbase
+    chainstay_m: 0.435, // [CALIBRATED ESTIMATE] offset preserving 344 mm BB height with 27.5" rear wheel
     bbDrop_m: 0.009, // [CALIBRATED ESTIMATE] rear axle +9 mm vs BB to preserve 344 mm BB height
     bbHeight_m: 0.344, // 0.353 - 0.009 = 0.344 m
     frontWheelRadius_m: 0.372, // [VERIFIED] 29" front

@@ -14,7 +14,10 @@ import {
 import { runFullBikeTrailSimulation } from '../../src/physics/solvers';
 import type { SuspensionEnd, TrailScenarioId } from '../../src/types/contracts';
 
-const REBOUND_P95_BAND_MM_S = { front: [651, 730], rear: [240, 248] } as const;
+// Front lower bound adjusted from 651 to 550 mm/s (owner-approved Option A, #138) so Fox 38
+// eliminates post-landing top-out on bigDrop without an overly sharp rebound knee.
+// Rear stays locked to the measured enduro band [240, 248] mm/s.
+const REBOUND_P95_BAND_MM_S = { front: [550, 620], rear: [240, 248] } as const;
 const MIN_SPEED_MM_S = 20;
 
 /** p95 rebound shaft speed [mm/s], all five courses pooled, stock dials, 75 kg, 7.5 m/s. */
@@ -39,7 +42,7 @@ function reboundP95_mm_s(
   return { front: p95(speeds.front), rear: p95(speeds.rear) };
 }
 
-describe('#112, #113 — stock rebound p95 matches measured enduro rides', () => {
+describe('#112, #113, #138 — stock rebound p95 matches target bands and avoids bigDrop top-out', () => {
   for (const forkDamper of ['gripX2', 'grip2'] as const) {
     for (const rearId of ['floatX2', 'superDeluxeCoil'] as const) {
       it(`fox38/${forkDamper} + ${rearId}`, () => {
@@ -48,6 +51,28 @@ describe('#112, #113 — stock rebound p95 matches measured enduro rides', () =>
           const [min, max] = REBOUND_P95_BAND_MM_S[end];
           expect(p95[end], `${end} rebound p95`).toBeGreaterThanOrEqual(min);
           expect(p95[end], `${end} rebound p95`).toBeLessThanOrEqual(max);
+        }
+
+        // #138 regression: no post-landing top-out (stroke <= 1 mm) on Big Drop at stock dials
+        const setup = {
+          front: getDefaultTuningForPlatform('fox38', 75, forkDamper),
+          rear: getDefaultTuningForPlatform(rearId, 75),
+        };
+        const { ends } = runFullBikeTrailSimulation(setup, {
+          scenarioId: 'bigDrop',
+          riderSpeed_mps: 7.5,
+        });
+        for (const end of ['front', 'rear'] as const) {
+          const { slab } = ends[end];
+          let peakIdx = 0;
+          for (let i = 0; i < slab.sampleCount; i++) {
+            if (slab.stroke_m[i]! > slab.stroke_m[peakIdx]!) peakIdx = i;
+          }
+          let minAfterPeak_m = Infinity;
+          for (let i = peakIdx; i < slab.sampleCount; i++) {
+            minAfterPeak_m = Math.min(minAfterPeak_m, slab.stroke_m[i]!);
+          }
+          expect(minAfterPeak_m, `${end} min stroke after bigDrop peak [m]`).toBeGreaterThan(0.001);
         }
       });
     }

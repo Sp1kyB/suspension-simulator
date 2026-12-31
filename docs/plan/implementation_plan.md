@@ -312,10 +312,10 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 
 | Parameter | Symbol | `29er` Profile (Default: `29" F / 29" R`) | `mullet` Profile (Dedicated MX: `29" F / 27.5" R`) | Verification Status & Source / Target |
 | :--- | :--- | :--- | :--- | :--- |
-| Reference Production Frame | — | Specialized Enduro S4 / Santa Cruz Megatower V2 | Santa Cruz Nomad V6 Size L (High flip-chip) | `[VERIFIED OEM]` Published Size L / S4 geometry (`63.8°` HTA, `443 mm` CS, `27 mm` BB drop, `1269 mm` WB) |
-| Head-Tube Angle | $\theta_{\text{HTA}}$ | `63.9°` (`1.1153 rad`) | `63.9°` (`1.1153 rad`) *(preserves fork frame baseline; Nomad V6 High = `63.8°`)* | `[VERIFIED OEM]` Specialized Enduro S4 (`63.9°`) / Megatower V2 / Nomad V6 (`63.8°`) |
-| Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `1269 mm` / `435 mm` offset *(Nomad V6 High: `443 mm` CS, `27 mm` drop)* / `344 mm` BB height | `[VERIFIED OEM]` `29er` blends Megatower V2 Size L High (`1266` / `440 mm`) with Enduro S4 low BB (`63.9°`, `28 mm` drop); `mullet` is Nomad V6 High; `P_axle0 = (-435.0, +9.0) mm` `[CALIBRATED ESTIMATE]` |
-| Unloaded Rear Axle Offset | `P_axle0` | `(-440.0, +28.0) mm` | `(-435.0, +9.0) mm` *(preserves `344 mm` BB height w/ `353 mm` rear radius)* | `29er` `[VERIFIED OEM]`; `mullet` `[CALIBRATED ESTIMATE]` |
+| Reference Chassis / Linkage | — | Generic standard 4-bar Horst-link enduro (29er, Size L) | Generic standard 4-bar Horst-link enduro (Mullet, Size L) | `[CALIBRATED ESTIMATE]` Original 4-bar linkage (`LR: 2.80 → 2.22:1`, `161.5 mm` travel, `230×65` shock); not fitted to a named bike's curve (`#90`) |
+| Head-Tube Angle | $\theta_{\text{HTA}}$ | `63.9°` (`1.1153 rad`) | `63.9°` (`1.1153 rad`) | `[CALIBRATED ESTIMATE]` Modern Size L enduro class (`#90`) |
+| Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `1269 mm` / `435 mm` offset / `344 mm` BB height | `[CALIBRATED ESTIMATE]` Generic Size L enduro geometry (`#90`); `P_axle0 = (-435.0, +9.0) mm` |
+| Unloaded Rear Axle Offset | `P_axle0` | `(-440.0, +28.0) mm` | `(-435.0, +9.0) mm` *(preserves `344 mm` BB height w/ `353 mm` rear radius)* | `[CALIBRATED ESTIMATE]` (`#90`) |
 | Front / Rear Wheel Rolling Radius | $R_{w,f} / R_{w,r}$ | `0.372 m` / `0.372 m` (`29" / 29"`) | `0.372 m` / `0.353 m` (`29" / 27.5"`, `~19 mm` smaller) | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
 | Complete Bike Mass | $m_{\text{bike}}$ | `15.5 kg` | `15.35 kg` (`-0.15 kg` rear wheel/tyre) | `29er` `[VERIFIED]`; `mullet` delta `[CALIBRATED ESTIMATE]` |
 | Default Rider Mass (+ Gear) | $m_{\text{rider}}$ (+$m_{\text{gear}}$) | `75.0 kg` (`+3.5 kg` gear) | `75.0 kg` (`+3.5 kg` gear) | UI slider `45–120 kg` (`100–265 lbs`); gear offset aligns naked weight to kitted load |
@@ -351,10 +351,10 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 
 | Damper Model | $c_{\text{LSC}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSC}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},c}$ (m/s) | $c_{\text{LSR}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSR}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},r}$ (m/s) | Cross-Talk $\kappa_{\text{ct}}$ |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.48$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `288 → 528 → 960` ($\zeta=0.64$) | `144 → 240 → 420` ($v_k: 0.21875 \to 0.46875$) | `0.18` (20mm VVC) |
-| **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.53$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `276 → 552 → 990` ($\zeta=0.66$) | `138 → 228 → 432` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
-| **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.38$ base, $1.21$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `2660 → 4760 → 8750` ($\zeta=0.58$) | `1120 → 1960 → 3360` ($v_k: 0.10 \to 0.22$) | `0.03` (Twin-Tube) |
-| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.36$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `2800 → 5400 → 10000` ($\zeta=0.58$) | **Fixed:** `2000` ($v_k = 0.14$) | `0.03` (+HBO `1000..48000`) |
+| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.48$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `384 → 704 → 1280` ($\zeta=0.85$) | `168 → 280 → 490` ($v_k: 0.21875 \to 0.46875$) | `0.18` (20mm VVC) |
+| **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.53$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `368 → 736 → 1320` ($\zeta=0.88$) | `161 → 266 → 504` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
+| **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.38$ base, $1.21$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.82$) | `1030 → 1050 → 1800` ($v_k: 0.075 \to 0.165$) | `0.03` (Twin-Tube) |
+| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.36$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.75$) | **Fixed:** `1650` ($v_k = 0.105$) | `0.03` (+HBO `1000..250000`) |
 
 **Stiffness basis for $\zeta$.** $\zeta = c_{\text{base}} (ds/dz_w)^2 / \big(2\sqrt{k_{\text{eq}} m_s}\big)$, with the low-speed base coefficient (`LSC` or `LSR`), $k_{\text{eq}}$ the **tangent isothermal wheel rate of the spring alone at static sag** and the stock `75 kg`, `29er` setup. $k_{\text{eq}}$ / $m_s$: Fox 38 `8.1 kN/m` / `32.8 kg`, Float X2 `7.0 kN/m` / `52.0 kg`, Super Deluxe `8.9 kN/m` / `52.0 kg`. These ratios are a description of the current coefficients. Earlier revisions quoted `0.31–0.35` compression and `0.68–0.72` rebound without a basis; those figures are not reproduced on this one. The rebound coefficients were lowered to match measured rebound speeds ([#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)); before that the ratios were `1.06`, `1.11`, `0.83` and `0.75`.
 
