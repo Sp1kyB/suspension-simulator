@@ -8,6 +8,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- **M7-06 (`886583d`):** a "Horst bike (experimental)" button in the 3D view, off by default. In Full Bike view it draws a detailed Horst-link bike on the basic bike's own pivots and geometry, so the simulated linkage drives it directly. It works as a 29er and a mullet, with the CAD fork and either CAD shock. The model (about 940 KB) loads only once the switch is on, and the basic bike shows until then or if it fails. Only one of the Capra and Horst bikes shows at a time.
+- Its source in `scripts/horst-cad/`.
+
+### Known limits
+
+- The Horst bike is a mesh for the app, not editable CAD. The frame shape is an estimate; only the pivots and geometry come from the simulator.
+- The chain follows the rear axle by stretching slightly, and the wheels do not spin.
+
 ### Planned
 
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):

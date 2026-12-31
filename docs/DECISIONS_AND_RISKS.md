@@ -125,3 +125,7 @@ Tasks in [implementation_plan.md §5.2](./plan/implementation_plan.md#52-milesto
 ## Capra visual model (M7-05)
 
 `[CALIBRATED ESTIMATE]`, appearance only, never read by the physics: the pivots in `scripts/capra-cad/pivots.py` (read off photos and adjusted by at most 6 mm to fit points read from YT's leverage chart), the tube widths, the rear triangle's plan view, the component shapes and the tyre radii (376 mm front, 358 mm rear). Side outlines were traced from a photo of the owner's size M mullet. The owner asked for this model after the earlier CAD bike (`M7-02`) was removed.
+
+## Horst bike visual model (M7-06)
+
+`[CALIBRATED ESTIMATE]`, appearance only, never read by the physics: the frame tube shapes in `scripts/horst-cad/frame.py`, shaped to clear the tyre, shock, chainring and brake over the full 65 mm stroke of the 29er, and the brake caliper positions. The pivots, head angle and axle positions are the simulator's own. Wheels, drivetrain, brakes, bars and saddle come from a downloaded Specialized Enduro CAD assembly that is not in the repository. With the mullet setup the front axle is drawn 8 mm behind the simulated one, so one frame fits both setups.
