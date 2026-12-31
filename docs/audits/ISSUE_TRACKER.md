@@ -114,8 +114,8 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-11 | [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) | `P2` | `[x]` | Fork rebound shaft speed is well below real ride data | `b6ffd9d` |
 | PHY-12 | [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) | `P3` | `[x]` | Rear shock rebound shaft speed is below real ride data | `b6ffd9d` |
 | PHY-13 | [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114) | `P3` | `[ ]` | Rear shock fastest compression is about twice real ride data |  |
-| GH-116 | [#116](https://github.com/Sp1kyB/suspension-simulator/issues/116) | `P2` | `[x]` | Experimental CAD models: dials do not turn and setup details are missing. Fixed on `feat/m7-realistic-models`; `main` has no CAD models | `66f2331` |
-| GH-117 | [#117](https://github.com/Sp1kyB/suspension-simulator/issues/117) | `P3` | `[x]` | Coil spring disappears when the camera is close to the shock | `87673db` |
+| GH-116 | [#116](https://github.com/Sp1kyB/suspension-simulator/issues/116) | `P2` | `[x]` | Experimental CAD models: dials do not turn and setup details are missing. CAD models are on `main` since `2.2.0`, switched off | `66f2331` |
+| GH-117 | [#117](https://github.com/Sp1kyB/suspension-simulator/issues/117) | `P3` | `[x]` | Coil spring disappears when the camera is close to the shock | `66f2331`, `87673db` on `main` |
 
 ## Issue Details
 
@@ -620,7 +620,7 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 
 **Priority / Status / Target:** `P2` / `[ ]` / [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124)
 
-**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+**Applies to:** the experimental models, switched off by default (label `experimental`)
 
 Owner request: pedal and foot placement.
 
@@ -651,7 +651,7 @@ Adding this is new simulated behaviour and is likely to need new fields in the l
 
 Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-20`.
 
-**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+**Applies to:** the experimental models, switched off by default (label `experimental`)
 
 Owner request: model fine tuning. Logged as visual tuning of the experimental 3D bike model. The specific changes are still to be listed.
 
@@ -661,7 +661,7 @@ Owner request: model fine tuning. Logged as visual tuning of the experimental 3D
 
 Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-01`.
 
-**Applies to:** `main` and `feat/m7-realistic-models`
+**Applies to:** the default and experimental models
 
 Owner request:
 
@@ -677,7 +677,7 @@ Current state: the Fox 38 and Float X2 rigs (procedural and CAD) draw an O-ring 
 
 Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-04`.
 
-**Applies to:** `main` and `feat/m7-realistic-models`
+**Applies to:** the default and experimental models
 
 Owner request: lower the seat.
 
@@ -687,7 +687,7 @@ The saddle is drawn at a fixed height on both the simple bike (`saddlePos` in `F
 
 **Priority / Status / Target:** `P2` / `[ ]` / [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130)
 
-**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+**Applies to:** the experimental models, switched off by default (label `experimental`)
 
 Owner report: the 29er/mullet setting does not work on the Capra.
 
@@ -753,7 +753,7 @@ On slow GitHub runners the software-rendered browser tests exceed their limits (
 
 **Priority / Status / Target:** `P3` / `[ ]` / [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136)
 
-**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+**Applies to:** the experimental models, switched off by default (label `experimental`)
 
 Left over from #122: no brake hose reaches the front caliper, and the caliper slightly overlaps the left fork leg. Look only.
 
@@ -778,7 +778,7 @@ Each open issue has one priority and one `batch:` label on GitHub. Priorities: `
 | 3 | `batch:perf-ci` | #135, #105, #106 | Automatic checks are off until the browser tests are reliable | #135: owner go-ahead (asked to wait). #105, #106: timing on the owner's computer |
 | 4 | `batch:bike-visuals` | #127, #128 | Ready now; can run beside batches 1 to 3 | Nothing |
 | 5 | `batch:terrain-floor` | #132, #133, #134 | #132 and #133 are ready now | #134: `src/types/**` sign-off |
-| 6 | `batch:experimental-bike` | #130, #124, #136, #126 | Work happens on `feat/m7-realistic-models`, not `main` | #126: list of changes wanted |
+| 6 | `batch:experimental-bike` | #130, #124, #136, #126 | Models are on `main`, switched off by default | #126: list of changes wanted |
 | 7 | `batch:contract-changes` | #91, #125, #131, #82 | One sign-off for the locked contracts covers all four | `src/types/**` sign-off |
 
 Parked: #90 (the owner wants it left alone; labels unchanged, no batch).

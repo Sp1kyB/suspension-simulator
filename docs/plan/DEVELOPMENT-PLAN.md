@@ -84,7 +84,7 @@ Version ranges are chosen to avoid React 19 / R3F v9 / Zustand v5 peer-dependenc
 | **M4 — Procedural 3D & Full-Bike Rig** | Isolated Fox 38 / Float X2 / Super Deluxe Coil rigs + articulated 4-bar Enduro bike & `useFrame` sync | **Done** (`2/2`) | `M4-01`–`M4-02` |
 | **M5 — Integration, Live Mode & Release** | End-to-end Trail/Live/A-B wiring, **Gate 2** (`0`-commit 300-frame profiler test), bundle & `< 4 ms` frame audit | **Done** (`3/3`) | `M5-01`–`M5-03` |
 | **M6 — Full-Bike Solver, Rider & Terrain Floor** | Both ends always simulated, rider on legs and arms, floor matching the terrain graph, **Gate 4** | **Done** (`9/9`; solve time target not met on the test machine) | `M6-01`–`M6-09` |
-| **M7 — Hybrid CAD Rigs & Dual Linkage Toggle** | Draco `.glb` suspension & bike skins with procedural fallbacks, `[4-Bar Horst \| 6-Bar Enduro]` toggle ([plan](./hybrid-cad-rigs-and-linkage.md)), **Gate 5** | **Partly built** on the experimental branch; see the [actions list](../../agent/TASKS.md) | `M7-01`–`M7-03` |
+| **M7 — Hybrid CAD Rigs & Dual Linkage Toggle** | Draco `.glb` suspension & bike skins with procedural fallbacks, `[4-Bar Horst \| 6-Bar Enduro]` toggle ([plan](./hybrid-cad-rigs-and-linkage.md)), **Gate 5** | **Partly built**, behind experimental switches; see the [actions list](../../agent/TASKS.md) | `M7-01`–`M7-03` |
 
 Remaining non-bug work is in [agent/TASKS.md](../../agent/TASKS.md), bugs are in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues), and what is verified today is in the [README](../../README.md#verification-status).
 
