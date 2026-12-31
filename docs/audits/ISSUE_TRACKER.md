@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-95 issues: 18 open, 77 closed when this file was rebuilt. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
+95 issues: 16 open, 79 closed when this file was rebuilt. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
 
 ## Master Summary Table
 
@@ -101,8 +101,8 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-11 | [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) | `P2` | `[x]` | Fork rebound shaft speed is well below real ride data | `7ceb9e7` |
 | PHY-12 | [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) | `P3` | `[x]` | Rear shock rebound shaft speed is below real ride data | `7ceb9e7` |
 | PHY-13 | [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114) | `P3` | `[ ]` | Rear shock fastest compression is about twice real ride data |  |
-| GH-116 | [#116](https://github.com/Sp1kyB/suspension-simulator/issues/116) | `P2` | `[~]` | Experimental CAD models: dials do not turn and setup details are missing. Fixed on `claude/project-thread-su6ffh`, not on `main` | `66f2331` |
-| GH-117 | [#117](https://github.com/Sp1kyB/suspension-simulator/issues/117) | `P3` | `[~]` | Coil spring disappears when the camera is close to the shock. Fixed on `claude/project-thread-su6ffh`, not on `main` | `66f2331` |
+| GH-116 | [#116](https://github.com/Sp1kyB/suspension-simulator/issues/116) | `P2` | `[x]` | Experimental CAD models: dials do not turn and setup details are missing. Fixed on `feat/m7-realistic-models`; `main` has no CAD models | `66f2331` |
+| GH-117 | [#117](https://github.com/Sp1kyB/suspension-simulator/issues/117) | `P3` | `[x]` | Coil spring disappears when the camera is close to the shock | `87673db` |
 
 ## Issue Details
 

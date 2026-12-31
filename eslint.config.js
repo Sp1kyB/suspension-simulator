@@ -4,7 +4,7 @@ import tseslint from "typescript-eslint";
 
 export default tseslint.config(
   {
-    ignores: ["dist", "test-results", "playwright-report", "coverage", "node_modules", "public/draco"],
+    ignores: ["dist", "test-results", "playwright-report", "coverage", "node_modules"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
