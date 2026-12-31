@@ -424,7 +424,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             bikeRootRef.current.rotation.z = bikePose.chassisPitch_rad;
           }
 
-          capraRef.current?.applyPose(bikePose);
+          capraRef.current?.applyPose(bikePose, frame.travelMarks);
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;
@@ -433,6 +433,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
               frontStroke,
               bikePose.frontShaftVel_mps,
               bikePose.frontBottomOut,
+              frame.travelMarks.front_m,
             );
           }
           if (frontWheelGroupRef.current) {
@@ -489,6 +490,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
               bikePose.rearStroke_m,
               bikePose.rearShaftVel_mps,
               bikePose.rearBottomOut,
+              frame.travelMarks.rear_m,
             );
           }
 

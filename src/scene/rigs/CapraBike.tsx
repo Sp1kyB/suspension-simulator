@@ -53,7 +53,7 @@ export function preloadCapraModel(): void {
 }
 
 export interface CapraBikeHandle {
-  applyPose(bikePose: PlaybackFrameView['bikePose']): void;
+  applyPose(bikePose: PlaybackFrameView['bikePose'], travelMarks?: PlaybackFrameView['travelMarks']): void;
 }
 
 /** The stored settings a CAD fork or shock shows on its dials, spring and spacers. */
@@ -130,7 +130,7 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
   useImperativeHandle(
     ref,
     () => ({
-      applyPose(bikePose) {
+      applyPose(bikePose, travelMarks) {
         if (rootRef.current) {
           rootRef.current.position.y = CAPRA_BB_HEIGHT_MM * MM_TO_M + bikePose.chassisHeave_m;
           rootRef.current.rotation.z = bikePose.chassisPitch_rad;
@@ -144,12 +144,15 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
           bikePose.frontStroke_m,
           bikePose.frontShaftVel_mps,
           bikePose.frontBottomOut,
+          travelMarks?.front_m,
         );
         // Held to the pose table's range, so the CAD lower eye never leaves the clevis
         shockRef.current?.applyState(
           clampNumber(rearStroke_mm, 0, CAPRA_MAX_STROKE_MM) * MM_TO_M,
           bikePose.rearShaftVel_mps,
           bikePose.rearBottomOut,
+          travelMarks &&
+            clampNumber(travelMarks.rear_m, 0, CAPRA_MAX_STROKE_MM * MM_TO_M),
         );
         for (let i = 0; i < parts.length; i += 1) {
           const part = parts[i]!;
