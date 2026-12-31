@@ -10,7 +10,9 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { computeRiderFrameLever_m } from '../../physics/components/riderBody';
 import { getFrameGeometry } from '../../physics/constants/frameGeometry';
+import { FRAME_CG_X_M } from '../../physics/constants/oemSpecs';
 import { getHorstLinkLut } from '../../physics/kinematics/horstLinkSolver';
 import { getDefaultTuningForPlatform } from '../../data/models';
 import type { PlaybackFrameView } from '../../telemetry/playbackController';
@@ -524,7 +526,12 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           userData={{ restY_m: layout.yBb0 }}
           name="bike-root"
         >
-          <RiderFigure ref={riderRef} barCenter={layout.barCenter} />
+          <RiderFigure
+            ref={riderRef}
+            barCenter={layout.barCenter}
+            // Weight moves this centre by under 1 cm, so the figure uses the 75 kg one
+            riderX_m={FRAME_CG_X_M + computeRiderFrameLever_m(75, wheelSetup)}
+          />
 
           {/* Front Triangle */}
           <group name="front-triangle">

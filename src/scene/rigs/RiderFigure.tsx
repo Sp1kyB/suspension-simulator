@@ -16,7 +16,7 @@ export interface RiderFigureProps {
   /** Handlebar centre in bike root coordinates. */
   readonly barCenter: readonly [number, number, number];
   /** Rider centre of mass ahead of the bottom bracket [m]: the point heave and pitch refer to. */
-  readonly riderX_m?: number;
+  readonly riderX_m: number;
 }
 
 /** Pedal spindles, outboard of the crank ends drawn by the bike. */
@@ -213,7 +213,7 @@ function createRiderFigure(
 }
 
 export const RiderFigure = forwardRef<RiderFigureHandle, RiderFigureProps>(function RiderFigure(
-  { barCenter, riderX_m = 0.2 },
+  { barCenter, riderX_m },
   ref,
 ) {
   const [barX, barY, barZ] = barCenter;

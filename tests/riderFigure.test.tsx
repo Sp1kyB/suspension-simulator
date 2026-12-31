@@ -4,6 +4,8 @@ import { act, createRef } from 'react';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { getDefaultTuningForPlatform, TRAIL_SCENARIOS } from '../src/data/models';
+import { computeRiderFrameLever_m } from '../src/physics/components/riderBody';
+import { FRAME_CG_X_M } from '../src/physics/constants/oemSpecs';
 import { runFullBikeTrailSimulation } from '../src/physics/solvers';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from '../src/scene/rigs/FullBikeEnduroRig';
 import { HAND_HALF_SPACING_M, PEDALS, RIDER_LIMBS_M } from '../src/scene/rigs/RiderFigure';
@@ -31,6 +33,24 @@ async function mount(tuning: BikeSetupTuning['front']) {
 }
 
 describe('RiderFigure', () => {
+  for (const wheelSetup of ['29er', 'mullet'] as const) {
+    it(`${wheelSetup}: pitches about the solver's rider centre`, async () => {
+      const front = { ...getDefaultTuningForPlatform('fox38', 75), wheelSetup };
+      const { rig, scene, unmount } = await mount(front);
+      const controller = new PlaybackController();
+      const headAt = (riderPitch_rad: number) => {
+        const view = controller.getFrameView();
+        rig.applyPose({ ...view, bikePose: { ...view.bikePose, riderHeave_m: -0.05, riderPitch_rad } });
+        return scene.getObjectByName('rider-head')!.position.clone();
+      };
+      const [down, level, up] = [headAt(-0.02), headAt(0), headAt(0.02)];
+      // A small rotation lifts a point by angle x distance ahead of the centre
+      const centreX_m = level.x - (up.y - down.y) / 0.04;
+      expect(centreX_m).toBeCloseTo(FRAME_CG_X_M + computeRiderFrameLever_m(75, wheelSetup), 2);
+      await unmount();
+    });
+  }
+
   for (const [riderMass_kg, wheelSetup] of [[45, '29er'], [75, 'mullet'], [120, '29er']] as const) {
     it(`${riderMass_kg} kg ${wheelSetup}: feet and hands within 1 mm, limbs keep their length`, async () => {
       const front = { ...getDefaultTuningForPlatform('fox38', riderMass_kg), wheelSetup };
