@@ -18,7 +18,7 @@ Execute unblocked milestone tasks in `agent/TASKS.md` continuously until quota i
 1. Read `AGENTS.md`, `agent/TASKS.md`, and the **top entry only** of `agent/HANDOFF.md`. Read only the sections of `docs/plan/` relevant to the active task.
 2. Check `git status -sb` and current branch:
    - If on `main` (clean), create and switch to `feat/implementation` (or pull and checkout if it already exists on `origin`).
-   - If already on a `feat/*` branch, run `git pull --rebase` if a remote tracking branch exists.
+   - If already on a `feat/*` branch, run `git pull --no-rebase` if a remote tracking branch exists.
 3. Check `agent/TASKS.md` for any `[~]` task interrupted by a previous session or quota limit:
    - Inspect `git diff`, finish implementing it against the spec, pass its exact `Verify Gate`, and complete its commit/push checkpoint before picking a new task.
 

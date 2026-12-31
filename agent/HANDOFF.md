@@ -3,6 +3,7 @@
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-ywjqsw`
 - **Completed:** merged `main` (#109) into PR #110; resolved `CHANGELOG.md`, `docs/VERSIONING.md` and this log. #109's Unreleased notes are now under `2.1.1`.
+- **Fixed:** rules for branch safety, rollback, pull without rebase and slash command names.
 - **Next:** owner review of #110, then publish `v2.1.1` on its merge commit.
 
 ## [2026-12-31] Agent: Antigravity (Neon, Medium effort) | Branch: `multi-agent-governance-v2.1.1`

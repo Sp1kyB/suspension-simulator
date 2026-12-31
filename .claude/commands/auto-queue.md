@@ -9,7 +9,7 @@ Run in **Auto-Queue Mode** per `AGENTS.md` and `CLAUDE.md`.
 1. Read `AGENTS.md`, `agent/TASKS.md`, and the **top entry only** of `agent/HANDOFF.md`. Read only the sections of `docs/plan/` relevant to the active task.
 2. Run `git status -sb`:
    - If on `main` (clean), create/checkout `feat/implementation` (or pull and checkout if it exists on `origin`).
-   - If already on a `feat/*` branch, run `git pull --rebase` if a remote tracking branch exists.
+   - If already on a `feat/*` branch, run `git pull --no-rebase` if a remote tracking branch exists.
 3. Inspect `agent/TASKS.md` for any `[~]` task interrupted by a previous session or quota limit. Finish, verify, and checkpoint it before picking a new task.
 
 ### 2. Continuous Checkpoint Loop

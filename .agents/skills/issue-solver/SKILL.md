@@ -21,7 +21,7 @@ Act as the **Remediation Lead** (Standard tier `Neon` / `Sonnet`, default effort
 
 ## Step 1: Branch & Interrupted-Work Recovery
 
-1. Check `git status -sb`. If on `main` (clean), create/checkout `fix/issue-remediation` (or pull if it exists on `origin`). If already on `fix/*`, run `git pull --rebase`.
+1. Check `git status -sb`. If on `main` (clean), create/checkout `fix/issue-remediation` (or pull if it exists on `origin`). If already on `fix/*`, run `git pull --no-rebase`.
 2. Finish, verify, and checkpoint any GitHub issue labeled `in-progress`, local tracker item marked `[~]`, or uncommitted `git diff` before picking new issues.
 
 ## Step 2: Triage, Prioritization & Atomic Clustering
@@ -52,5 +52,5 @@ For each cluster in priority order:
 ## Step 5: Failure & Hard-Stop Guardrails
 
 - **Sign-Off Block:** Revert edits for that issue, swap `in-progress` for `blocked`, comment why on GitHub + `agent/HANDOFF.md`, and continue with unblocked clusters.
-- **3-Strike Rollback:** Revert (`git checkout -- .`), clear `in-progress` / reset `[~]` → `[ ]`, post failure trace on GitHub + `agent/HANDOFF.md`, skip if non-blocking, and continue.
+- **3-Strike Rollback:** Undo only the edits you made for this cluster (`git restore -- <files you changed>`, and delete new files you created). Never run `git checkout -- .`, `git restore .` or `git clean`. If a file already had uncommitted changes before you started, leave it and ask the user. Then clear `in-progress` / reset `[~]` → `[ ]`, post failure trace on GitHub + `agent/HANDOFF.md`, skip if non-blocking, and continue.
 - **Hard Stop ONLY If:** A critical `P0` blocker fails after 3 attempts and blocks remaining work, or all eligible issues are closed.

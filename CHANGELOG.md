@@ -27,6 +27,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 - Codified mandatory `agent/HANDOFF.md` updates on all actions, mandatory `CHANGELOG.md` + PR **Changelog** notes, dual GitHub Issue + `docs/audits/ISSUE_TRACKER.md` bug logging/resolution, and SemVer release/tagging rules (`docs/VERSIONING.md`).
 - Updated `agent/WORKFLOW.md`, `agent/AGENT-DEVELOPMENT.md`, `agent/AGENTS.md`, and `agent/TASKS.md` to eliminate rule drift and add Auto-Queue, Issue Solver, Change Request, and Adversarial Audit playbooks.
 - Added native Antigravity skills in `.agents/skills/` (`auto-queue`, `issue-solver`, `change-request`, `adversarial-audit`) and matching Claude Code slash commands (`.claude/commands/`) and model-pinned subagents (`.claude/agents/`).
+- Agents never push `main` or a local-only branch without being asked, undo only their own edits after a failed fix, and merge (not rebase) when pulling.
 - Each bug-fix wave is now its own version (`1.0.1` to `1.3.0`), and Milestone 6 is released as `2.0.0-alpha.1`, `2.0.0-beta.1` and `2.0.0`.
 - Release titles are the version number; the description of each release is here.
 
@@ -36,6 +37,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | :--- | :--- | :--- | :--- | :--- |
 | `e282ac3` | `docs(changelog)` | Give each bug-fix wave its own version (#109) | 4 files (`+243/-109`) | Split the release history into separate versions. |
 | `21c20f3` | `docs(governance)` | Formalize Antigravity and Claude rules, skills and commands | 22 files (`+721/-161`) | Added shared agent rules, skills, commands and subagents, and set `2.1.1`. |
+| `e68450e` | `chore` | Merge latest `main` into PR #110 | Merge commit | Kept the new release history and moved its notes under `2.1.1`. |
 
 ---
 

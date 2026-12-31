@@ -54,7 +54,7 @@ Never let two concurrent agents edit overlapping paths in the same batch (`src/t
 
 ### Claude Code
 - **Native Slash Commands & Pinned Subagents:**
-  - Slash commands live in `.claude/commands/` (`/project:auto-queue`, `/project:issue-solver`, `/project:change-request`, `/project:adversarial-audit`).
+  - Slash commands live in `.claude/commands/` (`/auto-queue`, `/issue-solver`, `/change-request`, `/adversarial-audit`).
   - Optional model-pinned subagents live in `.claude/agents/` (`opus-fixer.md`, `sonnet-fixer.md`, `haiku-fixer.md`).
 - **Lead + Dynamic Routing:** Launch with `claude --model sonnet` (default effort `Medium`). Spawn **one sequential subagent at a time** using explicit model aliases (`"opus"`, `"sonnet"`, `"haiku"` — **never** `"inherit"`). Auto-escalate any `sonnet` cluster to `opus` (`High` effort) after 2 failed verification attempts.
 - **Projects UI Threading:** Run one Coordinator thread that spawns internal `opus`/`sonnet`/`haiku` subagents to avoid multi-branch merge conflicts on trackers.
@@ -124,7 +124,7 @@ Run in **Auto-Queue Mode** per `AGENTS.md` (default effort: `Medium`). Read `AGE
 ### Startup & Recovery Check
 1. Check `git status` and current branch:
    - If on `main`, create and switch to `feat/implementation` (or pull and checkout if it already exists on `origin`).
-   - If already on a `feat/*` branch, run `git pull --rebase` if a remote tracking branch exists.
+   - If already on a `feat/*` branch, run `git pull --no-rebase` if a remote tracking branch exists.
 2. Check `agent/TASKS.md` for any `[~]` task interrupted by a previous quota limit:
    - Inspect existing work (`git diff`), finish implementing it against the spec, pass its `Verify Gate`, and complete its commit/push checkpoint before moving on.
 
@@ -159,7 +159,7 @@ You are the **Remediation Lead** running in **Unsupervised Auto-Queue Mode** per
    - Local Tracker: `docs/audits/ISSUE_TRACKER.md`. Link matching issues so both stay synced.
 
 ### 1. Branch & Interrupted-Work Recovery
-1. Run `git status -sb`. If on `main` (clean), create/checkout `fix/issue-remediation` (or pull if it exists on `origin`). If already on `fix/*`, run `git pull --rebase`.
+1. Run `git status -sb`. If on `main` (clean), create/checkout `fix/issue-remediation` (or pull if it exists on `origin`). If already on `fix/*`, run `git pull --no-rebase`.
 2. Finish, verify, and checkpoint any GitHub issue labeled `in-progress`, local tracker item marked `[~]`, or uncommitted `git diff` first.
 
 ### 2. Triage, Prioritization & Atomic Clustering
@@ -185,7 +185,7 @@ For each cluster in order:
 
 ### 5. Failure & Hard-Stop Guardrails
 - **Sign-Off Block:** Revert edits for that issue, swap `in-progress` for `blocked`, comment why on GitHub + `agent/HANDOFF.md`, and continue with unblocked clusters.
-- **3-Strike Rollback:** Revert (`git checkout -- .`), clear `in-progress` / reset `[~]` → `[ ]`, post failure trace in GitHub comment + `agent/HANDOFF.md`, skip if non-blocking, and continue.
+- **3-Strike Rollback:** Undo only the edits you made for this cluster (`git restore -- <files you changed>`, and delete new files you created). Never run `git checkout -- .`, `git restore .` or `git clean`. If a file already had uncommitted changes before you started, leave it and ask the user. Then clear `in-progress` / reset `[~]` → `[ ]`, post failure trace in GitHub comment + `agent/HANDOFF.md`, skip if non-blocking, and continue.
 - **Hard Stop ONLY If:** A critical `P0` blocker fails after 3 attempts and blocks remaining work, or all eligible issues are closed.
 ```
 
