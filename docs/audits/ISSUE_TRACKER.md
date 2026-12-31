@@ -15,12 +15,22 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[x]` | Square-edge terrain input is about half as abrupt as a real step | `2b1f4f4` |
 | GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P2` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
 | GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P2` | `[ ]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
+| GH-124 | [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) | `P2` | `[ ]` | Rider's feet do not sit on the pedals of the experimental bike model |  |
+| GH-125 | [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125) | `P2` | `[ ]` | Model wheel rotation so the simulator can show wheelspin |  |
+| GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[ ]` | Sag O-rings on fork and shock should track maximum travel and reset each run |  |
+| GH-130 | [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) | `P2` | `[ ]` | 29er/mullet selector does not change the Capra model |  |
+| GH-131 | [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) | `P2` | `[ ]` | Add physics modelling for different wheelset sizes |  |
+| GH-132 | [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) | `P2` | `[ ]` | Draw the floor as a mesh grid so obstacles are easier to see |  |
+| GH-134 | [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) | `P2` | `[ ]` | Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines |  |
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
 | ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
 | ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
 | PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[ ]` | 12 s trail solve takes longer than the 100 ms target |  |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[ ]` | Check Full Bike frame rate on a real graphics card |  |
+| GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[ ]` | Fine-tune the 3D bike model |  |
+| GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[ ]` | Lower the saddle on the bike model |  |
+| GH-133 | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | `P3` | `[ ]` | Add a toggle for realistic ground |  |
 | ISS-001 | [#10](https://github.com/Sp1kyB/suspension-simulator/issues/10) | `P0` | `[x]` | ISS-001: `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `090f288` |
 | ISS-002 | [#11](https://github.com/Sp1kyB/suspension-simulator/issues/11) | `P0` | `[x]` | ISS-002: Non-finite acceleration crash on Fox 38 GRIP X2 `115 kg / 50 PSI / 2.0 m` drop | `2ad1d66` |
 | ISS-003 | [#12](https://github.com/Sp1kyB/suspension-simulator/issues/12) | `P0` | `[x]` | ISS-003: End-stop wall injects `> 1 J` energy in `40/768` corners (up to `+543.5 J`) | `2ad1d66` |
@@ -597,6 +607,115 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 - **Problem & Details:** The simulated Float X2 reaches `2042 mm/s` compression at p99.9, against `1053–1170` in the one real dataset.
 - **High-Level Approach:** Investigate, phase 3. See the review's fix plan.
 
+### GH-124: Rider's feet do not sit on the pedals of the experimental bike model
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124)
+
+**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+
+Owner request: pedal and foot placement.
+
+From reading the code: the rider figure puts the feet at fixed spindle positions taken from the simple bike, with diagonal cranks at x ±0.135 m, y ∓0.105 m (`PEDALS` in `src/scene/rigs/RiderFigure.tsx`). The Capra CAD model has level cranks, 170 mm from the bottom bracket (`scripts/capra-cad/build_capra.py`), so the two cannot line up.
+
+### GH-125: Model wheel rotation so the simulator can show wheelspin
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125)
+
+**Applies to:** `main`
+
+Owner request: wheelspin, with unsprung and rotating mass modelled.
+
+What the code does on `main` today:
+
+- **Unsprung mass is modelled**, as vertical motion on the tyre spring and damper: 3.85 kg front, 5.35 kg rear (29er) or 5.20 kg (mullet).
+- **Rotating mass is not modelled.** Wheels have no rotational inertia or angular speed, and there is no tyre slip. Brake and drive forces are only capped at grip times tyre load, so a wheel cannot spin up, lock or spin.
+- The pedalling input in `fullBikeSolver.ts` is never set by the app (#91).
+- The 3D wheels move with the suspension but do not turn.
+
+Adding this is new simulated behaviour and is likely to need new fields in the locked `src/types/**` contracts, which needs owner sign-off.
+
+### GH-126: Fine-tune the 3D bike model
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126)
+
+**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+
+Owner request: model fine tuning. Logged as visual tuning of the experimental 3D bike model. The specific changes are still to be listed.
+
+### GH-127: Sag O-rings on fork and shock should track maximum travel and reset each run
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127)
+
+**Applies to:** `main` and `feat/m7-realistic-models`
+
+Owner request:
+
+- The fork O-ring should be pushed up the stanchion to the furthest travel reached, and stay there.
+- Add the same indicator to the shock.
+- Both reset when a new run starts.
+
+Current state: the Fox 38 and Float X2 rigs (procedural and CAD) draw an O-ring at a fixed place, so it records nothing. The Super Deluxe Coil rig has none.
+
+### GH-128: Lower the saddle on the bike model
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128)
+
+**Applies to:** `main` and `feat/m7-realistic-models`
+
+Owner request: lower the seat.
+
+The saddle is drawn at a fixed height on both the simple bike (`saddlePos` in `FullBikeEnduroRig.tsx`) and the Capra CAD model (`scripts/capra-cad/build_capra.py`).
+
+### GH-130: 29er/mullet selector does not change the Capra model
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130)
+
+**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+
+Owner report: the 29er/mullet setting does not work on the Capra.
+
+From reading the code: `CapraBike` is never given the wheel setup, and the CAD model is built only as a mullet, with a 376 mm front and 358 mm rear tyre radius (`scripts/capra-cad/build_capra.py`). Choosing 29er changes the physics but not the model on screen.
+
+### GH-131: Add physics modelling for different wheelset sizes
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131)
+
+**Applies to:** `main`
+
+Owner request: physics modelling for different sized wheelsets.
+
+What the code does today: two setups only, 29er and mullet. They already differ in frame geometry, rear wheel radius, rear unsprung mass (5.35 or 5.20 kg), weight split and tyre damping. Other sizes (for example 27.5 front and rear) are not available, and wheel rotational inertia is not modelled (#125).
+
+New sizes are likely to need changes to the locked `src/types/**` contracts, which needs owner sign-off.
+
+### GH-132: Draw the floor as a mesh grid so obstacles are easier to see
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132)
+
+**Applies to:** `main`
+
+Owner request: make the floor mesh-based, because obstacle lines are hard to spot.
+
+Today `src/scene/TerrainFloor.tsx` draws a dark surface with a cross line every 0.5 m in a low-contrast colour.
+
+### GH-133: Add a toggle for realistic ground
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133)
+
+**Applies to:** `main`
+
+Owner request: a toggle for a realistic ground option, alongside the plain floor.
+
+### GH-134: Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134)
+
+**Applies to:** `main`
+
+Owner request: more terrain options, such as proper 3D bumps, rocks, more preset trail runs and jump lines.
+
+Today there are five presets (braking bumps, square-edge hits, big drop, berms and G-outs, mixed enduro), each a single height profile along the course. New presets need new `TrailScenarioId` values in the locked `src/types/**` contracts, which needs owner sign-off.
+
 ## Change Log
 
 | Date | Change | Model | Commit |
@@ -608,3 +727,6 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 | 2026-12-31 | Faster full-bike solve (#105, first run still over 100 ms) | Opus | `559b3c2` |
 | 2026-12-31 | Fork bushings loaded through their overhang (#96); GRIP2 dive limit 5 to 4.4 approved by the owner | Sonnet | `223241d` |
 | 2026-12-31 | Logged #112, #113 and #114 from the real ride data review | Sonnet 5.6 | |
+| 2026-12-31 | Logged #124 to #128 from the owner's model and physics requests | Sonnet 5.6 | |
+| 2026-12-31 | Logged #130 and #131 (wheel sizes) | Sonnet 5.6 | |
+| 2026-12-31 | Logged #132 to #134 (ground and terrain) | Sonnet 5.6 | |
