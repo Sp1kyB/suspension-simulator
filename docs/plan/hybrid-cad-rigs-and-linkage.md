@@ -1,6 +1,6 @@
 # Plan: Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (Milestone 7)
 
-> **Status:** experimental, on `main` behind switches that are off by default (since `2.1.6`). `M7-01` and `M7-04` to `M7-06` are built. The `M7-02` CAD bike was rejected by the owner and removed, so the frame and wheels stay procedural.
+> **Status:** experimental, on `main` behind switches that are off by default (since `2.2.0`). `M7-01` and `M7-04` to `M7-06` are built. The `M7-02` CAD bike was rejected by the owner and removed, so the frame and wheels stay procedural.
 > **Companion Docs:** [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md) · [full-bike-rider-terrain.md](./full-bike-rider-terrain.md) · [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) · [TASKS.md](../../agent/TASKS.md)
 
 ## 1. Goal

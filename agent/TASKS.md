@@ -51,7 +51,7 @@ One approval can cover all of these.
 
 ## Experimental bike models (behind switches, off by default)
 
-The experimental models are on `main` since `2.1.6`, each behind a switch that is off by default. Their bugs are [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124), [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) and [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136).
+The experimental models are on `main` since `2.2.0`, each behind a switch that is off by default. Their bugs are [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124), [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) and [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136).
 
 | ID | P | Task | Source | Needs | Status |
 | :--- | :---: | :--- | :--- | :--- | :---: |

@@ -2,10 +2,10 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pttqwz`
-- **Completed:** merged `feat/m7-realistic-models` into `main` as `2.1.6` (owner request). Models stay behind switches, off by default.
+- **Completed:** merged `feat/m7-realistic-models` into `main` as `2.2.0` (owner request). Models stay behind switches, off by default.
 - **Key files:** code, tests and assets are identical to the experimental branch; only records and version differ from it.
 - **Verification:** typecheck, lint, 553 unit tests, build and 13 browser tests, all passing locally.
-- **Gotchas:** merge with a merge commit, not a squash. Third-party CAD licences are still unchecked (`T-22`). Publish `v2.1.6` on the merge commit.
+- **Gotchas:** merge with a merge commit, not a squash. Third-party CAD licences are still unchecked (`T-22`). Publish `v2.2.0` on the merge commit.
 - **Next:** owner reviews and merges; then `T-01`, `T-02`.
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-tqg8m5`

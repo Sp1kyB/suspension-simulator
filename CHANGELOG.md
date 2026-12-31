@@ -12,9 +12,9 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ---
 
-## [2.1.6] — 2026-12-31
+## [2.2.0] — 2026-12-31
 
-**Experimental models on main, switched off.** This version is the merge of `feat/m7-realistic-models` into `main`. The pre-releases `2.2.0-alpha.1` to `2.2.0-alpha.4` below describe each model.
+**Experimental models on main, switched off.** This version is the merge of `feat/m7-realistic-models` into `main`. The pre-releases `2.2.0-alpha.1` to `2.2.0-alpha.4` below describe each model. The owner chose `2.2.0` as the number for this step.
 
 ### Added
 
@@ -1179,8 +1179,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ---
 
-[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.6...main
-[2.1.6]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.6
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.0...main
+[2.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0
 [2.2.0-alpha.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.4
 [2.2.0-alpha.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.3
 [2.2.0-alpha.2]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.2
