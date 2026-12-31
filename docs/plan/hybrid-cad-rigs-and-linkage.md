@@ -1,6 +1,6 @@
 # Plan: Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (Milestone 7)
 
-> **Status:** plan only. Nothing here is built. The other plan documents describe the current code and [Milestone 6](./full-bike-rider-terrain.md).
+> **Status:** experimental, on `main` behind switches that are off by default (since `2.2.0`). `M7-01` and `M7-04` to `M7-06` are built. The `M7-02` CAD bike was rejected by the owner and removed, so the frame and wheels stay procedural.
 > **Companion Docs:** [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md) · [full-bike-rider-terrain.md](./full-bike-rider-terrain.md) · [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) · [TASKS.md](../../agent/TASKS.md)
 
 ## 1. Goal
@@ -17,9 +17,9 @@ All source archives were evaluated offline using **FreeCAD 26.3** (`freecadcmd.e
 
 | Target Asset | Source Archive & File | Geometry Findings | Verified Draco `.glb` |
 | :--- | :--- | :--- | :--- |
-| `public/models/fox-fork.glb` | `fox-float-36-2015-kashima-1` (`Fox36.stl`, 5.49 MB) | Separates cleanly into 16 loose islands; `180 mm` exposed stanchion clears `170 mm` stroke; normalize crown `(0,0,0)` and A2C `0.583 m` | `41,892` tris · **`136.1 KB`** |
-| `public/models/float-x2.glb` | `fox-float-x2-shock-absorber-1` (`FOX_FLOAT_X2.stp`, 4.64 MB) | 10 clean solids; true `56.8 mm` EVOL sleeve OD, modeled shortened (`150.6 mm` E2E); extend `lower` out `79.4 mm` to `0.230 m` E2E + Kashima inner tube | `35,183` tris · **`115.1 KB`** |
-| `public/models/super-deluxe-coil.glb` | `rockshox-super-deluxe-coil-ultimate-1` (`.step`, 14.22 MB) | 36 clean solids at `250.0 mm` E2E; shift `Shaft*` inward `20 mm` to `0.230 m` E2E, strip static coil (`main body006`), keep procedural dynamic helical coil snapped to CAD collar (`-0.0547 m`) & cup (`-0.1994 m`) | `53,644` tris · **`199.4 KB`** |
+| `public/models/fox-fork.glb` | `fox-float-36-2015-kashima-1` (`Fox36.stl`, 5.49 MB) | 16 loose islands; crown race at `y = 8.3 cm`, axle at `y = -46.57 cm`, 44 mm offset; one even scale (`1.0625`) to `0.583 m` A2C makes the 36 mm legs 38.3 mm | `48,537` tris · **`174.4 KB`** |
+| `public/models/float-x2.glb` | `fox-float-x2-shock-absorber-1` (`FOX_FLOAT_X2.stp`, 4.64 MB) | 10 clean solids, 25 mm damper shaft, modelled at `150.6 mm` E2E; scale evenly to `0.230 m` (do not stretch), split the shaft from the head and colour it gold, keep dials as separate nodes | `33,586` tris · **`127.9 KB`** |
+| `public/models/super-deluxe-coil.glb` | `rockshox-super-deluxe-coil-ultimate-1` (`.step`, 14.22 MB) | 36 solids at `250.0 mm` E2E; one even scale to `0.230 m`, which leaves 64.9 mm of clear shaft; static spring (`main body006`) replaced by the moving one, seated at `-0.0475 m` and `-0.2048 m` | `62,812` tris · **`249.5 KB`** |
 | `public/models/bike-4bar-*.glb` | `enduro_bike_by_pax-1` (`AMD_Enduro_Bike.STEP` inside `.rar`, 563.8 MB) | **True classic 4-bar Horst-link** with 199 named parts (`1_Frame_main_body_AMD_bike`, `11_Frame_Swingarm_UP_AMD_Bike`, lower chainstay, `5_Frame_R_Shock_connection_AMD_Bike`, wheels, cranks, cockpit, dropper/saddle) and open vertical shock bay | Est. `~500–800 KB` *(pending full FreeCAD pass)* |
 | `public/models/bike-6bar-*.glb` & shared wheels | `enduro-mountain-bike-1` (`spz_full_assy_asm.stp`, 103.2 MB) | **2020 Specialized Enduro 6-bar Horst-link** (low downtube shock tunnel); BB `347 mm` (+3 mm), CS `444 mm` (+4 mm), WB `1,230 mm` (-2.8%), 482-face carbon main frame, knobby 29er wheels (`773 mm` OD → scale `0.9625` for 29er / `0.9133` for mullet) | Est. `~650–900 KB` |
 
@@ -68,3 +68,16 @@ What is left to build is tracked in [agent/TASKS.md](../../agent/TASKS.md):
 2. **Zero-Commit & Performance:** React `<Profiler>` records `0` commits across 300 frames (`tests/zeroCommitPlayback.test.tsx`), `< 4.0 ms` JS frame budget maintained.
 3. **Kinematics Closure:** `1,000`-point sweep asserts `< 1e-6 mm` pin-to-pin closure and exact `230.000 → 165.000 mm` shock E2E on both `horst4Bar` and `enduro6Bar` across `29er` and `mullet`.
 4. **Visual Grounding & Fit:** Unloaded `29er` (`372/372 mm`) and `mullet` (`372/353 mm`) CAD tyres sit flush on `Y = 0`; zero eyelet detachment or fork-crown clipping across `0–100%` travel.
+
+---
+
+## 6. Experimental Release on `main` (`M7-04`)
+
+Approved by the owner on 2026-12-31. The CAD fork and shocks go to `main` behind a **Realistic models** switch that is off by default.
+
+1. **Switch:** a "Realistic models (experimental)" button in the 3D viewport header, beside Full Bike / Isolated. It is stored in the view settings in `useSimConfigStore`, not in the tuning, so it cannot affect physics, A/B pins or `src/types/**`.
+2. **Off:** the app draws the same procedural rigs and lighting as today and downloads no CAD file or decoder. The preloads at the top of `CadSuspensionRigs.tsx` move behind the switch, and the studio lighting applies only when it is on.
+3. **On:** the CAD fork and shocks load, with the procedural rigs shown until they are ready or if they fail. The frame and wheels stay procedural.
+4. **Tests:** switch off makes no request for `/models/` or `/draco/`; switch on loads all three; switching while paused keeps the pose and the run; browser tests cover both states and the frame budget.
+5. **Release:** one pull request into `main` as `2.2.0-alpha.1`, reviewed and merged by the owner, then a GitHub pre-release on the merge commit. `v2.1.1` stays the latest release.
+6. **Way back:** revert the one pull request.

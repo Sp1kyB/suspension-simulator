@@ -16,7 +16,7 @@ Status: `[ ]` to do · `[~]` in progress · `[!]` waiting (see "Needs"). Priorit
 | `T-01` | P2 | Sag O-rings on fork and shock: push to maximum travel, stay there, reset on each new run. Add one to the shock (the coil rig has none). Zero React commits during playback. | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | Full suite | Sonnet | `[ ]` |
 | `T-02` | P2 | Draw the floor as a mesh grid so obstacles are easier to see (`src/scene/TerrainFloor.tsx`). | [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) | Full suite | Sonnet | `[ ]` |
 | `T-03` | P2 | Re-run the real ride data comparison after the `2.1.5` rebound retune and record the new figures. Helps [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138). | [telemetry review](../docs/audits/telemetry-review-v2.1.1.md) fix plan, phase 5 | New figures in the review | Opus | `[ ]` |
-| `T-04` | P3 | Lower the saddle on the bike model (`FullBikeEnduroRig.tsx`; also `build_capra.py` on the experimental branch). | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | Full suite | Sonnet | `[ ]` |
+| `T-04` | P3 | Lower the saddle on the bike model (`FullBikeEnduroRig.tsx`; also `scripts/capra-cad/build_capra.py`). | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | Full suite | Sonnet | `[ ]` |
 | `T-05` | P3 | Add a toggle for realistic ground, alongside the plain floor. | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | Full suite | Sonnet | `[ ]` |
 | `T-06` | P3 | Add an X-ray / cutaway view toggle. The rigs already take a `cutaway` prop that nothing sets. | [development plan](../docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions) | Full suite | Sonnet | `[ ]` |
 | `T-07` | P3 | Firm up the ride data: ask the S2 author for permission to reuse it, read [Zenodo 15882317](https://zenodo.org/records/15882317), and look for enduro or downhill rear shock data. Helps [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114). | [telemetry review](../docs/audits/telemetry-review-v2.1.1.md) fix plan, phase 1 | Findings recorded | Opus | `[ ]` |
@@ -39,6 +39,7 @@ One approval can cover all of these.
 
 | ID | P | Task | Source | Needs | Status |
 | :--- | :---: | :--- | :--- | :--- | :---: |
+| `T-14` | P2 | Keep the GitHub Actions checks on and fast. Parallel jobs and the Playwright cache are done (`75af837`); the e2e job is still red. | ISS-056 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) fixed (e2e green on CI and `main`), then the owner's go-ahead | `[!]` |
 | `T-15` | P3 | Check `60 fps` in Full Bike view on a real graphics card, including Mixed Enduro and Big Drop. Also record the Gate 2 DevTools profile and GC pauses. | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | Owner's computer | `[!]` |
 | `T-16` | P3 | Get the first (cold) `12 s` trail solve consistently under `100 ms`. On the owner's machine (Node `v26.14.0`): warm median is `52.4–55.3 ms` air / `58.9 ms` coil; cold is `88.2 ms` coil, `84.2 ms` brakingBumps, and `92.6–109.9 ms` air (median `96.8 ms`, borderline due to V8 JIT on first call). | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | Decision on whether cold V8 JIT warmup matters | `[!]` |
 | `T-17` | P3 | Get a dyno sheet for each damper and one logged descent with fork and shock sensors, to replace estimated damping, HBO, air volume, friction and rider values. Would unblock [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103), [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114). | [physics review](../docs/audits/physics-review-v1.1.0.md) | Real measurements | `[!]` |
@@ -48,9 +49,9 @@ One approval can cover all of these.
 | `T-22` | P2 | Decide what to do about third-party CAD files in a public repository; a licence warning was raised and never answered. | Project threads (CAD work) | Owner decision | `[!]` |
 | `T-23` | P3 | Decide whether to delete the old comments on [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103), [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114), and whether `issue-solver` should report only in chat. | Project threads (issue solver) | Owner decision | `[!]` |
 
-## Experimental bike models (`feat/m7-realistic-models` only)
+## Experimental bike models (behind switches, off by default)
 
-The experimental models stay off `main` (#121). Do not merge `main` into that branch without keeping its models. Its bugs are [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124), [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) and [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136).
+The experimental models are on `main` since `2.2.0`, each behind a switch that is off by default. Their bugs are [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124), [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) and [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136).
 
 | ID | P | Task | Source | Needs | Status |
 | :--- | :---: | :--- | :--- | :--- | :---: |
@@ -58,8 +59,7 @@ The experimental models stay off `main` (#121). Do not merge `main` into that br
 | `M7-02` | P3 | CAD bike chassis and wheels. The first one was rejected and removed. | [hybrid CAD plan](../docs/plan/hybrid-cad-rigs-and-linkage.md) | A new conversion, another model, or drop it | `[!]` |
 | `T-24` | P3 | Check the Capra model's dials and preload by eye. | Project threads (CAD work) | Nothing | `[ ]` |
 | `T-25` | P3 | Horst bike model: add pedals and run the skipped licence check. | Project threads (CAD work) | Nothing | `[ ]` |
-| `T-26` | P3 | Bring the branch's records up to date (versioning table, tracker, handoff, changelog, task list). | Project threads | Nothing | `[ ]` |
 
 ## Finished work
 
-Milestones 1 to 6, `M7-01` and `M7-04` to `M7-06` (on the experimental branch) are done. See [CHANGELOG.md](../CHANGELOG.md) for what shipped. The old task tables, with commit SHAs and verify commands, are in this file's git history (`git log -p -- agent/TASKS.md`).
+Milestones 1 to 6, `M7-01` and `M7-04` to `M7-06` are done. See [CHANGELOG.md](../CHANGELOG.md) for what shipped. The old task tables, with commit SHAs and verify commands, are in this file's git history (`git log -p -- agent/TASKS.md`).
