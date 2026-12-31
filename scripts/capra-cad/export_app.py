@@ -16,7 +16,7 @@ g = {(grp, n): (s, c) for grp, items in groups.items() for n, s, c in items}
 parts = {}                                   # node -> {colour: [shapes]}
 # The app shows its own CAD fork and shock once they load, hiding every "simple*" node. Each rides
 # on the moving part named here; the yoke, mount bolts, caliper and wheels are never hidden.
-CHILD_OF = {"simpleForkLower": "forkLower", "simpleShockBody": "shockBody",
+CHILD_OF = {"rearRim": "rearWheel", "simpleForkLower": "forkLower", "simpleShockBody": "shockBody",
             "simpleShockShaft": "clevis"}
 def add(node, shape, col):
     parts.setdefault(node, {}).setdefault(tuple(col), []).append(shape)
@@ -29,7 +29,10 @@ for (grp, n), (s, c) in g.items():
     elif grp == "front_wheel":
         add("frontWheel", s, c)
     elif grp == "rear_wheel":
-        add("rearWheel", s, c)
+        # rim, tyre and spokes apart from the hub, so the app can fit the 29" size
+        add("rearWheel" if n.endswith("_hub") else "rearRim", s, c)
+    elif grp == "front_hose":
+        add("frontHose", s, c)
 # rear triangle: per side [chainstay, seatstay, S lug, U lug], then two bridges and the M axle
 rt = kids(("rear_triangle", "swingarm_yellow"))
 assert len(rt) == 11
@@ -71,6 +74,7 @@ for n, c in (("rotors", bc.SILVER), ("rotor_carriers", bc.ANOD)):
     add("rearWheel", r, c); add("frontWheel", f, c)
 r_cal, f_cal = kids(("brakes", "calipers"))
 add("seatstay", r_cal, bc.BLACK); add("forkLower", f_cal, bc.BLACK)
+add("forkLower", g[("brakes", "caliper_lug")][0], bc.ANOD)
 
 scene = trimesh.Scene()
 mats = {}
@@ -84,7 +88,8 @@ for node, by_col in parts.items():
         V, F = [], []
         n = 0
         for shape in shapes:
-            v, f = shape.tessellate(0.7, 0.4)
+            # the long thin front hose would otherwise cost a tenth of the whole file
+            v, f = shape.tessellate(*((2.0, 1.0) if node == "frontHose" else (0.7, 0.4)))
             V += [(p.x / 1000, p.z / 1000, -p.y / 1000) for p in v]
             F += [(a + n, b + n, c + n) for a, b, c in f]
             n += len(v)
@@ -120,7 +125,18 @@ for name, p in (("main", P["M"]), ("horst0", P["H"]), ("rockerSeatstay0", P["S"]
                 ("frontAxle0", bc.FRONT_AXLE)):
     lines.append(f"  {name}: {mm(p)},")
 d = bc.STEER_D
+up = -bc.STEER_D
+along = lambda ahead, h: float(np.dot(bc.fork_point(ahead, h), up))
+grip = bc.grip_centre()
 lines += ["} as const;", "",
+          "/** Tyre outer radius as modelled, a mullet. */",
+          f"export const CAPRA_TYRE_RADIUS_MM = {{ front: {bc.R_FRONT:g}, rear: {bc.R_REAR:g} }} as const;",
+          "/** Level cranks: pedal spindles fore and aft of the BB, and out from the centreline. */",
+          f"export const CAPRA_PEDALS_MM = {{ crank: {bc.CRANK:g}, halfSpacing: {bc.PEDAL_Y:g} }} as const;",
+          f"export const CAPRA_GRIP_MM = [{grip[0]:.1f}, {grip[1]:.1f}] as const;",
+          "/** Front brake hose: how far up the fork axis its fixed end and its caliper end sit. */",
+          f"export const CAPRA_HOSE_MM = {{ top: {along(*bc.HOSE_TOP[:2]):.2f}, bottom: {along(44.0 + bc.CAL_AHEAD, bc.banjo_up()):.2f} }} as const;",
+          "",
           f"/** Unit vector the fork lowers slide along as the fork compresses. */",
           f"export const CAPRA_FORK_UP = [{-d[0]:.6f}, {-d[1]:.6f}] as const;",
           f"export const CAPRA_BB_HEIGHT_MM = {bc.measurements()['bb_height']:.1f};",

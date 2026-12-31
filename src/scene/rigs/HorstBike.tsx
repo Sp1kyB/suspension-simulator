@@ -56,11 +56,57 @@ export function setChainMatrix(matrix: THREE.Matrix4, axleX_m: number, axleY_m: 
   e[1] = (axleY_m - y0) / x0;
 }
 
+/** How far the saddle comes down the seatpost, from its height as modelled. */
+export const HORST_SADDLE_DROP_M = 0.06;
+const SEAT_ANGLE_RAD = (75.4 * Math.PI) / 180;
+
+/**
+ * Lowers the saddle, rails and post head of the loaded frame, once. The model cannot be rebuilt
+ * from the repository (its donor files are not in it), so the vertices are moved here. The top of
+ * the post shaft moves and its foot in the frame does not, so the post just shortens.
+ */
+export function lowerHorstSaddle(frame: THREE.Object3D): void {
+  if (frame.userData.saddleLowered) {
+    return;
+  }
+  frame.userData.saddleLowered = true;
+  const dx = HORST_SADDLE_DROP_M * Math.cos(SEAT_ANGLE_RAD);
+  const dy = -HORST_SADDLE_DROP_M * Math.sin(SEAT_ANGLE_RAD);
+  frame.traverse((node) => {
+    const mesh = node as THREE.Mesh;
+    if (!mesh.isMesh) {
+      return;
+    }
+    const material = (mesh.material as THREE.Material).name;
+    if (material === 'paint') {
+      return;
+    }
+    const position = mesh.geometry.getAttribute('position');
+    for (let i = 0; i < position.count; i += 1) {
+      const x = position.getX(i);
+      const y = position.getY(i);
+      // Behind the bottom bracket and above the seat collar there is only the saddle and post
+      if (material === 'saddle' || (x < 0 && y > 0.52)) {
+        position.setXY(i, x + dx, y + dy);
+      }
+    }
+    position.needsUpdate = true;
+    mesh.geometry.computeBoundingBox();
+    mesh.geometry.computeBoundingSphere();
+  });
+}
+
 function HorstPart({ name }: { readonly name: HorstPartName }) {
   // `nodes` keeps every part, even after one has been moved out of the loaded scene into a slot.
   // Each part is on screen at most once, so the cached object is used as it is.
   const part = useGLTF(HORST_GLB, DRACO_DECODER_PATH).nodes[name];
-  return part ? <primitive object={part} dispose={null} /> : null;
+  if (!part) {
+    return null;
+  }
+  if (name === 'frame') {
+    lowerHorstSaddle(part);
+  }
+  return <primitive object={part} dispose={null} />;
 }
 
 export interface HorstSlotProps {

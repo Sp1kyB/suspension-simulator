@@ -124,7 +124,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                     type="button"
                     className={`segmented__btn ${capraModel ? 'segmented__btn--active' : ''}`}
                     aria-pressed={capraModel}
-                    title="Shows the Capra bike in the Full Bike view. It is always a mullet (29 / 27.5), even with the 29er setup. Changes the look only, not the results."
+                    title="Shows the Capra bike in the Full Bike view. The rear wheel follows the 29er / Mullet setup. Changes the look only, not the results."
                     onClick={() => setCapraModel(!capraModel)}
                   >
                     Capra model (experimental)

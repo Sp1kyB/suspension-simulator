@@ -29,6 +29,7 @@ import {
   SuperDeluxeCoilHybridRig,
 } from './CadSuspensionRigs';
 import { CapraBike, type CapraBikeHandle } from './CapraBike';
+import { getCapraStance } from './capraKinematics';
 import { HORST_DIM, HorstSlot, setChainMatrix } from './HorstBike';
 import { RiderFigure, type RiderFigureHandle } from './RiderFigure';
 import { FOX38_DIM, RIG_PALETTE, type ProceduralRigHandle } from './rigTypes';
@@ -62,6 +63,8 @@ const RIM_DEPTH_M = 0.022;
 const STAY_HALF_WIDTH_M = 0.072; // Rear triangle lateral clearance around tyre/hub
 const ROCKER_HALF_WIDTH_M = 0.03;
 const HEAD_TUBE_LEN_M = 0.125;
+/** Saddle height along the seat tube from the bottom bracket: dropped for descending. */
+export const SADDLE_ALONG_M = 0.58;
 
 interface TubeProps {
   readonly start: readonly [number, number, number];
@@ -207,6 +210,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
 
     const geom = useMemo(() => getFrameGeometry(wheelSetup), [wheelSetup]);
     const lut = useMemo(() => getHorstLinkLut(wheelSetup), [wheelSetup]);
+    const capraStance = useMemo(() => getCapraStance(wheelSetup), [wheelSetup]);
 
     // Derived static coordinates in SI metres relative to BB = (0, 0, 0)
     const studioLook = useSimConfigStore(selectStudioLook);
@@ -284,7 +288,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
       const stUx = pRf[0] / stLen;
       const stUy = pRf[1] / stLen;
       const seatCollar: [number, number, number] = [stUx * 0.44, stUy * 0.44, 0];
-      const saddlePos: [number, number, number] = [stUx * 0.67, stUy * 0.67, 0];
+      const saddlePos: [number, number, number] = [stUx * SADDLE_ALONG_M, stUy * SADDLE_ALONG_M, 0];
 
       // Rocker local offsets from pRockerFrame
       const rockerToRss: [number, number, number] = [pRss0[0] - pRf[0], pRss0[1] - pRf[1], 0];
@@ -411,20 +415,27 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         applyPose(frame: PlaybackFrameView) {
           const { bikePose } = frame;
 
+          // Null until the Capra model is on screen
+          const capra = capraRef.current;
+
           // The dyno clamps the frame and drives a wheel: nobody rides it
           riderRef.current?.applyPose(
             bikePose.riderHeave_m,
             bikePose.riderPitch_rad,
             frame.mode !== 'liveDyno',
+            capra !== null,
           );
 
           // 1. Chassis heave & pitch: true elevation on a full-bike run, else relative to ground Y = 0
           if (bikeRootRef.current) {
-            bikeRootRef.current.position.y = layout.yBb0 + bikePose.chassisHeave_m;
-            bikeRootRef.current.rotation.z = bikePose.chassisPitch_rad;
+            // The rider hangs from this group, so it stands where the bike on screen does
+            bikeRootRef.current.position.y =
+              (capra ? capraStance.bbHeight_mm * MM_TO_M : layout.yBb0) + bikePose.chassisHeave_m;
+            bikeRootRef.current.rotation.z =
+              (capra ? capraStance.pitch_rad : 0) + bikePose.chassisPitch_rad;
           }
 
-          capraRef.current?.applyPose(bikePose, frame.travelMarks);
+          capra?.applyPose(bikePose, frame.travelMarks);
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;
@@ -507,7 +518,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           }
         },
       }),
-      [layout, lut],
+      [layout, lut, capraStance],
     );
 
     const isForkSelected = platformId === 'fox38';
@@ -897,6 +908,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           <CapraBike
             ref={capraRef}
             replaces={proceduralBikeRef}
+            wheelSetup={wheelSetup}
             forkSetup={forkSetup}
             shockSetup={shockSetup}
             forkCutaway={showForkCutaway}
