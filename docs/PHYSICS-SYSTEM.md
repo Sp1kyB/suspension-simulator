@@ -269,8 +269,8 @@ Full source citations and rationale for every empirical constant are maintained 
 
 | Parameter | `29er` (Default) | `mullet` (MX) | Status |
 | :--- | :--- | :--- | :--- |
-| Head-Tube Angle $\theta_{\text{HTA}}$ | `63.9°` | `63.9°` *(Nomad V6 High: `63.8°`)* | `[VERIFIED OEM]` |
-| Wheelbase / Chainstay / BB Drop | `1266` / `440` / `28 mm` | `1269` / `435` offset / `344 mm` BB height | `29er` `[VERIFIED OEM]`; `mullet` `P_axle0` `[CALIBRATED ESTIMATE]` |
+| Head-Tube Angle $\theta_{\text{HTA}}$ | `63.9°` | `63.9°` | `[CALIBRATED ESTIMATE]` (generic Size L enduro class, `#90`) |
+| Wheelbase / Chainstay / BB Drop | `1266` / `440` / `28 mm` | `1269` / `435` offset / `344 mm` BB height | `[CALIBRATED ESTIMATE]` (`#90`) |
 | Wheel Rolling Radius ($R_{w,f} / R_{w,r}$) | `0.372 / 0.372 m` | `0.372 / 0.353 m` | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
 | Bike Mass / Default Rider (+ Gear) | `15.5 kg` / `75.0 (+3.5) kg` | `15.35 kg` / `75.0 (+3.5) kg` | `29er` `[VERIFIED]`; `mullet` `-0.15 kg` `[CALIBRATED ESTIMATE]` |
 | Static Weight Split (F / R) | `39.0% / 61.0%` | `39.0% / 61.0%` | `[CALIBRATED ESTIMATE]` |
@@ -293,8 +293,8 @@ Full source citations and rationale for every empirical constant are maintained 
 | Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]`; X2 `16` LSC/LSR reported by reviews, Fox states no total |
 | $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→10000` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| $c_{\text{LSR}}$ `[Open→Base→Closed]` | `288→528→960` | `276→552→990` | `2660→4760→8750` | `2800→5400→10000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| $c_{\text{HSR}}$ `[Open→Base→Closed]` | `144→240→420` | `138→228→432` | `1120→1960→3360` | **Fixed:** `2000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{LSR}}$ `[Open→Base→Closed]` | `384→704→1280` | `368→736→1320` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{HSR}}$ `[Open→Base→Closed]` | `168→280→490` | `161→266→504` | `1030→1050→1800` | **Fixed:** `1650` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..48000` | `[CALIBRATED ESTIMATE]` |
 | Seal Breakaway / Dynamic | `26 N / 16 N` | `26 N / 16 N` | `28 N / 18 N` | `16 N / 11 N` | `[CALIBRATED ESTIMATE]` |
 | Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `1.3e8`, `2e5` | `54 mm`, `1.3e8`, `2e5` | `[CALIBRATED ESTIMATE]` |

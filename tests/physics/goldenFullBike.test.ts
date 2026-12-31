@@ -46,34 +46,34 @@ const PEAK_TRAVEL_PCT: Record<
 > = {
   '29er': {
     floatX2: {
-      brakingBumps: [36.3, 37.8],
-      squareEdgeHits: [38.1, 53.6],
-      bigDrop: [66.1, 76.0],
-      bermsGOuts: [46.2, 65.0],
-      mixedEnduro: [65.8, 75.3],
+      brakingBumps: [38.0, 39.0],
+      squareEdgeHits: [38.1, 53.5],
+      bigDrop: [66.9, 76.5],
+      bermsGOuts: [46.3, 65.0],
+      mixedEnduro: [66.4, 75.7],
     },
     superDeluxeCoil: {
-      brakingBumps: [36.2, 36.5],
-      squareEdgeHits: [37.7, 53.2],
-      bigDrop: [66.0, 87.1],
-      bermsGOuts: [46.3, 76.4],
-      mixedEnduro: [65.3, 86.8],
+      brakingBumps: [37.9, 37.3],
+      squareEdgeHits: [37.8, 53.3],
+      bigDrop: [66.4, 87.2],
+      bermsGOuts: [46.3, 76.5],
+      mixedEnduro: [65.6, 86.9],
     },
   },
   mullet: {
     floatX2: {
-      brakingBumps: [36.0, 38.1],
+      brakingBumps: [37.7, 39.2],
       squareEdgeHits: [37.8, 53.4],
-      bigDrop: [66.1, 76.4],
-      bermsGOuts: [46.2, 64.8],
-      mixedEnduro: [65.7, 75.6],
+      bigDrop: [66.9, 76.8],
+      bermsGOuts: [46.2, 64.9],
+      mixedEnduro: [66.3, 76.0],
     },
     superDeluxeCoil: {
-      brakingBumps: [35.9, 36.8],
-      squareEdgeHits: [37.5, 53.1],
-      bigDrop: [66.2, 87.3],
-      bermsGOuts: [46.2, 76.2],
-      mixedEnduro: [65.4, 86.9],
+      brakingBumps: [37.6, 37.5],
+      squareEdgeHits: [37.5, 53.2],
+      bigDrop: [66.5, 87.4],
+      bermsGOuts: [46.3, 76.2],
+      mixedEnduro: [65.7, 87.0],
     },
   },
 };
@@ -174,7 +174,7 @@ describe('The dials still do their job on the full bike', () => {
     }
   }
 
-  it('hydraulic bottom-out still acts, but only by a fraction of a point (known limit)', () => {
+  it('hydraulic bottom-out Pos 1 -> Pos 5 gives a meaningful travel reduction on a 2.0 m full-bike drop (#104)', () => {
     const peakOnDrop = (hboPosition: 1 | 5) => {
       const setup = stock('superDeluxeCoil');
       const stepper = new FullBikeLiveStepper(
@@ -189,7 +189,6 @@ describe('The dials still do their job on the full bike', () => {
       return peakPct;
     };
     const saved = peakOnDrop(1) - peakOnDrop(5);
-    expect(saved).toBeGreaterThan(0.1);
-    expect(saved).toBeLessThan(2);
+    expect(saved).toBeGreaterThan(1.5);
   });
 });

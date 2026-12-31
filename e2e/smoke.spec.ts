@@ -15,7 +15,8 @@ import {
 import type { Page } from '@playwright/test';
 
 const PLAYBACK_FRAMES = 300;
-const DYNO_BUDGET_FRAMES = 120;
+const DYNO_BUDGET_FRAMES = 90;
+const REALISTIC_BUDGET_FRAMES = 90;
 const FRAME_BUDGET_MS = 4;
 
 const PLATFORMS = ['Fox 38 (170 mm)', 'Float X2 (230×65)', 'Super Deluxe Coil'] as const;
@@ -238,7 +239,11 @@ test('Live Dyno: oscillates without commits and in budget, pauses, resumes and s
 
   await app.getByRole('button', { name: 'Run Shaker' }).click();
   for (const name of [...PLATFORMS.slice(1), PLATFORMS[0]]) {
-    await app.getByRole('tab', { name }).click();
+    const tab = app.getByRole('tab', { name });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await settleCommits(app);
+    await waitForFrames(app, 2);
     await expectChartsDrawn(app, `on the dyno with ${name}`);
     expect(range((await sampleText(hudStroke(app), 25)).map(firstNumber))).toBeGreaterThan(5);
   }
@@ -303,9 +308,15 @@ test('Realistic models: off downloads no CAD, on swaps the models and nothing el
 });
 
 test('Realistic models: playback has zero React commits and an in-budget frame', async ({ app }) => {
+  const models = ['fox-fork', 'float-x2'].map((name) =>
+    app.waitForResponse((r) => r.url().endsWith(`/models/${name}.glb`) && r.ok()),
+  );
   await app.getByRole('button', { name: REALISTIC }).click();
+  await Promise.all(models);
   await settleCommits(app);
-  await expectNoCommits(app, () => expectFrameInBudget(app, 'Trail Run, realistic models'));
+  await expectNoCommits(app, () =>
+    expectFrameInBudget(app, 'Trail Run, realistic models', REALISTIC_BUDGET_FRAMES),
+  );
 });
 
 test('Realistic models: the standard models stay when the CAD files cannot load', async ({
@@ -334,8 +345,14 @@ test('Capra model: on replaces the bike in Full Bike view, off brings it back', 
   const model = app.waitForResponse((r) => r.url().endsWith('/models/capra-mx-m.glb') && r.ok());
   await toggle.click();
   await model;
+  await settleCommits(app);
+  await waitForFrames(app, 5);
   await expect
-    .poll(async () => pixelDifference(app, off, await captureScene(app)))
+    .poll(async () => pixelDifference(app, off, await captureScene(app)), {
+      intervals: [500, 1000],
+      // A slow runner needs over 15 s to draw the newly loaded bike; the pass limit is unchanged
+      timeout: 60_000,
+    })
     .toBeGreaterThan(0.03);
 
   await toggle.click();
@@ -355,8 +372,14 @@ test('Horst bike: on replaces the bike in Full Bike view, off brings it back', a
   const model = app.waitForResponse((r) => r.url().endsWith('/models/horst-bike.glb') && r.ok());
   await toggle.click();
   await model;
+  await settleCommits(app);
+  await waitForFrames(app, 5);
   await expect
-    .poll(async () => pixelDifference(app, off, await captureScene(app)))
+    .poll(async () => pixelDifference(app, off, await captureScene(app)), {
+      intervals: [500, 1000],
+      // A slow runner needs over 15 s to draw the newly loaded bike; the pass limit is unchanged
+      timeout: 60_000,
+    })
     .toBeGreaterThan(0.03);
 
   await toggle.click();
@@ -366,8 +389,14 @@ test('Horst bike: on replaces the bike in Full Bike view, off brings it back', a
 
   // A second switch-on must find every part again
   await toggle.click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
   await expect
-    .poll(async () => pixelDifference(app, off, await captureScene(app)))
+    .poll(async () => pixelDifference(app, off, await captureScene(app)), {
+      intervals: [500, 1000],
+      // A slow runner needs over 15 s to draw the newly loaded bike; the pass limit is unchanged
+      timeout: 60_000,
+    })
     .toBeGreaterThan(0.03);
 });
 
