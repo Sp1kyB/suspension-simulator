@@ -5,6 +5,7 @@
  */
 
 import { CAPRA_FORK_UP, CAPRA_PIVOTS, CAPRA_POSES } from './capraPoses';
+import { FOX38_DIM } from './rigTypes';
 
 /** A point p of a part at rest moves to rot(p, angle) + (x, y). Lengths in mm, angle in rad. */
 export interface CapraPartPose {
@@ -41,6 +42,30 @@ const CHAINSTAY_ANGLE0 = Math.atan2(H0[1] - M[1], H0[0] - M[0]);
 const SEATSTAY_ANGLE0 = Math.atan2(S0[1] - H0[1], S0[0] - H0[0]);
 const ROCKER_ANGLE0 = Math.atan2(S0[1] - R[1], S0[0] - R[0]);
 const SHOCK_ANGLE0 = Math.atan2(U0[1] - F[1], U0[0] - F[0]);
+
+const FORK_ANGLE = Math.atan2(-CAPRA_FORK_UP[0], CAPRA_FORK_UP[1]);
+const FORK_OFFSET_MM = FOX38_DIM.axleOffset_m * 1000;
+const FORK_A2C_MM = FOX38_DIM.axleToCrown0_m * 1000;
+
+/** Where the CAD fork's origin (its crown) goes, so that its axle lands on the front axle. */
+export const CAPRA_FORK_MOUNT = {
+  x:
+    CAPRA_PIVOTS.frontAxle0[0] -
+    (Math.cos(FORK_ANGLE) * FORK_OFFSET_MM + Math.sin(FORK_ANGLE) * FORK_A2C_MM),
+  y:
+    CAPRA_PIVOTS.frontAxle0[1] -
+    (Math.sin(FORK_ANGLE) * FORK_OFFSET_MM - Math.cos(FORK_ANGLE) * FORK_A2C_MM),
+  angle: FORK_ANGLE,
+} as const;
+
+/**
+ * Where a CAD shock's origin (its upper eyelet) goes: the frame mount. Its local -Y points at the
+ * clevis; add `shockBody.angle` of the pose to `angle` as the linkage moves.
+ */
+export const CAPRA_SHOCK_MOUNT = { x: F[0], y: F[1], angle: SHOCK_ANGLE0 + Math.PI / 2 } as const;
+
+/** The pose table ends here; a shock drawn further in would leave its clevis. */
+export const CAPRA_MAX_STROKE_MM = CAPRA_POSES[CAPRA_POSES.length - 1]![0];
 
 /** Rotate by `angle` about the rest point (fromX, fromY), which lands on (toX, toY). */
 function setPivot(

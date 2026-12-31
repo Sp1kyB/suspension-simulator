@@ -115,6 +115,9 @@ export function SceneContent({
     }
   }, [capraModel]);
 
+  // The Capra shows the CAD fork and shock, whose metals need the studio reflections too
+  const studio = realisticModels || (capraModel && viewportMode === 'fullBike');
+
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);
   const terrainRef = useRef<TerrainFloorHandle | null>(null);
@@ -129,15 +132,15 @@ export function SceneContent({
     <>
       <color attach="background" args={['#0c1219']} />
       {/* The studio environment adds light of its own, so the direct lights are dimmed with it */}
-      <ambientLight intensity={realisticModels ? 0.35 : 0.42} />
+      <ambientLight intensity={studio ? 0.35 : 0.42} />
       <hemisphereLight
         color="#a9c8e8"
         groundColor="#1d242e"
-        intensity={realisticModels ? 0.55 : 0.65}
+        intensity={studio ? 0.55 : 0.65}
       />
       <directionalLight
         position={[2.8, 4.2, 3.4]}
-        intensity={realisticModels ? 1.5 : 1.65}
+        intensity={studio ? 1.5 : 1.65}
         color="#f5f8fc"
       />
       <directionalLight position={[-2.6, 1.8, -2.4]} intensity={0.85} color="#8ab4f8" />
@@ -145,7 +148,7 @@ export function SceneContent({
       {/* Rim light from behind to separate the frame from the background */}
       <directionalLight position={[-1.2, 2.6, -3.0]} intensity={1.1} color="#cfe0ff" />
 
-      {realisticModels ? <StudioEnvironment /> : null}
+      {studio ? <StudioEnvironment /> : null}
 
       <OrbitControls
         ref={controlsRef}

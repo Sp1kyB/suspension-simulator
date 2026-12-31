@@ -365,7 +365,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         metalness: 0.1,
         roughness: 0.88,
       });
-      // Lambert ignores the studio reflections that come with the realistic models
+      // Lambert ignores the studio reflections that come with the CAD models
       const studioFloor = new THREE.MeshLambertMaterial({ color: '#0e141c' });
 
       return {
@@ -416,12 +416,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             bikeRootRef.current.rotation.z = bikePose.chassisPitch_rad;
           }
 
-          capraRef.current?.applyPose(
-            bikePose.rearStroke_m,
-            bikePose.frontStroke_m,
-            bikePose.chassisHeave_m,
-            bikePose.chassisPitch_rad,
-          );
+          capraRef.current?.applyPose(bikePose);
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;
@@ -530,7 +525,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           <mesh
             position={[0.18, 0, 0]}
             rotation={[-Math.PI * 0.5, 0, 0]}
-            material={realisticModels ? materials.studioFloor : materials.floor}
+            material={realisticModels || capraModel ? materials.studioFloor : materials.floor}
             name="ground-datum-plane"
           >
             <planeGeometry args={[12, 8]} />
@@ -855,7 +850,16 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           </group>
         </group>
 
-        {capraModel ? <CapraBike ref={capraRef} replaces={proceduralBikeRef} /> : null}
+        {capraModel ? (
+          <CapraBike
+            ref={capraRef}
+            replaces={proceduralBikeRef}
+            forkSetup={forkSetup}
+            shockSetup={shockSetup}
+            forkCutaway={showForkCutaway}
+            shockCutaway={showRearCutaway}
+          />
+        ) : null}
       </group>
     );
   },

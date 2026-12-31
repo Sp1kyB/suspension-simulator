@@ -3,18 +3,42 @@
 import { createRoot, extend, type ReconcilerRoot } from '@react-three/fiber';
 import { act, createRef } from 'react';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getDefaultTuningForPlatform } from '../src/data/models';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from '../src/scene';
 import {
+  CAPRA_FORK_MOUNT,
+  CAPRA_MAX_STROKE_MM,
+  CAPRA_PARTS,
+  CAPRA_SHOCK_MOUNT,
   type CapraPartPose,
   createCapraPose,
   solveCapraPose,
 } from '../src/scene/rigs/capraKinematics';
 import { CAPRA_PIVOTS, CAPRA_POSES } from '../src/scene/rigs/capraPoses';
+import { FOX38_DIM, SHOCK_230X65_DIM } from '../src/scene/rigs/rigTypes';
 import { useSimConfigStore } from '../src/store/useSimConfigStore';
+import { playbackController } from '../src/telemetry/playbackController';
 
 extend(THREE as any);
+
+// Stand-ins for the .glb files, which only a browser can load. Unused until a test fakes one.
+const glb = vi.hoisted(() => ({
+  requested: [] as string[],
+  load: (_url: string): unknown => {
+    throw new Error('no model in this test');
+  },
+}));
+vi.mock('@react-three/drei', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useGLTF: Object.assign(
+    (url: string) => {
+      glb.requested.push(url.split('/').pop()!);
+      return glb.load(url);
+    },
+    { preload: () => undefined },
+  ),
+}));
 
 type Point = readonly [number, number];
 const { main: M, horst0: H0, rockerSeatstay0: S0, rockerFrame: R } = CAPRA_PIVOTS;
@@ -135,5 +159,178 @@ describe('Capra model switch', () => {
       await act(async () => root.unmount());
     }
     useSimConfigStore.getState().setCapraModel(false);
+  });
+});
+
+describe('Capra CAD fork and shock', () => {
+  /** The clevis eye at rest: on the line to the seatstay pivot, a 60.8 mm clevis short of it. */
+  const reach = 1 - 60.8 / dist(U0, F);
+  const E0: Point = [F[0] + (U0[0] - F[0]) * reach, F[1] + (U0[1] - F[1]) * reach];
+  const A_FRONT = CAPRA_PIVOTS.frontAxle0;
+  const SIMPLE = ['simpleForkUpper', 'simpleForkLower', 'simpleShockBody', 'simpleShockShaft'];
+
+  function named(name: string, at: readonly [number, number] = [0, 0]): THREE.Group {
+    const group = new THREE.Group();
+    group.name = name;
+    group.position.set(at[0], at[1], 0);
+    return group;
+  }
+
+  /** A model with the nodes the app looks for, and a marker on each point that has to meet. */
+  function fakeModel(url: string): { scene: THREE.Group } {
+    const scene = new THREE.Group();
+    if (url.endsWith('capra-mx-m.glb')) {
+      for (const name of [...CAPRA_PARTS, ...SIMPLE]) {
+        scene.add(named(name));
+      }
+      scene.getObjectByName('clevis')!.add(named('clevis-eye', [E0[0] / 1000, E0[1] / 1000]));
+      scene.getObjectByName('frontWheel')!.add(named('hub', [A_FRONT[0] / 1000, A_FRONT[1] / 1000]));
+    } else {
+      const lower = named('lower');
+      lower.add(
+        url.endsWith('fox-fork.glb')
+          ? named('dropout', [FOX38_DIM.axleOffset_m, -FOX38_DIM.axleToCrown0_m])
+          : named('lower-eye', [0, -SHOCK_230X65_DIM.eyeToEye0_m]),
+      );
+      scene.add(lower);
+    }
+    return { scene };
+  }
+
+  beforeEach(() => {
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    vi.stubGlobal('window', globalThis);
+    glb.requested.length = 0;
+    glb.load = fakeModel;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    useSimConfigStore.getState().setCapraModel(false);
+  });
+
+  async function mount(platformId: 'fox38' | 'floatX2' | 'superDeluxeCoil', capra = true) {
+    useSimConfigStore.getState().setCapraModel(capra);
+    const canvas: any = { width: 1, height: 1, style: {}, addEventListener() {}, removeEventListener() {} };
+    const gl: any = {
+      render() {},
+      setSize() {},
+      setPixelRatio() {},
+      dispose() {},
+      forceContextLoss() {},
+      renderLists: { dispose() {} },
+      shadowMap: {},
+      xr: { addEventListener() {}, removeEventListener() {} },
+      domElement: canvas,
+    };
+    const root: ReconcilerRoot<HTMLCanvasElement> = createRoot(canvas as HTMLCanvasElement);
+    await root.configure({ gl, frameloop: 'never', size: { width: 1, height: 1, top: 0, left: 0 } });
+    const ref = createRef<FullBikeRigHandle>();
+    let scene!: THREE.Scene;
+    await act(async () => {
+      scene = root
+        .render(<FullBikeEnduroRig ref={ref} {...getDefaultTuningForPlatform(platformId)} />)
+        .getState().scene;
+    });
+    const drive = (rearStroke_m: number, frontStroke_m: number) => {
+      const frame = playbackController.getFrameView();
+      Object.assign(frame.bikePose, {
+        rearStroke_m,
+        frontStroke_m,
+        chassisHeave_m: 0.2,
+        chassisPitch_rad: 0.1,
+      });
+      ref.current!.applyPose(frame);
+      scene.updateMatrixWorld(true);
+    };
+    const at = (parent: string, name: string) =>
+      scene.getObjectByName(parent)!.getObjectByName(name)!.getWorldPosition(new THREE.Vector3());
+    const visible = (name: string) => scene.getObjectByName(name)!.visible;
+    return { scene, drive, at, visible, unmount: () => act(async () => root.unmount()) };
+  }
+
+  it('keeps the CAD lower eye on the clevis and the CAD axle in the front hub', async () => {
+    const bike = await mount('floatX2');
+    expect(SIMPLE.map(bike.visible)).toEqual([false, false, false, false]);
+    for (let i = 0; i <= 100; i += 1) {
+      // Past the pose table's end too, where the shock and the linkage must both stop
+      const rear = ((CAPRA_MAX_STROKE_MM + 4) * i) / 100 / 1000;
+      bike.drive(rear, (FOX38_DIM.maxStroke_m * i) / 100);
+      const eyeGap = bike.at('capra-shock-mount', 'lower-eye').distanceTo(bike.at('capra-bike', 'clevis-eye'));
+      const axleGap = bike.at('capra-fork-mount', 'dropout').distanceTo(bike.at('capra-bike', 'hub'));
+      expect(eyeGap, `shock at step ${i}`).toBeLessThan(0.0005);
+      expect(axleGap, `fork at step ${i}`).toBeLessThan(0.0005);
+    }
+    await bike.unmount();
+  });
+
+  it('puts the fork crown on the steerer axis at the foot of the head tube', () => {
+    // HT_TOP (reach, stack), 64 degrees and 110 mm of head tube, as in build_capra.py
+    const down: Point = [Math.cos((64 * Math.PI) / 180), -Math.sin((64 * Math.PI) / 180)];
+    const foot: Point = [444 + 110 * down[0], 636 + 110 * down[1]];
+    expect(dist([CAPRA_FORK_MOUNT.x, CAPRA_FORK_MOUNT.y], foot)).toBeLessThan(4);
+    expect(CAPRA_SHOCK_MOUNT).toMatchObject({ x: F[0], y: F[1] });
+  });
+
+  it.each([
+    ['floatX2', 'float-x2.glb'],
+    ['superDeluxeCoil', 'super-deluxe-coil.glb'],
+    ['fox38', 'float-x2.glb'],
+  ] as const)('loads only the fork and the fitted shock (%s)', async (platformId, shock) => {
+    const bike = await mount(platformId);
+    expect(useSimConfigStore.getState().realisticModels).toBe(false);
+    expect([...new Set(glb.requested)].sort()).toEqual(['capra-mx-m.glb', shock, 'fox-fork.glb'].sort());
+    await bike.unmount();
+  });
+
+  it.each([
+    ['still loading', () => new Promise(() => {})],
+    ['failed', () => new Error('404')],
+  ])('keeps the plain fork and shock while the CAD ones are %s', async (_, thrown) => {
+    const silence = vi.spyOn(console, 'error').mockImplementation(() => {});
+    glb.load = (url) => {
+      if (url.endsWith('capra-mx-m.glb')) {
+        return fakeModel(url);
+      }
+      throw thrown();
+    };
+    const bike = await mount('floatX2');
+    expect(SIMPLE.map(bike.visible)).toEqual([true, true, true, true]);
+    expect(bike.scene.getObjectByName('capra-shock-mount')!.children[0]!.children).toHaveLength(0);
+    expect(bike.scene.getObjectByName('capra-fork-mount')!.children).toHaveLength(0);
+    await bike.unmount();
+    silence.mockRestore();
+  });
+
+  it('requests no file at all with the switch off', async () => {
+    const bike = await mount('floatX2', false);
+    expect(glb.requested).toEqual([]);
+    expect(bike.visible('procedural-bike')).toBe(true);
+    await bike.unmount();
+  });
+});
+
+describe('Capra model file', () => {
+  it('keeps every replaceable part in its own node, apart from what must stay', () => {
+    interface NodeFs {
+      readFileSync(url: URL): Uint8Array;
+    }
+    const fs = (
+      globalThis as unknown as { process: { getBuiltinModule(id: 'node:fs'): NodeFs } }
+    ).process.getBuiltinModule('node:fs');
+    const bytes = fs.readFileSync(new URL('../public/models/capra-mx-m.glb', import.meta.url));
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const { nodes } = JSON.parse(
+      new TextDecoder().decode(bytes.subarray(20, 20 + view.getUint32(12, true))),
+    ) as { nodes: { name: string; children?: number[] }[] };
+    const childNames = (name: string) =>
+      nodes.find((n) => n.name === name)!.children!.map((i) => nodes[i]!.name);
+
+    expect(childNames('forkLower')).toContain('simpleForkLower');
+    expect(childNames('shockBody')).toContain('simpleShockBody');
+    expect(childNames('clevis')).toContain('simpleShockShaft');
+    // The brake caliper and the clevis yoke stay on screen beside the CAD parts
+    expect(childNames('forkLower')).toContain('forkLower_0');
+    expect(childNames('clevis')).toContain('clevis_0');
+    expect(nodes.map((n) => n.name)).toContain('simpleForkUpper');
   });
 });
