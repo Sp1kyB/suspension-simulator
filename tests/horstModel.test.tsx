@@ -9,7 +9,13 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { getDefaultTuningForPlatform } from '../src/data/models';
 import { getHorstLinkLut } from '../src/physics/kinematics/horstLinkSolver';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from '../src/scene';
-import { HORST_DIM, setChainMatrix } from '../src/scene/rigs/HorstBike';
+import {
+  HORST_DIM,
+  HORST_SADDLE_DROP_M,
+  lowerHorstSaddle,
+  setChainMatrix,
+} from '../src/scene/rigs/HorstBike';
+import { SADDLE_ALONG_M } from '../src/scene/rigs/FullBikeEnduroRig';
 import { selectCadModels, useSimConfigStore } from '../src/store/useSimConfigStore';
 
 extend(THREE as any);
@@ -94,5 +100,35 @@ describe('Horst bike switch', () => {
     const basic = await count(false);
     expect(basic).toBeGreaterThan(50);
     expect(await count(true)).toBe(basic);
+  });
+});
+
+describe('saddle height (T-04)', () => {
+  it('lowers the Horst saddle and post head once, leaving the frame and post foot', () => {
+    const part = (material: string, points: number[]) => {
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
+      const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ name: material }));
+      return mesh;
+    };
+    const saddle = part('saddle', [0.01, 0.6, 0]);
+    const post = part('black', [-0.1, 0.55, 0, -0.08, 0.47, 0, 0.45, 0.7, 0]);
+    const paint = part('paint', [-0.1, 0.55, 0]);
+    const frame = new THREE.Group().add(saddle, post, paint);
+    lowerHorstSaddle(frame);
+    lowerHorstSaddle(frame);
+
+    const y = (mesh: THREE.Mesh, i = 0) => mesh.geometry.getAttribute('position').getY(i);
+    const drop = HORST_SADDLE_DROP_M * Math.sin((75.4 * Math.PI) / 180);
+    expect(y(saddle)).toBeCloseTo(0.6 - drop, 6);
+    expect(y(post)).toBeCloseTo(0.55 - drop, 6);
+    // Foot of the post, handlebar end and paint stay
+    expect([y(post, 1), y(post, 2), y(paint)].map((v) => v.toFixed(2))).toEqual(['0.47', '0.70', '0.55']);
+  });
+
+  it('keeps the basic bike saddle low on its seat tube', () => {
+    expect(SADDLE_ALONG_M).toBeLessThanOrEqual(0.59);
+    // Still clear of the seat collar at 0.44
+    expect(SADDLE_ALONG_M).toBeGreaterThan(0.5);
   });
 });

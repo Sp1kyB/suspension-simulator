@@ -7,7 +7,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { clampNumber, RIG_PALETTE, SHOCK_230X65_DIM, type ProceduralRigHandle } from './rigTypes';
+import { clampNumber, oRingStroke_m, RIG_PALETTE, SHOCK_230X65_DIM, type ProceduralRigHandle } from './rigTypes';
 
 export interface SuperDeluxeCoilRigProps {
   readonly coilRate_lbIn: number;
@@ -161,6 +161,7 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
     const lowerShaftGroupRef = useRef<THREE.Group | null>(null);
     const preloadCollarRef = useRef<THREE.Mesh | null>(null);
     const bumperRef = useRef<THREE.Mesh | null>(null);
+    const oRingRef = useRef<THREE.Group | null>(null);
     const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
     const lastStrokeRef = useRef(Number.NaN);
     const lastPreloadRef = useRef(Number.NaN);
@@ -205,6 +206,8 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
       const bumper = new THREE.CylinderGeometry(0.016, 0.0185, BUMPER_LEN_M, 20);
       const dial = new THREE.CylinderGeometry(0.0085, 0.0085, 0.009, 14);
       const dialTab = new THREE.BoxGeometry(0.014, 0.003, 0.003);
+      // A washer-like ring, wider than the bumper so a deep mark is not lost inside it
+      const sagORing = new THREE.CylinderGeometry(0.0195, 0.0195, 0.0035, 28);
 
       return {
         eyelet,
@@ -220,6 +223,7 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
         bumper,
         dial,
         dialTab,
+        sagORing,
       };
     }, []);
 
@@ -249,6 +253,12 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
         metalness: 0.65,
         roughness: 0.28,
       });
+      // Light, because a black ring on the black shaft would not show
+      const travelMark = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.frameAccent,
+        metalness: 0.1,
+        roughness: 0.5,
+      });
       const bottomOut = new THREE.MeshStandardMaterial({
         color: RIG_PALETTE.elastomerAmber,
         metalness: 0.08,
@@ -263,6 +273,7 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
         steelDark,
         cncSilver,
         redDial,
+        travelMark,
         bottomOut,
       };
     }, []);
@@ -296,10 +307,22 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
     useImperativeHandle(
       ref,
       () => ({
-        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+        applyState(
+          stroke_m: number,
+          _shaftVel_mps: number,
+          bottomOutActive: boolean,
+          travelMark_m = stroke_m,
+        ) {
           const clampedStroke = clampNumber(stroke_m, -0.008, SHOCK_230X65_DIM.maxStroke_m + 0.004);
           if (lowerShaftGroupRef.current) {
             lowerShaftGroupRef.current.position.y = clampedStroke;
+          }
+          if (oRingRef.current) {
+            oRingRef.current.position.y = -oRingStroke_m(
+              stroke_m,
+              travelMark_m,
+              SHOCK_230X65_DIM.maxStroke_m,
+            );
           }
           if (bumperRef.current) {
             // The bumper crushes against the body instead of passing into it
@@ -447,6 +470,13 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
             material={materials.anodizedBlack}
             position={[0, -0.168, 0]}
           />
+          <group ref={oRingRef} name="rc2t-sag-oring">
+            <mesh
+              geometry={geometries.sagORing}
+              material={materials.travelMark}
+              position={[0, BODY_BOTTOM_Y_M - 0.0018, 0]}
+            />
+          </group>
           <mesh
             ref={bumperRef}
             name="rc2t-bumper"

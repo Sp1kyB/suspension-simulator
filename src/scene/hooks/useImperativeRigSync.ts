@@ -82,6 +82,7 @@ export function useImperativeRigSync({
         frame.current.stroke_m,
         frame.current.shaftVel_mps,
         frame.current.bottomOutActive,
+        frame.travelMarks.current_m,
       );
     }
   });

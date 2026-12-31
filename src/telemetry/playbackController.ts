@@ -77,6 +77,18 @@ export interface PinnedBaselineSnapshot extends TrailRunRecord {
   readonly label: string;
 }
 
+/**
+ * Furthest travel reached in the current run, per end: where each sag O-ring has been pushed to.
+ * A new run is a new Trail Run solve, a mode change, a new live session or a Drop Now. Within one
+ * run the marks only grow, through looping and scrubbing.
+ */
+export interface TravelMarks {
+  readonly front_m: number;
+  readonly rear_m: number;
+  /** The displayed end, for the isolated rig. */
+  readonly current_m: number;
+}
+
 export interface PlaybackFrameView {
   readonly mode: SimulationMode;
   readonly playheadTime_s: number;
@@ -85,6 +97,7 @@ export interface PlaybackFrameView {
   readonly ghost: Readonly<TelemetrySampleCursor> | null;
   readonly bikePose: Readonly<BikePoseSnapshot>;
   readonly liveTraceCount: number;
+  readonly travelMarks: TravelMarks;
 }
 
 export type FrameListener = (frame: PlaybackFrameView) => void;
@@ -385,6 +398,12 @@ export class PlaybackController {
     rearBottomOut: false,
   };
 
+  private readonly travelMarks = { front_m: 0, rear_m: 0, current_m: 0 };
+  /** Trail Run samples of each end already folded into its mark. */
+  private readonly markedSamples = { front: 0, rear: 0 };
+  private liveMarkKey = '';
+  private liveMarkTime_s = -Infinity;
+
   private readonly lutScratch = createHorstLinkLutSample();
   private readonly rearPivots: Readonly<Record<WheelSetupId, MutableHorstLinkPivots>> = {
     '29er': createHorstLinkPivots('29er'),
@@ -399,6 +418,7 @@ export class PlaybackController {
     ghost: Readonly<TelemetrySampleCursor> | null;
     bikePose: Readonly<BikePoseSnapshot>;
     liveTraceCount: number;
+    travelMarks: TravelMarks;
   } = {
     mode: 'trailRun',
     playheadTime_s: 0,
@@ -407,6 +427,7 @@ export class PlaybackController {
     ghost: null,
     bikePose: this.bikePose,
     liveTraceCount: 0,
+    travelMarks: this.travelMarks,
   };
 
   private readonly frameListeners = new Set<FrameListener>();
@@ -418,6 +439,7 @@ export class PlaybackController {
       return;
     }
     this.mode = mode;
+    this.resetTravelMarks();
     if (mode !== 'trailRun') {
       this.liveTraceCount = 0;
     } else if (this.lastTrailRun) {
@@ -502,6 +524,8 @@ export class PlaybackController {
         let nextTime = this.playheadTime_s + safeDt * this.playbackRate;
         if (nextTime >= duration) {
           if (this.loop && duration > 0) {
+            // The end of the lap is ridden before the playhead wraps
+            this.markTrailTravel(duration);
             nextTime = nextTime % duration;
           } else {
             nextTime = duration;
@@ -532,6 +556,7 @@ export class PlaybackController {
     this.selectedPlatformId = platformId;
     this.selectedEnd = SUSPENSION_MODELS[platformId].end;
     this.showSelectedEnd();
+    this.syncCurrentMark();
     this.sampleCurrentAndGhost();
     this.notifyData('curves');
     this.syncFrameViewAndNotify();
@@ -563,6 +588,7 @@ export class PlaybackController {
     if (!single) {
       return;
     }
+    this.resetTravelMarks();
     if (run.bike && front && rear) {
       this.bikeEnds = { front: { ...front }, rear: { ...rear } };
       this.activeChassis = run.bike.chassis;
@@ -652,7 +678,12 @@ export class PlaybackController {
     this.bikeEnds = { front: channel('front'), rear: channel('rear') };
     this.activeChassis = null;
     this.activeTrailContext = null;
+    const since_s = this.continueLiveRun(
+      `bike|${payload.setup.rear.platformId}`,
+      payload.ends.front.packet.timestamp_s,
+    );
     for (const end of ENDS) {
+      this.markLiveTravel(end, payload.ends[end].packet, since_s);
       copyCursor(payload.ends[end].packet.latest, this.bikeSamples[end]);
     }
     Object.assign(this.chassisSample, payload.chassis);
@@ -672,6 +703,9 @@ export class PlaybackController {
   }): void {
     this.leaveBike();
     this.updatePassiveEndSagIfNeeded(payload.tuning);
+    const { platformId } = payload.tuning;
+    const since_s = this.continueLiveRun(platformId, payload.packet.timestamp_s);
+    this.markLiveTravel(SUSPENSION_MODELS[platformId].end, payload.packet, since_s);
     copyCursor(payload.packet.latest, this.currentSample);
     this.showLiveEnd(payload, payload.tuning);
   }
@@ -866,7 +900,74 @@ export class PlaybackController {
     this.syncFrameViewAndNotify();
   }
 
+  private resetTravelMarks(): void {
+    this.travelMarks.front_m = 0;
+    this.travelMarks.rear_m = 0;
+    this.travelMarks.current_m = 0;
+    this.markedSamples.front = 0;
+    this.markedSamples.rear = 0;
+    this.liveMarkTime_s = -Infinity;
+  }
+
+  private raiseTravelMark(end: SuspensionEnd, stroke_m: number): void {
+    const key = end === 'front' ? 'front_m' : 'rear_m';
+    if (stroke_m > this.travelMarks[key]) {
+      this.travelMarks[key] = stroke_m;
+    }
+  }
+
+  private syncCurrentMark(): void {
+    const platformId = this.activeTuning?.platformId ?? 'fox38';
+    this.travelMarks.current_m =
+      platformId === 'fox38' ? this.travelMarks.front_m : this.travelMarks.rear_m;
+  }
+
+  /** Every solved sample up to `time_s`, so a peak between two drawn frames still counts. */
+  private markTrailTravel(time_s: number): void {
+    if (this.bikeEnds) {
+      this.markSlabTravel('front', this.bikeEnds.front.slab, time_s);
+      this.markSlabTravel('rear', this.bikeEnds.rear.slab, time_s);
+    } else if (this.activeSlab && this.activeTuning) {
+      const { end } = SUSPENSION_MODELS[this.activeTuning.platformId];
+      this.markSlabTravel(end, this.activeSlab, time_s);
+    }
+  }
+
+  private markSlabTravel(end: SuspensionEnd, slab: TelemetrySlab, time_s: number): void {
+    const reached = Math.min(
+      slab.sampleCount,
+      Math.floor((time_s - (slab.time_s[0] ?? 0)) * slab.sampleRate_Hz) + 1,
+    );
+    for (let i = this.markedSamples[end]; i < reached; i += 1) {
+      this.raiseTravelMark(end, slab.stroke_m[i]!);
+    }
+    this.markedSamples[end] = Math.max(this.markedSamples[end], reached);
+  }
+
+  /** Start over when the session or its clock restarted; returns the time already folded in. */
+  private continueLiveRun(key: string, timestamp_s: number): number {
+    if (key !== this.liveMarkKey || timestamp_s < this.liveMarkTime_s) {
+      this.resetTravelMarks();
+      this.liveMarkKey = key;
+    }
+    const since_s = this.liveMarkTime_s;
+    this.liveMarkTime_s = timestamp_s;
+    return since_s;
+  }
+
+  /** The trace samples newer than the last tick, plus the latest one. */
+  private markLiveTravel(end: SuspensionEnd, packet: LiveTelemetryPacket, since_s: number): void {
+    const { traceSlab, traceSampleCount, latest } = packet;
+    for (let i = traceSampleCount - 1; i >= 0 && traceSlab.time_s[i]! > since_s; i -= 1) {
+      this.raiseTravelMark(end, traceSlab.stroke_m[i]!);
+    }
+    this.raiseTravelMark(end, latest.stroke_m);
+  }
+
   private sampleCurrentAndGhost(): void {
+    if (this.mode === 'trailRun') {
+      this.markTrailTravel(this.playheadTime_s);
+    }
     if (this.bikeEnds) {
       if (this.mode === 'trailRun' && this.activeChassis) {
         sampleSlabAtTime(this.bikeEnds.front.slab, this.playheadTime_s, this.bikeSamples.front);
@@ -885,6 +986,13 @@ export class PlaybackController {
   }
 
   private updateBikePose(): void {
+    this.solveBikePose();
+    this.raiseTravelMark('front', this.bikePose.frontStroke_m);
+    this.raiseTravelMark('rear', this.bikePose.rearStroke_m);
+    this.syncCurrentMark();
+  }
+
+  private solveBikePose(): void {
     const wheelSetup = this.activeTuning?.wheelSetup ?? '29er';
     const lut = getHorstLinkLut(wheelSetup);
     const pose = this.bikePose;

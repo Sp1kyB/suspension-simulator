@@ -399,3 +399,42 @@ test('Horst bike: on replaces the bike in Full Bike view, off brings it back', a
     })
     .toBeGreaterThan(0.03);
 });
+
+test('Realistic ground: off by default, on changes only the floor, in budget, off brings the grid back', async ({
+  app,
+}) => {
+  const toggle = app.getByRole('button', { name: 'Realistic ground' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await app.getByRole('button', { name: 'Pause' }).click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  const off = await captureScene(app);
+  const readout = await hudStroke(app).textContent();
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  expect(await pixelDifference(app, off, await captureScene(app))).toBeGreaterThan(0.03);
+  expect(await hudStroke(app).textContent()).toBe(readout);
+
+  await app.getByRole('button', { name: 'Play', exact: true }).click();
+  await settleCommits(app);
+  await expectNoCommits(app, () => expectFrameInBudget(app, 'Trail Run, realistic ground'));
+  await app.getByRole('button', { name: 'Pause' }).click();
+
+  // Back on the same playhead, the grid floor returns
+  const slider = app.getByLabel('Timeline Scrubber');
+  await slider.fill('200');
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  const textured = await captureScene(app);
+  await toggle.click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  expect(await pixelDifference(app, textured, await captureScene(app))).toBeGreaterThan(0.03);
+  await toggle.click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  expect(await pixelDifference(app, textured, await captureScene(app))).toBeLessThan(0.01);
+});

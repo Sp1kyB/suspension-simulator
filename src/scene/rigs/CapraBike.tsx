@@ -18,7 +18,7 @@ import {
   useRef,
 } from 'react';
 import type * as THREE from 'three';
-import type { SuspensionTuningParams } from '../../types/contracts';
+import type { SuspensionTuningParams, WheelSetupId } from '../../types/contracts';
 import type { PlaybackFrameView } from '../../telemetry/playbackController';
 import {
   canLoadBrowserGlb,
@@ -33,9 +33,11 @@ import {
   CAPRA_PARTS,
   CAPRA_SHOCK_MOUNT,
   createCapraPose,
+  getCapraStance,
+  setCapraHoseMatrix,
   solveCapraPose,
 } from './capraKinematics';
-import { CAPRA_BB_HEIGHT_MM } from './capraPoses';
+import { CAPRA_PIVOTS } from './capraPoses';
 import { clampNumber, type ProceduralRigHandle } from './rigTypes';
 
 const MM_TO_M = 0.001;
@@ -53,7 +55,7 @@ export function preloadCapraModel(): void {
 }
 
 export interface CapraBikeHandle {
-  applyPose(bikePose: PlaybackFrameView['bikePose']): void;
+  applyPose(bikePose: PlaybackFrameView['bikePose'], travelMarks?: PlaybackFrameView['travelMarks']): void;
 }
 
 /** The stored settings a CAD fork or shock shows on its dials, spring and spacers. */
@@ -73,6 +75,7 @@ export type CapraSuspensionSetup = Pick<
 export interface CapraBikeProps {
   /** The procedural bike, hidden for as long as the Capra is on screen. */
   readonly replaces: RefObject<THREE.Object3D | null>;
+  readonly wheelSetup: WheelSetupId;
   readonly forkSetup: CapraSuspensionSetup;
   readonly shockSetup: CapraSuspensionSetup;
   readonly forkCutaway: boolean;
@@ -90,16 +93,21 @@ function setVisible(scene: THREE.Object3D, names: readonly string[], visible: bo
 }
 
 const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraModel(
-  { replaces, forkSetup, shockSetup, forkCutaway, shockCutaway },
+  { replaces, wheelSetup, forkSetup, shockSetup, forkCutaway, shockCutaway },
   ref,
 ) {
   const gltf = useGLTF(CAPRA_GLB, DECODER_PATH);
-  const { scene, parts, pose } = useMemo(() => {
+  const { scene, parts, pose, hose } = useMemo(() => {
     const clone = gltf.scene.clone(true);
+    const frontHose = clone.getObjectByName('frontHose');
+    if (frontHose) {
+      frontHose.matrixAutoUpdate = false;
+    }
     return {
       scene: clone,
       parts: CAPRA_PARTS.map((name) => [name, clone.getObjectByName(name)] as const),
       pose: createCapraPose(),
+      hose: frontHose,
     };
   }, [gltf.scene]);
   const rootRef = useRef<THREE.Group | null>(null);
@@ -127,13 +135,29 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
     };
   }, [replaces]);
 
+  const stance = useMemo(() => getCapraStance(wheelSetup), [wheelSetup]);
+  useLayoutEffect(() => {
+    // Scaled about the rear axle, across the wheel plane only, so the tyre keeps its width
+    const rim = scene.getObjectByName('rearRim');
+    if (rim) {
+      const [x, y] = CAPRA_PIVOTS.axle0;
+      const s = stance.rearRimScale;
+      rim.scale.set(s, s, 1);
+      rim.position.set((1 - s) * x * MM_TO_M, (1 - s) * y * MM_TO_M, 0);
+    }
+  }, [scene, stance]);
+
   useImperativeHandle(
     ref,
     () => ({
-      applyPose(bikePose) {
+      applyPose(bikePose, travelMarks) {
         if (rootRef.current) {
-          rootRef.current.position.y = CAPRA_BB_HEIGHT_MM * MM_TO_M + bikePose.chassisHeave_m;
-          rootRef.current.rotation.z = bikePose.chassisPitch_rad;
+          rootRef.current.position.y = stance.bbHeight_mm * MM_TO_M + bikePose.chassisHeave_m;
+          rootRef.current.rotation.z = stance.pitch_rad + bikePose.chassisPitch_rad;
+        }
+        if (hose) {
+          setCapraHoseMatrix(hose.matrix.elements, bikePose.frontStroke_m);
+          hose.matrixWorldNeedsUpdate = true;
         }
         const rearStroke_mm = bikePose.rearStroke_m / MM_TO_M;
         solveCapraPose(rearStroke_mm, bikePose.frontStroke_m / MM_TO_M, pose);
@@ -144,12 +168,15 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
           bikePose.frontStroke_m,
           bikePose.frontShaftVel_mps,
           bikePose.frontBottomOut,
+          travelMarks?.front_m,
         );
         // Held to the pose table's range, so the CAD lower eye never leaves the clevis
         shockRef.current?.applyState(
           clampNumber(rearStroke_mm, 0, CAPRA_MAX_STROKE_MM) * MM_TO_M,
           bikePose.rearShaftVel_mps,
           bikePose.rearBottomOut,
+          travelMarks &&
+            clampNumber(travelMarks.rear_m, 0, CAPRA_MAX_STROKE_MM * MM_TO_M),
         );
         for (let i = 0; i < parts.length; i += 1) {
           const part = parts[i]!;
@@ -162,11 +189,16 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
         }
       },
     }),
-    [parts, pose],
+    [parts, pose, hose, stance],
   );
 
   return (
-    <group ref={rootRef} position={[0, CAPRA_BB_HEIGHT_MM * MM_TO_M, 0]} name="capra-bike">
+    <group
+      ref={rootRef}
+      position={[0, stance.bbHeight_mm * MM_TO_M, 0]}
+      rotation={[0, 0, stance.pitch_rad]}
+      name="capra-bike"
+    >
       <primitive object={scene} />
 
       <group

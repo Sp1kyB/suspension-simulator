@@ -28,6 +28,13 @@ SEAT_TUBE = 420.0
 FORK_OFFSET = 44.0
 R_FRONT, R_REAR = 376.0, 358.0          # tyre outer radius, 29 x 2.5 / 27.5 x 2.4
 TRAVEL_F = 170.0
+CRANK = 170.0                           # level cranks, so the rider stands with feet even
+PEDAL_Y = 150.0                         # middle of each pedal platform from the centreline
+POST = 96.0                             # seatpost extension: saddle down for descending
+BAR_HALF_WIDTH, GRIP_INNER = 400.0, 262.0
+FRONT_ROTOR_Y = 43.0                    # inboard of the fork leg, which starts at 48
+# caliper centre from the front axle: ahead (+) / up, in the fork's own frame
+CAL_AHEAD, CAL_UP, CAL_HALF = -93.0, 50.0, 30.0
 
 ha = math.radians(HEAD_ANGLE)
 STEER_D = np.array([math.cos(ha), -math.sin(ha)])      # down the steerer
@@ -330,15 +337,15 @@ def drivetrain(st):
     spindle = lat((0, 0), 15, -86, 86)
     cranks, pedals = [spindle], []
     for side, sgn in ((-1, 1), (1, -1)):
-        tip = (170.0 * sgn, 0.0)
+        tip = (CRANK * sgn, 0.0)
         y = side * 82
         cranks.append(beam([(0, y, 0, 46, 15), (tip[0] * .5, y, 0, 30, 14),
                             (tip[0], y, 0, 34, 14)] if sgn > 0 else
                            [(tip[0], y, 0, 34, 14), (tip[0] * .5, y, 0, 30, 14),
                             (0, y, 0, 46, 15)]))
         pedals.append(lat(tip, 7, side * 88, side * 112))
-        pedals.append(beam([(tip[0] - 55, side * 150, 0, 14, 100),
-                            (tip[0] + 55, side * 150, 0, 14, 100)]))
+        pedals.append(beam([(tip[0] - 55, side * PEDAL_Y, 0, 14, 100),
+                            (tip[0] + 55, side * PEDAL_Y, 0, 14, 100)]))
 
     guide = beam([(-20, -52, ring_r + 8, 14, 16), (25, -52, ring_r + 6, 14, 16)])
 
@@ -370,18 +377,48 @@ def brakes(st, front_travel=0.0):
     A, F_ax = st["A"], FRONT_AXLE - STEER_D * front_travel
     y = 58.0
     cal_r = A + 88 * np.array([math.cos(math.radians(62)), math.sin(math.radians(62))])
-    cal_f = F_ax + 98 * np.array([math.cos(math.radians(155)), math.sin(math.radians(155))])
+    up = -STEER_D
+    cal_f = F_ax + STEER_N * CAL_AHEAD + up * CAL_UP        # behind the fork leg
     cals = [beam([(cal_r[0] - 30, 58, cal_r[1] + 14, 26, 34),
                   (cal_r[0] + 30, 58, cal_r[1] - 14, 26, 34)]),
-            beam([(cal_f[0] - 8, 56, cal_f[1] - 34, 34, 30),
-                  (cal_f[0] + 6, 56, cal_f[1] + 30, 34, 30)])]
+            beam([(*(cal_f - up * CAL_HALF)[:1], FRONT_ROTOR_Y, (cal_f - up * CAL_HALF)[1], 34, 30),
+                  (*(cal_f + up * CAL_HALF)[:1], FRONT_ROTOR_Y, (cal_f + up * CAL_HALF)[1], 34, 30)])]
+    # mounting lug into the back of the leg, its own part so the caliper body stays measurable
+    lug = beam([((cal_f + STEER_N * 12)[0], 54, (cal_f + STEER_N * 12)[1], 16, 10),
+                ((cal_f + STEER_N * 70)[0], 54, (cal_f + STEER_N * 70)[1], 16, 10)])
     r_body, r_car = rotor(A, 101.5, y)
-    f_body, f_car = rotor(F_ax, 110.0, 56.0)
+    f_body, f_car = rotor(F_ax, 110.0, FRONT_ROTOR_Y)
     mk = cq.Compound.makeCompound
-    return mk([r_body, f_body]), mk([r_car, f_car]), mk(cals)
+    return mk([r_body, f_body]), mk([r_car, f_car]), mk(cals), lug
 
 
 # ---------------------------------------------------------------- cockpit / saddle
+# Fixed/moving join: fork frame (ahead, up from the crown), then Y. Behind the left stanchion, the
+# only line the arch, the lowers and the tyre never sweep through as the fork compresses
+HOSE_TOP = (-40.0, -5.0, 55.0)
+
+
+def fork_point(ahead, up):
+    """Side-view point in the CAD fork's frame: origin where the app mounts its crown."""
+    crown = FRONT_AXLE - STEER_N * 44.0 - STEER_D * 583.0
+    return crown + STEER_N * ahead - STEER_D * up
+
+
+def banjo_up():
+    return -583.0 + CAL_UP + CAL_HALF
+
+
+def front_hose(front_travel=0.0):
+    """Behind the crown to the caliper, down the back of the left leg."""
+    route = [HOSE_TOP, (-40, -60, 60), (-35, -130, 61), (-32, -330, 61), (-38, -440, 58),
+             (44.0 + CAL_AHEAD, banjo_up(), FRONT_ROTOR_Y + 8)]
+    pts = []
+    for ahead, up, y in route:
+        p = fork_point(ahead, up)
+        pts.append((p[0], y, p[1]))
+    return hose(pts, 2.8)
+
+
 def cockpit():
     d, n = STEER_D, STEER_N
     stem_c = HT_TOP - 34 * d
@@ -392,23 +429,24 @@ def cockpit():
         beam([(stem_c[0], 0, stem_c[1], 30, 42), (bar_c[0], 0, bar_c[1], 30, 46)]),
         lat(bar_c, 21, -26, 26)])
     x, z = float(bar_c[0]), float(bar_c[1])
-    path = [(x - 26, -400, z + 36), (x - 12, -250, z + 32), (x + 4, -90, z + 24),
+    path = [(x - 26, -BAR_HALF_WIDTH, z + 36), (x - 12, -250, z + 32), (x + 4, -90, z + 24),
             (x, -40, z), (x, 40, z), (x + 4, 90, z + 24), (x - 12, 250, z + 32),
-            (x - 26, 400, z + 36)]
+            (x - 26, BAR_HALF_WIDTH, z + 36)]
     bar = sweep_poly(path, 13)
     grips, levers = [], []
     for s in (-1, 1):
-        a = np.array((x - 26, s * 400, z + 36))
-        b = np.array((x - 13.5, s * 262, z + 32.5))
+        a = np.array((x - 26, s * BAR_HALF_WIDTH, z + 36))
+        b = np.array((x - 13.5, s * GRIP_INNER, z + 32.5))
         grips.append(cyl(tuple(a), tuple(b), 17.5))
         levers.append(cyl((x - 7, s * 240, z + 32), (x + 6, s * 232, z + 30), 16))
         levers.append(sweep_poly([(x + 6, s * 235, z + 30), (x + 44, s * 262, z + 18),
                                   (x + 40, s * 345, z + 16)], 5.5))
-    # The front brake hose ends inside the fork crown: below it the legs and arch move, and a
-    # fixed hose would hang in the air or cut through them
-    crown = HT_BOT + 30 * d + 14 * n
+    # The front hose is in two pieces: the fixed one here goes over the crown to its left side,
+    # where front_hose() carries it on down to the caliper
+    over = [(*fork_point(ahead, up), y) for ahead, up, y in
+            ((46, 6, -30), (24, 14, 46), (-18, 8, 56), HOSE_TOP)]
     hoses = [hose([(x + 8, -232, z + 36), (x + 90, -90, z + 30), (x + 100, -30, z - 60),
-                         (crown[0] + 34, -40, crown[1] + 22), (crown[0], -34, crown[1])], 2.8),
+                         *[(px, y, pz) for px, pz, y in over]], 2.8),
              hose([(x + 8, 232, z + 36), (x + 75, 80, z + 40),
                          (HT_TOP[0] + 34, 34, HT_TOP[1] - 30)], 2.8)]
     mk = cq.Compound.makeCompound
@@ -437,7 +475,7 @@ def seat(extension):
 
 
 # ---------------------------------------------------------------- assembly
-def build(rear_travel=0.0, fork_travel=0.0, post=176.0):
+def build(rear_travel=0.0, fork_travel=0.0, post=POST):
     st = pose(rear_travel)
     groups = {}
 
@@ -484,9 +522,10 @@ def build(rear_travel=0.0, fork_travel=0.0, post=176.0):
                               (BLACK, ANOD, STEEL, ANOD, BLACK, BLACK, ANOD, BLACK, STEEL)):
         add("drivetrain", name, shp, col)
 
-    for name, shp, col in zip(("rotors", "rotor_carriers", "calipers"),
-                              brakes(st, fork_travel), (SILVER, ANOD, BLACK)):
+    for name, shp, col in zip(("rotors", "rotor_carriers", "calipers", "caliper_lug"),
+                              brakes(st, fork_travel), (SILVER, ANOD, BLACK, ANOD)):
         add("brakes", name, shp, col)
+    add("front_hose", "front_hose", front_hose(fork_travel), BLACK)
 
     for name, shp, col in zip(("spacers", "stem", "handlebar", "grips", "levers", "hoses"),
                               cockpit(), (ANOD, ANOD, ANOD, BLACK, BLACK, BLACK)):
@@ -506,6 +545,13 @@ def to_assembly(groups):
             sub.add(cq.Workplane("XY").add(shape), name=name, color=cq.Color(*col))
         top.add(sub)
     return top
+
+
+def grip_centre():
+    """Middle of the grips, side view."""
+    d, n = STEER_D, STEER_N
+    bar = HT_TOP - 34 * d + n * 40
+    return bar + np.array([-19.75, 34.25])
 
 
 def measurements():

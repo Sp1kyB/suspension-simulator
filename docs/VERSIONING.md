@@ -68,7 +68,8 @@ Versions before `1.0.0`, and `-alpha` and `-beta` versions, are published as pre
 | `v2.2.0-alpha.3` | CAD fork and shocks fitted to the Capra (experimental) | `0c54d7a` | New number. This step had no version before. |
 | `v2.2.0-alpha.4` | Horst-link bike model (experimental) | `9ba6355` | New number. This step had no version before. |
 | `v2.2.0` | Experimental models on `main`, switched off | merge of `feat/m7-realistic-models` | The owner chose this number. |
-| `v2.2.1` | Rebound and coil bottom-out retune, generic linkage name, reliable browser tests | merge of the rebound and calibration pull request | New number. |
+| `v2.2.1` | Rebound and coil bottom-out retune, generic linkage name, reliable browser tests | `dac8707` | New number. |
+| `v2.2.2` | Grid floor, realistic ground, sag O-rings, lower saddle and Capra fixes | merge of the 3D scene pull request | New number. |
 
 Two versions, `0.4.2` and `1.0.7`, contain only tests and documents. They keep a number because they close a milestone step and an audit wave in the history that was split. New changes of that kind get no number.
 
