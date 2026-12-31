@@ -45,6 +45,10 @@ function collectRestCorners(root: THREE.Object3D): THREE.Vector3[] {
     bike.rotation.z = 0;
   }
   if (lowers) lowers.position.y = 0;
+  // The terrain follow lowers the bike's world: fit the camera as if it were level
+  const world = root.parent?.parent?.name === 'terrain-world' ? root.parent.parent : null;
+  const worldY = world?.position.y ?? 0;
+  if (world) world.position.y = 0;
   root.updateWorldMatrix(true, true);
 
   const corners: THREE.Vector3[] = [];
@@ -69,6 +73,7 @@ function collectRestCorners(root: THREE.Object3D): THREE.Vector3[] {
     bike.rotation.z = bikePose.pitch;
   }
   if (lowers) lowers.position.y = lowersY;
+  if (world) world.position.y = worldY;
   root.updateWorldMatrix(true, true);
   return corners;
 }

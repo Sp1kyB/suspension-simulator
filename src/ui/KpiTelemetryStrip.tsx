@@ -214,13 +214,13 @@ export const KpiTelemetryStrip = React.memo(function KpiTelemetryStrip() {
         </div>
 
         <div className="kpi-card">
-          <span className="kpi-card__label">Harshness</span>
+          <span className="kpi-card__label">{harshness ? `${harshness.of} g` : 'Harshness'}</span>
           <span className="kpi-card__value">
             {harshness ? `${harshness.peak_g.toFixed(2)} g` : noValue}
           </span>
           <span className="kpi-card__sub">
             {harshness
-              ? `${harshness.of} · RMS ${harshness.rms_g.toFixed(2)} g`
+              ? `RMS ${harshness.rms_g.toFixed(2)} g`
               : isTrail
                 ? 'Peak / RMS'
                 : 'Trail only'}

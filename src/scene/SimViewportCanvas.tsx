@@ -7,10 +7,12 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { type ComponentRef, useEffect, useRef } from 'react';
+import type * as THREE from 'three';
 import { useSimConfigStore } from '../store/useSimConfigStore';
 import { passivePlatformFor, playbackController } from '../telemetry/playbackController';
 import { CameraFramingRig } from './cameraFraming';
 import { useImperativeRigSync } from './hooks/useImperativeRigSync';
+import { TerrainFloor, type TerrainFloorHandle } from './TerrainFloor';
 import { FloatX2ProceduralRig } from './rigs/FloatX2ProceduralRig';
 import { Fox38ProceduralRig } from './rigs/Fox38ProceduralRig';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
@@ -51,9 +53,11 @@ export function SceneContent({
 
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);
+  const terrainRef = useRef<TerrainFloorHandle | null>(null);
+  const worldRef = useRef<THREE.Group | null>(null);
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
 
-  useImperativeRigSync({ fullBikeRef, isolatedRigRef, driveClock });
+  useImperativeRigSync({ fullBikeRef, isolatedRigRef, terrainRef, worldRef, driveClock });
 
   const fox38Variant: 'grip2' | 'gripX2' = damperVariantId === 'gripX2' ? 'gripX2' : 'grip2';
 
@@ -86,22 +90,25 @@ export function SceneContent({
       />
 
       {viewportMode === 'fullBike' ? (
-        <FullBikeEnduroRig
-          ref={fullBikeRef}
-          wheelSetup={wheelSetup}
-          platformId={platformId}
-          damperVariantId={damperVariantId}
-          volumeTokens={volumeTokens}
-          coilRate_lbIn={coilRate_lbIn}
-          coilPreloadTurns={coilPreloadTurns}
-          hboPosition={hboPosition}
-          lscClicksOut={lscClicksOut}
-          hscClicksOut={hscClicksOut}
-          lsrClicksOut={lsrClicksOut}
-          hsrClicksOut={hsrClicksOut}
-          passiveTuning={passiveTuning}
-          cutaway={cutaway}
-        />
+        <group ref={worldRef} name="terrain-world">
+          <TerrainFloor ref={terrainRef} />
+          <FullBikeEnduroRig
+            ref={fullBikeRef}
+            wheelSetup={wheelSetup}
+            platformId={platformId}
+            damperVariantId={damperVariantId}
+            volumeTokens={volumeTokens}
+            coilRate_lbIn={coilRate_lbIn}
+            coilPreloadTurns={coilPreloadTurns}
+            hboPosition={hboPosition}
+            lscClicksOut={lscClicksOut}
+            hscClicksOut={hscClicksOut}
+            lsrClicksOut={lsrClicksOut}
+            hsrClicksOut={hsrClicksOut}
+            passiveTuning={passiveTuning}
+            cutaway={cutaway}
+          />
+        </group>
       ) : platformId === 'fox38' ? (
         <Fox38ProceduralRig
           ref={isolatedRigRef}

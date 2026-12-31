@@ -6,10 +6,12 @@
 
 import { useFrame } from '@react-three/fiber';
 import type { RefObject } from 'react';
+import type * as THREE from 'three';
 import { playbackController } from '../../telemetry/playbackController';
 import type { FullBikeFraming } from '../cameraFraming';
 import type { FullBikeRigHandle } from '../rigs/FullBikeEnduroRig';
 import type { ProceduralRigHandle } from '../rigs/rigTypes';
+import type { TerrainFloorHandle } from '../TerrainFloor';
 
 /** Used until the camera has been fitted to the mounted rig (see cameraFraming). */
 const DEFAULT_FRAMING: FullBikeFraming = { halfView_m: 0.754, headroom_m: 0.1 };
@@ -27,12 +29,17 @@ export function getFullBikeZoom(
 export interface UseImperativeRigSyncOptions {
   readonly fullBikeRef: RefObject<FullBikeRigHandle | null>;
   readonly isolatedRigRef: RefObject<ProceduralRigHandle | null>;
+  readonly terrainRef?: RefObject<TerrainFloorHandle | null>;
+  /** Parent of the bike and the floor, lowered so the camera follows the terrain. */
+  readonly worldRef?: RefObject<THREE.Group | null>;
   readonly driveClock?: boolean;
 }
 
 export function useImperativeRigSync({
   fullBikeRef,
   isolatedRigRef,
+  terrainRef,
+  worldRef,
   driveClock = true,
 }: UseImperativeRigSyncOptions): void {
   useFrame((state, delta) => {
@@ -46,8 +53,23 @@ export function useImperativeRigSync({
       fullBike.applyPose(frame);
     }
 
+    let terrainHeight_m = 0;
+    const terrain = terrainRef?.current;
+    if (fullBike && terrain) {
+      const context = playbackController.getActiveTrailContext();
+      terrainHeight_m = terrain.update(context, frame.playheadTime_s);
+      fullBike.setGroundVisible(context === null);
+      if (worldRef?.current) {
+        worldRef.current.position.y = -terrainHeight_m;
+      }
+    }
+
+    // Zoom out for airtime, not for riding high up on the course
     const zoom = fullBike
-      ? getFullBikeZoom(frame.bikePose.chassisHeave_m, state.camera.userData.fullBikeFraming)
+      ? getFullBikeZoom(
+          frame.bikePose.chassisHeave_m - terrainHeight_m,
+          state.camera.userData.fullBikeFraming,
+        )
       : 1;
     if (state.camera.zoom !== zoom) {
       state.camera.zoom = zoom;

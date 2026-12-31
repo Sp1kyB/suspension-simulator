@@ -204,12 +204,12 @@ describe('Selecting a component changes only the graphs, dials and cards', () =>
     run(100);
     expect(types()).toContain('PRECOMPUTE_RUN');
     expect(store().riderKpis).toBeNull();
-    expect(container.textContent).toContain('Frame · RMS');
+    expect(container.textContent).toContain('Frame g');
 
     act(() => store().setRigMode('inFrame'));
     run(100);
     expect(playbackController.getBikeEndSlab('front')).not.toBeNull();
-    expect(container.textContent).toContain('Rider · RMS');
+    expect(container.textContent).toContain('Rider g');
     expect(container.textContent).toContain(`${store().riderKpis!.peakRiderAccG.toFixed(2)} g`);
   });
 

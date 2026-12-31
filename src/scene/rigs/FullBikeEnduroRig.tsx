@@ -21,12 +21,15 @@ import type {
   WheelSetupId,
 } from '../../types/contracts';
 import { FloatX2ProceduralRig } from './FloatX2ProceduralRig';
+import { RiderFigure, type RiderFigureHandle } from './RiderFigure';
 import { Fox38ProceduralRig } from './Fox38ProceduralRig';
 import { FOX38_DIM, RIG_PALETTE, type ProceduralRigHandle } from './rigTypes';
 import { SuperDeluxeCoilRig } from './SuperDeluxeCoilRig';
 
 export interface FullBikeRigHandle {
   applyPose(frame: PlaybackFrameView): void;
+  /** The flat ground datum, hidden while the terrain floor stands in for it. */
+  setGroundVisible(visible: boolean): void;
 }
 
 export interface FullBikeEnduroRigProps {
@@ -176,6 +179,8 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     ref,
   ) {
     const bikeRootRef = useRef<THREE.Group | null>(null);
+    const groundRef = useRef<THREE.Group | null>(null);
+    const riderRef = useRef<RiderFigureHandle | null>(null);
     const chainstayGroupRef = useRef<THREE.Group | null>(null);
     const seatstayGroupRef = useRef<THREE.Group | null>(null);
     const rockerGroupRef = useRef<THREE.Group | null>(null);
@@ -376,8 +381,20 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     useImperativeHandle(
       ref,
       () => ({
+        setGroundVisible(visible: boolean) {
+          if (groundRef.current) {
+            groundRef.current.visible = visible;
+          }
+        },
         applyPose(frame: PlaybackFrameView) {
           const { bikePose } = frame;
+
+          // The dyno clamps the frame and drives a wheel: nobody rides it
+          riderRef.current?.applyPose(
+            bikePose.riderHeave_m,
+            bikePose.riderPitch_rad,
+            frame.mode !== 'liveDyno',
+          );
 
           // 1. Chassis heave & pitch: true elevation on a full-bike run, else relative to ground Y = 0
           if (bikeRootRef.current) {
@@ -488,15 +505,17 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     return (
       <group name="enduro-scene-root">
         {/* Ground Datum Plane (Y = 0) */}
-        <mesh
-          position={[0.18, 0, 0]}
-          rotation={[-Math.PI * 0.5, 0, 0]}
-          material={materials.floor}
-          name="ground-datum-plane"
-        >
-          <planeGeometry args={[12, 8]} />
-        </mesh>
-        <gridHelper args={[10, 40, '#2a394a', '#17212c']} position={[0.18, 0.001, 0]} />
+        <group ref={groundRef} name="ground-datum">
+          <mesh
+            position={[0.18, 0, 0]}
+            rotation={[-Math.PI * 0.5, 0, 0]}
+            material={materials.floor}
+            name="ground-datum-plane"
+          >
+            <planeGeometry args={[12, 8]} />
+          </mesh>
+          <gridHelper args={[10, 40, '#2a394a', '#17212c']} position={[0.18, 0.001, 0]} />
+        </group>
 
         {/* Articulated Bike Root (heave/pitch driven in applyPose) */}
         <group
@@ -505,6 +524,8 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           userData={{ restY_m: layout.yBb0 }}
           name="bike-root"
         >
+          <RiderFigure ref={riderRef} barCenter={layout.barCenter} />
+
           {/* Front Triangle */}
           <group name="front-triangle">
             {/* Down Tube */}
