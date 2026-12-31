@@ -20,6 +20,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ### Fixed
 
+- Fixed [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90) (`7f15b3e`): redefined the rear linkage and chassis metadata across `src/physics/constants/frameGeometry.ts`, `src/physics/constants/oemSpecs.ts`, `src/data/models.ts`, and physics docs as a generic standard 4-bar Horst-link enduro design (`2.80 → 2.22:1`, `161.5 mm` travel, `230×65` shock).
+- Fixed [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) (`6ce8d21`): recalibrated `superDeluxeCoil` RC2T HBO coefficients from `[1000, 3500, 8500, 18000, 48000]` to `[1000, 12000, 40000, 100000, 250000] N·s/m` (keeping `onsetFraction: 0.80`). Pos 1→5 now saves `1.87` pts on the full-bike `2.0 m` drop (up from `0.37` pts) and `1.22` pts on `bigDrop` (up from `0.29` pts); tightened `tests/physics/goldenFullBike.test.ts` accordingly.
 - Fixed [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) (`6fe4164`, owner-approved Option A) and completed `T-03`: retuned split LSR/HSR rebound envelopes across all 4 damper variants (`src/data/models.ts`) so Full Bike `bigDrop` has `0 ms` post-landing top-out on all 4 pairs, full-integral GRIP2 pogo separation is restored (`tests/physics/goldenPhysicsFeel.test.ts`), rear `p95` stays inside `[240, 248] mm/s`, and front `p95` lands in `[550, 620] mm/s`. Float X2 open HSR set to `1030 N·s/m` to keep all 384 extreme `2.0 m` drop corners inside `-5.0 mm`. Updated ride-data comparison recorded in `docs/audits/telemetry-review-v2.1.1.md`.
 - Partial work on [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) (still open): reduced redundant animation frames in Playwright browser smoke tests (`e2e/smoke.spec.ts`, `e2e/probe.ts`) without loosening any assertion or frame-budget limit (`75af837`). The frame cuts landed, but the CI e2e job still fails on this branch, and `main` also fails 3 of 13 browser tests (Live Drop, Live Dyno, Realistic models playback):
   - **Trail Run:** runs the `300`-frame JS CPU budget check and HUD stroke sampling concurrently (`Promise.all`), cutting `180` duplicate frames.
@@ -32,6 +34,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ### Documentation
 
+- Re-tagged `tyreStiffnessFront_N_m` (`85 N/mm`) and `tyreStiffnessRear_N_m` (`95 N/mm`) from `[VERIFIED]` to `[CALIBRATED ESTIMATE]` (`T-08`) with rationale from DiVA / Padova / TU Delft tyre-stiffness literature (`docs/DECISIONS_AND_RISKS.md`).
+- Recorded the `T-07` / `#114` rear-shock dataset search findings in `docs/audits/telemetry-review-v2.1.1.md` (no second public enduro/DH rear-shock CSV found beyond `sghctoma/sst`; Zenodo `15882317` returned no matching MTB record; `#114` stays `blocked`).
 - Recorded owner-machine full-bike `12 s` solve benchmarks for `#105` / `T-16` (`docs/audits/ISSUE_TRACKER.md`, `agent/TASKS.md`): warm median `52.4–55.3 ms` (air) and `58.9 ms` (coil); cold `88.2 ms` (coil), `84.2 ms` (brakingBumps), and `92.6–109.9 ms` (air, median `96.8 ms` due to first-call V8 JIT).
 
 ### Commit-by-Commit Log (Unreleased)
@@ -40,6 +44,8 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | :--- | :--- | :--- | :--- | :--- |
 | `75af837` | `fix(ci-e2e)` | Cut redundant frames in browser tests and parallelize CI (#135, still open) | 3 files (`+79/-15`) | Updated `e2e/probe.ts`, `e2e/smoke.spec.ts`, and `.github/workflows/ci.yml`; no `src/` or `src/types/**` changes. |
 | `6fe4164` | `fix(physics)` | Resolve #138 — eliminate post-landing rebound top-out and bounce (`T-03`) | 10 files (`+95/-59`) | Split LSR/HSR rebound envelopes in `src/data/models.ts`; restored strict GRIP2 pogo test; added `0 ms` bigDrop top-out regression; updated docs & `T-03` telemetry table. |
+| `6ce8d21` | `fix(physics)` | Resolve #104 — recalibrate coil HBO for full-bike travel | 4 files (`+5/-6`) | Updated `superDeluxeCoil` RC2T HBO coefficients (`[1000, 12000, 40000, 100000, 250000]`), tightened full-bike HBO test, updated docs. |
+| `7f15b3e` | `fix(physics)` | Resolve #90 — define rear linkage as generic standard 4-bar enduro design | 6 files (`+21/-19`) | Renamed `referenceFrame` and comments in `frameGeometry.ts`, `oemSpecs.ts`, `models.ts`, and docs. |
 
 ---
 

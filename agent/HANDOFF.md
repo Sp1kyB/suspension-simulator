@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Antigravity (Gemini Neon, Medium) | Branch: `fix/physics-rebound-and-calibration`
+- **Completed:** resolved `#138`/`T-03` (`6fe4164`, split LSR/HSR rebound envelopes, `0 ms` bigDrop top-out, full-integral GRIP2 pogo restored), `#104` (`6ce8d21`, coil HBO recalibrated `[1000..250000]`, saves `1.87 pts` on full-bike `2.0 m` drop), `#90` (`7f15b3e`, generic standard 4-bar Horst-link naming), `T-08` (tyre stiffness re-tagged `[CALIBRATED ESTIMATE]`), and `T-07` search log on `#114`. Parked `#103` as `needs-signoff` with `fz=2.0–8.0 Hz` sweep data.
+- **Key files:** `src/data/models.ts`, `src/physics/constants/{frameGeometry,oemSpecs}.ts`, `tests/physics/*`, `docs/DECISIONS_AND_RISKS.md`, `docs/PHYSICS-SYSTEM.md`, `docs/plan/implementation_plan.md`, `docs/audits/telemetry-review-v2.1.1.md`, `docs/audits/ISSUE_TRACKER.md`, `agent/TASKS.md`, `CHANGELOG.md`.
+- **Verification:** `typecheck`, `lint`, `553/553` unit tests, and `build` all green. **No version bump yet** — merge `main` right before taking the next `PATCH` version (`2.2.1` or `2.2.2`) to avoid colliding with Claude's 3D branch.
+- **Gotchas:** Did NOT touch any of Claude's files (`src/scene/**`, `scripts/**`, `src/store/**`, `src/ui/**`, `src/telemetry/**`, `src/types/**`, `e2e/**`). Raising `RIDER_NATURAL_FREQ_HZ` unloads fork and breaks rear `p95` / top-out, so `#103` waits on owner decision (`BIG_DROP_HEIGHT_M` vs close as-is). `#114` stays `blocked` (no second enduro/DH rear-shock CSV found).
+- **Next:** merge `fix/issue-remediation` (`#135`) and Claude's 3D PR, then bump version & open PR for `fix/physics-rebound-and-calibration`.
+
 ## [2026-12-31] Agent: Claude (Haiku 5.5, Medium effort) | Branch: `fix/perf-ci-batch`
 - **Completed:** merged `origin/main` (PR #142, `2.2.0` records) into PR #141 as a merge commit; resolved conflicts in `CHANGELOG.md` and `agent/HANDOFF.md`. Corrected #135 to open (`docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`, `agent/TASKS.md`).
 - **Key files:** `CHANGELOG.md`, `agent/HANDOFF.md`, `agent/TASKS.md`, `docs/audits/ISSUE_TRACKER.md`.
@@ -29,10 +36,3 @@
 - **Verification:** typecheck, lint, 553 unit tests, build and 13 browser tests, all passing locally.
 - **Gotchas:** merge with a merge commit, not a squash. Third-party CAD licences are still unchecked (`T-22`). Publish `v2.2.0` on the merge commit.
 - **Next:** owner reviews and merges; then `T-01`, `T-02`.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-tqg8m5`
-- **Completed:** rebuilt `agent/TASKS.md` as the actions list of non-bug work; moved #82, #105, #106, #125-#128, #131-#134 into it; added the task list rule to `AGENTS.md` §5.
-- **Key files:** `agent/TASKS.md`, `AGENTS.md`, `docs/audits/ISSUE_TRACKER.md`, commands and skills.
-- **Verification:** documentation only; no code or tests changed, so gates not re-run.
-- **Gotchas:** close the 11 moved issues only after this PR merges. It sits on PR #137, which merges first. #90 left alone.
-- **Next:** `T-01`, `T-02` (ready now).

@@ -135,6 +135,13 @@ Retuned with owner-approved Option A (`#138`) to eliminate post-landing top-out 
 | `fox38/grip2 + floatX2` | `38% / 68%` | `836 / 2226` | `589 / 941` | `54% / 77%` | `415 / 2042` | `243 / 480` |
 | `fox38/grip2 + superDeluxeCoil` | `38% / 68%` | `830 / 2272` | `581 / 876` | `58% / 87%` | `423 / 2073` | `247 / 462` |
 
+## Follow-up dataset search (`T-07`, `#114`, 2026-12-31)
+
+- Searched GitHub and Zenodo for a second public enduro/downhill rear-shock CSV telemetry dataset beyond `sghctoma/sst` (`S1`).
+- No second like-for-like dataset was found (`nathancrz/MTB-telemetry` remains the only other indexed repo with rear-shock CSVs, and is a 130 mm trail bike).
+- Zenodo `15882317` returned no matching MTB suspension record via web search.
+- `#114` stays `blocked` until a second rear-shock dataset is sourced or the S2 author grants permission to reuse/extend their data.
+
 ## Not found or not read
 
 - No open dyno curves for GRIP2, GRIP X2, Float X2 or Super Deluxe Coil.

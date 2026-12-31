@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-108 issues: 10 open, 98 closed as of 2026-12-31. This tracker is for bugs; features and other work are in the [actions list](../../agent/TASKS.md), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
+108 issues: 7 open, 101 closed as of 2026-12-31. This tracker is for bugs; features and other work are in the [actions list](../../agent/TASKS.md), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
 
 ## Master Summary Table
 
@@ -11,11 +11,11 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
 | GH-138 | [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) | `P1` | `[x]` | Rebound physics seem off, too much bounce | `6fe4164` |
-| PHY-03 | [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90) | `P1` | `[ ]` | Rear leverage curve does not match the bikes it is named after |  |
+| PHY-03 | [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90) | `P1` | `[x]` | Rear leverage curve does not match the bikes it is named after | `7f15b3e` |
 | PHY-04 | [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91) | `P2` | `[ ]` | Pedalling and braking forces never reach the suspension |  |
 | PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[x]` | Square-edge terrain input is about half as abrupt as a real step | `2b1f4f4` |
-| GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P1` | `[~]` | Nothing bottoms out on stock settings with the full-bike model |  |
-| GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P3` | `[~]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
+| GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P1` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
+| GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P3` | `[x]` | Coil hydraulic bottom-out dial has almost no effect on the full bike | `6ce8d21` |
 | GH-124 | [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) | `P2` | `[ ]` | Rider's feet do not sit on the pedals of the experimental bike model |  |
 | GH-125 | [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125) | `P3` | `[x]` | Model wheel rotation so the simulator can show wheelspin | moved to `T-10` |
 | GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[x]` | Sag O-rings on fork and shock should track maximum travel and reset each run | moved to `T-01` |

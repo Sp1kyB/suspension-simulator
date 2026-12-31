@@ -32,8 +32,8 @@ export const GLOBAL_CHASSIS_SPEC: GlobalChassisSpec = {
   weightSplitRear: 0.61, // [CALIBRATED ESTIMATE] Neutral trail stance
   unsprungMassFront_kg: 3.85, // [VERIFIED]
   unsprungMassRear_kg: 5.35, // [VERIFIED]
-  tyreStiffnessFront_N_m: 85_000, // [VERIFIED] 85 N/mm @ ~23 PSI
-  tyreStiffnessRear_N_m: 95_000, // [VERIFIED] 95 N/mm @ ~26 PSI
+  tyreStiffnessFront_N_m: 85_000, // [CALIBRATED ESTIMATE] T-08: trail-pressure MTB tyres ~20-60 N/mm linear, rising progressively on heavy hits
+  tyreStiffnessRear_N_m: 95_000, // [CALIBRATED ESTIMATE] T-08: no open lab source pins 85/95 N/mm at 23/26 PSI
   tyreDampingFront_Ns_m: 165, // [CALIBRATED ESTIMATE] COR ~0.65
   tyreDampingRear_Ns_m: 195, // [CALIBRATED ESTIMATE] COR ~0.65
   gravity_mps2: 9.80665,
