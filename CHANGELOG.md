@@ -33,6 +33,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
   - **Live Dyno:** reduced `DYNO_BUDGET_FRAMES` from `120` to `90` and added `aria-selected`, `settleCommits`, and `waitForFrames(2)` before `expectChartsDrawn` on each model switch.
   - **Realistic models playback:** waited for `fox-fork.glb` and `float-x2.glb` before `settleCommits` and introduced `REALISTIC_BUDGET_FRAMES = 90` (down from `300`, cutting local time from `27.0 s` to `9.5 s` and keeping CI well under the `90 s` wait limit).
   - **Capra / Horst bike & chart polling:** added `settleCommits` + `waitForFrames(5)` before toggle-on `pixelDifference` polls (including Horst's second switch-on) and set poll intervals (`[500, 1000]` for screenshots, `[250, 500, 1000]` with `30 s` timeout for `expectChartsDrawn`) to avoid starving software WebGL.
+  - **Capra / Horst switch-on wait:** the two bike tests now wait up to `60 s` (was `15 s`) for the loaded model to appear, because slow CI runners still timed out. The pixel-difference limit is unchanged.
 
 ### Changed
 

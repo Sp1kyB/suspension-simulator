@@ -350,6 +350,8 @@ test('Capra model: on replaces the bike in Full Bike view, off brings it back', 
   await expect
     .poll(async () => pixelDifference(app, off, await captureScene(app)), {
       intervals: [500, 1000],
+      // A slow runner needs over 15 s to draw the newly loaded bike; the pass limit is unchanged
+      timeout: 60_000,
     })
     .toBeGreaterThan(0.03);
 
@@ -375,6 +377,8 @@ test('Horst bike: on replaces the bike in Full Bike view, off brings it back', a
   await expect
     .poll(async () => pixelDifference(app, off, await captureScene(app)), {
       intervals: [500, 1000],
+      // A slow runner needs over 15 s to draw the newly loaded bike; the pass limit is unchanged
+      timeout: 60_000,
     })
     .toBeGreaterThan(0.03);
 
@@ -390,6 +394,8 @@ test('Horst bike: on replaces the bike in Full Bike view, off brings it back', a
   await expect
     .poll(async () => pixelDifference(app, off, await captureScene(app)), {
       intervals: [500, 1000],
+      // A slow runner needs over 15 s to draw the newly loaded bike; the pass limit is unchanged
+      timeout: 60_000,
     })
     .toBeGreaterThan(0.03);
 });
