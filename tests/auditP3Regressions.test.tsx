@@ -240,6 +240,11 @@ describe('ISS-063 — coil shock parts do not interpenetrate', () => {
     lsrClicksOut: 10,
   };
 
+  it('never culls the moving coil, whose bounds go stale as it is reshaped (#117)', async () => {
+    const rig = await mountRig(SuperDeluxeCoilRig as ComponentType<any>, props);
+    expect(rig.find('helical-coil-spring')!.frustumCulled).toBe(false);
+  });
+
   it('keeps adjacent coil turns apart at full stroke and maximum preload', async () => {
     const rig = await mountRig(SuperDeluxeCoilRig as ComponentType<any>, props);
     for (const coilRate_lbIn of [300, 650]) {
