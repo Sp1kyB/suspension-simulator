@@ -375,6 +375,8 @@ Pull requests: [#6](https://github.com/Sp1kyB/suspension-simulator/pull/6).
 
 **Milestone 3: Worker Runtime, Canvas Charts & Dashboard UI (`M3-01`–`M3-04`)**
 
+Pull requests: [#5](https://github.com/Sp1kyB/suspension-simulator/pull/5) (its `M3-01` to `M3-04` commits).
+
 ### Added
 - **Dedicated Physics Web Worker & Coalesced RPC (`M3-01`):** ES-module worker (`src/worker/physics.worker.ts`) and rAF-coalesced typed RPC bridge (`src/worker/workerClient.ts`, `src/worker/index.ts`) with transferable `TelemetrySlab` buffers, stale `requestId` filtering, Node/Vitest inline fallback, and `LIVE_TICK` buffer cloning so internal stepper buffers are never detached.
 - **Playback Controller & Config Store (`M3-02`):** Non-React `PlaybackController` singleton (`src/telemetry/playbackController.ts`) supporting play/pause/rate/scrub, O(1) SoA interpolation, cloned A/B ghost baselines surviving wheel-setup and damper swaps, and passive-end 3D pose; plus low-frequency Zustand v5 config store (`src/store/useSimConfigStore.ts`) with `wheelSetup: '29er' | 'mullet'`, ADR-02 rig decoupling, and instant static sag.
