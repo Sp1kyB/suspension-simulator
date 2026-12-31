@@ -10,10 +10,12 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { computeRiderFrameLever_m } from '../../physics/components/riderBody';
 import { getFrameGeometry } from '../../physics/constants/frameGeometry';
+import { FRAME_CG_X_M } from '../../physics/constants/oemSpecs';
 import { getHorstLinkLut } from '../../physics/kinematics/horstLinkSolver';
 import { getDefaultTuningForPlatform } from '../../data/models';
-import { passivePlatformFor, type PlaybackFrameView } from '../../telemetry/playbackController';
+import type { PlaybackFrameView } from '../../telemetry/playbackController';
 import type {
   DamperVariantId,
   SuspensionPlatformId,
@@ -21,12 +23,15 @@ import type {
   WheelSetupId,
 } from '../../types/contracts';
 import { FloatX2ProceduralRig } from './FloatX2ProceduralRig';
+import { RiderFigure, type RiderFigureHandle } from './RiderFigure';
 import { Fox38ProceduralRig } from './Fox38ProceduralRig';
 import { FOX38_DIM, RIG_PALETTE, type ProceduralRigHandle } from './rigTypes';
 import { SuperDeluxeCoilRig } from './SuperDeluxeCoilRig';
 
 export interface FullBikeRigHandle {
   applyPose(frame: PlaybackFrameView): void;
+  /** The flat ground datum, hidden while the terrain floor stands in for it. */
+  setGroundVisible(visible: boolean): void;
 }
 
 export interface FullBikeEnduroRigProps {
@@ -41,7 +46,7 @@ export interface FullBikeEnduroRigProps {
   readonly hscClicksOut: number;
   readonly lsrClicksOut: number;
   readonly hsrClicksOut: number;
-  /** Stored setup of the unselected end; model defaults when omitted. */
+  /** Stored setup of the unselected end (the fitted shock behind a fork); model defaults when omitted. */
   readonly passiveTuning?: SuspensionTuningParams;
   readonly cutaway?: boolean;
 }
@@ -176,6 +181,8 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     ref,
   ) {
     const bikeRootRef = useRef<THREE.Group | null>(null);
+    const groundRef = useRef<THREE.Group | null>(null);
+    const riderRef = useRef<RiderFigureHandle | null>(null);
     const chainstayGroupRef = useRef<THREE.Group | null>(null);
     const seatstayGroupRef = useRef<THREE.Group | null>(null);
     const rockerGroupRef = useRef<THREE.Group | null>(null);
@@ -376,10 +383,22 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     useImperativeHandle(
       ref,
       () => ({
+        setGroundVisible(visible: boolean) {
+          if (groundRef.current) {
+            groundRef.current.visible = visible;
+          }
+        },
         applyPose(frame: PlaybackFrameView) {
-          const { bikePose, current } = frame;
+          const { bikePose } = frame;
 
-          // 1. Chassis heave & pitch relative to ground Y = 0
+          // The dyno clamps the frame and drives a wheel: nobody rides it
+          riderRef.current?.applyPose(
+            bikePose.riderHeave_m,
+            bikePose.riderPitch_rad,
+            frame.mode !== 'liveDyno',
+          );
+
+          // 1. Chassis heave & pitch: true elevation on a full-bike run, else relative to ground Y = 0
           if (bikeRootRef.current) {
             bikeRootRef.current.position.y = layout.yBb0 + bikePose.chassisHeave_m;
             bikeRootRef.current.rotation.z = bikePose.chassisPitch_rad;
@@ -387,12 +406,11 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;
-          const isFrontActive = platformId === 'fox38';
           if (forkRef.current) {
             forkRef.current.applyState(
               frontStroke,
-              isFrontActive ? current.shaftVel_mps : 0,
-              isFrontActive ? current.bottomOutActive : false,
+              bikePose.frontShaftVel_mps,
+              bikePose.frontBottomOut,
             );
           }
           if (frontWheelGroupRef.current) {
@@ -445,11 +463,10 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           }
 
           if (rearShockRef.current) {
-            const isRearActive = platformId !== 'fox38';
             rearShockRef.current.applyState(
               bikePose.rearStroke_m,
-              isRearActive ? current.shaftVel_mps : 0,
-              isRearActive ? current.bottomOutActive : false,
+              bikePose.rearShaftVel_mps,
+              bikePose.rearBottomOut,
             );
           }
 
@@ -458,24 +475,28 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           }
         },
       }),
-      [layout, lut, platformId],
+      [layout, lut],
     );
 
-    const isCoil = platformId === 'superDeluxeCoil';
+    const isForkSelected = platformId === 'fox38';
     const passive =
-      passiveTuning ?? getDefaultTuningForPlatform(passivePlatformFor(platformId));
+      passiveTuning ?? getDefaultTuningForPlatform(isForkSelected ? 'floatX2' : 'fox38');
     const activeDials = {
       damperVariantId,
+      platformId,
       volumeTokens,
+      coilRate_lbIn,
+      coilPreloadTurns,
+      hboPosition,
       lscClicksOut,
       hscClicksOut,
       lsrClicksOut,
       hsrClicksOut,
     };
-    const forkSetup = platformId === 'fox38' ? activeDials : passive;
-    const airShockSetup = platformId === 'floatX2' ? activeDials : passive;
+    const forkSetup = isForkSelected ? activeDials : passive;
+    const shockSetup = isForkSelected ? passive : activeDials;
     const showRearCutaway = cutaway && platformId === 'floatX2';
-    const showForkCutaway = cutaway && platformId === 'fox38';
+    const showForkCutaway = cutaway && isForkSelected;
 
     // Initial shock orientation at s = 0
     const initShockRotZ = Math.atan2(
@@ -486,15 +507,17 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     return (
       <group name="enduro-scene-root">
         {/* Ground Datum Plane (Y = 0) */}
-        <mesh
-          position={[0.18, 0, 0]}
-          rotation={[-Math.PI * 0.5, 0, 0]}
-          material={materials.floor}
-          name="ground-datum-plane"
-        >
-          <planeGeometry args={[12, 8]} />
-        </mesh>
-        <gridHelper args={[10, 40, '#2a394a', '#17212c']} position={[0.18, 0.001, 0]} />
+        <group ref={groundRef} name="ground-datum">
+          <mesh
+            position={[0.18, 0, 0]}
+            rotation={[-Math.PI * 0.5, 0, 0]}
+            material={materials.floor}
+            name="ground-datum-plane"
+          >
+            <planeGeometry args={[12, 8]} />
+          </mesh>
+          <gridHelper args={[10, 40, '#2a394a', '#17212c']} position={[0.18, 0.001, 0]} />
+        </group>
 
         {/* Articulated Bike Root (heave/pitch driven in applyPose) */}
         <group
@@ -503,6 +526,13 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           userData={{ restY_m: layout.yBb0 }}
           name="bike-root"
         >
+          <RiderFigure
+            ref={riderRef}
+            barCenter={layout.barCenter}
+            // Weight moves this centre by under 1 cm, so the figure uses the 75 kg one
+            riderX_m={FRAME_CG_X_M + computeRiderFrameLever_m(75, wheelSetup)}
+          />
+
           {/* Front Triangle */}
           <group name="front-triangle">
             {/* Down Tube */}
@@ -766,24 +796,24 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             rotation={[0, 0, initShockRotZ]}
             name="rear-shock-mount"
           >
-            {isCoil ? (
+            {shockSetup.platformId === 'superDeluxeCoil' ? (
               <SuperDeluxeCoilRig
                 ref={rearShockRef}
-                coilRate_lbIn={coilRate_lbIn}
-                coilPreloadTurns={coilPreloadTurns}
-                hboPosition={hboPosition}
-                lscClicksOut={lscClicksOut}
-                hscClicksOut={hscClicksOut}
-                lsrClicksOut={lsrClicksOut}
+                coilRate_lbIn={shockSetup.coilRate_lbIn}
+                coilPreloadTurns={shockSetup.coilPreloadTurns}
+                hboPosition={shockSetup.hboPosition}
+                lscClicksOut={shockSetup.lscClicksOut}
+                hscClicksOut={shockSetup.hscClicksOut}
+                lsrClicksOut={shockSetup.lsrClicksOut}
               />
             ) : (
               <FloatX2ProceduralRig
                 ref={rearShockRef}
-                volumeTokens={airShockSetup.volumeTokens}
-                lscClicksOut={airShockSetup.lscClicksOut}
-                hscClicksOut={airShockSetup.hscClicksOut}
-                lsrClicksOut={airShockSetup.lsrClicksOut}
-                hsrClicksOut={airShockSetup.hsrClicksOut}
+                volumeTokens={shockSetup.volumeTokens}
+                lscClicksOut={shockSetup.lscClicksOut}
+                hscClicksOut={shockSetup.hscClicksOut}
+                lsrClicksOut={shockSetup.lsrClicksOut}
+                hsrClicksOut={shockSetup.hsrClicksOut}
                 cutaway={showRearCutaway}
               />
             )}

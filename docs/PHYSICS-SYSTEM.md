@@ -1,6 +1,6 @@
 # Physics System Reference — MTB Suspension Simulator
 
-> **Scope:** Complete mathematical and numerical reference for the deterministic 2-DOF quarter-bike suspension engine, closed-loop 4-bar Horst-link kinematics, trail scenarios, KPIs, and verified/calibrated parameters.
+> **Scope:** Complete mathematical and numerical reference for the deterministic suspension engine (2-DOF quarter bike and 6-DOF full bike with rider), closed-loop 4-bar Horst-link kinematics, trail scenarios, KPIs, and verified/calibrated parameters.
 > **Companion Docs:** [README.md](../README.md) · [DEVELOPMENT-PLAN.md](./plan/DEVELOPMENT-PLAN.md) · [DECISIONS_AND_RISKS.md](./DECISIONS_AND_RISKS.md) · [implementation_plan.md](./plan/implementation_plan.md)
 
 ---
@@ -47,15 +47,15 @@ export interface FrameKinematicsPort {
 
 // 3. Pluggable Chassis Dynamics Integrator
 export interface ChassisDynamicsSolver {
-  readonly dof: 2 | 4;
+  readonly dof: 2 | 6;
   stepRK4(t_s: number, dt_s: number): void;
   writeTelemetrySample(out: TelemetrySampleCursor): void;
 }
 ```
 
-- **MVP 2-DOF:** State vector $[z_s, \dot{z}_s, z_u, \dot{z}_u]$; the active end articulates while the unselected end holds its isothermal `staticSag` value.
-- **Planned (Milestone 6):** the full-bike model adds rider height and pitch to the vector below and becomes 6-DOF. See [full-bike-rider-terrain.md](./plan/full-bike-rider-terrain.md).
-- **Future 4-DOF:** State vector $[z_{\text{cg}}, \dot{z}_{\text{cg}}, \theta_{\text{pitch}}, \dot{\theta}_{\text{pitch}}, z_{u,f}, \dot{z}_{u,f}, z_{u,r}, \dot{z}_{u,r}]$ with $\Delta z_{w,f} = z_{u,f} - (z_{\text{cg}} + L_f \sin\theta_{\text{pitch}})$ and rear terrain phase delay $z_r(d - L_{\text{wb}})$.
+- **2-DOF single end (Live Dyno and `1:1 Direct Bench`):** State vector $[z_s, \dot{z}_s, z_u, \dot{z}_u]$; the active end articulates while the unselected end holds its isothermal `staticSag` value.
+- **6-DOF full bike (Trail Run and Drop Test, `FullBikeSolver`):** frame height and pitch, both wheels, and rider height and pitch, with the rider on sprung legs and arms and rear terrain delayed by $L_{\text{wb}} / v$. Equations, constants and golden results are in [full-bike-rider-terrain.md](./plan/full-bike-rider-terrain.md).
+- **Original 4-DOF design, superseded by the 6-DOF model:** State vector $[z_{\text{cg}}, \dot{z}_{\text{cg}}, \theta_{\text{pitch}}, \dot{\theta}_{\text{pitch}}, z_{u,f}, \dot{z}_{u,f}, z_{u,r}, \dot{z}_{u,r}]$ with $\Delta z_{w,f} = z_{u,f} - (z_{\text{cg}} + L_f \sin\theta_{\text{pitch}})$ and rear terrain phase delay $z_r(d - L_{\text{wb}})$.
 
 ---
 
@@ -64,12 +64,12 @@ export interface ChassisDynamicsSolver {
 1. **Trail Run Mode (Pre-Computed Deterministic Slab):**
    - Parameter edits dispatch an rAF-coalesced job to a dedicated ES-module Web Worker (`src/worker/physics.worker.ts`). One solve runs at a time; the newest waiting edit starts as soon as it returns, so drags update continuously.
    - Solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via bracketed root-finding (`< 0.05 ms`).
-   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000–8,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`14` channels; `224 KB` for `8 s` runs, `336 KB` for `12 s`; measured wall time `~20–50 ms`).
+   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000–8,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`14` channels; `224 KB` for `8 s` runs, `336 KB` for `12 s`; measured wall time `~20–50 ms`). A full-bike run returns one slab per end plus a `7`-channel chassis slab (`840 KB` for `12 s`) and takes about `0.1–0.2 s`.
    - Enables instant timeline scrubbing, exact A/B ghost alignment, and upfront KPI readouts.
 
 2. **Live Dyno / Drop Test Mode (Real-Time Interactive Accumulator):**
    - Runs a fixed `1,000 Hz` accumulator inside the Web Worker driven by `performance.now()` deltas clamped to **`dt_wall <= 50 ms`** so tab-switching pauses simulation time rather than triggering catch-up spikes.
-   - Live dial changes send `PATCH_PARAMS` to mutate solver coefficients in-place on the next `1 ms` tick **without resetting state vector $\mathbf{y}$**.
+   - Live dial changes send `PATCH_PARAMS` (`PATCH_BIKE_PARAMS` on the full bike) to mutate solver coefficients in-place on the next `1 ms` tick **without resetting state vector $\mathbf{y}$**.
    - Pausing the shaker freezes simulation time but keeps the session: patches still refresh curves and pose, and resuming continues from the paused timestamp. After a solver error or worker crash, the next live action rebuilds the session.
    - **Live Drop Test (`0.5–2.0 m`):** Pre-solves unloaded top-out equilibrium $s_{\text{topout}} \le 0$ and injects free-fall $z_u(0) = h_{\text{drop}}$, $z_s(0) = h_{\text{drop}} - \Delta z_{w,\text{topout}}$, $\dot{z}_s(0) = \dot{z}_u(0) = 0$.
    - **Live Dyno Shaker (`1:1 Direct Bench`):** Clamps $z_s \equiv 0$ and drives shaft stroke kinematically around `40%` mid-stroke bias ($s_0 = 0.40\,S_{\max}$) at user frequency $f_{\text{shaker}} \in [0.5, 15.0]\text{ Hz}$ and amplitude $A_{\text{shaker}} \in [2, 35]\text{ mm}$ (fork) or $[1, 20]\text{ mm}$ (rear shock):
@@ -244,7 +244,7 @@ Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0,
 2. **Peak Travel Used (`%`):** $100 \cdot \max_t s(t) / S_{\max}$.
 3. **Bottom-Out Count:** Hysteresis-debounced excursions crossing $s(t) \ge 0.98\,S_{\max}$ (re-arms below $0.90\,S_{\max}$).
 4. **Packing Indicator (`%` stroke):** $I_{\text{pack}} = \frac{1}{|\mathcal{W}_{\text{hit}}|} \int_{\mathcal{W}_{\text{hit}}} \frac{s(t) - s_{\text{sag}}}{S_{\max}} \cdot 100\,\mathrm{d}t$.
-5. **Chassis Harshness (`Peak g` & `RMS g`):** $a_{\text{peak},g} = \max_t |\ddot{z}_s(t)|/g_0$ and $a_{\text{RMS},g} = \sqrt{\frac{1}{T}\int_0^T (\ddot{z}_s(t)/g_0)^2\,\mathrm{d}t}$, accumulated at every integration substep.
+5. **Chassis Harshness (`Peak g` & `RMS g`):** $a_{\text{peak},g} = \max_t |\ddot{z}_s(t)|/g_0$ and $a_{\text{RMS},g} = \sqrt{\frac{1}{T}\int_0^T (\ddot{z}_s(t)/g_0)^2\,\mathrm{d}t}$, accumulated at every integration substep. A full-bike run shows the rider's g on the card instead, because the light frame sees short spikes of tens of g at the axles.
 
 ---
 

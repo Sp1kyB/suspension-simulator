@@ -205,6 +205,8 @@ test('Live Drop: flies, lands, repeats on demand and streams without commits', a
 test('Live Dyno: oscillates without commits and in budget, pauses, resumes and survives model switches', async ({
   app,
 }) => {
+  // Samples about 750 frames; CI's software WebGL draws the dyno at 90-120 ms each
+  test.setTimeout(240_000);
   await app.getByRole('button', { name: 'Live Dyno / Drop' }).click();
   await app.getByRole('button', { name: 'Dyno Shaker (1:1)' }).click();
   await expect(hudTyre(app)).toContainText('DYNO 1:1 ACTUATOR');

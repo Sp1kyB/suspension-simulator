@@ -319,6 +319,7 @@ describe('Gate 4 #2 — Matches half.mjs Reference Model within 1.0 Point of Pea
     'squareEdgeHits',
     'bigDrop',
     'bermsGOuts',
+    'mixedEnduro',
   ];
 
   for (const rearPlatformId of ['floatX2', 'superDeluxeCoil'] as const) {

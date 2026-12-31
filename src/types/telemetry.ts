@@ -182,7 +182,9 @@ export interface EndRunResult {
 /**
  * Unified 3D pose snapshot read imperatively inside R3F useFrame.
  * Carries frame heave/pitch, rider heave/pitch, and both suspension ends' strokes,
- * shaft velocities, and bottom-out states.
+ * shaft velocities, and bottom-out states. In a full-bike run chassisHeave_m follows the true terrain
+ * elevation. Rider heave and pitch are relative to the frame (zero at static sag, and whenever the
+ * single-end model runs).
  */
 export interface BikePoseSnapshot {
   chassisHeave_m: number;

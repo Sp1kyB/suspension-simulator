@@ -5,10 +5,18 @@
  * Source of Truth: implementation_plan.md §1.2, §3.2
  */
 
-import { type LiveTraceBatch, LiveSimulationStepper, runTrailSimulation } from '../physics/solvers';
+import {
+  FullBikeLiveStepper,
+  type LiveTraceBatch,
+  LiveSimulationStepper,
+  runFullBikeTrailSimulation,
+  runTrailSimulation,
+} from '../physics/solvers';
 import type {
+  ChassisSampleCursor,
   StaticCurveData,
   StaticSagResult,
+  SuspensionEnd,
   TelemetrySampleCursor,
   TelemetrySlab,
   WorkerRequest,
@@ -37,9 +45,26 @@ export interface LiveDeltaResponse {
   readonly trace: LiveTraceBatch;
 }
 
+/** One end of a full-bike live tick, as changes since the previous one. */
+export interface LiveEndDelta {
+  readonly staticSag: StaticSagResult;
+  readonly curves: StaticCurveData | undefined;
+  readonly latest: Readonly<TelemetrySampleCursor>;
+  readonly trace: LiveTraceBatch;
+}
+
+/** BIKE_LIVE_TICK on the wire, private to src/worker like LiveDeltaResponse. */
+export interface BikeLiveDeltaResponse {
+  readonly type: 'BIKE_LIVE_DELTA';
+  readonly timestamp_s: number;
+  readonly ends: Readonly<Record<SuspensionEnd, LiveEndDelta>>;
+  readonly chassis: ChassisSampleCursor;
+}
+
 export type PhysicsResponse =
-  | Exclude<WorkerResponse, { type: 'LIVE_TICK' }>
-  | LiveDeltaResponse;
+  | Exclude<WorkerResponse, { type: 'LIVE_TICK' } | { type: 'BIKE_LIVE_TICK' }>
+  | LiveDeltaResponse
+  | BikeLiveDeltaResponse;
 
 export type EmitResponse = (response: PhysicsResponse, transfer: Transferable[]) => void;
 
@@ -68,10 +93,11 @@ function errorMessage(err: unknown): string {
 }
 
 export class PhysicsRequestHandler {
-  private stepper: LiveSimulationStepper | null = null;
+  private stepper: LiveSimulationStepper | FullBikeLiveStepper | null = null;
   private timerId: ReturnType<typeof setInterval> | null = null;
   private lastTickMs = 0;
   private sentCurves: StaticCurveData | null = null;
+  private sentBikeCurves: Partial<Record<SuspensionEnd, StaticCurveData>> = {};
 
   constructor(private readonly emit: EmitResponse) {}
 
@@ -89,9 +115,24 @@ export class PhysicsRequestHandler {
       }
       return;
     }
+    if (msg.type === 'PRECOMPUTE_BIKE_RUN') {
+      try {
+        const result = runFullBikeTrailSimulation(msg.setup, msg.trail);
+        const buffers = new Set<Transferable>([result.chassis.buffer]);
+        for (const end of [result.ends.front, result.ends.rear]) {
+          for (const buffer of collectUniqueBuffers(end.slab, end.curves)) {
+            buffers.add(buffer);
+          }
+        }
+        this.emit({ type: 'BIKE_RUN_COMPLETE', requestId: msg.requestId, ...result }, [...buffers]);
+      } catch (err) {
+        this.emit({ type: 'ERROR', requestId: msg.requestId, message: errorMessage(err) }, []);
+      }
+      return;
+    }
     this.guardLive(
       () => this.handleLive(msg),
-      msg.type === 'START_LIVE' ? msg.requestId : undefined,
+      msg.type === 'START_LIVE' || msg.type === 'START_LIVE_BIKE' ? msg.requestId : undefined,
     );
   }
 
@@ -100,13 +141,26 @@ export class PhysicsRequestHandler {
     this.stopTimer();
     this.stepper = null;
     this.sentCurves = null;
+    this.sentBikeCurves = {};
   }
 
-  private handleLive(msg: Exclude<PhysicsRequest, { type: 'PRECOMPUTE_RUN' }>): void {
+  private handleLive(
+    msg: Exclude<PhysicsRequest, { type: 'PRECOMPUTE_RUN' | 'PRECOMPUTE_BIKE_RUN' }>,
+  ): void {
     if (msg.type === 'START_LIVE') {
       this.stopLive();
       this.stepper = new LiveSimulationStepper(msg.mode, msg.tuning, msg.drop, msg.dyno);
       // Emit the initial frame immediately so the UI updates without waiting 16 ms
+      this.emitLiveTick(this.stepper);
+      this.startTimer();
+      return;
+    }
+    if (msg.type === 'START_LIVE_BIKE') {
+      this.stopLive();
+      if (msg.mode !== 'liveDrop') {
+        throw new Error('The full bike has no Live Dyno: the dyno drives a single end');
+      }
+      this.stepper = new FullBikeLiveStepper(msg.setup, msg.drop);
       this.emitLiveTick(this.stepper);
       this.startTimer();
       return;
@@ -126,8 +180,16 @@ export class PhysicsRequestHandler {
         this.startTimer();
         break;
       case 'PATCH_PARAMS':
-        stepper.patchParams(msg.tuning, msg.dyno);
-        this.emitLiveTick(stepper);
+        if (stepper instanceof LiveSimulationStepper) {
+          stepper.patchParams(msg.tuning, msg.dyno);
+          this.emitLiveTick(stepper);
+        }
+        break;
+      case 'PATCH_BIKE_PARAMS':
+        if (stepper instanceof FullBikeLiveStepper) {
+          stepper.patchSetup(msg.setup);
+          this.emitLiveTick(stepper);
+        }
         break;
       case 'TRIGGER_DROP':
         stepper.triggerDrop(msg.dropHeight_m);
@@ -173,7 +235,37 @@ export class PhysicsRequestHandler {
     this.emitLiveTick(this.stepper);
   }
 
-  private emitLiveTick(stepper: LiveSimulationStepper): void {
+  private emitBikeLiveTick(stepper: FullBikeLiveStepper): void {
+    const transfer: Transferable[] = [];
+    const endDelta = (end: SuspensionEnd): LiveEndDelta => {
+      const curves = stepper.getCurves(end);
+      const curvesChanged = curves !== this.sentBikeCurves[end];
+      this.sentBikeCurves[end] = curves;
+      const trace = stepper.takeTraceBatch(end);
+      transfer.push(trace.samples.buffer);
+      return {
+        staticSag: stepper.getStaticSag(end),
+        curves: curvesChanged ? curves : undefined,
+        latest: { ...stepper.getLatestSample(end) },
+        trace,
+      };
+    };
+    this.emit(
+      {
+        type: 'BIKE_LIVE_DELTA',
+        timestamp_s: stepper.getSimTime_s(),
+        ends: { front: endDelta('front'), rear: endDelta('rear') },
+        chassis: { ...stepper.getChassisSample() },
+      },
+      transfer,
+    );
+  }
+
+  private emitLiveTick(stepper: LiveSimulationStepper | FullBikeLiveStepper): void {
+    if (stepper instanceof FullBikeLiveStepper) {
+      this.emitBikeLiveTick(stepper);
+      return;
+    }
     const curves = stepper.getCurves();
     const curvesChanged = curves !== this.sentCurves;
     this.sentCurves = curves;

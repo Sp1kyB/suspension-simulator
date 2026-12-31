@@ -8,7 +8,7 @@ See [CHANGELOG.md](../CHANGELOG.md) for the detailed per-version summary of feat
 
 Since `1.0.0` the project follows standard [Semantic Versioning](https://semver.org/spec/v2.0.0.html), `MAJOR.MINOR.PATCH`:
 
-- **Major** — Incompatible changes, such as a new contract in `src/types/**` or the planned full-bike solver (Milestone 6).
+- **Major** — Incompatible changes, such as a new contract in `src/types/**` or the full-bike solver (Milestone 6).
 - **Minor** — New features or changes to simulated behaviour.
 - **Patch** — Bug fixes, documentation and build changes.
 
@@ -24,10 +24,11 @@ Before `1.0.0`, the minor number followed the milestone (`0.<milestone>.0`), and
 | `v0.4.0` | Released (pre-1.0) | Milestone 4 — Procedural 3D Rigs | `M4-01`–`M4-02` | `9a82da0` (`0e45e6f`, PR #6) | 2026-12-30 |
 | `v1.0.0` | Released (Full MVP Release) | Milestone 5 — Integration, Gate 2 & Release Sign-Off | `M5-01`–`M5-03` + Gates 2 & 3 | `87cb54b` (PR #7 merge on `main`) | 2026-12-30 |
 | `v1.1.0` | Released (latest) | Audit remediation | 69 of 75 audit findings ([issue index](./audits/ISSUE_TRACKER.md)) | `afd7225` (PR #9 merge on `main`) | 2026-12-30 |
+| `v2.0.0` | Not published yet | Milestone 6 — Full Bike, Rider & Terrain Floor | `M6-01`–`M6-09` + Gate 4 | the pull request's merge commit | — |
 
 Every version is published as a [GitHub Release](https://github.com/Sp1kyB/suspension-simulator/releases). `v0.1.0`–`v0.4.0` are marked as pre-releases.
 
-> **Note:** At three releases, `package.json` still held the previous version, because the bump was committed later: `v0.2.0` reads `0.1.0`, `v0.4.0` reads `0.3.0`, and `v1.1.0` reads `1.0.0`. Published releases are not moved. The steps below avoid this by bumping first.
+> **Note:** At three releases, `package.json` still held the previous version, because the bump was committed later: `v0.2.0` reads `0.1.0`, `v0.4.0` reads `0.3.0`, and `v1.1.0` reads `1.0.0`. Published releases are not moved. The steps below avoid this by bumping first. `1.2.0` was set in `package.json` by PR #99 but never tagged or published; its changes are part of `v2.0.0`.
 
 ## Changelog Rules
 

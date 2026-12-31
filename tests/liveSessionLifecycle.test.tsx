@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { type Root, createRoot } from 'react-dom/client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LiveSimulationStepper } from '../src/physics/solvers';
+import { FullBikeLiveStepper, LiveSimulationStepper } from '../src/physics/solvers';
 import { useSimConfigStore } from '../src/store/useSimConfigStore';
 import { playbackController } from '../src/telemetry/playbackController';
 import type { WorkerRequest, WorkerResponse } from '../src/types/contracts';
@@ -32,7 +32,7 @@ class InRealmWorker {
   constructor() {
     workerScope.postMessage = (msg) => {
       const deliver = () => this.onmessage?.({ data: msg });
-      if (msg.type === 'RUN_COMPLETE' && heldSolves) {
+      if (msg.type === 'BIKE_RUN_COMPLETE' && heldSolves) {
         heldSolves.push(deliver);
       } else {
         deliver();
@@ -147,7 +147,7 @@ describe('Live session lifecycle through App', () => {
   it('ISS-024: "Drop Now" restarts live mode after the solver throws', () => {
     act(() => store().setSimulationMode('liveDrop'));
     run(200);
-    vi.spyOn(LiveSimulationStepper.prototype, 'advance').mockImplementationOnce(() => {
+    vi.spyOn(FullBikeLiveStepper.prototype, 'advance').mockImplementationOnce(() => {
       throw new Error('Non-finite acceleration');
     });
     run(100);

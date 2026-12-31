@@ -499,7 +499,9 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
   /**
    * Hot-patch full-bike setup coefficients in-place (for Live Drop dial/shock changes)
-   * without resetting state vector y.
+   * without resetting state vector y. Frame heave and pitch keep the static sag of the last
+   * initialization as their zero: only absolute positions enter the forces, so the bike still settles
+   * on the new sag, and neither the springs nor the rider's joints jump.
    */
   public patchSetup(setup: BikeSetupTuning): void {
     validateBikeSetup(setup);

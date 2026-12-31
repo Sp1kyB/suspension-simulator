@@ -7,10 +7,12 @@
 import { OrbitControls } from '@react-three/drei';
 import { Canvas } from '@react-three/fiber';
 import { type ComponentRef, useEffect, useRef } from 'react';
+import type * as THREE from 'three';
 import { useSimConfigStore } from '../store/useSimConfigStore';
 import { passivePlatformFor, playbackController } from '../telemetry/playbackController';
 import { CameraFramingRig } from './cameraFraming';
 import { useImperativeRigSync } from './hooks/useImperativeRigSync';
+import { TerrainFloor, type TerrainFloorHandle } from './TerrainFloor';
 import { FloatX2ProceduralRig } from './rigs/FloatX2ProceduralRig';
 import { Fox38ProceduralRig } from './rigs/Fox38ProceduralRig';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
@@ -41,18 +43,21 @@ export function SceneContent({
   const hsrClicksOut = useSimConfigStore((s) => s.tuning.hsrClicksOut);
 
   const perPlatformTuning = useSimConfigStore((s) => s.perPlatformTuning);
-  const passiveTuning = perPlatformTuning[passivePlatformFor(platformId)];
+  const fittedShockId = useSimConfigStore((s) => s.fittedShockId);
+  const passiveTuning = perPlatformTuning[passivePlatformFor(platformId, fittedShockId)];
 
-  // The passive end's ride height follows its stored setup (ISS-047)
+  // On the dyno the passive end's ride height follows its stored setup (ISS-047)
   useEffect(() => {
-    playbackController.setPlatformSetups(perPlatformTuning);
-  }, [perPlatformTuning]);
+    playbackController.setPlatformSetups(perPlatformTuning, fittedShockId);
+  }, [perPlatformTuning, fittedShockId]);
 
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);
+  const terrainRef = useRef<TerrainFloorHandle | null>(null);
+  const worldRef = useRef<THREE.Group | null>(null);
   const controlsRef = useRef<ComponentRef<typeof OrbitControls> | null>(null);
 
-  useImperativeRigSync({ fullBikeRef, isolatedRigRef, driveClock });
+  useImperativeRigSync({ fullBikeRef, isolatedRigRef, terrainRef, worldRef, driveClock });
 
   const fox38Variant: 'grip2' | 'gripX2' = damperVariantId === 'gripX2' ? 'gripX2' : 'grip2';
 
@@ -78,28 +83,32 @@ export function SceneContent({
 
       <CameraFramingRig
         viewportMode={viewportMode}
-        platformId={platformId}
+        // The whole bike is framed whichever end is selected, so selecting must not move the camera
+        platformId={viewportMode === 'fullBike' ? 'fox38' : platformId}
         wheelSetup={wheelSetup}
         controlsRef={controlsRef}
       />
 
       {viewportMode === 'fullBike' ? (
-        <FullBikeEnduroRig
-          ref={fullBikeRef}
-          wheelSetup={wheelSetup}
-          platformId={platformId}
-          damperVariantId={damperVariantId}
-          volumeTokens={volumeTokens}
-          coilRate_lbIn={coilRate_lbIn}
-          coilPreloadTurns={coilPreloadTurns}
-          hboPosition={hboPosition}
-          lscClicksOut={lscClicksOut}
-          hscClicksOut={hscClicksOut}
-          lsrClicksOut={lsrClicksOut}
-          hsrClicksOut={hsrClicksOut}
-          passiveTuning={passiveTuning}
-          cutaway={cutaway}
-        />
+        <group ref={worldRef} name="terrain-world">
+          <TerrainFloor ref={terrainRef} />
+          <FullBikeEnduroRig
+            ref={fullBikeRef}
+            wheelSetup={wheelSetup}
+            platformId={platformId}
+            damperVariantId={damperVariantId}
+            volumeTokens={volumeTokens}
+            coilRate_lbIn={coilRate_lbIn}
+            coilPreloadTurns={coilPreloadTurns}
+            hboPosition={hboPosition}
+            lscClicksOut={lscClicksOut}
+            hscClicksOut={hscClicksOut}
+            lsrClicksOut={lsrClicksOut}
+            hsrClicksOut={hsrClicksOut}
+            passiveTuning={passiveTuning}
+            cutaway={cutaway}
+          />
+        </group>
       ) : platformId === 'fox38' ? (
         <Fox38ProceduralRig
           ref={isolatedRigRef}

@@ -8,12 +8,14 @@ import { act, createRef } from 'react';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import { getDefaultTuningForPlatform, TRAIL_SCENARIOS } from '../src/data/models';
+import { computeRiderFrameLever_m } from '../src/physics/components/riderBody';
+import { FullBikeSolver } from '../src/physics/solvers/fullBikeSolver';
 import { getFrameGeometry } from '../src/physics/constants/frameGeometry';
 import {
   getHorstLinkLut,
   measureHorstLinkClosureErrorMm,
 } from '../src/physics/kinematics/horstLinkSolver';
-import { runTrailSimulation } from '../src/physics/solvers';
+import { runFullBikeTrailSimulation, runTrailSimulation } from '../src/physics/solvers';
 import { LiveSimulationStepper } from '../src/physics/solvers/liveStepper';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from '../src/scene/rigs/FullBikeEnduroRig';
 import { PlaybackController } from '../src/telemetry/playbackController';
@@ -157,5 +159,77 @@ describe('ISS-019 — both Full Bike tyres sit on the ground plane', () => {
       for (const gap_m of probe.gaps(controller)) expect(Math.abs(gap_m)).toBeLessThan(FLUSH_M);
     }
     await probe.unmount();
+  });
+});
+
+describe('M6-06 — a full-bike run puts each tyre on its own terrain', () => {
+  for (const wheelSetup of ['29er', 'mullet'] as const) {
+    for (const scenarioId of Object.keys(TRAIL_SCENARIOS) as (keyof typeof TRAIL_SCENARIOS)[]) {
+      it(`${scenarioId} ${wheelSetup}: true elevation at both ends`, async () => {
+        const front = { ...getDefaultTuningForPlatform('fox38'), wheelSetup };
+        const rear = { ...getDefaultTuningForPlatform('superDeluxeCoil'), wheelSetup };
+        const setup = { front, rear };
+        const trail = { scenarioId, riderSpeed_mps: TRAIL_SCENARIOS[scenarioId].defaultSpeed_mps };
+        const run = runFullBikeTrailSimulation(setup, trail);
+        const probe = await mountRig(front);
+        const controller = new PlaybackController();
+        controller.ingestBikeRun({ ...run, setup, trail });
+
+        let worst_m = 0;
+        let maxPitch_rad = 0;
+        for (let i = 0; i < run.chassis.sampleCount; i += 10) {
+          controller.scrubTo(run.chassis.time_s[i]!);
+          const [front_m, rear_m] = probe.gaps(controller);
+          const height_m = (end: 'front' | 'rear') => {
+            const { slab } = run.ends[end];
+            return Math.max(slab.unsprungZ_m[i]!, slab.terrainZ_m[i]!);
+          };
+          worst_m = Math.max(
+            worst_m,
+            Math.abs(front_m - height_m('front')),
+            Math.abs(rear_m - height_m('rear')),
+          );
+          const { bikePose } = controller.getFrameView();
+          maxPitch_rad = Math.max(maxPitch_rad, Math.abs(bikePose.chassisPitch_rad));
+        }
+        await probe.unmount();
+        expect(worst_m).toBeLessThan(1e-5); // Float32 time stamps
+        expect(maxPitch_rad).toBeLessThan(1);
+      });
+    }
+  }
+
+  it('gives the rider motion relative to the frame, and none for the single-end model', () => {
+    const setup = {
+      front: getDefaultTuningForPlatform('fox38'),
+      rear: getDefaultTuningForPlatform('floatX2'),
+    };
+    const trail = { scenarioId: 'bigDrop' as const, riderSpeed_mps: TRAIL_SCENARIOS.bigDrop.defaultSpeed_mps };
+    const run = runFullBikeTrailSimulation(setup, trail);
+    const controller = new PlaybackController();
+    controller.ingestBikeRun({ ...run, setup, trail });
+    const pose = controller.getFrameView().bikePose;
+    controller.scrubTo(0);
+    expect(pose.riderHeave_m).toBeCloseTo(0, 6);
+    expect(pose.riderPitch_rad).toBeCloseTo(0, 6);
+
+    // The solver owns the masses the lever comes from
+    const { xD_m, xB_m } = new FullBikeSolver(setup).riderBodyParams!;
+    const lever_m = computeRiderFrameLever_m(setup.front.riderMass_kg, '29er');
+    expect(lever_m).toBeCloseTo(xD_m - xB_m, 12);
+    let largest_m = 0;
+    const c = run.chassis;
+    for (let i = 0; i < c.sampleCount; i += 25) {
+      controller.scrubTo(c.time_s[i]!);
+      const heave_m = c.riderHeave_m[i]! - (c.frameHeave_m[i]! + lever_m * c.framePitch_rad[i]!);
+      expect(pose.riderHeave_m).toBeCloseTo(heave_m, 5);
+      expect(pose.riderPitch_rad).toBeCloseTo(c.riderPitch_rad[i]! - c.framePitch_rad[i]!, 5);
+      largest_m = Math.max(largest_m, Math.abs(heave_m));
+    }
+    expect(largest_m).toBeGreaterThan(0.03);
+
+    controller.ingestTrailRun({ ...run.ends.front, tuning: setup.front, trail });
+    expect(pose.riderHeave_m).toBe(0);
+    expect(pose.riderPitch_rad).toBe(0);
   });
 });

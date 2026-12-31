@@ -19,12 +19,17 @@ import {
   recommendReboundClicksOut,
 } from '../physics/constants/oemSpecs';
 import { solveStaticSag } from '../physics/solvers/staticSagSolver';
-import { playbackController } from '../telemetry/playbackController';
+import {
+  type PinnedBaselineSnapshot,
+  type TrailRunRecord,
+  playbackController,
+} from '../telemetry/playbackController';
 import type {
   DamperVariantId,
   LiveDropConfig,
   LiveDynoConfig,
   MechanicalRigMode,
+  RiderKpiSummary,
   RunKpiSummary,
   SimulationMode,
   StaticSagResult,
@@ -35,6 +40,7 @@ import type {
   ViewportMode,
   WheelSetupId,
 } from '../types/contracts';
+import { type RearShockId, usesFullBikeModel } from './bikeSetup';
 
 export type WeightUnit = 'kg' | 'lb';
 
@@ -61,6 +67,8 @@ export function buildComparisonContext(
 export interface SimConfigState {
   readonly tuning: SuspensionTuningParams;
   readonly perPlatformTuning: Readonly<Record<SuspensionPlatformId, SuspensionTuningParams>>;
+  /** The rear shock on the bike: the last one selected. It stays fitted while the fork is selected. */
+  readonly fittedShockId: RearShockId;
   readonly simulationMode: SimulationMode;
   readonly viewportMode: ViewportMode;
   readonly savedNonDynoRigMode: MechanicalRigMode;
@@ -72,12 +80,15 @@ export interface SimConfigState {
 
   readonly staticSag: StaticSagResult;
   readonly kpis: RunKpiSummary | null;
+  /** Rider g of the same run; null when the single-end model produced it. */
+  readonly riderKpis: RiderKpiSummary | null;
   readonly computeTime_ms: number;
   /** Context of the run that produced `kpis`; it lags the dials while a solve is pending. */
   readonly kpisContext: ComparisonContext | null;
 
   readonly pinnedBaselineContext: ComparisonContext | null;
   readonly pinnedBaselineKpis: RunKpiSummary | null;
+  readonly pinnedBaselineRiderKpis: RiderKpiSummary | null;
   readonly pinnedBaselineLabel: string | null;
   readonly pinnedBaselinePlatformId: SuspensionPlatformId | null;
   readonly pinnedBaselineWheelSetup: WheelSetupId | null;
@@ -104,6 +115,7 @@ export interface SimConfigState {
   setRunResult: (result: {
     readonly staticSag: StaticSagResult;
     readonly kpis: RunKpiSummary;
+    readonly riderKpis?: RiderKpiSummary;
     readonly computeTime_ms: number;
     readonly context?: ComparisonContext;
   }) => void;
@@ -131,6 +143,22 @@ function buildBaselineLabel(tuning: SuspensionTuningParams): string {
   return `Super Deluxe · ${wheelLabel} · ${tuning.coilRate_lbIn} lb/in · HBO ${tuning.hboPosition}`;
 }
 
+/** Baseline A fields for the end the pinned run shows. */
+function describePin(pinned: PinnedBaselineSnapshot) {
+  return {
+    pinnedBaselineContext: buildComparisonContext(pinned.tuning, pinned.trail),
+    pinnedBaselineKpis: pinned.kpis,
+    pinnedBaselineRiderKpis: pinned.riderKpis ?? null,
+    pinnedBaselineLabel: pinned.label,
+    pinnedBaselinePlatformId: pinned.tuning.platformId,
+    pinnedBaselineWheelSetup: pinned.tuning.wheelSetup,
+  };
+}
+
+function describeBikeRun(run: TrailRunRecord) {
+  return { kpis: run.kpis, kpisContext: buildComparisonContext(run.tuning, run.trail) };
+}
+
 const initialFox38 = getDefaultTuningForPlatform('fox38');
 const initialFloatX2 = getDefaultTuningForPlatform('floatX2');
 const initialSuperDeluxe = getDefaultTuningForPlatform('superDeluxeCoil');
@@ -146,6 +174,7 @@ const initialStaticSag = solveStaticSag(initialFox38);
 export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   tuning: initialFox38,
   perPlatformTuning: initialPerPlatform,
+  fittedShockId: 'floatX2',
   simulationMode: 'trailRun',
   viewportMode: 'fullBike',
   savedNonDynoRigMode: 'inFrame',
@@ -166,11 +195,13 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
 
   staticSag: initialStaticSag,
   kpis: null,
+  riderKpis: null,
   computeTime_ms: 0,
   kpisContext: null,
 
   pinnedBaselineContext: null,
   pinnedBaselineKpis: null,
+  pinnedBaselineRiderKpis: null,
   pinnedBaselineLabel: null,
   pinnedBaselinePlatformId: null,
   pinnedBaselineWheelSetup: null,
@@ -196,7 +227,21 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
     const [minAmp, maxAmp] = SUSPENSION_MODELS[platformId].dynoAmplitudeRange_m;
     const clampedAmp = clamp(state.liveDyno.amplitude_m, minAmp, maxAmp);
 
+    // On the full bike both ends are already solved: show the other one's results
+    playbackController.selectPlatform(platformId);
+    const run = playbackController.getLastTrailRun();
+    const pinned = playbackController.getPinnedBaseline();
+    const fittedShockId = platformId === 'fox38' ? state.fittedShockId : platformId;
+    // Then nothing is solved again, so an earlier failure still stands
+    const isSelectionOnly =
+      usesFullBikeModel(state.simulationMode, nextTuning) &&
+      usesFullBikeModel(state.simulationMode, state.tuning) &&
+      fittedShockId === state.fittedShockId;
+
     set({
+      ...(run?.riderKpis ? describeBikeRun(run) : {}),
+      ...(pinned ? describePin(pinned) : {}),
+      fittedShockId,
       tuning: nextTuning,
       perPlatformTuning: {
         ...state.perPlatformTuning,
@@ -208,7 +253,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
           ? state.liveDyno
           : { ...state.liveDyno, amplitude_m: clampedAmp },
       staticSag: solveStaticSag(nextTuning),
-      workerError: null,
+      workerError: isSelectionOnly ? state.workerError : null,
     });
   },
 
@@ -471,11 +516,12 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
 
   setLiveDynoRunning: (liveDynoRunning) => set({ liveDynoRunning }),
 
-  setRunResult: ({ staticSag, kpis, computeTime_ms, context }) =>
+  setRunResult: ({ staticSag, kpis, riderKpis, computeTime_ms, context }) =>
     set({
       kpisContext: context ?? null,
       staticSag,
       kpis,
+      riderKpis: riderKpis ?? null,
       computeTime_ms,
       isComputing: false,
       workerError: null,
@@ -495,13 +541,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
     if (!pinned) {
       return;
     }
-    set({
-      pinnedBaselineContext: buildComparisonContext(pinned.tuning, pinned.trail),
-      pinnedBaselineKpis: pinned.kpis,
-      pinnedBaselineLabel: pinned.label,
-      pinnedBaselinePlatformId: pinned.tuning.platformId,
-      pinnedBaselineWheelSetup: pinned.tuning.wheelSetup,
-    });
+    set(describePin(pinned));
   },
 
   clearBaseline: () => {
@@ -509,6 +549,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
     set({
       pinnedBaselineContext: null,
       pinnedBaselineKpis: null,
+      pinnedBaselineRiderKpis: null,
       pinnedBaselineLabel: null,
       pinnedBaselinePlatformId: null,
       pinnedBaselineWheelSetup: null,
