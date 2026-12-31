@@ -177,16 +177,9 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
         measurePogo_mms(ride(dials, 'bigDrop'), 5.0 / 7.5, firstExtensionOnly);
       const closed = pogo({ lsrClicksOut: 0 });
       const stock = pogo({});
-      const openLsr = { lsrClicksOut: damper.lsr.maxClicksOut };
-      const open = pogo(openLsr);
-      if (variantId === 'grip2') {
-        // First extension only and no 1.1 margin, with the owner's approval: at measured rebound
-        // speeds this fork tops out after landing at every LSR click, and the rest of the integral
-        // is mostly slow friction creep back to sag, not bounce (#112)
-        expect(pogo(openLsr, true)).toBeGreaterThan(pogo({}, true));
-      } else {
-        expect(open).toBeGreaterThan(1.1 * stock);
-      }
+      const open = pogo({ lsrClicksOut: damper.lsr.maxClicksOut });
+      // Full-integral pogo separation restored for all variants including GRIP2 (#138)
+      expect(open).toBeGreaterThan(1.1 * stock);
       expect(stock).toBeGreaterThan(1.1 * closed);
       expect(open).toBeGreaterThan(1.5 * closed);
     });

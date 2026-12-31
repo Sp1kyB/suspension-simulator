@@ -293,8 +293,8 @@ Full source citations and rationale for every empirical constant are maintained 
 | Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]`; X2 `16` LSC/LSR reported by reviews, Fox states no total |
 | $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→10000` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| $c_{\text{LSR}}$ `[Open→Base→Closed]` | `288→528→960` | `276→552→990` | `2660→4760→8750` | `2800→5400→10000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| $c_{\text{HSR}}$ `[Open→Base→Closed]` | `144→240→420` | `138→228→432` | `1120→1960→3360` | **Fixed:** `2000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{LSR}}$ `[Open→Base→Closed]` | `384→704→1280` | `368→736→1320` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
+| $c_{\text{HSR}}$ `[Open→Base→Closed]` | `168→280→490` | `161→266→504` | `1030→1050→1800` | **Fixed:** `1650` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..48000` | `[CALIBRATED ESTIMATE]` |
 | Seal Breakaway / Dynamic | `26 N / 16 N` | `26 N / 16 N` | `28 N / 18 N` | `16 N / 11 N` | `[CALIBRATED ESTIMATE]` |
 | Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `1.3e8`, `2e5` | `54 mm`, `1.3e8`, `2e5` | `[CALIBRATED ESTIMATE]` |
