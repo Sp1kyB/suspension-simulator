@@ -8,16 +8,16 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 
 | ID | Issue | Priority | Status | Title | Commit |
 | :--- | :---: | :---: | :---: | :--- | :---: |
-| PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[ ]` | Unselected fork or shock is frozen at sag instead of simulated |  |
-| PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[ ]` | Rider is a rigid part of the frame, so impacts use too much travel |  |
+| PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
+| PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
 | PHY-03 | [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90) | `P1` | `[ ]` | Rear leverage curve does not match the bikes it is named after |  |
 | PHY-04 | [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91) | `P1` | `[ ]` | Pedalling and braking forces never reach the suspension |  |
 | PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[ ]` | Square-edge terrain input is about half as abrupt as a real step |  |
 | GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P2` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
 | GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P2` | `[ ]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
-| ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[ ]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* |  |
-| ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[ ]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
+| ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
+| ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
 | PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[ ]` | Fork bushing friction is probably several times too low under load |  |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[ ]` | 12 s trail solve takes longer than the 100 ms target |  |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[ ]` | Check Full Bike frame rate on a real graphics card |  |
@@ -105,7 +105,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 ### PHY-01: Unselected fork or shock is frozen at sag instead of simulated
 
-**Priority / Status / Target:** `P0` / `[ ]` / [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)
+**Priority / Status / Target:** `P0` / `[x]` / [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) · Resolved in `de1f9ef`
 
 - **Sources / Evidence:** Physics review of `v1.1.0` (`8c960b7`). Reported by Ben: selecting a fork or shock makes the other one rigid.
 - **Affected Files:** `src/physics/solvers/quarterBikeSolver.ts`, `src/physics/solvers/liveStepper.ts`, `src/worker/requestHandler.ts`, `src/telemetry/playbackController.ts`, `src/scene/rigs/FullBikeEnduroRig.tsx`, `src/types/contracts.ts`, `src/types/telemetry.ts`
@@ -115,7 +115,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 ### PHY-02: Rider is a rigid part of the frame, so impacts use too much travel
 
-**Priority / Status / Target:** `P0` / `[ ]` / [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)
+**Priority / Status / Target:** `P0` / `[x]` / [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) · Resolved in `fade3e5`
 
 - **Sources / Evidence:** Physics review. App compared with a reference model that uses the app's own springs, dampers, tyres and linkage, with the rider on legs and arms.
 - **Affected Files:** `src/physics/solvers/**`, `src/physics/constants/oemSpecs.ts`, `src/physics/kpi/computeKpis.ts`
@@ -213,7 +213,7 @@ To decide: recalibrate the HBO constants, or leave them until travel on the full
 
 ### ISS-074: ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)*
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83)
+**Priority / Status / Target:** `P3` / `[x]` / [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) · Resolved in `33a987b`
 
 - **Sources / Evidence:** `CL-053` (`FIX-14`) · Static audit
 - **Affected Files:** `src/scene/rigs/FullBikeEnduroRig.tsx:385-448`, `src/telemetry/playbackController.ts:575-598`, `src/types/**`
@@ -222,7 +222,7 @@ To decide: recalibrate the HBO constants, or leave them until travel on the full
 
 ### ISS-075: ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84)
+**Priority / Status / Target:** `P3` / `[x]` / [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84)
 
 - **Re-checked after `v1.1.0`:** neither part is visible on GitHub now. No two commits on `main` share a title or a patch, and `docs/archive/` is not in the repository or its history.
 - **Sources / Evidence:** `IT-018` · Repo/git audit
@@ -570,3 +570,4 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 | Date | Change | Model | Commit |
 | :--- | :--- | :--- | :--- |
 | 2026-12-31 | Rebuilt the tracker from all GitHub issues | Sonnet 5.6 | |
+| 2026-12-31 | Checked Milestone 6 resolves #88, #89 and #83; closed #84 as nothing left to fix | Sonnet 5.6 | `33a987b` |
