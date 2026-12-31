@@ -35,7 +35,6 @@ Before `1.0.0`, the minor number followed the milestone (`0.<milestone>.0`), and
 | `v2.1.0` | Released (latest) | Truer terrain, braking and fork friction | #91 (braking), #92, #96, #105 | `fcfbc1a` (PR #108 merge on `main`) | 2026-12-31 |
 | `v2.1.1` | Not published yet | Multi-agent governance & native Antigravity/Claude integration | Governance rules, `.agents/skills/`, `.claude/commands/` & `.claude/agents/` | the pull request's merge commit | 2026-12-31 |
 | `v2.2.0-alpha.1` | Pre-release (experimental, switch off by default) | Milestone 7, CAD fork and shocks | `M7-01`, `M7-04` | `main` | 2026-12-31 |
-| `v2.2.1-alpha.1` | Not published yet (branch `feat/m7-realistic-models`) | Milestone 7, Capra model switch | `M7-05` | `fb597da` | 2026-12-31 |
 
 Every version is published as a [GitHub Release](https://github.com/Sp1kyB/suspension-simulator/releases). `v0.1.0`–`v0.4.0` are marked as pre-releases.
 

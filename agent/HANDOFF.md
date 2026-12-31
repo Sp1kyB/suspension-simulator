@@ -1,13 +1,6 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
-## [2026-12-31] Agent: Claude (Sonnet 5.6, sonnet subagent) | Branch: `feat/m7-realistic-models`
-- **Completed (`fb597da`):** merged `main`; `M7-05` Capra model switch, off by default, version `2.2.1-alpha.1` (not tagged or released).
-- **Key files:** `scripts/capra-cad/export_app.py`, `src/scene/rigs/CapraBike.tsx`, `capraKinematics.ts`, `capraPoses.ts` (generated), `public/models/capra-mx-m.glb`.
-- **Verification:** typecheck, lint, 539 unit tests, build and 12 browser tests.
-- **Gotchas:** visual only, with its own linkage driven by shock stroke. Rider and terrain still use the simulated bike. No chain in the model.
-- **Next:** the owner reviews the model in the app.
-
 ## [2026-12-31] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-su6ffh`
 - **Completed (`66f2331`):** merged `main` into M7; Float X2, coil and fork CAD models rebuilt; dials turn on all three (#116); coil culling fix (#117); CAD bike (`M7-02`) removed on the owner's order, do not bring it back.
 - **Key files:** `scripts/convert-cad/build_suspension_glbs.py`, `public/models/*.glb`, `src/scene/rigs/CadSuspensionRigs.tsx`, `tests/cadHybridRigs.test.tsx`.
@@ -38,3 +31,9 @@
 - **Not met:** Gate 4 solve time. `125 ms` in Node, `135 ms` in Chromium, target `100 ms`. `fade3e5` is just as slow on this machine, so it is not a regression.
 - **Gotchas:** no estimate was retuned. Stock bikes no longer bottom out, and the coil's HBO dial changes Big Drop travel by only `0.3` points.
 - **Next:** owner's review and the `v2.0.0` release; whether to recalibrate HBO; Milestone 7.
+
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-ywjqsw`
+- **Completed:** merged `main` (#109) into PR #110; resolved `CHANGELOG.md`, `docs/VERSIONING.md` and this log. #109's Unreleased notes are now under `2.1.1`.
+- **Fixed:** rules for branch safety, rollback, pull without rebase and slash command names.
+- **Next:** owner review of #110, then publish `v2.1.1` on its merge commit.
+
