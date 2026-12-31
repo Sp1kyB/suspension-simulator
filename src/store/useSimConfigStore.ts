@@ -71,8 +71,6 @@ export interface SimConfigState {
   readonly fittedShockId: RearShockId;
   readonly simulationMode: SimulationMode;
   readonly viewportMode: ViewportMode;
-  /** Experimental CAD fork and shocks in the 3D view. Appearance only; never part of a tuning. */
-  readonly realisticModels: boolean;
   readonly savedNonDynoRigMode: MechanicalRigMode;
   readonly weightUnit: WeightUnit;
   readonly trail: TrailRunConfig;
@@ -107,7 +105,6 @@ export interface SimConfigState {
   updateTuning: (patch: Partial<SuspensionTuningParams>) => void;
   setSimulationMode: (mode: SimulationMode) => void;
   setViewportMode: (mode: ViewportMode) => void;
-  setRealisticModels: (enabled: boolean) => void;
   setRigMode: (rigMode: MechanicalRigMode) => void;
   setWeightUnit: (unit: WeightUnit) => void;
   setTrailScenario: (scenarioId: TrailScenarioId) => void;
@@ -180,7 +177,6 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   fittedShockId: 'floatX2',
   simulationMode: 'trailRun',
   viewportMode: 'fullBike',
-  realisticModels: false,
   savedNonDynoRigMode: 'inFrame',
   weightUnit: 'kg',
   trail: {
@@ -439,8 +435,6 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
     }
     set({ viewportMode: mode });
   },
-
-  setRealisticModels: (enabled) => set({ realisticModels: enabled }),
 
   setRigMode: (rigMode) => {
     const state = get();

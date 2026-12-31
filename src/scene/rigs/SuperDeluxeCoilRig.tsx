@@ -432,13 +432,7 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
         </group>
 
         {/* Dynamic Helical Coil Spring (zero-GC vertex deformation in applyState) */}
-        {/* The coil moves every frame but its culling bounds do not, so never cull it */}
-        <mesh
-          geometry={helix.geometry}
-          material={materials.coilRed}
-          name="helical-coil-spring"
-          frustumCulled={false}
-        />
+        <mesh geometry={helix.geometry} material={materials.coilRed} name="helical-coil-spring" />
 
         {/* Lower Shaft Assembly: translates +stroke_m along local +Y */}
         <group ref={lowerShaftGroupRef} name="rc2t-lower">

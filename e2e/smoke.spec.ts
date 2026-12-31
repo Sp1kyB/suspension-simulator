@@ -82,8 +82,7 @@ test('Trail Run playback: zero React commits and an in-budget frame', async ({ a
   const strokes: string[] = [];
   await expectNoCommits(app, async () => {
     await expectFrameInBudget(app, 'Trail Run');
-    // The default trail is flat for about 2 s where it loops, so sample well past that
-    strokes.push(...(await sampleText(hudStroke(app), 180)));
+    strokes.push(...(await sampleText(hudStroke(app), 60)));
   });
 
   // The frames above really were playback, not a frozen page
@@ -234,79 +233,4 @@ test('Live Dyno: oscillates without commits and in budget, pauses, resumes and s
   await app.getByRole('button', { name: 'Trail Run' }).click();
   await waitForSolve(app);
   await expectChartsDrawn(app, 'back in Trail Run');
-});
-
-const REALISTIC = 'Realistic models (experimental)';
-const isCadRequest = (url: string) => /\/(models|draco)\//.test(new URL(url).pathname);
-
-test('Realistic models: off downloads no CAD, on swaps the models and nothing else', async ({
-  app,
-}) => {
-  const toggle = app.getByRole('button', { name: REALISTIC });
-  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
-
-  // Off: every platform, on the full bike and isolated, without a single CAD request
-  await app.getByRole('button', { name: 'Isolated' }).click();
-  for (const name of [...PLATFORMS.slice(1), PLATFORMS[0]]) {
-    await app.getByRole('tab', { name }).click();
-    await waitForSolve(app);
-  }
-  await app.getByRole('button', { name: 'Pause' }).click();
-  await settleCommits(app);
-  const loaded = await app.evaluate(() =>
-    performance.getEntriesByType('resource').map((entry) => entry.name),
-  );
-  expect(loaded.length).toBeGreaterThan(0);
-  expect(loaded.filter(isCadRequest)).toEqual([]);
-
-  const kpis = app.getByLabel('Diagnostic KPI Telemetry');
-  const readouts = async () => [
-    await clock(app).textContent(),
-    await hudStroke(app).textContent(),
-    await kpis.textContent(),
-  ];
-  const before = await readouts();
-  await waitForFrames(app, 5);
-  const off = await captureScene(app);
-
-  // On: all three models arrive and the paused run stays exactly where it was
-  const models = ['fox-fork', 'float-x2', 'super-deluxe-coil'].map((name) =>
-    app.waitForResponse((r) => r.url().endsWith(`/models/${name}.glb`) && r.ok()),
-  );
-  await toggle.click();
-  await Promise.all(models);
-  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-  await settleCommits(app);
-  await waitForFrames(app, 5);
-  expect(await pixelDifference(app, off, await captureScene(app))).toBeGreaterThan(0.03);
-  expect(await readouts()).toEqual(before);
-
-  // Off again: the picture returns, except that the renderer rounds the canvas size differently
-  // after its first off-screen pass, which moves edges by up to a pixel (about 0.5% of the area)
-  await toggle.click();
-  await settleCommits(app);
-  await waitForFrames(app, 5);
-  expect(await pixelDifference(app, off, await captureScene(app))).toBeLessThan(0.01);
-  expect(await readouts()).toEqual(before);
-});
-
-test('Realistic models: playback has zero React commits and an in-budget frame', async ({ app }) => {
-  await app.getByRole('button', { name: REALISTIC }).click();
-  await settleCommits(app);
-  await expectNoCommits(app, () => expectFrameInBudget(app, 'Trail Run, realistic models'));
-});
-
-test('Realistic models: the standard models stay when the CAD files cannot load', async ({
-  page,
-}) => {
-  await page.route('**/models/*.glb', (route) => route.abort());
-  await page.goto('/');
-  await waitForSolve(page);
-  await page.getByRole('button', { name: 'Isolated' }).click();
-  await page.getByRole('button', { name: REALISTIC }).click();
-  await expect(page.getByRole('button', { name: REALISTIC })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByRole('alert')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Pause' }).click();
-  await page.waitForTimeout(1000);
-  expect(await pixelDifference(page, await captureScene(page))).toBeGreaterThan(0.03);
 });

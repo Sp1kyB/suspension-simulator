@@ -4,8 +4,8 @@
  * All 60 fps suspension articulation happens imperatively via useImperativeRigSync.
  */
 
-import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
-import { Canvas, useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import { Canvas } from '@react-three/fiber';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import type * as THREE from 'three';
 import { useSimConfigStore } from '../store/useSimConfigStore';
@@ -13,61 +13,12 @@ import { passivePlatformFor, playbackController } from '../telemetry/playbackCon
 import { CameraFramingRig } from './cameraFraming';
 import { useImperativeRigSync } from './hooks/useImperativeRigSync';
 import { TerrainFloor, type TerrainFloorHandle } from './TerrainFloor';
-import {
-  FloatX2HybridRig,
-  Fox38HybridRig,
-  preloadCadModels,
-  SuperDeluxeCoilHybridRig,
-} from './rigs/CadSuspensionRigs';
+import { FloatX2ProceduralRig } from './rigs/FloatX2ProceduralRig';
+import { Fox38ProceduralRig } from './rigs/Fox38ProceduralRig';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
 import type { ProceduralRigHandle } from './rigs/rigTypes';
+import { SuperDeluxeCoilRig } from './rigs/SuperDeluxeCoilRig';
 import { ViewportErrorBoundary } from './ViewportErrorBoundary';
-
-/** Lightweight procedural studio IBL — skipped under headless mock WebGL contexts in Vitest. */
-function StudioEnvironment() {
-  const gl = useThree((s) => s.gl);
-  const hasWebGL =
-    Boolean(gl?.capabilities) && typeof gl.getContext === 'function' && Boolean(gl.getContext());
-  if (!hasWebGL) {
-    return null;
-  }
-  return (
-    <Environment resolution={64} frames={1}>
-      <Lightformer
-        form="rect"
-        intensity={2.2}
-        color="#f8fbff"
-        position={[0, 5, 2]}
-        rotation={[Math.PI * 0.42, 0, 0]}
-        scale={[8, 4, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={1.4}
-        color="#b8d4f5"
-        position={[-5, 2, -2]}
-        rotation={[0, Math.PI * 0.4, 0]}
-        scale={[6, 3, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={1.2}
-        color="#ffe6cc"
-        position={[5, 1.5, 3]}
-        rotation={[0, -Math.PI * 0.35, 0]}
-        scale={[5, 3, 1]}
-      />
-      <Lightformer
-        form="rect"
-        intensity={0.6}
-        color="#263140"
-        position={[0, -4, 0]}
-        rotation={[-Math.PI * 0.5, 0, 0]}
-        scale={[10, 10, 1]}
-      />
-    </Environment>
-  );
-}
 
 export interface SimViewportCanvasProps {
   readonly driveClock?: boolean;
@@ -79,7 +30,6 @@ export function SceneContent({
   cutaway = false,
 }: SimViewportCanvasProps) {
   const viewportMode = useSimConfigStore((s) => s.viewportMode);
-  const realisticModels = useSimConfigStore((s) => s.realisticModels);
   const platformId = useSimConfigStore((s) => s.tuning.platformId);
   const damperVariantId = useSimConfigStore((s) => s.tuning.damperVariantId);
   const wheelSetup = useSimConfigStore((s) => s.tuning.wheelSetup);
@@ -101,12 +51,6 @@ export function SceneContent({
     playbackController.setPlatformSetups(perPlatformTuning, fittedShockId);
   }, [perPlatformTuning, fittedShockId]);
 
-  useEffect(() => {
-    if (realisticModels) {
-      preloadCadModels();
-    }
-  }, [realisticModels]);
-
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);
   const terrainRef = useRef<TerrainFloorHandle | null>(null);
@@ -120,24 +64,13 @@ export function SceneContent({
   return (
     <>
       <color attach="background" args={['#0c1219']} />
-      {/* The studio environment adds light of its own, so the direct lights are dimmed with it */}
-      <ambientLight intensity={realisticModels ? 0.35 : 0.42} />
-      <hemisphereLight
-        color="#a9c8e8"
-        groundColor="#1d242e"
-        intensity={realisticModels ? 0.55 : 0.65}
-      />
-      <directionalLight
-        position={[2.8, 4.2, 3.4]}
-        intensity={realisticModels ? 1.5 : 1.65}
-        color="#f5f8fc"
-      />
+      <ambientLight intensity={0.42} />
+      <hemisphereLight args={['#a9c8e8', '#1d242e', 0.65]} />
+      <directionalLight position={[2.8, 4.2, 3.4]} intensity={1.65} color="#f5f8fc" />
       <directionalLight position={[-2.6, 1.8, -2.4]} intensity={0.85} color="#8ab4f8" />
       <directionalLight position={[0.4, -1.2, 2.2]} intensity={0.35} color="#ffd6a5" />
       {/* Rim light from behind to separate the frame from the background */}
       <directionalLight position={[-1.2, 2.6, -3.0]} intensity={1.1} color="#cfe0ff" />
-
-      {realisticModels ? <StudioEnvironment /> : null}
 
       <OrbitControls
         ref={controlsRef}
@@ -177,7 +110,7 @@ export function SceneContent({
           />
         </group>
       ) : platformId === 'fox38' ? (
-        <Fox38HybridRig
+        <Fox38ProceduralRig
           ref={isolatedRigRef}
           damperVariantId={fox38Variant}
           volumeTokens={volumeTokens}
@@ -188,7 +121,7 @@ export function SceneContent({
           cutaway={cutaway}
         />
       ) : platformId === 'floatX2' ? (
-        <FloatX2HybridRig
+        <FloatX2ProceduralRig
           ref={isolatedRigRef}
           volumeTokens={volumeTokens}
           lscClicksOut={lscClicksOut}
@@ -198,7 +131,7 @@ export function SceneContent({
           cutaway={cutaway}
         />
       ) : (
-        <SuperDeluxeCoilHybridRig
+        <SuperDeluxeCoilRig
           ref={isolatedRigRef}
           coilRate_lbIn={coilRate_lbIn}
           coilPreloadTurns={coilPreloadTurns}

@@ -4,11 +4,6 @@ export {
   type FullBikeEnduroRigProps,
   type FullBikeRigHandle,
 } from './rigs/FullBikeEnduroRig';
-export {
-  Fox38HybridRig,
-  FloatX2HybridRig,
-  SuperDeluxeCoilHybridRig,
-} from './rigs/CadSuspensionRigs';
 export { Fox38ProceduralRig, type Fox38ProceduralRigProps } from './rigs/Fox38ProceduralRig';
 export { FloatX2ProceduralRig, type FloatX2ProceduralRigProps } from './rigs/FloatX2ProceduralRig';
 export { SuperDeluxeCoilRig, type SuperDeluxeCoilRigProps } from './rigs/SuperDeluxeCoilRig';
