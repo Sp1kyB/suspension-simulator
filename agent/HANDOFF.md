@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-ar80np`
+- **Completed:** `#124`, `#130`, `#136` (`2b54da5`), `T-01` (`b951786`), `T-02` and `T-05` (`45675ef`), `T-04`. Version `2.2.1`.
+- **Key files:** `src/scene/**`, `scripts/capra-cad/**`, `public/models/capra-mx-m.glb`, `e2e/smoke.spec.ts`.
+- **Verification:** typecheck, lint, build, 574/574 unit tests, 14/14 browser tests, all local.
+- **Gotchas:** not on `main` until the pull request merges. If another branch takes `2.2.1` first, re-number. `e2e/smoke.spec.ts` gained one test.
+- **Next:** `T-15` (`#106`, real graphics card), `T-20` (`#126`, needs the owner's list). Physics and browser tests are Gemini's.
+
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-ar80np`
 - **Split (owner, 2026-12-31):** Claude has the 3D scene work; **Gemini has physics and browser tests** (`#135`, `#138`, `#114`, `#103`, `#104`, and the other open physics issues and tasks). Claude changed nothing for them.
 - **Claude in progress:** `#124`, `#130`, `#136` (label `in-progress`), `T-01`, `T-02`, `T-04`, `T-05`. Do not take these or edit `src/scene/**` and `scripts/capra-cad/**`.
 - **Done, not merged:** `T-02`, `T-05` (`45675ef`). `T-01` under verification.
@@ -30,10 +37,3 @@
 - **Verification:** documentation only.
 - **Gotchas:** this session cannot create GitHub Releases, so the owner publishes `v2.2.0` on `1307fb8`. CI is on; browser tests can time out on slow runners (#135).
 - **Next:** `T-01`, `T-02`.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pttqwz`
-- **Completed:** merged `feat/m7-realistic-models` into `main` as `2.2.0` (owner request). Models stay behind switches, off by default.
-- **Key files:** code, tests and assets are identical to the experimental branch; only records and version differ from it.
-- **Verification:** typecheck, lint, 553 unit tests, build and 13 browser tests, all passing locally.
-- **Gotchas:** merge with a merge commit, not a squash. Third-party CAD licences are still unchecked (`T-22`). Publish `v2.2.0` on the merge commit.
-- **Next:** owner reviews and merges; then `T-01`, `T-02`.

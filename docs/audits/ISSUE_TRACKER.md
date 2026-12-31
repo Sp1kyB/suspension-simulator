@@ -16,10 +16,10 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[x]` | Square-edge terrain input is about half as abrupt as a real step | `2b1f4f4` |
 | GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P1` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
 | GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P3` | `[ ]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
-| GH-124 | [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) | `P2` | `[~]` | Rider's feet do not sit on the pedals of the experimental bike model |  |
+| GH-124 | [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) | `P2` | `[x]` | Rider's feet do not sit on the pedals of the experimental bike model | `2b54da5` |
 | GH-125 | [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125) | `P3` | `[x]` | Model wheel rotation so the simulator can show wheelspin | moved to `T-10` |
 | GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[x]` | Sag O-rings on fork and shock should track maximum travel and reset each run | moved to `T-01` |
-| GH-130 | [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) | `P2` | `[~]` | 29er/mullet selector does not change the Capra model |  |
+| GH-130 | [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) | `P2` | `[x]` | 29er/mullet selector does not change the Capra model | `2b54da5` |
 | GH-131 | [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) | `P3` | `[x]` | Add physics modelling for different wheelset sizes | moved to `T-11` |
 | GH-132 | [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) | `P2` | `[x]` | Draw the floor as a mesh grid so obstacles are easier to see | moved to `T-02` |
 | GH-134 | [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) | `P2` | `[x]` | Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines | moved to `T-09` |
@@ -30,7 +30,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[x]` | 12 s trail solve takes longer than the 100 ms target | moved to `T-16` |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[x]` | Check Full Bike frame rate on a real graphics card | moved to `T-15` |
 | GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[ ]` | Browser tests time out on slow CI runners (Live Dyno, Live Drop); still failing on CI and on `main` (3 of 13 tests) | Partial: frame cuts in `75af837`, not fixed |
-| GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[~]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg |  |
+| GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[x]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg | `2b54da5` |
 | GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | moved to `T-20` |
 | GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[x]` | Lower the saddle on the bike model | moved to `T-04` |
 | GH-133 | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | `P3` | `[x]` | Add a toggle for realistic ground | moved to `T-05` |
@@ -620,7 +620,7 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 
 ### GH-124: Rider's feet do not sit on the pedals of the experimental bike model
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124)
+**Priority / Status / Target:** `P2` / `[x]` / [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124)
 
 **Applies to:** the experimental models, switched off by default (label `experimental`)
 
@@ -687,7 +687,7 @@ The saddle is drawn at a fixed height on both the simple bike (`saddlePos` in `F
 
 ### GH-130: 29er/mullet selector does not change the Capra model
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130)
+**Priority / Status / Target:** `P2` / `[x]` / [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130)
 
 **Applies to:** the experimental models, switched off by default (label `experimental`)
 
@@ -753,7 +753,7 @@ On slow GitHub runners the software-rendered browser tests exceed their limits (
 
 ### GH-136: Capra model brake hose and caliper
 
-**Priority / Status / Target:** `P3` / `[ ]` / [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136)
+**Priority / Status / Target:** `P3` / `[x]` / [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136)
 
 **Applies to:** the experimental models, switched off by default (label `experimental`)
 
@@ -771,7 +771,7 @@ Owner report: "Rebound phsycis seem off, too much bounce".
 
 ## Batches
 
-**Ownership since 2026-12-31:** Claude has the 3D scene work (`#124`, `#130`, `#136`; branch `claude/project-thread-ar80np`). Gemini has physics and browser tests (`#135`, `#138`, `#114`, `#103`, `#104` and the other open physics issues).
+**Ownership since 2026-12-31:** Claude has the 3D scene work (`#124`, `#130`, `#136`, resolved in `2b54da5`; branch `claude/project-thread-ar80np`). Gemini has physics and browser tests (`#135`, `#138`, `#114`, `#103`, `#104` and the other open physics issues).
 
 Each open issue has one priority and one `batch:` label on GitHub. Priorities: `P1` wrong or misleading simulation, `P2` should be done next, `P3` minor or waiting. `needs-signoff` waits for the owner; `blocked` waits for another issue, data or hardware.
 

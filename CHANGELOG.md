@@ -41,6 +41,38 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ---
 
+## [2.2.1] — 2026-12-31
+
+**3D scene fixes and additions.**
+
+### Added
+
+- The floor in the Full Bike view is now a mesh grid, so obstacles are easier to see (`T-02`, [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132)).
+- A "Realistic ground" button, off by default, draws a dirt trail instead of the grid in Trail Run (`T-05`, [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133)).
+- O-rings on the fork and both shocks move to the furthest travel reached and reset on each new run (`T-01`, [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127)).
+
+### Changed
+
+- Lower saddle on the simple, Capra and Horst bikes (`T-04`, [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128)).
+
+### Fixed
+
+- The 29er/mullet selector now changes the Capra model ([#130](https://github.com/Sp1kyB/suspension-simulator/issues/130)).
+- The rider's feet sit on the Capra's pedals ([#124](https://github.com/Sp1kyB/suspension-simulator/issues/124)).
+- The Capra has a front brake hose, and the caliper no longer overlaps the fork leg ([#136](https://github.com/Sp1kyB/suspension-simulator/issues/136)).
+
+Physics and results do not change.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `45675ef` | `feat(scene)` | grid floor and realistic ground toggle (T-02, T-05) | 7 files changed, 288 insertions(+), 15 deletions(-) | No `src/types/**` changes. |
+| `b951786` | `feat(scene)` | sag O-rings record maximum travel on fork and shocks (T-01) | 10 files changed, 581 insertions(+), 31 deletions(-) | No `src/types/**` changes. |
+| `2b54da5` | `fix(scene)` | resolve #130, #124, #136 and lower the saddle (T-04) | 12 files changed, 401 insertions(+), 49 deletions(-) | No `src/types/**` changes. |
+
+---
+
 ## [2.2.0] — 2026-12-31
 
 **Experimental models on main, switched off.** This version is the merge of `feat/m7-realistic-models` into `main`. The pre-releases `2.2.0-alpha.1` to `2.2.0-alpha.4` below describe each model. The owner chose `2.2.0` as the number for this step.
