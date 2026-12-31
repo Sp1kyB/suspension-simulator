@@ -1,0 +1,55 @@
+/**
+ * #112 / #113: stock rebound shaft speed against measured enduro rides.
+ *
+ * The bands are the p95 values computed from sghctoma/sst (docs/audits/telemetry-review-v2.1.1.md,
+ * S1). Their two ends are the same recordings with a 51 ms and an 11 ms speed filter. Speeds under
+ * 20 mm/s are left out, as they were there. No coil shock was recorded, so the coil is held to the
+ * same rear band.
+ */
+import { describe, expect, it } from 'vitest';
+import {
+  TRAIL_SCENARIOS,
+  getDefaultTuningForPlatform,
+} from '../../src/physics/constants/oemSpecs';
+import { runFullBikeTrailSimulation } from '../../src/physics/solvers';
+import type { SuspensionEnd, TrailScenarioId } from '../../src/types/contracts';
+
+const REBOUND_P95_BAND_MM_S = { front: [651, 730], rear: [240, 248] } as const;
+const MIN_SPEED_MM_S = 20;
+
+/** p95 rebound shaft speed [mm/s], all five courses pooled, stock dials, 75 kg, 7.5 m/s. */
+function reboundP95_mm_s(
+  forkDamper: 'grip2' | 'gripX2',
+  rearId: 'floatX2' | 'superDeluxeCoil',
+): Record<SuspensionEnd, number> {
+  const setup = {
+    front: getDefaultTuningForPlatform('fox38', 75, forkDamper),
+    rear: getDefaultTuningForPlatform(rearId, 75),
+  };
+  const speeds: Record<SuspensionEnd, number[]> = { front: [], rear: [] };
+  for (const scenarioId of Object.keys(TRAIL_SCENARIOS) as TrailScenarioId[]) {
+    const { ends } = runFullBikeTrailSimulation(setup, { scenarioId, riderSpeed_mps: 7.5 });
+    for (const end of ['front', 'rear'] as const) {
+      for (const v_mps of ends[end].slab.shaftVel_mps) {
+        if (v_mps * 1000 < -MIN_SPEED_MM_S) speeds[end].push(-v_mps * 1000);
+      }
+    }
+  }
+  const p95 = (v: number[]) => v.sort((a, b) => a - b)[Math.floor(0.95 * v.length)]!;
+  return { front: p95(speeds.front), rear: p95(speeds.rear) };
+}
+
+describe('#112, #113 — stock rebound p95 matches measured enduro rides', () => {
+  for (const forkDamper of ['gripX2', 'grip2'] as const) {
+    for (const rearId of ['floatX2', 'superDeluxeCoil'] as const) {
+      it(`fox38/${forkDamper} + ${rearId}`, () => {
+        const p95 = reboundP95_mm_s(forkDamper, rearId);
+        for (const end of ['front', 'rear'] as const) {
+          const [min, max] = REBOUND_P95_BAND_MM_S[end];
+          expect(p95[end], `${end} rebound p95`).toBeGreaterThanOrEqual(min);
+          expect(p95[end], `${end} rebound p95`).toBeLessThanOrEqual(max);
+        }
+      });
+    }
+  }
+});

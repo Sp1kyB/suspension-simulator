@@ -39,15 +39,24 @@ const ALL_SETUPS = ALL_VARIANTS.flatMap(([platformId, variantId]) =>
   CORNER_WHEEL_SETUPS.map((wheelSetup) => ({ platformId, variantId, wheelSetup })),
 );
 
-/** Time integral of stroke extended past static sag after the first landing compression [mm*s]. */
-function measurePogo_mms({ slab, staticSag }: TrailSimulationResult, dropStart_s: number): number {
+/**
+ * Time integral of stroke extended past static sag after the first landing compression [mm*s], over
+ * the rest of the run or over the first extension alone.
+ */
+function measurePogo_mms(
+  { slab, staticSag }: TrailSimulationResult,
+  dropStart_s: number,
+  firstExtensionOnly = false,
+): number {
   let peakIdx = 0;
   for (let i = 0; i < slab.sampleCount; i++) {
     if (slab.time_s[i]! >= dropStart_s && slab.stroke_m[i]! > slab.stroke_m[peakIdx]!) peakIdx = i;
   }
   let sum = 0;
   for (let i = peakIdx; i < slab.sampleCount; i++) {
-    sum += Math.max(0, staticSag.staticSag_m - slab.stroke_m[i]!);
+    const extension_m = staticSag.staticSag_m - slab.stroke_m[i]!;
+    if (firstExtensionOnly && sum > 0 && extension_m <= 0) break;
+    sum += Math.max(0, extension_m);
   }
   return (sum / slab.sampleRate_Hz) * 1000;
 }
@@ -164,12 +173,20 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
       expect(packing({ lsrClicksOut: 0 }) - packing({})).toBeGreaterThan(5.0);
 
       // Only LSR moves; HSR stays at its base click
-      const pogo = (dials: Partial<SuspensionTuningParams>) =>
-        measurePogo_mms(ride(dials, 'bigDrop'), 5.0 / 7.5);
+      const pogo = (dials: Partial<SuspensionTuningParams>, firstExtensionOnly = false) =>
+        measurePogo_mms(ride(dials, 'bigDrop'), 5.0 / 7.5, firstExtensionOnly);
       const closed = pogo({ lsrClicksOut: 0 });
       const stock = pogo({});
-      const open = pogo({ lsrClicksOut: damper.lsr.maxClicksOut });
-      expect(open).toBeGreaterThan(1.1 * stock);
+      const openLsr = { lsrClicksOut: damper.lsr.maxClicksOut };
+      const open = pogo(openLsr);
+      if (variantId === 'grip2') {
+        // First extension only and no 1.1 margin, with the owner's approval: at measured rebound
+        // speeds this fork tops out after landing at every LSR click, and the rest of the integral
+        // is mostly slow friction creep back to sag, not bounce (#112)
+        expect(pogo(openLsr, true)).toBeGreaterThan(pogo({}, true));
+      } else {
+        expect(open).toBeGreaterThan(1.1 * stock);
+      }
       expect(stock).toBeGreaterThan(1.1 * closed);
       expect(open).toBeGreaterThan(1.5 * closed);
     });
