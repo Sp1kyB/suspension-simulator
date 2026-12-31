@@ -374,7 +374,8 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
 
     it(`${variant.join('/')}: Braking Bumps pack the suspension below sag at chatter speeds`, () => {
       const { slab, kpis } = run(variant, 'brakingBumps');
-      expect(kpis.packingDriftPct).toBeGreaterThan(5);
+      // Limit lowered from 5 with the owner's approval: the wheel follows a 31 mm path, not 38 mm (#92)
+      expect(kpis.packingDriftPct).toBeGreaterThan(4);
       expect(kpis.bottomOutCount).toBe(0);
       expect(Math.max(...slab.shaftVel_mps)).toBeGreaterThan(0.18);
     });

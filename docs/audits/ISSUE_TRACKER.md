@@ -12,7 +12,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
 | PHY-03 | [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90) | `P1` | `[ ]` | Rear leverage curve does not match the bikes it is named after |  |
 | PHY-04 | [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91) | `P1` | `[ ]` | Pedalling and braking forces never reach the suspension |  |
-| PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[~]` | Square-edge terrain input is about half as abrupt as a real step |  |
+| PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[x]` | Square-edge terrain input is about half as abrupt as a real step | `2b1f4f4` |
 | GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P2` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
 | GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P2` | `[ ]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
@@ -162,7 +162,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 ### PHY-05: Square-edge terrain input is about half as abrupt as a real step
 
-**Priority / Status / Target:** `P2` / `[~]` / [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)
+**Priority / Status / Target:** `P2` / `[x]` / [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) · Resolved in `2b1f4f4`
 
 - **Sources / Evidence:** Physics review. Follows from the fix for ISS-036.
 - **Affected Files:** `src/physics/tracks/scenarios.ts`
@@ -571,3 +571,4 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 | :--- | :--- | :--- | :--- |
 | 2026-12-31 | Rebuilt the tracker from all GitHub issues | Sonnet 5.6 | |
 | 2026-12-31 | Checked Milestone 6 resolves #88, #89 and #83; closed #84 as nothing left to fix | Sonnet 5.6 | `33a987b` |
+| 2026-12-31 | Square edges and bumps follow a rigid wheel's path (#92); packing limit 5 to 4 approved by the owner | Opus | `2b1f4f4` |
