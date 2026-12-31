@@ -269,8 +269,8 @@ Full source citations and rationale for every empirical constant are maintained 
 
 | Parameter | `29er` (Default) | `mullet` (MX) | Status |
 | :--- | :--- | :--- | :--- |
-| Head-Tube Angle $\theta_{\text{HTA}}$ | `63.9°` | `63.9°` *(Nomad V6 High: `63.8°`)* | `[VERIFIED OEM]` |
-| Wheelbase / Chainstay / BB Drop | `1266` / `440` / `28 mm` | `1269` / `435` offset / `344 mm` BB height | `29er` `[VERIFIED OEM]`; `mullet` `P_axle0` `[CALIBRATED ESTIMATE]` |
+| Head-Tube Angle $\theta_{\text{HTA}}$ | `63.9°` | `63.9°` | `[CALIBRATED ESTIMATE]` (generic Size L enduro class, `#90`) |
+| Wheelbase / Chainstay / BB Drop | `1266` / `440` / `28 mm` | `1269` / `435` offset / `344 mm` BB height | `[CALIBRATED ESTIMATE]` (`#90`) |
 | Wheel Rolling Radius ($R_{w,f} / R_{w,r}$) | `0.372 / 0.372 m` | `0.372 / 0.353 m` | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
 | Bike Mass / Default Rider (+ Gear) | `15.5 kg` / `75.0 (+3.5) kg` | `15.35 kg` / `75.0 (+3.5) kg` | `29er` `[VERIFIED]`; `mullet` `-0.15 kg` `[CALIBRATED ESTIMATE]` |
 | Static Weight Split (F / R) | `39.0% / 61.0%` | `39.0% / 61.0%` | `[CALIBRATED ESTIMATE]` |

@@ -18,7 +18,7 @@ import type {
 // ============================================================================
 
 export const GLOBAL_CHASSIS_SPEC: GlobalChassisSpec = {
-  hta_deg: 63.9, // [VERIFIED OEM] Specialized Enduro S4 / Megatower V2
+  hta_deg: 63.9, // [CALIBRATED ESTIMATE] generic standard 4-bar Horst-link enduro class (Size L) (#90)
   hta_rad: (63.9 * Math.PI) / 180,
   wheelbase_m: 1.266, // [VERIFIED OEM] 1266 mm
   chainstay_m: 0.440, // [VERIFIED OEM] 440 mm

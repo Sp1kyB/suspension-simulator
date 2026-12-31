@@ -312,10 +312,10 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 
 | Parameter | Symbol | `29er` Profile (Default: `29" F / 29" R`) | `mullet` Profile (Dedicated MX: `29" F / 27.5" R`) | Verification Status & Source / Target |
 | :--- | :--- | :--- | :--- | :--- |
-| Reference Production Frame | — | Specialized Enduro S4 / Santa Cruz Megatower V2 | Santa Cruz Nomad V6 Size L (High flip-chip) | `[VERIFIED OEM]` Published Size L / S4 geometry (`63.8°` HTA, `443 mm` CS, `27 mm` BB drop, `1269 mm` WB) |
-| Head-Tube Angle | $\theta_{\text{HTA}}$ | `63.9°` (`1.1153 rad`) | `63.9°` (`1.1153 rad`) *(preserves fork frame baseline; Nomad V6 High = `63.8°`)* | `[VERIFIED OEM]` Specialized Enduro S4 (`63.9°`) / Megatower V2 / Nomad V6 (`63.8°`) |
-| Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `1269 mm` / `435 mm` offset *(Nomad V6 High: `443 mm` CS, `27 mm` drop)* / `344 mm` BB height | `[VERIFIED OEM]` `29er` blends Megatower V2 Size L High (`1266` / `440 mm`) with Enduro S4 low BB (`63.9°`, `28 mm` drop); `mullet` is Nomad V6 High; `P_axle0 = (-435.0, +9.0) mm` `[CALIBRATED ESTIMATE]` |
-| Unloaded Rear Axle Offset | `P_axle0` | `(-440.0, +28.0) mm` | `(-435.0, +9.0) mm` *(preserves `344 mm` BB height w/ `353 mm` rear radius)* | `29er` `[VERIFIED OEM]`; `mullet` `[CALIBRATED ESTIMATE]` |
+| Reference Chassis / Linkage | — | Generic standard 4-bar Horst-link enduro (29er, Size L) | Generic standard 4-bar Horst-link enduro (Mullet, Size L) | `[CALIBRATED ESTIMATE]` Original 4-bar linkage (`LR: 2.80 → 2.22:1`, `161.5 mm` travel, `230×65` shock); not fitted to a named bike's curve (`#90`) |
+| Head-Tube Angle | $\theta_{\text{HTA}}$ | `63.9°` (`1.1153 rad`) | `63.9°` (`1.1153 rad`) | `[CALIBRATED ESTIMATE]` Modern Size L enduro class (`#90`) |
+| Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `1269 mm` / `435 mm` offset / `344 mm` BB height | `[CALIBRATED ESTIMATE]` Generic Size L enduro geometry (`#90`); `P_axle0 = (-435.0, +9.0) mm` |
+| Unloaded Rear Axle Offset | `P_axle0` | `(-440.0, +28.0) mm` | `(-435.0, +9.0) mm` *(preserves `344 mm` BB height w/ `353 mm` rear radius)* | `[CALIBRATED ESTIMATE]` (`#90`) |
 | Front / Rear Wheel Rolling Radius | $R_{w,f} / R_{w,r}$ | `0.372 m` / `0.372 m` (`29" / 29"`) | `0.372 m` / `0.353 m` (`29" / 27.5"`, `~19 mm` smaller) | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
 | Complete Bike Mass | $m_{\text{bike}}$ | `15.5 kg` | `15.35 kg` (`-0.15 kg` rear wheel/tyre) | `29er` `[VERIFIED]`; `mullet` delta `[CALIBRATED ESTIMATE]` |
 | Default Rider Mass (+ Gear) | $m_{\text{rider}}$ (+$m_{\text{gear}}$) | `75.0 kg` (`+3.5 kg` gear) | `75.0 kg` (`+3.5 kg` gear) | UI slider `45–120 kg` (`100–265 lbs`); gear offset aligns naked weight to kitted load |

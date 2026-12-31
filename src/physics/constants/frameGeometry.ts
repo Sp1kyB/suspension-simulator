@@ -143,7 +143,8 @@ export function deriveHorstLinkLengths(geom: HorstLinkPrimaryGeometry): DerivedH
 
 const FRAME_GEOMETRY_29ER_PRIMARY: HorstLinkPrimaryGeometry = {
   wheelSetup: '29er',
-  referenceFrame: 'Specialized Enduro S4 / Santa Cruz Megatower V2',
+  // Generic standard 4-bar Horst-link enduro design (2.80 -> 2.22:1, 161.5 mm travel, 230x65 shock) (#90)
+  referenceFrame: 'Standard 4-Bar Horst-Link Enduro (29er, Size L)',
   hta_deg: SHARED_HTA_DEG,
   hta_rad: SHARED_HTA_RAD,
   forkMotionRatio: Math.sin(SHARED_HTA_RAD),
@@ -169,8 +170,9 @@ const FRAME_GEOMETRY_29ER_PRIMARY: HorstLinkPrimaryGeometry = {
 
 const FRAME_GEOMETRY_MULLET_PRIMARY: HorstLinkPrimaryGeometry = {
   wheelSetup: 'mullet',
-  referenceFrame: 'Santa Cruz Nomad V6 Size L (High flip-chip)',
-  hta_deg: SHARED_HTA_DEG, // Preserves fork frame baseline (Nomad V6 High = 63.8°)
+  // Generic standard 4-bar Horst-link enduro design (2.80 -> 2.22:1, 161.5 mm travel, 230x65 shock) (#90)
+  referenceFrame: 'Standard 4-Bar Horst-Link Enduro (Mullet, Size L)',
+  hta_deg: SHARED_HTA_DEG, // Preserves fork frame baseline
   hta_rad: SHARED_HTA_RAD,
   forkMotionRatio: Math.sin(SHARED_HTA_RAD),
   shockEyeToEye0_mm: SHARED_SHOCK_E2E0_MM,
@@ -186,7 +188,7 @@ const FRAME_GEOMETRY_MULLET_PRIMARY: HorstLinkPrimaryGeometry = {
   pShockUpper0: SHARED_P_SU0,
   rearWheelRadius_mm: 353.0, // [CALIBRATED ESTIMATE] 27.5" rear wheel (~19 mm smaller)
   frontWheelRadius_mm: 372.0,
-  wheelbase_mm: 1269.0, // [VERIFIED OEM] Nomad V6 Size L High
+  wheelbase_mm: 1269.0, // [CALIBRATED ESTIMATE] standard Size L mullet enduro wheelbase
   bbHeight_mm: 344.0,
   rockerAngleMin_rad: -1.02,
   rockerAngleMax_rad: 0.0,
