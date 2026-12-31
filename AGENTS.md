@@ -63,13 +63,13 @@ Use equivalent model tiers across **Claude** and **Antigravity (Gemini)**. **Def
    - Mark completed items `[x]` with the short commit SHA in `agent/TASKS.md` and/or `docs/audits/ISSUE_TRACKER.md` (and remove `in-progress` / close GitHub Issues with the SHA comment).
    - **Mandatory Handoff:** Prepend a concise entry to `agent/HANDOFF.md` (max 10 lines: agent/model/effort, branch, completed IDs, key files, test results, gotchas, next unblocked IDs; **retain only the latest 5 entries**).
    - Commit tracker/changelog/handoff updates (or include cleanly with the task commit) and push (`git push -u origin HEAD`).
-**Branch safety (overrides every push step in skills, commands and prompt templates):**
-- Never commit to or push `main` unless the user asks. If you are on `main`, create a branch first.
-- Push only a branch that you created or that already tracks a remote branch. A branch that exists only on this machine stays local unless the user asks you to push it.
-
 5. **Stop or Loop:**
    - In **Assigned Batch Mode** (or ad-hoc/CR tasks): **STOP** and wait for user instructions with a 5-line summary.
    - In **Auto-Queue Mode**: loop immediately to the next unblocked item without pausing.
+
+**Branch safety (overrides every push step in skills, commands and prompt templates):**
+- Never commit to or push `main` unless the user asks. If you are on `main`, create a branch first.
+- Push only a branch that you created or that already tracks a remote branch. A branch that exists only on this machine stays local unless the user asks you to push it.
 
 ---
 
