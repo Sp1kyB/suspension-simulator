@@ -8,7 +8,7 @@ import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import type * as THREE from 'three';
-import { useSimConfigStore } from '../store/useSimConfigStore';
+import { selectCadModels, selectStudioLook, useSimConfigStore } from '../store/useSimConfigStore';
 import { passivePlatformFor, playbackController } from '../telemetry/playbackController';
 import { CameraFramingRig } from './cameraFraming';
 import { useImperativeRigSync } from './hooks/useImperativeRigSync';
@@ -21,6 +21,7 @@ import {
 } from './rigs/CadSuspensionRigs';
 import { preloadCapraModel } from './rigs/CapraBike';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
+import { preloadHorstModel } from './rigs/HorstBike';
 import type { ProceduralRigHandle } from './rigs/rigTypes';
 import { ViewportErrorBoundary } from './ViewportErrorBoundary';
 
@@ -80,7 +81,8 @@ export function SceneContent({
   cutaway = false,
 }: SimViewportCanvasProps) {
   const viewportMode = useSimConfigStore((s) => s.viewportMode);
-  const realisticModels = useSimConfigStore((s) => s.realisticModels);
+  const cadModels = useSimConfigStore(selectCadModels);
+  const studio = useSimConfigStore(selectStudioLook);
   const platformId = useSimConfigStore((s) => s.tuning.platformId);
   const damperVariantId = useSimConfigStore((s) => s.tuning.damperVariantId);
   const wheelSetup = useSimConfigStore((s) => s.tuning.wheelSetup);
@@ -103,10 +105,10 @@ export function SceneContent({
   }, [perPlatformTuning, fittedShockId]);
 
   useEffect(() => {
-    if (realisticModels) {
+    if (cadModels) {
       preloadCadModels();
     }
-  }, [realisticModels]);
+  }, [cadModels]);
 
   const capraModel = useSimConfigStore((s) => s.capraModel);
   useEffect(() => {
@@ -115,8 +117,12 @@ export function SceneContent({
     }
   }, [capraModel]);
 
-  // The Capra shows the CAD fork and shock, whose metals need the studio reflections too
-  const studio = realisticModels || (capraModel && viewportMode === 'fullBike');
+  const horstModel = useSimConfigStore((s) => s.horstModel);
+  useEffect(() => {
+    if (horstModel) {
+      preloadHorstModel();
+    }
+  }, [horstModel]);
 
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);

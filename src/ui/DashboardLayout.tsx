@@ -23,8 +23,10 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
   const viewportMode = useSimConfigStore((s) => s.viewportMode);
   const realisticModels = useSimConfigStore((s) => s.realisticModels);
   const capraModel = useSimConfigStore((s) => s.capraModel);
+  const horstModel = useSimConfigStore((s) => s.horstModel);
   const setRealisticModels = useSimConfigStore((s) => s.setRealisticModels);
   const setCapraModel = useSimConfigStore((s) => s.setCapraModel);
+  const setHorstModel = useSimConfigStore((s) => s.setHorstModel);
   const rigMode = useSimConfigStore((s) => s.tuning.rigMode);
   const simulationMode = useSimConfigStore((s) => s.simulationMode);
   const platformId = useSimConfigStore((s) => s.tuning.platformId);
@@ -113,6 +115,15 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                     onClick={() => setCapraModel(!capraModel)}
                   >
                     Capra model (experimental)
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented__btn ${horstModel ? 'segmented__btn--active' : ''}`}
+                    aria-pressed={horstModel}
+                    title="Shows a detailed Horst-link bike in the Full Bike view, with the CAD fork and shock. Changes the look only, not the results."
+                    onClick={() => setHorstModel(!horstModel)}
+                  >
+                    Horst bike (experimental)
                   </button>
                 </div>
               </div>

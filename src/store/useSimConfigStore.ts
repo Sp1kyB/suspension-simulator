@@ -75,6 +75,8 @@ export interface SimConfigState {
   readonly realisticModels: boolean;
   /** Experimental Capra bike in the full-bike view. Appearance only; never part of a tuning. */
   readonly capraModel: boolean;
+  /** Experimental Horst-link bike in the full-bike view. Appearance only; never part of a tuning. */
+  readonly horstModel: boolean;
   readonly savedNonDynoRigMode: MechanicalRigMode;
   readonly weightUnit: WeightUnit;
   readonly trail: TrailRunConfig;
@@ -111,6 +113,7 @@ export interface SimConfigState {
   setViewportMode: (mode: ViewportMode) => void;
   setRealisticModels: (enabled: boolean) => void;
   setCapraModel: (enabled: boolean) => void;
+  setHorstModel: (enabled: boolean) => void;
   setRigMode: (rigMode: MechanicalRigMode) => void;
   setWeightUnit: (unit: WeightUnit) => void;
   setTrailScenario: (scenarioId: TrailScenarioId) => void;
@@ -185,6 +188,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   viewportMode: 'fullBike',
   realisticModels: false,
   capraModel: false,
+  horstModel: false,
   savedNonDynoRigMode: 'inFrame',
   weightUnit: 'kg',
   trail: {
@@ -445,7 +449,11 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   },
 
   setRealisticModels: (enabled) => set({ realisticModels: enabled }),
-  setCapraModel: (enabled) => set({ capraModel: enabled }),
+  // One bike at a time
+  setCapraModel: (enabled) =>
+    set(enabled ? { capraModel: true, horstModel: false } : { capraModel: false }),
+  setHorstModel: (enabled) =>
+    set(enabled ? { horstModel: true, capraModel: false } : { horstModel: false }),
 
   setRigMode: (rigMode) => {
     const state = get();
@@ -589,3 +597,11 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
     });
   },
 }));
+
+/** The CAD fork and shocks show with "Realistic models", and always on the full Horst bike. */
+export const selectCadModels = (s: SimConfigState): boolean =>
+  s.realisticModels || (s.horstModel && s.viewportMode === 'fullBike');
+
+/** Studio reflections, which the metals of every CAD model need. */
+export const selectStudioLook = (s: SimConfigState): boolean =>
+  selectCadModels(s) || (s.capraModel && s.viewportMode === 'fullBike');

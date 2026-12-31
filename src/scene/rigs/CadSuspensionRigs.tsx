@@ -25,7 +25,7 @@ import {
   useRef,
 } from 'react';
 import * as THREE from 'three';
-import { useSimConfigStore } from '../../store/useSimConfigStore';
+import { selectCadModels, useSimConfigStore } from '../../store/useSimConfigStore';
 import { FloatX2ProceduralRig, type FloatX2ProceduralRigProps } from './FloatX2ProceduralRig';
 import { Fox38ProceduralRig, type Fox38ProceduralRigProps } from './Fox38ProceduralRig';
 import {
@@ -55,7 +55,7 @@ export interface CadHostProps {
 
 /** True when the CAD model is wanted (switch or host) and this environment can load the files. */
 function useCadModels(forceCad: boolean): boolean {
-  const switchedOn = useSimConfigStore((s) => s.realisticModels);
+  const switchedOn = useSimConfigStore(selectCadModels);
   return (switchedOn || forceCad) && canLoadBrowserGlb();
 }
 
