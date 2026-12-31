@@ -8,6 +8,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The coil spring no longer disappears when the camera is close ([#117](https://github.com/Sp1kyB/suspension-simulator/issues/117)).
+- The Trail Run browser test samples past the flat stretch where the trail loops, so it no longer fails by chance.
+
+### Removed
+
+- The experimental CAD fork and shock models and the Capra bike model ([#119](https://github.com/Sp1kyB/suspension-simulator/pull/119), [#120](https://github.com/Sp1kyB/suspension-simulator/pull/120)) moved off `main`. They stay on the `feat/m7-realistic-models` branch, which carries the `2.2.x-alpha` versions and their notes.
+
 ### Changed
 
 - Rebound damping is lighter so shaft speeds match measured ride data: Fox 38 (GRIP2 and GRIP X2) at 0.6 of the old values, Float X2 at 0.7 and Super Deluxe Coil at about 0.77. Stock p95 rebound is now about 670 to 700 mm/s at the fork and 243 to 244 mm/s at the rear ([#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)).

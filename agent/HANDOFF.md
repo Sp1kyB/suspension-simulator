@@ -1,6 +1,12 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-su6ffh`
+- **Completed:** the owner asked for the experimental models to live on `feat/m7-realistic-models`, not `main`. Restored that branch at `62b0b0d` and reverted #119 and #120 here. Kept #118 and the #117 coil fix (`87673db`).
+- **Verification:** full unit suite, types, lint and build pass; browser tests run in CI on the pull request.
+- **Gotchas:** merging `main` into the experimental branch after this lands would delete the CAD models; keep the branch's side. To bring the models back to `main`, revert the reverts first.
+- **Next:** Milestone 7 pull requests target `feat/m7-realistic-models`.
+
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-9k8vf9`
 - **Completed:** real ride data review, documentation only. Logged #112, #113, #114 (PHY-11 to PHY-13).
 - **Key files:** `docs/audits/telemetry-review-v2.1.1.md`, `docs/audits/ISSUE_TRACKER.md`.
@@ -23,9 +29,3 @@
 - **Completed:** `v2.1.0` published; history split into `1.0.1` to `1.3.0` plus `2.0.0-alpha.1` and `beta.1`.
 - **Rule:** release titles are the version number only; each bug-fix wave gets its own version.
 - **Next:** from now on, release each fix as it merges.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pw16wr`
-- **Completed:** version `2.1.0` (not published); `v2.0.0` recorded as released; changelog lists every PR (#1–#107); PR template added.
-- **Rule:** each PR adds its notes under Unreleased in `CHANGELOG.md` and repeats them under Changelog in its description.
-- **Verification:** lint, typecheck, 515 unit tests, build and 8 browser tests pass.
-- **Next:** merge, then publish the `v2.1.0` release.
