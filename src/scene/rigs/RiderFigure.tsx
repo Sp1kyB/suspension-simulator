@@ -6,10 +6,14 @@
 
 import { forwardRef, useImperativeHandle, useMemo, useEffect } from 'react';
 import * as THREE from 'three';
+import { CAPRA_GRIP_MM, CAPRA_PEDALS_MM } from './capraPoses';
 
 export interface RiderFigureHandle {
-  /** Rider heave [m, up] and pitch [rad, nose-up] relative to the frame. */
-  applyPose(heave_m: number, pitch_rad: number, visible: boolean): void;
+  /**
+   * Rider heave [m, up] and pitch [rad, nose-up] relative to the frame. `onCapra` puts the feet
+   * and hands on that model's pedals and grips.
+   */
+  applyPose(heave_m: number, pitch_rad: number, visible: boolean, onCapra?: boolean): void;
 }
 
 export interface RiderFigureProps {
@@ -24,6 +28,12 @@ export const PEDALS = [
   { name: 'front', x: 0.135, y: -0.105, z: 0.11 },
   { name: 'rear', x: -0.135, y: 0.105, z: -0.11 },
 ] as const;
+/** The Capra's level cranks and its grips, from its CAD model. */
+export const CAPRA_PEDALS = [
+  { name: 'front', x: CAPRA_PEDALS_MM.crank / 1000, y: 0, z: CAPRA_PEDALS_MM.halfSpacing / 1000 },
+  { name: 'rear', x: -CAPRA_PEDALS_MM.crank / 1000, y: 0, z: -CAPRA_PEDALS_MM.halfSpacing / 1000 },
+] as const;
+export const CAPRA_GRIP_M = [CAPRA_GRIP_MM[0] / 1000, CAPRA_GRIP_MM[1] / 1000] as const;
 export const HAND_HALF_SPACING_M = 0.32;
 
 export const RIDER_LIMBS_M = { thigh: 0.45, shin: 0.45, upperArm: 0.32, forearm: 0.32 } as const;
@@ -112,6 +122,7 @@ function createRiderFigure(
     group.add(plate);
     return {
       side,
+      plate,
       foot: new THREE.Vector3(pedal.x, pedal.y, pedal.z),
       hip: new THREE.Vector3(),
       knee: new THREE.Vector3(),
@@ -153,9 +164,22 @@ function createRiderFigure(
     return out.set(riderX_m + c * dx - s * dy, ROTATION_Y_M + heave + s * dx + c * dy, 0);
   };
 
-  const applyPose = (heave_m: number, pitch_rad: number, visible: boolean) => {
+  let onCapraNow = false;
+  const applyPose = (heave_m: number, pitch_rad: number, visible: boolean, onCapra = false) => {
     group.visible = visible;
     if (!visible) return;
+    if (onCapra !== onCapraNow) {
+      onCapraNow = onCapra;
+      for (let i = 0; i < legs.length; i++) {
+        const pedal = (onCapra ? CAPRA_PEDALS : PEDALS)[i]!;
+        legs[i]!.foot.set(pedal.x, pedal.y, pedal.z);
+        legs[i]!.plate.position.copy(legs[i]!.foot);
+      }
+      for (const arm of arms) {
+        arm.hand.x = onCapra ? CAPRA_GRIP_M[0] : barCenter[0];
+        arm.hand.y = onCapra ? CAPRA_GRIP_M[1] : barCenter[1];
+      }
+    }
     posed(hip, HIP.x, HIP.y, heave_m, pitch_rad);
     posed(shoulder, SHOULDER.x, SHOULDER.y, heave_m, pitch_rad);
     posed(neck, HEAD.x, HEAD.y, heave_m, pitch_rad).sub(shoulder);

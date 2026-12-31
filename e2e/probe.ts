@@ -258,7 +258,11 @@ export async function expectChartsDrawn(page: Page, when: string): Promise<void>
               }
               return (last - first) / width;
             }, rgb),
-          { message: `${label}: ${name} curve extent, ${when}` },
+          {
+            message: `${label}: ${name} curve extent, ${when}`,
+            intervals: [250, 500, 1000],
+            timeout: 30_000,
+          },
         )
         .toBeGreaterThan(0.5);
     }

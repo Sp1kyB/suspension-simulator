@@ -13,9 +13,15 @@ import {
   CAPRA_SHOCK_MOUNT,
   type CapraPartPose,
   createCapraPose,
+  setCapraHoseMatrix,
   solveCapraPose,
 } from '../src/scene/rigs/capraKinematics';
-import { CAPRA_PIVOTS, CAPRA_POSES } from '../src/scene/rigs/capraPoses';
+import {
+  CAPRA_HOSE_MM,
+  CAPRA_PIVOTS,
+  CAPRA_POSES,
+  CAPRA_TYRE_RADIUS_MM,
+} from '../src/scene/rigs/capraPoses';
 import { FOX38_DIM, SHOCK_230X65_DIM } from '../src/scene/rigs/rigTypes';
 import { useSimConfigStore } from '../src/store/useSimConfigStore';
 import { playbackController } from '../src/telemetry/playbackController';
@@ -185,6 +191,17 @@ describe('Capra CAD fork and shock', () => {
       }
       scene.getObjectByName('clevis')!.add(named('clevis-eye', [E0[0] / 1000, E0[1] / 1000]));
       scene.getObjectByName('frontWheel')!.add(named('hub', [A_FRONT[0] / 1000, A_FRONT[1] / 1000]));
+      // The rear rim and tyre, and the lowest point of each tyre as modelled
+      const [ax, ay] = CAPRA_PIVOTS.axle0;
+      const rim = named('rearRim');
+      rim.add(
+        named('rim-axle', [ax / 1000, ay / 1000]),
+        named('rear-contact', [ax / 1000, (ay - CAPRA_TYRE_RADIUS_MM.rear) / 1000]),
+      );
+      scene.getObjectByName('rearWheel')!.add(rim);
+      scene
+        .getObjectByName('frontWheel')!
+        .add(named('front-contact', [A_FRONT[0] / 1000, (A_FRONT[1] - CAPRA_TYRE_RADIUS_MM.front) / 1000]));
     } else {
       const lower = named('lower');
       lower.add(
@@ -208,7 +225,11 @@ describe('Capra CAD fork and shock', () => {
     useSimConfigStore.getState().setCapraModel(false);
   });
 
-  async function mount(platformId: 'fox38' | 'floatX2' | 'superDeluxeCoil', capra = true) {
+  async function mount(
+    platformId: 'fox38' | 'floatX2' | 'superDeluxeCoil',
+    capra = true,
+    wheelSetup: '29er' | 'mullet' = 'mullet',
+  ) {
     useSimConfigStore.getState().setCapraModel(capra);
     const canvas: any = { width: 1, height: 1, style: {}, addEventListener() {}, removeEventListener() {} };
     const gl: any = {
@@ -228,16 +249,22 @@ describe('Capra CAD fork and shock', () => {
     let scene!: THREE.Scene;
     await act(async () => {
       scene = root
-        .render(<FullBikeEnduroRig ref={ref} {...getDefaultTuningForPlatform(platformId)} />)
+        .render(
+          <FullBikeEnduroRig
+            ref={ref}
+            {...getDefaultTuningForPlatform(platformId)}
+            wheelSetup={wheelSetup}
+          />,
+        )
         .getState().scene;
     });
-    const drive = (rearStroke_m: number, frontStroke_m: number) => {
+    const drive = (rearStroke_m: number, frontStroke_m: number, chassisPitch_rad = 0.1) => {
       const frame = playbackController.getFrameView();
       Object.assign(frame.bikePose, {
         rearStroke_m,
         frontStroke_m,
         chassisHeave_m: 0.2,
-        chassisPitch_rad: 0.1,
+        chassisPitch_rad,
       });
       ref.current!.applyPose(frame);
       scene.updateMatrixWorld(true);
@@ -261,6 +288,52 @@ describe('Capra CAD fork and shock', () => {
       expect(axleGap, `fork at step ${i}`).toBeLessThan(0.0005);
     }
     await bike.unmount();
+  });
+
+  it.each([
+    ['29er', 376],
+    ['mullet', 358],
+  ] as const)('fits the %s rear wheel and keeps both tyres on the ground (#130)', async (setup, radius) => {
+    const bike = await mount('floatX2', true, setup);
+    bike.drive(0, 0, 0);
+    const rear = bike.at('capra-bike', 'rear-contact');
+    expect(rear.distanceTo(bike.at('capra-bike', 'rim-axle'))).toBeCloseTo(radius / 1000, 6);
+    // Flat ground at the chassis heave of 0.2 m
+    expect(rear.y).toBeCloseTo(0.2, 3);
+    expect(bike.at('capra-bike', 'front-contact').y).toBeCloseTo(0.2, 3);
+    await bike.unmount();
+  });
+
+  it.each(['29er', 'mullet'] as const)(
+    'keeps the rider\'s feet on the Capra pedals, %s (#124)',
+    async (setup) => {
+      const bike = await mount('floatX2', true, setup);
+      for (const stroke of [0, 0.03]) {
+        bike.drive(stroke, stroke);
+        const root = bike.scene.getObjectByName('capra-bike')!;
+        // Level cranks, 170 mm each way, platforms 150 mm out (build_capra.py)
+        for (const [foot, side] of [['front', 1], ['rear', -1]] as const) {
+          const pedal = root.localToWorld(new THREE.Vector3(side * 0.17, 0, side * 0.15));
+          const at = bike.scene.getObjectByName(`rider-foot-${foot}`)!.getWorldPosition(new THREE.Vector3());
+          expect(at.distanceTo(pedal), foot).toBeLessThan(0.001);
+        }
+      }
+      await bike.unmount();
+    },
+  );
+
+  it('stretches the brake hose from the crown to the moving caliper (#136)', () => {
+    const [ux, uy] = [-Math.cos((64 * Math.PI) / 180), Math.sin((64 * Math.PI) / 180)];
+    for (const stroke of [0, 0.05, FOX38_DIM.maxStroke_m]) {
+      const matrix = new THREE.Matrix4();
+      setCapraHoseMatrix(matrix.elements, stroke);
+      const moved = (along_mm: number) => {
+        const rest = new THREE.Vector3(ux * along_mm, uy * along_mm, 0).divideScalar(1000);
+        return rest.clone().applyMatrix4(matrix).sub(rest);
+      };
+      expect(moved(CAPRA_HOSE_MM.top).length()).toBeLessThan(1e-4);
+      expect(moved(CAPRA_HOSE_MM.bottom).distanceTo(new THREE.Vector3(ux, uy, 0).multiplyScalar(stroke))).toBeLessThan(1e-4);
+    }
   });
 
   it('puts the fork crown on the steerer axis at the foot of the head tube', () => {
@@ -319,9 +392,18 @@ describe('Capra model file', () => {
     ).process.getBuiltinModule('node:fs');
     const bytes = fs.readFileSync(new URL('../public/models/capra-mx-m.glb', import.meta.url));
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const { nodes } = JSON.parse(
+    const { nodes, meshes, accessors } = JSON.parse(
       new TextDecoder().decode(bytes.subarray(20, 20 + view.getUint32(12, true))),
-    ) as { nodes: { name: string; children?: number[] }[] };
+    ) as {
+      nodes: { name: string; children?: number[]; mesh?: number }[];
+      meshes: { primitives: { attributes: { POSITION: number } }[] }[];
+      accessors: { min: number[]; max: number[] }[];
+    };
+    const bounds = (name: string) => {
+      const mesh = meshes[nodes.find((n) => n.name === name)!.mesh!]!;
+      const { min, max } = accessors[mesh.primitives[0]!.attributes.POSITION]!;
+      return new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max));
+    };
     const childNames = (name: string) =>
       nodes.find((n) => n.name === name)!.children!.map((i) => nodes[i]!.name);
 
@@ -332,5 +414,17 @@ describe('Capra model file', () => {
     expect(childNames('forkLower')).toContain('forkLower_0');
     expect(childNames('clevis')).toContain('clevis_0');
     expect(nodes.map((n) => n.name)).toContain('simpleForkUpper');
+    // The 29er rear wheel is this node scaled up
+    expect(childNames('rearWheel')).toContain('rearRim');
+
+    // #136: the caliper body sits wholly behind the left fork leg, whose back face is 22 mm behind
+    // the CAD fork's axis, and astride the rotor; the hose reaches it
+    const caliper = bounds('forkLower_0');
+    const centre = caliper.getCenter(new THREE.Vector3());
+    const ahead =
+      (centre.x * 1000 - CAPRA_FORK_MOUNT.x) * Math.cos(CAPRA_FORK_MOUNT.angle) +
+      (centre.y * 1000 - CAPRA_FORK_MOUNT.y) * Math.sin(CAPRA_FORK_MOUNT.angle);
+    expect(ahead).toBeLessThan(-22 - 17);
+    expect(bounds('frontHose_0').intersectsBox(caliper)).toBe(true);
   });
 });

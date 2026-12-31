@@ -12,6 +12,14 @@ export const CAPRA_PIVOTS = {
   frontAxle0: [788.52, 30.00],
 } as const;
 
+/** Tyre outer radius as modelled, a mullet. */
+export const CAPRA_TYRE_RADIUS_MM = { front: 376, rear: 358 } as const;
+/** Level cranks: pedal spindles fore and aft of the BB, and out from the centreline. */
+export const CAPRA_PEDALS_MM = { crank: 170, halfSpacing: 150 } as const;
+export const CAPRA_GRIP_MM = [445.3, 718.3] as const;
+/** Front brake hose: how far up the fork axis its fixed end and its caliper end sit. */
+export const CAPRA_HOSE_MM = { top: 259.30, bottom: -238.70 } as const;
+
 /** Unit vector the fork lowers slide along as the fork compresses. */
 export const CAPRA_FORK_UP = [-0.438371, 0.898794] as const;
 export const CAPRA_BB_HEIGHT_MM = 346.0;

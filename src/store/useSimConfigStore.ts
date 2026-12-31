@@ -77,6 +77,8 @@ export interface SimConfigState {
   readonly capraModel: boolean;
   /** Experimental Horst-link bike in the full-bike view. Appearance only; never part of a tuning. */
   readonly horstModel: boolean;
+  /** Textured dirt under the bike instead of the grid floor. Appearance only; never part of a tuning. */
+  readonly realisticGround: boolean;
   readonly savedNonDynoRigMode: MechanicalRigMode;
   readonly weightUnit: WeightUnit;
   readonly trail: TrailRunConfig;
@@ -114,6 +116,7 @@ export interface SimConfigState {
   setRealisticModels: (enabled: boolean) => void;
   setCapraModel: (enabled: boolean) => void;
   setHorstModel: (enabled: boolean) => void;
+  setRealisticGround: (enabled: boolean) => void;
   setRigMode: (rigMode: MechanicalRigMode) => void;
   setWeightUnit: (unit: WeightUnit) => void;
   setTrailScenario: (scenarioId: TrailScenarioId) => void;
@@ -189,6 +192,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   realisticModels: false,
   capraModel: false,
   horstModel: false,
+  realisticGround: false,
   savedNonDynoRigMode: 'inFrame',
   weightUnit: 'kg',
   trail: {
@@ -452,6 +456,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   // One bike at a time
   setCapraModel: (enabled) =>
     set(enabled ? { capraModel: true, horstModel: false } : { capraModel: false }),
+  setRealisticGround: (enabled) => set({ realisticGround: enabled }),
   setHorstModel: (enabled) =>
     set(enabled ? { horstModel: true, capraModel: false } : { horstModel: false }),
 

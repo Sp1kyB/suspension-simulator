@@ -7,7 +7,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { clampNumber, RIG_PALETTE, SHOCK_230X65_DIM, type ProceduralRigHandle } from './rigTypes';
+import { clampNumber, oRingStroke_m, RIG_PALETTE, SHOCK_230X65_DIM, type ProceduralRigHandle } from './rigTypes';
 
 export interface FloatX2ProceduralRigProps {
   readonly volumeTokens: number;
@@ -40,6 +40,7 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
   ) {
     const lowerShaftGroupRef = useRef<THREE.Group | null>(null);
     const tokenMeshRef = useRef<THREE.InstancedMesh | null>(null);
+    const oRingRef = useRef<THREE.Group | null>(null);
     const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
     const lastBottomOutRef = useRef(false);
 
@@ -68,7 +69,7 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
       // Inner Kashima damper body (translates +stroke_m with lower eyelet)
       const innerBody = new THREE.CylinderGeometry(0.0175, 0.0175, 0.096, 28);
       const lowerHead = new THREE.CylinderGeometry(0.0185, 0.0155, 0.022, 24);
-      const sagORing = new THREE.TorusGeometry(0.018, 0.0022, 10, 24);
+      const sagORing = new THREE.TorusGeometry(0.019, 0.0025, 10, 24);
       const bumper = new THREE.CylinderGeometry(0.018, 0.0195, 0.013, 22);
 
       // Dials
@@ -204,10 +205,23 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
     useImperativeHandle(
       ref,
       () => ({
-        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+        applyState(
+          stroke_m: number,
+          _shaftVel_mps: number,
+          bottomOutActive: boolean,
+          travelMark_m = stroke_m,
+        ) {
           const clampedStroke = clampNumber(stroke_m, -0.008, SHOCK_230X65_DIM.maxStroke_m + 0.004);
           if (lowerShaftGroupRef.current) {
             lowerShaftGroupRef.current.position.y = clampedStroke;
+          }
+          if (oRingRef.current) {
+            // On the moving body, so it slides down it by as far as the sleeve seal has pushed it
+            oRingRef.current.position.y = -oRingStroke_m(
+              stroke_m,
+              travelMark_m,
+              SHOCK_230X65_DIM.maxStroke_m,
+            );
           }
           if (bottomOutActive !== lastBottomOutRef.current && bottomOutMatRef.current) {
             lastBottomOutRef.current = bottomOutActive;
@@ -358,12 +372,14 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
             material={materials.kashima}
             position={[0, -0.168, 0]}
           />
-          <mesh
-            geometry={geometries.sagORing}
-            material={materials.rubber}
-            position={[0, -0.164, 0]}
-            rotation={[Math.PI * 0.5, 0, 0]}
-          />
+          <group ref={oRingRef} name="float-x2-sag-oring">
+            <mesh
+              geometry={geometries.sagORing}
+              material={materials.rubber}
+              position={[0, -0.1605, 0]}
+              rotation={[Math.PI * 0.5, 0, 0]}
+            />
+          </group>
           <mesh
             geometry={geometries.bumper}
             material={materials.bottomOut}

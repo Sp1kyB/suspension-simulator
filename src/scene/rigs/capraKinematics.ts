@@ -4,7 +4,14 @@
  * Appearance only; nothing here feeds the physics.
  */
 
-import { CAPRA_FORK_UP, CAPRA_PIVOTS, CAPRA_POSES } from './capraPoses';
+import type { WheelSetupId } from '../../types/contracts';
+import {
+  CAPRA_FORK_UP,
+  CAPRA_HOSE_MM,
+  CAPRA_PIVOTS,
+  CAPRA_POSES,
+  CAPRA_TYRE_RADIUS_MM,
+} from './capraPoses';
 import { FOX38_DIM } from './rigTypes';
 
 /** A point p of a part at rest moves to rot(p, angle) + (x, y). Lengths in mm, angle in rad. */
@@ -134,4 +141,38 @@ export function solveCapraPose(
   setSlide(out.forkLower, forkX, forkY);
   setSlide(out.frontWheel, forkX, forkY);
   return out;
+}
+
+/**
+ * How the model stands on the ground with each wheel setup. It is modelled as a mullet; on a 29er
+ * the rear rim and tyre grow to the front's size and the bike tips nose-down to keep both tyres on
+ * the ground.
+ */
+export function getCapraStance(wheelSetup: WheelSetupId) {
+  const { front, rear: modelled } = CAPRA_TYRE_RADIUS_MM;
+  const rear = wheelSetup === 'mullet' ? modelled : front;
+  const { axle0, frontAxle0 } = CAPRA_PIVOTS;
+  const bbFront = front - frontAxle0[1];
+  const pitch_rad = (bbFront - (rear - axle0[1])) / (frontAxle0[0] - axle0[0]);
+  return {
+    bbHeight_mm: bbFront - frontAxle0[0] * pitch_rad,
+    pitch_rad,
+    rearRimScale: rear / modelled,
+  };
+}
+
+/**
+ * Stretches the lower front brake hose, as a 4x4 column-major matrix: its top stays at the crown
+ * and its end rides up the fork axis with the caliper, the points between in proportion.
+ */
+export function setCapraHoseMatrix(elements: number[], frontStroke_m: number): void {
+  const [ux, uy] = CAPRA_FORK_UP;
+  const top_m = CAPRA_HOSE_MM.top / 1000;
+  const k = frontStroke_m / (top_m - CAPRA_HOSE_MM.bottom / 1000);
+  elements[0] = 1 - ux * ux * k;
+  elements[1] = -uy * ux * k;
+  elements[4] = -ux * uy * k;
+  elements[5] = 1 - uy * uy * k;
+  elements[12] = ux * k * top_m;
+  elements[13] = uy * k * top_m;
 }

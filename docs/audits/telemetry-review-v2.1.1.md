@@ -124,6 +124,24 @@ Each phase is one pull request. Behaviour changes are a `MINOR` release under [V
 4. **Travel use (#103).** After rebound is settled, repeat the travel comparison, then decide between calibrating the rider constants and making the courses harsher.
 5. **Re-run this comparison** after each phase and record the new figures here.
 
+## Re-check after `#138` split rebound retune (`T-03`, 2026-12-31)
+
+Retuned with owner-approved Option A (`#138`) to eliminate post-landing top-out on `bigDrop` (`0 ms` on all 4 damper pairs, restoring full-integral GRIP2 pogo separation) while keeping rear `p95` rebound inside the S1 band `[240, 248] mm/s` and front `p95` in `[550, 620] mm/s`:
+
+| Setup (75 kg, 7.5 m/s, 5 courses pooled) | Fork travel p95 / max | Fork comp p95 / p99.9 | Fork reb p95 / p99.9 | Shock travel p95 / max | Shock comp p95 / p99.9 | Shock reb p95 / p99.9 |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `fox38/gripX2 + floatX2` | `38% / 67%` | `747 / 2056` | `560 / 933` | `54% / 76%` | `415 / 2035` | `242 / 479` |
+| `fox38/gripX2 + superDeluxeCoil` | `38% / 66%` | `735 / 2084` | `554 / 868` | `58% / 87%` | `423 / 2081` | `246 / 461` |
+| `fox38/grip2 + floatX2` | `38% / 68%` | `836 / 2226` | `589 / 941` | `54% / 77%` | `415 / 2042` | `243 / 480` |
+| `fox38/grip2 + superDeluxeCoil` | `38% / 68%` | `830 / 2272` | `581 / 876` | `58% / 87%` | `423 / 2073` | `247 / 462` |
+
+## Follow-up dataset search (`T-07`, `#114`, 2026-12-31)
+
+- Searched GitHub and Zenodo for a second public enduro/downhill rear-shock CSV telemetry dataset beyond `sghctoma/sst` (`S1`).
+- No second like-for-like dataset was found (`nathancrz/MTB-telemetry` remains the only other indexed repo with rear-shock CSVs, and is a 130 mm trail bike).
+- Zenodo `15882317` returned no matching MTB suspension record via web search.
+- `#114` stays `blocked` until a second rear-shock dataset is sourced or the S2 author grants permission to reuse/extend their data.
+
 ## Not found or not read
 
 - No open dyno curves for GRIP2, GRIP X2, Float X2 or Super Deluxe Coil.

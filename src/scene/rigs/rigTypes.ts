@@ -6,7 +6,13 @@
 import type {} from '@react-three/fiber';
 
 export interface ProceduralRigHandle {
-  applyState(stroke_m: number, shaftVel_mps: number, bottomOutActive: boolean): void;
+  applyState(
+    stroke_m: number,
+    shaftVel_mps: number,
+    bottomOutActive: boolean,
+    /** Furthest stroke of the run: where the sag O-ring has been left. */
+    travelMark_m?: number,
+  ): void;
 }
 
 export const RIG_PALETTE = {
@@ -49,4 +55,9 @@ export const SHOCK_230X65_DIM = {
 
 export function clampNumber(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
+}
+
+/** Stroke at which the sag O-ring sits: never behind the seal that pushes it, never past the end. */
+export function oRingStroke_m(stroke_m: number, travelMark_m: number, maxStroke_m: number): number {
+  return clampNumber(travelMark_m > stroke_m ? travelMark_m : stroke_m, 0, maxStroke_m);
 }

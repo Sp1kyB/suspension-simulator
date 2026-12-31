@@ -3,6 +3,9 @@
  * Drawn from sampleTerrainInto, the same filtered profile the solver and the graph use, in true
  * metres. The strip for the whole course is built once per trail, speed and wheel setup; playback
  * only slides it (zero React commits, zero per-frame allocations).
+ *
+ * Two looks: the plain floor with a mesh grid (cross lines plus longitudinal lines that follow the
+ * profile), or, with "Realistic ground", a procedural dirt trail without the grid.
  */
 
 import { useEffect, useImperativeHandle, useMemo, type Ref } from 'react';
@@ -12,6 +15,7 @@ import { getFrameGeometry } from '../physics/constants/frameGeometry';
 import { sampleTerrainInto } from '../physics/tracks/scenarios';
 import type { ActiveTrailContext } from '../telemetry/playbackController';
 import type { WheelSetupId } from '../types/contracts';
+import { createGroundTexture, GROUND_TILE_M } from './groundTexture';
 
 const BEHIND_M = 5;
 const AHEAD_M = 8;
@@ -21,8 +25,15 @@ const STEP_M = 0.002;
 /** Samples this close to a straight line are not given their own slice of the drawn mesh. */
 const TOLERANCE_M = 0.0004;
 const MAX_SLICE_M = 0.5;
-const CROSS_LINE_SPACING_M = 0.5;
+const CROSS_LINE_SPACING_M = 0.25;
 const LINE_EVERY = Math.round(CROSS_LINE_SPACING_M / STEP_M);
+const LANE_SPACING_M = 0.5;
+/** Longitudinal grid lines, both edges and the wheel track included. */
+const LANES = (2 * HALF_WIDTH_M) / LANE_SPACING_M + 1;
+/** A cross line is drawn lane by lane: software WebGL drops a whole line that passes behind the camera. */
+const CROSS_VERTICES = (LANES - 1) * 2;
+/** Keeps grid lines clear of the surface they lie on [m]. */
+const LINE_LIFT_M = 0.002;
 const CAMERA_AVERAGE_M = 2;
 /** Only this stretch around the bike is drawn: the whole course is far more than the view holds. */
 const DRAWN_BEHIND_M = 5;
@@ -36,6 +47,10 @@ export function getFrontAxleX_m(wheelSetup: WheelSetupId): number {
 export interface TerrainFloorHandle {
   readonly group: THREE.Group;
   readonly surface: THREE.Mesh;
+  readonly crossLines: THREE.LineSegments;
+  readonly laneLines: THREE.LineSegments;
+  /** Swap the gridded floor for the textured dirt trail, or back. */
+  setRealistic(realistic: boolean): void;
   /**
    * Show the terrain under the bike at playhead `time_s`, or hide it when there is none.
    * Returns the height the camera should follow [m] (0 when hidden).
@@ -73,15 +88,27 @@ function simplifyProfile(heights: Float64Array): number[] {
 
 export function createTerrainFloor(): TerrainFloorHandle {
   // Lambert: the floor fills much of the view, and software WebGL pays for every pixel
-  const surfaceMaterial = new THREE.MeshLambertMaterial({ color: '#1b2531' });
-  const lineMaterial = new THREE.LineBasicMaterial({ color: '#33475d' });
+  // Offset backwards so the grid lines do not flicker into the surface at the camera's low angle
+  const surfaceMaterial = new THREE.MeshLambertMaterial({
+    color: '#22303f',
+    polygonOffset: true,
+    polygonOffsetFactor: 1,
+    polygonOffsetUnits: 1,
+  });
+  const crossMaterial = new THREE.LineBasicMaterial({ color: '#5f86ad' });
+  const laneMaterial = new THREE.LineBasicMaterial({ color: '#8fbbe6' });
+  /** Made on first use: most sessions never switch it on. */
+  let groundMaterial: THREE.MeshLambertMaterial | null = null;
   const surface = new THREE.Mesh(new THREE.BufferGeometry(), surfaceMaterial);
   surface.name = 'terrain-surface';
-  const lines = new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial);
+  const crossLines = new THREE.LineSegments(new THREE.BufferGeometry(), crossMaterial);
+  crossLines.name = 'terrain-cross-lines';
+  const laneLines = new THREE.LineSegments(new THREE.BufferGeometry(), laneMaterial);
+  laneLines.name = 'terrain-lane-lines';
   const group = new THREE.Group();
   group.name = 'terrain-floor';
   group.visible = false;
-  group.add(surface, lines);
+  group.add(surface, crossLines, laneLines);
 
   let key = '';
   /** Distance along the course of each drawn slice. */
@@ -107,34 +134,54 @@ export function createTerrainFloor(): TerrainFloorHandle {
 
     const kept = simplifyProfile(heights);
     const positions = new Float32Array(kept.length * 6);
+    const uvs = new Float32Array(kept.length * 4);
     const indices = new Uint32Array((kept.length - 1) * 6);
+    const lanePositions = new Float32Array(kept.length * LANES * 3);
+    const laneIndices = new Uint32Array((kept.length - 1) * LANES * 2);
     sliceX = new Float64Array(kept.length);
     kept.forEach((i, j) => {
       const x = frontX_m - BEHIND_M + i * STEP_M;
       const y = heights[i]!;
       sliceX[j] = x - frontX_m;
       positions.set([x, y, -HALF_WIDTH_M, x, y, HALF_WIDTH_M], j * 6);
+      const u = (i * STEP_M) / GROUND_TILE_M;
+      uvs.set([u, 0, u, 1], j * 4);
+      for (let k = 0; k < LANES; k++) {
+        lanePositions.set([x, y + LINE_LIFT_M, -HALF_WIDTH_M + k * LANE_SPACING_M], (j * LANES + k) * 3);
+      }
       if (j < kept.length - 1) {
         const a = j * 2;
         // Wound to face up
         indices.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], j * 6);
+        for (let k = 0; k < LANES; k++) {
+          const b = j * LANES + k;
+          laneIndices.set([b, b + LANES], (j * LANES + k) * 2);
+        }
       }
     });
     const linePositions: number[] = [];
     for (let i = 0; i < count; i += LINE_EVERY) {
       const x = frontX_m - BEHIND_M + i * STEP_M;
-      const y = heights[i]! + 0.002;
-      linePositions.push(x, y, -HALF_WIDTH_M, x, y, HALF_WIDTH_M);
+      const y = heights[i]! + LINE_LIFT_M;
+      for (let k = 0; k < LANES - 1; k++) {
+        const z = -HALF_WIDTH_M + k * LANE_SPACING_M;
+        linePositions.push(x, y, z, x, y, z + LANE_SPACING_M);
+      }
     }
 
     surface.geometry.dispose();
     surface.geometry = new THREE.BufferGeometry();
     surface.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    surface.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
     surface.geometry.setIndex(new THREE.BufferAttribute(indices, 1));
     surface.geometry.computeVertexNormals();
-    lines.geometry.dispose();
-    lines.geometry = new THREE.BufferGeometry();
-    lines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+    crossLines.geometry.dispose();
+    crossLines.geometry = new THREE.BufferGeometry();
+    crossLines.geometry.setAttribute('position', new THREE.Float32BufferAttribute(linePositions, 3));
+    laneLines.geometry.dispose();
+    laneLines.geometry = new THREE.BufferGeometry();
+    laneLines.geometry.setAttribute('position', new THREE.BufferAttribute(lanePositions, 3));
+    laneLines.geometry.setIndex(new THREE.BufferAttribute(laneIndices, 1));
   };
 
   /** Mean height over d ± 2 m: a function of time only, so scrubbing and playback match. */
@@ -170,12 +217,28 @@ export function createTerrainFloor(): TerrainFloorHandle {
     const lineAt = (d: number) =>
       Math.max(0, Math.round((d + BEHIND_M) / CROSS_LINE_SPACING_M));
     const firstLine = lineAt(d_m - DRAWN_BEHIND_M);
-    lines.geometry.setDrawRange(firstLine * 2, (lineAt(d_m + DRAWN_AHEAD_M) - firstLine) * 2);
+    laneLines.geometry.setDrawRange(first * LANES * 2, (last - first + 1) * LANES * 2);
+    crossLines.geometry.setDrawRange(
+      firstLine * CROSS_VERTICES,
+      (lineAt(d_m + DRAWN_AHEAD_M) - firstLine) * CROSS_VERTICES,
+    );
   };
 
   return {
     group,
     surface,
+    crossLines,
+    laneLines,
+    setRealistic(realistic) {
+      if (realistic && !groundMaterial) {
+        groundMaterial = new THREE.MeshLambertMaterial({
+          map: createGroundTexture(2 * HALF_WIDTH_M),
+        });
+      }
+      surface.material = realistic ? groundMaterial! : surfaceMaterial;
+      crossLines.visible = !realistic;
+      laneLines.visible = !realistic;
+    },
     update(context, time_s) {
       group.visible = context !== null;
       if (!context) {
@@ -194,16 +257,27 @@ export function createTerrainFloor(): TerrainFloorHandle {
     },
     dispose() {
       surface.geometry.dispose();
-      lines.geometry.dispose();
+      crossLines.geometry.dispose();
+      laneLines.geometry.dispose();
       surfaceMaterial.dispose();
-      lineMaterial.dispose();
+      crossMaterial.dispose();
+      laneMaterial.dispose();
+      groundMaterial?.map?.dispose();
+      groundMaterial?.dispose();
     },
   };
 }
 
-export function TerrainFloor({ ref }: { readonly ref: Ref<TerrainFloorHandle> }) {
+export function TerrainFloor({
+  ref,
+  realistic = false,
+}: {
+  readonly ref: Ref<TerrainFloorHandle>;
+  readonly realistic?: boolean;
+}) {
   const floor = useMemo(createTerrainFloor, []);
   useImperativeHandle(ref, () => floor, [floor]);
+  useEffect(() => floor.setRealistic(realistic), [floor, realistic]);
   useEffect(() => () => floor.dispose(), [floor]);
   return <primitive object={floor.group} />;
 }

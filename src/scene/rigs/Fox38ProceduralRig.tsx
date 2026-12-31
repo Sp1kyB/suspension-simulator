@@ -7,7 +7,7 @@
 
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react';
 import * as THREE from 'three';
-import { clampNumber, FOX38_DIM, RIG_PALETTE, type ProceduralRigHandle } from './rigTypes';
+import { clampNumber, oRingStroke_m, FOX38_DIM, RIG_PALETTE, type ProceduralRigHandle } from './rigTypes';
 
 export interface Fox38ProceduralRigProps {
   readonly damperVariantId: 'grip2' | 'gripX2';
@@ -29,6 +29,8 @@ const PISTON_BASE_Y_M = -0.21;
 const AIR_SHAFT_LEN_M = 0.34;
 const BOTTOM_OUT_RING_Y_M = -0.222;
 const LOWER_LEG_TOP_Y_M = -0.228;
+/** Sag O-ring at top-out: resting on the bottom-out cue above the wiper seal. */
+const SAG_ORING_Y_M = -0.201;
 const LOWER_LEG_LEN_M = FOX38_DIM.axleToCrown0_m + LOWER_LEG_TOP_Y_M - 0.005;
 // Flattened brake arch: clears the 372 mm tyre below it and the crown at 170 mm of travel
 const ARCH_CENTRE_Y_M = -0.252;
@@ -59,6 +61,7 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
     const lowerGroupRef = useRef<THREE.Group | null>(null);
     const pistonGroupRef = useRef<THREE.Group | null>(null);
     const tokenMeshRef = useRef<THREE.InstancedMesh | null>(null);
+    const oRingRef = useRef<THREE.Group | null>(null);
     const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
     const currentStrokeRef = useRef(0);
     const lastBottomOutRef = useRef(false);
@@ -246,12 +249,20 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
     useImperativeHandle(
       ref,
       () => ({
-        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+        applyState(
+          stroke_m: number,
+          _shaftVel_mps: number,
+          bottomOutActive: boolean,
+          travelMark_m = stroke_m,
+        ) {
           const clampedStroke = clampNumber(stroke_m, -0.015, FOX38_DIM.maxStroke_m + 0.01);
           currentStrokeRef.current = clampedStroke;
 
           if (lowerGroupRef.current) {
             lowerGroupRef.current.position.y = clampedStroke;
+          }
+          if (oRingRef.current) {
+            oRingRef.current.position.y = oRingStroke_m(stroke_m, travelMark_m, FOX38_DIM.maxStroke_m);
           }
           if (pistonGroupRef.current) {
             pistonGroupRef.current.position.y = PISTON_BASE_Y_M + clampedStroke;
@@ -400,6 +411,16 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
           </group>
         </group>
 
+        {/* Sag O-ring: stays on the stanchion where the seal last pushed it */}
+        <group ref={oRingRef} name="fox38-sag-oring">
+          <mesh
+            geometry={geometries.sagORing}
+            material={materials.rubber}
+            position={[0, SAG_ORING_Y_M, legX]}
+            rotation={[Math.PI * 0.5, 0, 0]}
+          />
+        </group>
+
         {/* Lower Assembly: Translates +stroke_m along local +Y in applyState() */}
         <group ref={lowerGroupRef} name="fox38-lowers">
           {/* Left & Right Orange Lowers */}
@@ -436,13 +457,7 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
             position={[0, LOWER_LEG_TOP_Y_M + 0.006, legX]}
           />
 
-          {/* Sag O-Ring & MCU Bottom-Out Cue */}
-          <mesh
-            geometry={geometries.sagORing}
-            material={materials.rubber}
-            position={[0, LOWER_LEG_TOP_Y_M + 0.017, legX]}
-            rotation={[Math.PI * 0.5, 0, 0]}
-          />
+          {/* MCU Bottom-Out Cue */}
           <mesh
             geometry={geometries.bottomOutRing}
             material={materials.bottomOut}

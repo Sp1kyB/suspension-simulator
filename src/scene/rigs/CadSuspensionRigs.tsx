@@ -30,6 +30,7 @@ import { FloatX2ProceduralRig, type FloatX2ProceduralRigProps } from './FloatX2P
 import { Fox38ProceduralRig, type Fox38ProceduralRigProps } from './Fox38ProceduralRig';
 import {
   clampNumber,
+  oRingStroke_m,
   FOX38_DIM,
   RIG_PALETTE,
   SHOCK_230X65_DIM,
@@ -219,6 +220,7 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps & 
     const tokenMeshRef = useRef<THREE.InstancedMesh | null>(null);
     const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
     const lastBottomOutRef = useRef(false);
+    const oRingRef = useRef<THREE.Group | null>(null);
 
     const overlayGeos = useMemo(() => {
       const token = new THREE.CylinderGeometry(0.0132, 0.0128, FORK_TOKEN_HEIGHT_M * 0.86, 18);
@@ -312,13 +314,21 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps & 
     useImperativeHandle(
       ref,
       () => ({
-        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+        applyState(
+          stroke_m: number,
+          _shaftVel_mps: number,
+          bottomOutActive: boolean,
+          travelMark_m = stroke_m,
+        ) {
           const clamped = clampNumber(stroke_m, -0.015, FOX38_DIM.maxStroke_m + 0.01);
           if (lowerNodeRef.current) {
             lowerNodeRef.current.position.y = clamped;
           }
           if (lowerOverlayRef.current) {
             lowerOverlayRef.current.position.y = clamped;
+          }
+          if (oRingRef.current) {
+            oRingRef.current.position.y = oRingStroke_m(stroke_m, travelMark_m, FOX38_DIM.maxStroke_m);
           }
           if (pistonGroupRef.current) {
             pistonGroupRef.current.position.y = FORK_PISTON_BASE_Y_M + clamped;
@@ -388,14 +398,18 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps & 
           rotation={[Math.PI * 0.5, 0, 0]}
         />
 
-        {/* Functional lower overlays: sag O-ring, emissive bottom-out cue */}
-        <group ref={lowerOverlayRef}>
+        {/* Sag O-ring: stays on the stanchion where the seal last pushed it */}
+        <group ref={oRingRef} name="fox38-sag-oring">
           <mesh
             geometry={overlayGeos.sagORing}
             material={overlayMats.rubber}
             position={[legX, FORK_CAD_SEAL_TOP_Y_M + 0.0145, legZ]}
             rotation={[Math.PI * 0.5, 0, 0]}
           />
+        </group>
+
+        {/* Emissive bottom-out cue, riding the lowers */}
+        <group ref={lowerOverlayRef}>
           <mesh
             geometry={overlayGeos.bottomOutRing}
             material={overlayMats.bottomOut}
@@ -433,6 +447,7 @@ const X2_MAX_TOKENS = 4;
 const X2_TOKEN_HEIGHT_M = 0.011;
 const X2_TOKEN_TOP_Y_M = -0.125;
 const X2_CAN_TOP_Y_M = -0.1129; // measured air can lip in float-x2.glb
+const X2_ORING_Y_M = X2_CAN_TOP_Y_M + 0.0067; // on the Kashima body, just above the lip cue
 
 const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps & CadHostProps>(
   function FloatX2CadInner(
@@ -458,12 +473,14 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
     const tokenMeshRef = useRef<THREE.InstancedMesh | null>(null);
     const bottomOutMatRef = useRef<THREE.MeshStandardMaterial | null>(null);
     const lastBottomOutRef = useRef(false);
+    const oRingRef = useRef<THREE.Group | null>(null);
 
     const overlayGeos = useMemo(() => {
       const tokenRing = new THREE.TorusGeometry(0.0252, 0.004, 10, 22);
       const bottomOutRing = new THREE.TorusGeometry(0.0208, 0.0022, 10, 36);
       const tokenPip = new THREE.BoxGeometry(0.007, 0.007, 0.007);
-      return { tokenRing, bottomOutRing, tokenPip };
+      const sagORing = new THREE.TorusGeometry(0.0213, 0.0024, 10, 36);
+      return { tokenRing, bottomOutRing, tokenPip, sagORing };
     }, []);
 
     const overlayMats = useMemo(() => {
@@ -479,7 +496,12 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
         emissive: RIG_PALETTE.zeroColor,
         emissiveIntensity: 0,
       });
-      return { foxOrange, bottomOut };
+      const rubber = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.rubberDark,
+        metalness: 0.05,
+        roughness: 0.85,
+      });
+      return { foxOrange, bottomOut, rubber };
     }, []);
 
     useEffect(() => {
@@ -529,13 +551,25 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
     useImperativeHandle(
       ref,
       () => ({
-        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+        applyState(
+          stroke_m: number,
+          _shaftVel_mps: number,
+          bottomOutActive: boolean,
+          travelMark_m = stroke_m,
+        ) {
           const clamped = clampNumber(stroke_m, -0.008, SHOCK_230X65_DIM.maxStroke_m + 0.004);
           if (lowerNodeRef.current) {
             lowerNodeRef.current.position.y = clamped;
           }
           if (lowerOverlayRef.current) {
             lowerOverlayRef.current.position.y = clamped;
+          }
+          if (oRingRef.current) {
+            oRingRef.current.position.y = oRingStroke_m(
+              stroke_m,
+              travelMark_m,
+              SHOCK_230X65_DIM.maxStroke_m,
+            );
           }
           if (bottomOutActive !== lastBottomOutRef.current && bottomOutMatRef.current) {
             lastBottomOutRef.current = bottomOutActive;
@@ -556,6 +590,15 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
         name="float-x2-hybrid-rig"
       >
         <primitive object={clonedScene} />
+
+        <group ref={oRingRef} name="float-x2-sag-oring">
+          <mesh
+            geometry={overlayGeos.sagORing}
+            material={overlayMats.rubber}
+            position={[0, X2_ORING_Y_M, 0]}
+            rotation={[Math.PI * 0.5, 0, 0]}
+          />
+        </group>
 
         <group ref={lowerOverlayRef}>
           <instancedMesh
@@ -619,6 +662,7 @@ const COIL_MEAN_RADIUS_M = 0.0212;
 const CAD_COIL_TOP_BASE_Y_M = -0.0475; // spring seat on the preload collar
 const CAD_COIL_BOT_BASE_Y_M = -0.2048; // spring seat on the retainer cup
 const PRELOAD_PITCH_M = 0.001;
+const CAD_BODY_BOTTOM_Y_M = -0.1233; // where the shaft enters the damper body
 
 function buildHelixGeometry(): {
   geometry: THREE.BufferGeometry;
@@ -744,6 +788,7 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
     const lastPreloadRef = useRef(Number.NaN);
     const lastWireRef = useRef(Number.NaN);
     const lastBottomOutRef = useRef(false);
+    const oRingRef = useRef<THREE.Group | null>(null);
 
     const coilWireRadius = clampNumber(
       0.004 + ((coilRate_lbIn - 300) / 350) * 0.0008,
@@ -761,6 +806,25 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
           roughness: 0.28,
         }),
       [],
+    );
+
+    const oRing = useMemo(
+      () => ({
+        geometry: new THREE.CylinderGeometry(0.0158, 0.0158, 0.0035, 28),
+        material: new THREE.MeshStandardMaterial({
+          color: RIG_PALETTE.frameAccent,
+          metalness: 0.1,
+          roughness: 0.5,
+        }),
+      }),
+      [],
+    );
+    useEffect(
+      () => () => {
+        oRing.geometry.dispose();
+        oRing.material.dispose();
+      },
+      [oRing],
     );
 
     useEffect(() => {
@@ -811,10 +875,21 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
     useImperativeHandle(
       ref,
       () => ({
-        applyState(stroke_m: number, _shaftVel_mps: number, bottomOutActive: boolean) {
+        applyState(
+          stroke_m: number,
+          _shaftVel_mps: number,
+          bottomOutActive: boolean,
+          travelMark_m = stroke_m,
+        ) {
           const clamped = clampNumber(stroke_m, -0.008, SHOCK_230X65_DIM.maxStroke_m + 0.004);
           if (lowerNodeRef.current) {
             lowerNodeRef.current.position.y = clamped;
+          }
+
+          if (oRingRef.current) {
+            // On the shaft: moves with the lower eye, left behind by as far as the body pushed it
+            oRingRef.current.position.y =
+              clamped - oRingStroke_m(stroke_m, travelMark_m, SHOCK_230X65_DIM.maxStroke_m);
           }
 
           if (
@@ -856,6 +931,13 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
         name="super-deluxe-coil-hybrid-rig"
       >
         <primitive object={clonedScene} />
+        <group ref={oRingRef} name="rc2t-sag-oring">
+          <mesh
+            geometry={oRing.geometry}
+            material={oRing.material}
+            position={[0, CAD_BODY_BOTTOM_Y_M - 0.0018, 0]}
+          />
+        </group>
         {/* The coil moves every frame but its culling bounds do not, so never cull it */}
         <mesh
           geometry={helix.geometry}

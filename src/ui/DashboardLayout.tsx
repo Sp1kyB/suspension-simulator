@@ -24,6 +24,8 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
   const realisticModels = useSimConfigStore((s) => s.realisticModels);
   const capraModel = useSimConfigStore((s) => s.capraModel);
   const horstModel = useSimConfigStore((s) => s.horstModel);
+  const realisticGround = useSimConfigStore((s) => s.realisticGround);
+  const setRealisticGround = useSimConfigStore((s) => s.setRealisticGround);
   const setRealisticModels = useSimConfigStore((s) => s.setRealisticModels);
   const setCapraModel = useSimConfigStore((s) => s.setCapraModel);
   const setHorstModel = useSimConfigStore((s) => s.setHorstModel);
@@ -100,6 +102,17 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                 <div className="segmented">
                   <button
                     type="button"
+                    className={`segmented__btn ${realisticGround ? 'segmented__btn--active' : ''}`}
+                    aria-pressed={realisticGround}
+                    title="Shows a dirt trail instead of the grid floor in Trail Run, Full Bike view. Changes the look only, not the results."
+                    onClick={() => setRealisticGround(!realisticGround)}
+                  >
+                    Realistic ground
+                  </button>
+                </div>
+                <div className="segmented">
+                  <button
+                    type="button"
                     className={`segmented__btn ${realisticModels ? 'segmented__btn--active' : ''}`}
                     aria-pressed={realisticModels}
                     title="Shows CAD models of the fork and shocks. Changes the look only, not the results."
@@ -111,7 +124,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                     type="button"
                     className={`segmented__btn ${capraModel ? 'segmented__btn--active' : ''}`}
                     aria-pressed={capraModel}
-                    title="Shows the Capra bike in the Full Bike view. It is always a mullet (29 / 27.5), even with the 29er setup. Changes the look only, not the results."
+                    title="Shows the Capra bike in the Full Bike view. The rear wheel follows the 29er / Mullet setup. Changes the look only, not the results."
                     onClick={() => setCapraModel(!capraModel)}
                   >
                     Capra model (experimental)
