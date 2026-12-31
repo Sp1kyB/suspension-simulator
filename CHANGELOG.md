@@ -22,6 +22,32 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ---
 
+## [2.2.0-alpha.1] — 2026-12-31
+
+**Experimental: CAD fork and shock models.** A pre-release. The CAD models sit behind a switch that is off by default; with it off, the app looks as it did in `v2.1.1`. Physics and results do not change either way. The frame and wheels are the same as before.
+
+### Added
+- **M7-04:** a "Realistic models (experimental)" button in the 3D view, off by default. CAD files and studio lighting load only once it is on.
+- **M7-01 (`d261d9e`):** CAD models for the Fox fork, Float X2 and Super Deluxe Coil, with offline Draco decoders and studio lighting. The earlier shapes show while a model loads or if it fails.
+- `scripts/convert-cad/export_step_to_obj_ocp.py` converts STEP files without FreeCAD.
+
+### Fixed
+- **Float X2 model:** removed a 37 mm gold tube that is not in the CAD, coloured the real damper shaft gold, and scaled the whole shock evenly to 230 mm instead of pulling its ends apart.
+- **Super Deluxe Coil model:** rebuilt at one even scale, so the bumper no longer runs into the body before full stroke. The spring matches the CAD's size and seats, and the loose rebound knob is back on the lower eyelet.
+- **Fox fork model:** rebuilt with its axle and crown measured from the CAD, which puts the wheel at the right 44 mm offset. The steerer no longer shows above the frame.
+- **Dials turn** on all three CAD models, each with a pointer mark. Volume spacers and the GRIP X2 collar show again ([#116](https://github.com/Sp1kyB/suspension-simulator/issues/116)).
+- The coil spring no longer disappears when the camera is close ([#117](https://github.com/Sp1kyB/suspension-simulator/issues/117)).
+- The Trail Run browser test samples past the flat stretch where the trail loops, so it no longer fails by chance.
+
+### Removed
+- **M7-02:** the CAD bike frame and wheels, rejected by the owner.
+
+### Known limits
+- The fork CAD is a 2015 Fox 36, scaled up so its legs measure 38.3 mm.
+- Three details are not in the CAD and were added so that every setting shows: the coil's high-speed compression ring, the fork's low-speed rebound knob and the fork's GRIP X2 collar.
+
+---
+
 ## [2.1.1] — 2026-12-31
 
 **Multi-agent governance & native Antigravity/Claude integration.** Documentation and tooling patch release (`docs/VERSIONING.md`). Changes since `v2.1.0`. Pull requests: [#109](https://github.com/Sp1kyB/suspension-simulator/pull/109), [#110](https://github.com/Sp1kyB/suspension-simulator/pull/110).
@@ -570,6 +596,7 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.1...main
+[2.2.0-alpha.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.1
 [2.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.1
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0

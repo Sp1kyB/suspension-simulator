@@ -21,6 +21,8 @@ export interface DashboardLayoutProps {
 
 export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayoutProps) {
   const viewportMode = useSimConfigStore((s) => s.viewportMode);
+  const realisticModels = useSimConfigStore((s) => s.realisticModels);
+  const setRealisticModels = useSimConfigStore((s) => s.setRealisticModels);
   const rigMode = useSimConfigStore((s) => s.tuning.rigMode);
   const simulationMode = useSimConfigStore((s) => s.simulationMode);
   const platformId = useSimConfigStore((s) => s.tuning.platformId);
@@ -68,27 +70,40 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
         <div className="dashboard-col-left">
           <div className="viewport-frame">
             <div className="viewport-overlay-top">
-              <div className="segmented" role="group" aria-label="3D Viewport Mode">
-                <button
-                  type="button"
-                  className={`segmented__btn ${
-                    viewportMode === 'fullBike' ? 'segmented__btn--active' : ''
-                  }`}
-                  aria-pressed={viewportMode === 'fullBike'}
-                  onClick={() => setViewportMode('fullBike')}
-                >
-                  Full Bike
-                </button>
-                <button
-                  type="button"
-                  className={`segmented__btn ${
-                    viewportMode === 'isolated' ? 'segmented__btn--active' : ''
-                  }`}
-                  aria-pressed={viewportMode === 'isolated'}
-                  onClick={() => setViewportMode('isolated')}
-                >
-                  Isolated
-                </button>
+              <div className="viewport-overlay-top__group">
+                <div className="segmented" role="group" aria-label="3D Viewport Mode">
+                  <button
+                    type="button"
+                    className={`segmented__btn ${
+                      viewportMode === 'fullBike' ? 'segmented__btn--active' : ''
+                    }`}
+                    aria-pressed={viewportMode === 'fullBike'}
+                    onClick={() => setViewportMode('fullBike')}
+                  >
+                    Full Bike
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented__btn ${
+                      viewportMode === 'isolated' ? 'segmented__btn--active' : ''
+                    }`}
+                    aria-pressed={viewportMode === 'isolated'}
+                    onClick={() => setViewportMode('isolated')}
+                  >
+                    Isolated
+                  </button>
+                </div>
+                <div className="segmented">
+                  <button
+                    type="button"
+                    className={`segmented__btn ${realisticModels ? 'segmented__btn--active' : ''}`}
+                    aria-pressed={realisticModels}
+                    title="Shows CAD models of the fork and shocks. Changes the look only, not the results."
+                    onClick={() => setRealisticModels(!realisticModels)}
+                  >
+                    Realistic models (experimental)
+                  </button>
+                </div>
               </div>
 
               {showRigOverride ? (

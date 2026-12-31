@@ -15,6 +15,7 @@ import { getFrameGeometry } from '../../physics/constants/frameGeometry';
 import { FRAME_CG_X_M } from '../../physics/constants/oemSpecs';
 import { getHorstLinkLut } from '../../physics/kinematics/horstLinkSolver';
 import { getDefaultTuningForPlatform } from '../../data/models';
+import { useSimConfigStore } from '../../store/useSimConfigStore';
 import type { PlaybackFrameView } from '../../telemetry/playbackController';
 import type {
   DamperVariantId,
@@ -22,11 +23,13 @@ import type {
   SuspensionTuningParams,
   WheelSetupId,
 } from '../../types/contracts';
-import { FloatX2ProceduralRig } from './FloatX2ProceduralRig';
+import {
+  FloatX2HybridRig,
+  Fox38HybridRig,
+  SuperDeluxeCoilHybridRig,
+} from './CadSuspensionRigs';
 import { RiderFigure, type RiderFigureHandle } from './RiderFigure';
-import { Fox38ProceduralRig } from './Fox38ProceduralRig';
 import { FOX38_DIM, RIG_PALETTE, type ProceduralRigHandle } from './rigTypes';
-import { SuperDeluxeCoilRig } from './SuperDeluxeCoilRig';
 
 export interface FullBikeRigHandle {
   applyPose(frame: PlaybackFrameView): void;
@@ -197,6 +200,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     const lut = useMemo(() => getHorstLinkLut(wheelSetup), [wheelSetup]);
 
     // Derived static coordinates in SI metres relative to BB = (0, 0, 0)
+    const realisticModels = useSimConfigStore((s) => s.realisticModels);
     const layout = useMemo(() => {
       const yBb0 = geom.bbHeight_mm * MM_TO_M;
       const cosHta = Math.cos(geom.hta_rad);
@@ -356,6 +360,8 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         metalness: 0.1,
         roughness: 0.88,
       });
+      // Lambert ignores the studio reflections that come with the realistic models
+      const studioFloor = new THREE.MeshLambertMaterial({ color: '#0e141c' });
 
       return {
         frame,
@@ -368,6 +374,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
         spoke,
         rotor,
         floor,
+        studioFloor,
       };
     }, []);
 
@@ -511,7 +518,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
           <mesh
             position={[0.18, 0, 0]}
             rotation={[-Math.PI * 0.5, 0, 0]}
-            material={materials.floor}
+            material={realisticModels ? materials.studioFloor : materials.floor}
             name="ground-datum-plane"
           >
             <planeGeometry args={[12, 8]} />
@@ -636,7 +643,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
 
           {/* Front Fork (Fox 38 at exact 63.9 deg HTA) */}
           <group position={layout.crown} rotation={[0, 0, layout.forkRotZ]}>
-            <Fox38ProceduralRig
+            <Fox38HybridRig
               ref={forkRef}
               damperVariantId={forkSetup.damperVariantId === 'gripX2' ? 'gripX2' : 'grip2'}
               volumeTokens={forkSetup.volumeTokens}
@@ -797,7 +804,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             name="rear-shock-mount"
           >
             {shockSetup.platformId === 'superDeluxeCoil' ? (
-              <SuperDeluxeCoilRig
+              <SuperDeluxeCoilHybridRig
                 ref={rearShockRef}
                 coilRate_lbIn={shockSetup.coilRate_lbIn}
                 coilPreloadTurns={shockSetup.coilPreloadTurns}
@@ -807,7 +814,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
                 lsrClicksOut={shockSetup.lsrClicksOut}
               />
             ) : (
-              <FloatX2ProceduralRig
+              <FloatX2HybridRig
                 ref={rearShockRef}
                 volumeTokens={shockSetup.volumeTokens}
                 lscClicksOut={shockSetup.lscClicksOut}
