@@ -1,6 +1,14 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-ar80np`
+- **Split (owner, 2026-12-31):** Claude has the 3D scene work; **Gemini has physics and browser tests** (`#135`, `#138`, `#114`, `#103`, `#104`, and the other open physics issues and tasks). Claude changed nothing for them.
+- **Claude in progress:** `#124`, `#130`, `#136` (label `in-progress`), `T-01`, `T-02`, `T-04`, `T-05`. Do not take these or edit `src/scene/**` and `scripts/capra-cad/**`.
+- **Done, not merged:** `T-02`, `T-05` (`45675ef`). `T-01` under verification.
+- **Also touched:** `src/store/useSimConfigStore.ts`, `src/ui/DashboardLayout.tsx`, `src/telemetry/playbackController.ts`, `e2e/smoke.spec.ts`.
+- **Verification:** all 13 browser tests passed locally on `aac2ac0` before any change; 14/14 after `45675ef`.
+- **Gotchas:** merge `main` before taking a version number.
+
 ## [2026-12-31] Agent: Claude (Haiku 5.5, Medium effort) | Branch: `fix/perf-ci-batch`
 - **Completed:** merged `origin/main` (PR #142, `2.2.0` records) into PR #141 as a merge commit; resolved conflicts in `CHANGELOG.md` and `agent/HANDOFF.md`. Corrected #135 to open (`docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`, `agent/TASKS.md`).
 - **Key files:** `CHANGELOG.md`, `agent/HANDOFF.md`, `agent/TASKS.md`, `docs/audits/ISSUE_TRACKER.md`.
@@ -29,10 +37,3 @@
 - **Verification:** typecheck, lint, 553 unit tests, build and 13 browser tests, all passing locally.
 - **Gotchas:** merge with a merge commit, not a squash. Third-party CAD licences are still unchecked (`T-22`). Publish `v2.2.0` on the merge commit.
 - **Next:** owner reviews and merges; then `T-01`, `T-02`.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-tqg8m5`
-- **Completed:** rebuilt `agent/TASKS.md` as the actions list of non-bug work; moved #82, #105, #106, #125-#128, #131-#134 into it; added the task list rule to `AGENTS.md` §5.
-- **Key files:** `agent/TASKS.md`, `AGENTS.md`, `docs/audits/ISSUE_TRACKER.md`, commands and skills.
-- **Verification:** documentation only; no code or tests changed, so gates not re-run.
-- **Gotchas:** close the 11 moved issues only after this PR merges. It sits on PR #137, which merges first. #90 left alone.
-- **Next:** `T-01`, `T-02` (ready now).

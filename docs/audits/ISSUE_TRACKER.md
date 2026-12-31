@@ -771,6 +771,8 @@ Owner report: "Rebound phsycis seem off, too much bounce".
 
 ## Batches
 
+**Ownership since 2026-12-31:** Claude has the 3D scene work (`#124`, `#130`, `#136`; branch `claude/project-thread-ar80np`). Gemini has physics and browser tests (`#135`, `#138`, `#114`, `#103`, `#104` and the other open physics issues).
+
 Each open issue has one priority and one `batch:` label on GitHub. Priorities: `P1` wrong or misleading simulation, `P2` should be done next, `P3` minor or waiting. `needs-signoff` waits for the owner; `blocked` waits for another issue, data or hardware.
 
 | Order | Batch label | Issues | Why here | Blocked on |
