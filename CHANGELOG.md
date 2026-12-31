@@ -9,7 +9,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 ## [Unreleased]
 
 ### Documentation
-- Each bug-fix wave is now its own version (`1.0.1`, `1.0.2`, `1.1.0`, `1.2.0`), and `2.0.0` covers Milestone 6 only.
+- Each bug-fix wave is now its own version (`1.0.1` to `1.3.0`), and Milestone 6 is released as `2.0.0-alpha.1`, `2.0.0-beta.1` and `2.0.0`.
 - Release titles are the version number; the description of each release is here.
 
 ### Planned
@@ -63,29 +63,69 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 
 ## [2.0.0] — 2026-12-31
 
-**Milestone 6: the full bike, a moving rider and a terrain floor.** Changes since `v1.2.0`. Trail Runs and Drop Tests now simulate both ends of the bike with a rider on springy legs, so travel, g and force results are not comparable with earlier versions. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99), [#100](https://github.com/Sp1kyB/suspension-simulator/pull/100), [#101](https://github.com/Sp1kyB/suspension-simulator/pull/101) (`M6-01` to `M6-03` came in through #99). Released at `e419cdc`.
+**Milestone 6 finished: terrain floor and rider figure.** Changes since `v2.0.0-beta.1`. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#101](https://github.com/Sp1kyB/suspension-simulator/pull/101) (`M6-07` to `M6-09`). Released at `e419cdc`.
 
 ### Added
-- **Both ends always move.** The fork, the fitted shock, the frame and the rider are solved together, and the rear wheel meets each bump `0.17 s` after the front at `7.5 m/s`. Choosing a component changes only the graphs, dials and cards ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)).
-- **A rider on springy legs and arms** ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). The g card shows the rider's g on full-bike runs and the frame's g on the bench. All rider values are estimates.
-- **Full-bike Drop Test.** Both wheels land together, and dials, shock, wheels and rider can change mid-drop.
 - **Terrain floor** in Full Bike view, at true scale, built from the same profile as the graph.
 - **Rider figure** that follows the simulated rider, feet on the pedals and hands on the bars.
-- Pinned baselines keep both ends of the bike.
-- Contracts in `src/types/**` (owner approved): both-ends setups, results and worker messages, next to the single-end ones that Live Dyno and the `1:1` bench still use.
 - Golden tests for the full bike on all five courses, and tests for the edge cases in Gate 4 item 9.
 - [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): the specification, with Gate 4 results and golden numbers.
-
-### Changed
-- Stock bikes use less travel with a rider who can absorb hits. Big Drop peaks at 75 kg are about `72%` on the fork, `77%` on the Float X2 and `87%` on the coil, where the single-end model gives about `98%`. Nothing bottoms out on stock dials ([all numbers](./docs/plan/full-bike-rider-terrain.md#golden-scenarios)).
-
-### Fixed
-- A lint error from an unused value in `FullBikeSolver`.
 
 ### Known issues
 - A `12 s` full-bike run takes about `135 ms` in the Chromium worker on the 4-core test machine, over the `100 ms` Gate 4 target.
 - The coil's hydraulic bottom-out dial changes Big Drop travel by only about `0.3` points, because the shock no longer reaches the end of its stroke there.
 - The rider values have no measurement behind them. Compare setups rather than trusting absolute travel.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `4a3fead` | `docs(agent)` | Mark `M6-04` to `M6-06` done | 1 file (`+3/-3`) | Updated the task board. |
+| `be66786` | `feat(M6-07,M6-08)` | Terrain floor and rider figure in the Full Bike view | 10 files (`+635/-31`) | Added both to the 3D scene, with tests. |
+| `1169d51` | `docs(agent)` | Mark `M6-07` and `M6-08` done | 1 file (`+2/-2`) | Updated the task board. |
+| `3e3bd09` | `fix(M6-08)` | Pitch the rider figure about the solver's rider centre | 4 files (`+217/-3`) | Moved the pivot from `0.20 m` to about `0.04 m` ahead of the bottom bracket, and added the Gate 4 edge-case tests. |
+| `5bf9a07` | `test(M6-09)` | Pin golden scenarios on the full bike | 2 files (`+177/-0`) | Added `goldenFullBike.test.ts` and Mixed Enduro to the `half.mjs` check. |
+| `3ac1073` | `chore(release)` | v2.0.0 docs and version for Milestone 6 | 13 files (`+126/-64`) | Set `2.0.0` and recorded the Gate 4 results, golden numbers and rider constants. |
+| `78362be` | `fix(M6-07)` | Draw a simplified floor mesh near the bike | 2 files (`+88/-22`) | Halved the floor's frame time and gave the dyno smoke test longer to run. |
+| `87a1ccc` | `merge` | Merge `main` into the Milestone 6 branch | Merge commit | Brought in the PR #100 lint fix. |
+| `e419cdc` | `merge` | Merge PR #101 from `Sp1kyB/claude/project-thread-vg9vq5` | 42 files (`+2936/-296`) | Merged `M6-04` to `M6-09` into `main`. This commit is `v2.0.0`. |
+
+---
+
+## [2.0.0-beta.1] — 2026-12-30
+
+**Milestone 6, second step: the app runs the full bike.** Changes since `v2.0.0-alpha.1`. A pre-release. Trail Runs and Drop Tests now simulate both ends of the bike, so travel, g and force results are not comparable with earlier versions. Pull requests: [#101](https://github.com/Sp1kyB/suspension-simulator/pull/101) (`M6-04` to `M6-06`). Released at `de1f9ef`.
+
+### Added
+- **Both ends always move.** The fork, the fitted shock, the frame and the rider are solved together, and the rear wheel meets each bump `0.17 s` after the front at `7.5 m/s`. Choosing a component changes only the graphs, dials and cards ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)).
+- **A rider on springy legs and arms** ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). The g card shows the rider's g on full-bike runs and the frame's g on the bench. All rider values are estimates.
+- **Full-bike Drop Test.** Both wheels land together, and dials, shock, wheels and rider can change mid-drop.
+- Pinned baselines keep both ends of the bike.
+
+### Changed
+- Stock bikes use less travel with a rider who can absorb hits. Big Drop peaks at 75 kg are about `72%` on the fork, `77%` on the Float X2 and `87%` on the coil, where the single-end model gives about `98%`. Nothing bottoms out on stock dials ([all numbers](./docs/plan/full-bike-rider-terrain.md#golden-scenarios)).
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `33a987b` | `feat(M6-04)` | Run the Live Drop Test on the full bike | 3 files (`+300/-21`) | Added `FullBikeLiveStepper` and its tests. |
+| `ba518bc` | `feat(M6-05)` | Worker messages for full-bike runs and live drops | 3 files (`+368/-30`) | Added the both-ends requests and replies to the worker and its client. |
+| `db2ffab` | `fix(M6-04)` | Leave the solver state untouched when a live setup is patched | 1 file (`+3/-26`) | Removed a re-basing step that moved the bike. |
+| `de1f9ef` | `feat(M6-06)` | Selecting a component changes only the graphs, dials and cards | 15 files (`+1073/-150`) | The app now runs the full bike in Trail Run and Drop Test. |
+
+---
+
+## [2.0.0-alpha.1] — 2026-12-30
+
+**Milestone 6, first step: the full-bike solver.** Changes since `v1.3.0`. A pre-release: the app does not use the new solver yet. Pull requests: [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99), [#100](https://github.com/Sp1kyB/suspension-simulator/pull/100) (the `M6-01` to `M6-03` commits of #99). Released at `6abfeda`.
+
+### Added
+- Contracts in `src/types/**` (owner approved): both-ends setups, results and worker messages, next to the single-end ones that Live Dyno and the `1:1` bench still use.
+- Full-bike solver with the rear terrain delay (`M6-02`) and a sprung rider body (`M6-03`).
+
+### Fixed
+- A lint error from an unused value in `FullBikeSolver`.
 
 ### Commit-by-Commit Log
 
@@ -99,26 +139,51 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | `ad4164d` | `chore(release)` | Bump to `1.2.0` | 3 files (`+11/-5`) | Set the version, which was never published. |
 | `99212e5` | `merge` | Merge PR #99 from `Sp1kyB/claude/project-thread-qqyg4i` | 29 files (`+3227/-116`) | Merged the fixes and `M6-01` to `M6-03` into `main`. |
 | `0f670b4` | `fix(lint)` | Drop an unused initial value in `FullBikeSolver` | 1 file (`+1/-1`) | Cleared a lint error. |
-| `33a987b` | `feat(M6-04)` | Run the Live Drop Test on the full bike | 3 files (`+300/-21`) | Added `FullBikeLiveStepper` and its tests. |
-| `ba518bc` | `feat(M6-05)` | Worker messages for full-bike runs and live drops | 3 files (`+368/-30`) | Added the both-ends requests and replies to the worker and its client. |
-| `db2ffab` | `fix(M6-04)` | Leave the solver state untouched when a live setup is patched | 1 file (`+3/-26`) | Removed a re-basing step that moved the bike. |
-| `de1f9ef` | `feat(M6-06)` | Selecting a component changes only the graphs, dials and cards | 15 files (`+1073/-150`) | The app now runs the full bike in Trail Run and Drop Test. |
-| `4a3fead` | `docs(agent)` | Mark `M6-04` to `M6-06` done | 1 file (`+3/-3`) | Updated the task board. |
-| `be66786` | `feat(M6-07,M6-08)` | Terrain floor and rider figure in the Full Bike view | 10 files (`+635/-31`) | Added both to the 3D scene, with tests. |
-| `1169d51` | `docs(agent)` | Mark `M6-07` and `M6-08` done | 1 file (`+2/-2`) | Updated the task board. |
-| `3e3bd09` | `fix(M6-08)` | Pitch the rider figure about the solver's rider centre | 4 files (`+217/-3`) | Moved the pivot from `0.20 m` to about `0.04 m` ahead of the bottom bracket, and added the Gate 4 edge-case tests. |
-| `5bf9a07` | `test(M6-09)` | Pin golden scenarios on the full bike | 2 files (`+177/-0`) | Added `goldenFullBike.test.ts` and Mixed Enduro to the `half.mjs` check. |
-| `3ac1073` | `chore(release)` | v2.0.0 docs and version for Milestone 6 | 13 files (`+126/-64`) | Set `2.0.0` and recorded the Gate 4 results, golden numbers and rider constants. |
-| `78362be` | `fix(M6-07)` | Draw a simplified floor mesh near the bike | 2 files (`+88/-22`) | Halved the floor's frame time and gave the dyno smoke test longer to run. |
 | `6abfeda` | `merge` | Merge PR #100 from `Sp1kyB/claude/project-thread-qqyg4i` | 1 file (`+1/-1`) | Merged the lint fix into `main`. |
-| `87a1ccc` | `merge` | Merge `main` into the Milestone 6 branch | Merge commit | Brought in the PR #100 lint fix. |
-| `e419cdc` | `merge` | Merge PR #101 from `Sp1kyB/claude/project-thread-vg9vq5` | 42 files (`+2936/-296`) | Merged `M6-04` to `M6-09` into `main`. This commit is `v2.0.0`. |
+
+---
+
+## [1.3.0] — 2026-12-30
+
+**GRIP2 rebound clicks and Float X2 labels.** Changes since `v1.2.0`. Click positions damp differently, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99) (its #87 and #95 commits). Released at `201d3f9`.
+
+### Changed
+- Fox 38 GRIP2 base rebound at 75 kg is now LSR `6`, HSR `5` clicks out, as in Fox's manual (was `8` and `6`). Damping at the stock setting is unchanged; other click positions and the recommended GRIP2 rebound clicks damp differently ([#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
+- The Float X2 `185 psi` baseline is now labelled an estimate, and its `16`-click low-speed range as reported by reviews rather than verified. No behaviour change ([#95](https://github.com/Sp1kyB/suspension-simulator/issues/95), [#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
+
+### Verified
+- Lint, typecheck, build, 269 unit tests and 8 browser tests.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `2f178cf` | `fix(data)` | GRIP2 rebound clicks and X2 verification tags (#87, #95) | 11 files (`+53/-26`) | Matched Fox's manual and relabelled two Float X2 values. |
+| `201d3f9` | `docs(handoff)` | Record the commit for #87 and #95 | 1 file (`+1/-1`) | Added the commit hash. |
 
 ---
 
 ## [1.2.0] — 2026-12-30
 
-**Physics review and its bug fixes.** Changes since `v1.1.0`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#85](https://github.com/Sp1kyB/suspension-simulator/pull/85), [#86](https://github.com/Sp1kyB/suspension-simulator/pull/86), [#98](https://github.com/Sp1kyB/suspension-simulator/pull/98), [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99) (fixes part of #99). Released at `201d3f9`.
+**Spring physics fixes.** Changes since `v1.1.1`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99) (its #93, #94 and #97 commit). Released at `8243d9d`.
+
+### Changed
+- Air springs use a dynamic exponent of `1.3` instead of `1.2`, a better fit for fast hits ([#93](https://github.com/Sp1kyB/suspension-simulator/issues/93)). Static sag is unaffected.
+- Fox 38 base air volume estimate raised from `182` to `195 cc`, so five volume spacers give an `8:1` compression ratio instead of `26:1` ([#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)). In the single-end model the stock fork now just reaches the `98%` bottom-out mark on the Big Drop (`98.7%` peak, was `97.8%`).
+- The coil shock includes the push of its `200 PSI` gas reservoir, about `108 N` on an estimated `10 mm` shaft ([#94](https://github.com/Sp1kyB/suspension-simulator/issues/94)).
+- Stock static sag at 75 kg is now: Fox 38 `20.0%` (was `19.3%`), Super Deluxe Coil `27.8%` (was `30.3%`), Float X2 unchanged at `29.6%`.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `8243d9d` | `fix(physics)` | Air exponent, fork volume and coil gas force (#93, #94, #97) | 14 files (`+158/-63`) | Changed three spring estimates and the tests and docs that depend on them. |
+
+---
+
+## [1.1.1] — 2026-12-30
+
+**Audit paperwork, physics review and licence.** Changes since `v1.1.0`. No simulated behaviour changed, so this is a patch ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#85](https://github.com/Sp1kyB/suspension-simulator/pull/85), [#86](https://github.com/Sp1kyB/suspension-simulator/pull/86), [#98](https://github.com/Sp1kyB/suspension-simulator/pull/98), [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99) (the #47, #80 and #81 commits of #99). Released at `bebdd08`.
 
 ### Added
 - [`LICENSE`](./LICENSE): all rights reserved, no open-source licence ([#81](https://github.com/Sp1kyB/suspension-simulator/issues/81)).
@@ -127,12 +192,6 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 - [Plan for Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md): hybrid Draco `.glb` CAD suspension & bike rigs plus a `[4-Bar Horst | 6-Bar Enduro]` linkage toggle. Not built yet.
 
 ### Changed
-- Air springs use a dynamic exponent of `1.3` instead of `1.2`, a better fit for fast hits ([#93](https://github.com/Sp1kyB/suspension-simulator/issues/93)). Static sag is unaffected.
-- Fox 38 base air volume estimate raised from `182` to `195 cc`, so five volume spacers give an `8:1` compression ratio instead of `26:1` ([#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)). In the single-end model the stock fork now just reaches the `98%` bottom-out mark on the Big Drop (`98.7%` peak, was `97.8%`).
-- The coil shock includes the push of its `200 PSI` gas reservoir, about `108 N` on an estimated `10 mm` shaft ([#94](https://github.com/Sp1kyB/suspension-simulator/issues/94)).
-- Stock static sag at 75 kg is now: Fox 38 `20.0%` (was `19.3%`), Super Deluxe Coil `27.8%` (was `30.3%`), Float X2 unchanged at `29.6%`.
-- Fox 38 GRIP2 base rebound at 75 kg is now LSR `6`, HSR `5` clicks out, as in Fox's manual (was `8` and `6`). Damping at the stock setting is unchanged; other click positions and the recommended GRIP2 rebound clicks damp differently ([#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
-- The Float X2 `185 psi` baseline is now labelled an estimate, and its `16`-click low-speed range as reported by reviews rather than verified. No behaviour change ([#95](https://github.com/Sp1kyB/suspension-simulator/issues/95), [#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
 - Docs now name the Fox 38 as the Factory trim, matching the app and its Kashima 3D model ([#80](https://github.com/Sp1kyB/suspension-simulator/issues/80)).
 - All audit reports now live in [`docs/audits/`](./docs/audits/README.md), and all plan documents in [`docs/plan/`](./docs/plan/).
 
@@ -141,9 +200,6 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 - Changelog: PR #85 commits listed, a description for every `v1.1.0` commit, and size figures for merge commits.
 - Versioning policy describes GitHub Releases and post-`1.0.0` SemVer.
 - A missing page icon logged a 404 in the browser console, which failed the Playwright smoke tests in full Chromium.
-
-### Verified
-- Lint, typecheck, build, 269 unit tests and 8 browser tests.
 
 ### Commit-by-Commit Log
 
@@ -168,9 +224,6 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 | `22bf1da` | `fix(tests)` | Test LSC dive with a short compression (#47) | 1 file (`+65/-2`) | Isolated the low-speed compression dial from the berm rollers. |
 | `566fe67` | `fix(repo)` | Name the Fox 38 Factory trim and add `LICENSE` (#80, #81) | 6 files (`+25/-4`) | Corrected the docs and added the all-rights-reserved licence. |
 | `bebdd08` | `docs(handoff)` | Record #47, #80, #81 and the research | 2 files (`+14/-6`) | Updated the handoff log and changelog. |
-| `8243d9d` | `fix(physics)` | Air exponent, fork volume and coil gas force (#93, #94, #97) | 14 files (`+158/-63`) | Changed three spring estimates and the tests and docs that depend on them. |
-| `2f178cf` | `fix(data)` | GRIP2 rebound clicks and X2 verification tags (#87, #95) | 11 files (`+53/-26`) | Matched Fox's manual and relabelled two Float X2 values. |
-| `201d3f9` | `docs(handoff)` | Record the commit for #87 and #95 | 1 file (`+1/-1`) | Added the commit hash. |
 
 ---
 
@@ -496,7 +549,11 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.0...main
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0
+[2.0.0-beta.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0-beta.1
+[2.0.0-alpha.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0-alpha.1
+[1.3.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.3.0
 [1.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.2.0
+[1.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.1.1
 [1.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.1.0
 [1.0.2]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.0.2
 [1.0.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.0.1

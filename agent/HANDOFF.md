@@ -2,9 +2,9 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-8x36im`
-- **Completed:** `v2.1.0` published; bug-fix waves split into `1.0.1`, `1.0.2`, `1.1.0`, `1.2.0`; `2.0.0` is Milestone 6 only.
+- **Completed:** `v2.1.0` published; history split into `1.0.1` to `1.3.0` plus `2.0.0-alpha.1` and `beta.1`.
 - **Rule:** release titles are the version number only; each bug-fix wave gets its own version.
-- **Next:** publish `v1.0.1` (`81d0e90`), `v1.0.2` (`3875bd7`), `v1.2.0` (`201d3f9`) and refresh the other release notes.
+- **Next:** from now on, release each fix as it merges.
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pw16wr`
 - **Completed:** version `2.1.0` (not published); `v2.0.0` recorded as released; changelog lists every PR (#1–#107); PR template added.

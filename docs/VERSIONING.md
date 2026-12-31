@@ -26,13 +26,17 @@ Before `1.0.0`, the minor number followed the milestone (`0.<milestone>.0`), and
 | `v1.0.1` | Released | Audit wave 1, critical fixes | 32 findings ([issue index](./audits/ISSUE_TRACKER.md)) | `81d0e90` (PR #9 branch) | 2026-12-30 |
 | `v1.0.2` | Released | Audit wave 2, quality and CI | 22 findings, ISS-038 in part | `3875bd7` (PR #9 branch) | 2026-12-30 |
 | `v1.1.0` | Released | Audit wave 3, performance and polish | 15 findings, ISS-072 in part | `afd7225` (PR #9 merge on `main`) | 2026-12-30 |
-| `v1.2.0` | Released | Physics review and bug fixes | #47, #80, #81, #87, #93–#95, #97 | `201d3f9` (PR #99 branch) | 2026-12-30 |
-| `v2.0.0` | Released | Milestone 6 — Full Bike, Rider & Terrain Floor | `M6-01`–`M6-09` + Gate 4 | `e419cdc` (PR #101 merge on `main`) | 2026-12-31 |
+| `v1.1.1` | Released | Audit paperwork, physics review, licence | #47, #80, #81 | `bebdd08` (PR #99 branch) | 2026-12-30 |
+| `v1.2.0` | Released | Spring physics fixes | #93, #94, #97 | `8243d9d` (PR #99 branch) | 2026-12-30 |
+| `v1.3.0` | Released | GRIP2 rebound clicks, Float X2 labels | #87, #95 | `201d3f9` (PR #99 branch) | 2026-12-30 |
+| `v2.0.0-alpha.1` | Pre-release | Milestone 6 solver | `M6-01`–`M6-03` | `6abfeda` (PR #100 merge on `main`) | 2026-12-30 |
+| `v2.0.0-beta.1` | Pre-release | Milestone 6 in the app | `M6-04`–`M6-06` | `de1f9ef` (PR #101 branch) | 2026-12-30 |
+| `v2.0.0` | Released | Milestone 6 — Full Bike, Rider & Terrain Floor | `M6-07`–`M6-09` + Gate 4 | `e419cdc` (PR #101 merge on `main`) | 2026-12-31 |
 | `v2.1.0` | Released (latest) | Truer terrain, braking and fork friction | #91 (braking), #92, #96, #105 | `fcfbc1a` (PR #108 merge on `main`) | 2026-12-31 |
 
 Every version is published as a [GitHub Release](https://github.com/Sp1kyB/suspension-simulator/releases). `v0.1.0`–`v0.4.0` are marked as pre-releases.
 
-> **Note:** `package.json` does not match the tag at `v0.2.0` (reads `0.1.0`), `v0.4.0` (`0.3.0`), `v1.0.1` and `v1.0.2` (`1.0.0`), `v1.1.0` (`1.0.0`) or `v1.2.0` (`1.1.0`). `v1.0.1`, `v1.0.2` and `v1.2.0` were tagged afterwards, one for each wave of bug fixes. The steps below avoid this by bumping first.
+> **Note:** `package.json` does not match the tag at `v0.2.0` (reads `0.1.0`), `v0.4.0` (`0.3.0`), `v1.0.1` and `v1.0.2` (`1.0.0`), `v1.1.0` (`1.0.0`), `v1.1.1` to `v1.3.0` (`1.1.0`) or the `2.0.0` pre-releases (`1.2.0`). `v1.0.1`, `v1.0.2`, `v1.1.1` to `v1.3.0` and the pre-releases were tagged afterwards. The steps below avoid this by bumping first.
 
 Publish each wave of bug fixes as its own version when it is finished.
 
