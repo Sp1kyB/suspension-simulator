@@ -10,9 +10,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [2.1.1] — 2026-12-31
+
+**Multi-agent governance & native Antigravity/Claude integration.** Documentation and tooling patch release (`docs/VERSIONING.md`).
+
+### Documentation & Tooling
+- Consolidated shared operating rules into root `AGENTS.md` (auto-loaded by Antigravity and imported via `@AGENTS.md` in `CLAUDE.md`) with cross-tool model tiers (`Haiku`/`Helium`, `Sonnet`/`Neon`, `Opus`/`Carbon`) and default `Medium` effort.
+- Codified mandatory `agent/HANDOFF.md` updates on all actions, mandatory `CHANGELOG.md` + PR **Changelog** notes, dual GitHub Issue + `docs/audits/ISSUE_TRACKER.md` bug logging/resolution, and SemVer release/tagging rules (`docs/VERSIONING.md`).
+- Updated `agent/WORKFLOW.md`, `agent/AGENT-DEVELOPMENT.md`, `agent/AGENTS.md`, and `agent/TASKS.md` to eliminate rule drift and add Auto-Queue, Issue Solver, Change Request, and Adversarial Audit playbooks.
+- Added native Antigravity skills in `.agents/skills/` (`auto-queue`, `issue-solver`, `change-request`, `adversarial-audit`) and matching Claude Code slash commands (`.claude/commands/`) and model-pinned subagents (`.claude/agents/`).
+
+---
+
 ## [2.1.0] - Unreleased
 
-**Truer terrain, braking forces and fork friction.** Changes since `v2.0.0`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#102](https://github.com/Sp1kyB/suspension-simulator/pull/102), [#107](https://github.com/Sp1kyB/suspension-simulator/pull/107).
+**Truer terrain, braking forces and fork friction.** Changes since `v2.0.0`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#102](https://github.com/Sp1kyB/suspension-simulator/pull/102), [#107](https://github.com/Sp1kyB/suspension-simulator/pull/107), [#108](https://github.com/Sp1kyB/suspension-simulator/pull/108).
 
 ### Changed
 - Square edges and braking bumps are true shapes, and each wheel follows the path a rigid wheel would (#92).
@@ -44,6 +56,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 | `4c05d41` | `docs(tracker)` | Log the #105 commit | 1 file (`+1/-1`) | Updated the tracker. |
 | `96961b2` | `test(damper)` | Lower the GRIP2 dive limit to 4.4 (#96) | 3 files (`+6/-5`) | Approved by the owner. |
 | `e51a183` | `merge` | Merge PR #107 from `Sp1kyB/fix/audit-remediation` | 30 files (`+1876/-515`) | Merged the terrain, braking, friction and speed changes into `main`. |
+| `73e1740` | `chore(release)` | v2.1.0 version, changelog per pull request and PR template | 7 files (`+79/-18`) | Bumped version to `2.1.0`, added `.github/pull_request_template.md`, updated `CHANGELOG.md` and `docs/VERSIONING.md`. |
+| `fcfbc1a` | `merge` | Merge PR #108 from `Sp1kyB/claude/project-thread-pw16wr` | 7 files (`+79/-18`) | Merged v2.1.0 release prep and PR template into `main`. |
 
 ---
 
@@ -426,7 +440,8 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 | `5599fba` | `chore(M1)` | Update `TASKS.md` and `HANDOFF.md` for `M1-01` and `M1-02` | 2 files (`+9/-2`) | Marked `M1-01` (`f98e333`) and `M1-02` (`51afa59`) complete and logged handoff state. |
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
-[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.0.0...main
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.1...main
+[2.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.1
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0
 [1.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.1.0

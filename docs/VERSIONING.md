@@ -25,7 +25,8 @@ Before `1.0.0`, the minor number followed the milestone (`0.<milestone>.0`), and
 | `v1.0.0` | Released (Full MVP Release) | Milestone 5 — Integration, Gate 2 & Release Sign-Off | `M5-01`–`M5-03` + Gates 2 & 3 | `87cb54b` (PR #7 merge on `main`) | 2026-12-30 |
 | `v1.1.0` | Released | Audit remediation | 69 of 75 audit findings ([issue index](./audits/ISSUE_TRACKER.md)) | `afd7225` (PR #9 merge on `main`) | 2026-12-30 |
 | `v2.0.0` | Released (latest) | Milestone 6 — Full Bike, Rider & Terrain Floor | `M6-01`–`M6-09` + Gate 4 | `e419cdc` (PR #101 merge on `main`) | 2026-12-31 |
-| `v2.1.0` | Not published yet | Truer terrain, braking and fork friction | #91 (braking), #92, #96, #105 | the pull request's merge commit | — |
+| `v2.1.0` | Not published yet | Truer terrain, braking and fork friction | #91 (braking), #92, #96, #105 | `fcfbc1a` (PR #108 merge on `main`) | 2026-12-31 |
+| `v2.1.1` | Not published yet | Multi-agent governance & native Antigravity/Claude integration | Governance rules, `.agents/skills/`, `.claude/commands/` & `.claude/agents/` | the pull request's merge commit | 2026-12-31 |
 
 Every version is published as a [GitHub Release](https://github.com/Sp1kyB/suspension-simulator/releases). `v0.1.0`–`v0.4.0` are marked as pre-releases.
 
