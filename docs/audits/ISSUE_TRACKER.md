@@ -12,7 +12,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
 | PHY-03 | [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90) | `P1` | `[ ]` | Rear leverage curve does not match the bikes it is named after |  |
 | PHY-04 | [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91) | `P1` | `[ ]` | Pedalling and braking forces never reach the suspension |  |
-| PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[ ]` | Square-edge terrain input is about half as abrupt as a real step |  |
+| PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[~]` | Square-edge terrain input is about half as abrupt as a real step |  |
 | GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P2` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
 | GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P2` | `[ ]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
@@ -162,7 +162,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 ### PHY-05: Square-edge terrain input is about half as abrupt as a real step
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)
+**Priority / Status / Target:** `P2` / `[~]` / [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)
 
 - **Sources / Evidence:** Physics review. Follows from the fix for ISS-036.
 - **Affected Files:** `src/physics/tracks/scenarios.ts`

@@ -229,12 +229,12 @@ Coordinates are in **millimetres relative to the Bottom Bracket `BB = (0.0, 0.0)
 
 ## 10. Trail Scenarios & Diagnostic KPIs
 
-Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default `7.5 m/s`) through a rolling contact-patch envelope filter (`L_patch = 0.065 m` `29er` / `0.063 m` `mullet` rear):
+Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default `7.5 m/s`) as the path a rigid wheel follows over the ground $z_g$, $z_r(d) = \max_x [z_g(d+x) + \sqrt{R_w^2 - x^2} - R_w]$, with the wheel radius of each end and a `20 mm` tread average `[CALIBRATED ESTIMATE]`. Drops are read directly, since the wheel is airborne at the lip:
 
 | Scenario | Primary Tuning Target | Input Profile |
 | :--- | :--- | :--- |
-| **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$), $g_{\text{ext}}$ braking transfer (`+0.25 g` F / `-0.15 g` R) |
-| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 asymmetric steep-onset hits (`0.055`, `0.085`, `0.115 m`), wheel roll-over logistic rise $\sigma = 0.75\sqrt{2 R_w h}$ (`0.152–0.219 m`) |
+| **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$; the wheel's path is `31 mm` high), $g_{\text{ext}}$ braking transfer (`+0.25 g` F / `-0.15 g` R) |
+| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 vertical steps (`0.055`, `0.085`, `0.115 m`) with a `0.8 m` ramp down; the wheel starts to climb $\sqrt{2 R_w h - h^2}$ before each (`0.195–0.269 m`) |
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
 | **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses (`1.4 s` each) |
 | **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
@@ -259,7 +259,6 @@ Full source citations and rationale for every empirical constant are maintained 
 | Head-Tube Angle $\theta_{\text{HTA}}$ | `63.9°` | `63.9°` *(Nomad V6 High: `63.8°`)* | `[VERIFIED OEM]` |
 | Wheelbase / Chainstay / BB Drop | `1266` / `440` / `28 mm` | `1269` / `435` offset / `344 mm` BB height | `29er` `[VERIFIED OEM]`; `mullet` `P_axle0` `[CALIBRATED ESTIMATE]` |
 | Wheel Rolling Radius ($R_{w,f} / R_{w,r}$) | `0.372 / 0.372 m` | `0.372 / 0.353 m` | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
-| Contact-Patch Length ($L_{\text{patch},f/r}$) | `0.065 / 0.065 m` | `0.065 / 0.063 m` | `29er` `[VERIFIED]`; `mullet` `L_{\text{patch},r}` `[CALIBRATED ESTIMATE]` |
 | Bike Mass / Default Rider (+ Gear) | `15.5 kg` / `75.0 (+3.5) kg` | `15.35 kg` / `75.0 (+3.5) kg` | `29er` `[VERIFIED]`; `mullet` `-0.15 kg` `[CALIBRATED ESTIMATE]` |
 | Static Weight Split (F / R) | `39.0% / 61.0%` | `39.0% / 61.0%` | `[CALIBRATED ESTIMATE]` |
 | Unsprung Mass ($m_{u,f} / m_{u,r}$) | `3.85 / 5.35 kg` | `3.85 / 5.20 kg` | `29er` `[VERIFIED]`; `mullet` `m_{u,r}` `[CALIBRATED ESTIMATE]` |

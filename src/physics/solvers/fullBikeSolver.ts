@@ -508,7 +508,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.frontTuning = setup.front;
     this.rearTuning = setup.rear;
 
-    // Contact patch length follows wheelSetup, so invalidate cached terrain instants
+    // The axle path follows wheelSetup, so invalidate cached terrain instants
     this.frontTerrainScratchTime_s = Number.NaN;
     this.rearTerrainScratchTime_s = Number.NaN;
     this.snapshotValid = false;

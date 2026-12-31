@@ -209,7 +209,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const model = SUSPENSION_MODELS[tuning.platformId];
     const chassis = WHEEL_SETUP_CHASSIS_PROFILES[tuning.wheelSetup];
     this.wheelSetup = tuning.wheelSetup;
-    this.terrainScratchTime_s = Number.NaN; // contact patch length follows the wheel setup
+    this.terrainScratchTime_s = Number.NaN; // the axle path follows the wheel setup
     this.sprungMass_kg = computeSprungMass_kg(model.end, tuning.riderMass_kg, tuning.wheelSetup);
     this.unsprungMass_kg = getUnsprungMass_kg(model.end, tuning.wheelSetup);
     this.kTyre_N_m =

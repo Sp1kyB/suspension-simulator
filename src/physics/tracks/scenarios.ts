@@ -1,7 +1,7 @@
 /**
  * 5 Deterministic Trail Scenarios z_r(d) + External G-Load g_ext(t) (M2-05)
  * Pure TypeScript module — zero DOM, React, or Three.js imports.
- * Source of Truth: implementation_plan.md §2.3 & §2.9 (Table A per-setup L_patch,r)
+ * Source of Truth: implementation_plan.md §2.3 & §2.9 (Table A per-setup wheel radii)
  */
 
 import type {
@@ -10,7 +10,8 @@ import type {
   TrailScenarioId,
   WheelSetupId,
 } from '../../types/contracts';
-import { WHEEL_SETUP_CHASSIS_PROFILES, getContactPatchLength_m } from '../constants/oemSpecs';
+import { WHEEL_SETUP_CHASSIS_PROFILES } from '../constants/oemSpecs';
+import { type AxlePath, buildAxlePath, readAxlePathInto } from './axlePath';
 
 function clamp(v: number, min: number, max: number): number {
   return v < min ? min : v > max ? max : v;
@@ -29,57 +30,34 @@ function smoothWindow(x: number, start: number, end: number, ramp: number): numb
   return rising * falling;
 }
 
-/** Rise width of a square edge as a fraction of the rigid-wheel roll-over length [CALIBRATED ESTIMATE] */
-export const SQUARE_EDGE_ROLLOVER_FRACTION = 0.75;
-/** Distance from edge to trailing ramp, in rise widths [CALIBRATED ESTIMATE] */
-export const SQUARE_EDGE_CREST_WIDTHS = 1.5;
 /** Length of the trailing cosine ramp behind a square edge [m]. */
 const SQUARE_EDGE_TAIL_M = 0.8;
-/** 29" rolling radius [m]; the course is shared by both ends and both wheel setups. */
-const ROLLOVER_WHEEL_RADIUS_M = WHEEL_SETUP_CHASSIS_PROFILES['29er'].frontWheelRadius_m;
-
-/**
- * Rise width [m] of the axle path over a square edge. A rigid wheel touches an edge of height h at
- * sqrt(2 * R * h) before its axle is above it, so taller edges are climbed over a longer distance.
- */
-export function squareEdgeRiseWidth_m(height_m: number): number {
-  return SQUARE_EDGE_ROLLOVER_FRACTION * Math.sqrt(2 * ROLLOVER_WHEEL_RADIUS_M * height_m);
-}
 
 interface SquareEdge {
   readonly onset_m: number;
   readonly height_m: number;
-  readonly riseWidth_m: number;
+  /** Length of the flat top before the trailing ramp [m]. */
+  readonly top_m: number;
 }
 
-function squareEdge(onset_m: number, height_m: number): SquareEdge {
-  return { onset_m, height_m, riseWidth_m: squareEdgeRiseWidth_m(height_m) };
-}
+// Flat-top lengths are course layout [CALIBRATED ESTIMATE]
+const SQUARE_EDGE_HITS: readonly SquareEdge[] = [
+  { onset_m: 5.0, height_m: 0.055, top_m: 0.23 },
+  { onset_m: 9.5, height_m: 0.085, top_m: 0.28 },
+  { onset_m: 14.5, height_m: 0.115, top_m: 0.33 },
+];
+const MIXED_ROOT_HITS: readonly SquareEdge[] = [
+  { onset_m: 48.0, height_m: 0.055, top_m: 0.23 },
+  { onset_m: 53.25, height_m: 0.08, top_m: 0.28 },
+  { onset_m: 58.5, height_m: 0.105, top_m: 0.32 },
+];
 
-const SQUARE_EDGE_HITS = [squareEdge(5.0, 0.055), squareEdge(9.5, 0.085), squareEdge(14.5, 0.115)];
-const MIXED_ROOT_HITS = [squareEdge(48.0, 0.055), squareEdge(53.25, 0.08), squareEdge(58.5, 0.105)];
-
-/** Asymmetric square-edge bump: wheel-radius-filtered logistic rise + cosine trailing ramp down. */
-function squareEdgeBump(d: number, edge: SquareEdge): number {
-  const { onset_m, height_m, riseWidth_m } = edge;
-  const tailLength_m = SQUARE_EDGE_TAIL_M;
-  const crestEnd = onset_m + SQUARE_EDGE_CREST_WIDTHS * riseWidth_m;
-  if (d >= crestEnd + tailLength_m) {
-    return 0;
-  }
-  // Logistic rise centred on the edge
-  const x = (4.0 / riseWidth_m) * (d - onset_m);
-  // More than 45 logistic widths before the edge the rise is < 3e-20: skip the exponential
-  if (x < -45) {
-    return 0;
-  }
-  const zRise = 1.0 / (1.0 + Math.exp(-x));
-  if (d <= crestEnd) {
-    return height_m * zRise;
-  }
-  const u = (d - crestEnd) / tailLength_m;
-  const zFall = 0.5 * (1.0 + Math.cos(Math.PI * u));
-  return height_m * zRise * zFall;
+/** Square-edge bump: vertical step up, flat top, cosine ramp back down. */
+function squareEdgeBump(d: number, { onset_m, height_m, top_m }: SquareEdge): number {
+  const topEnd = onset_m + top_m;
+  if (d < onset_m || d >= topEnd + SQUARE_EDGE_TAIL_M) return 0;
+  if (d <= topEnd) return height_m;
+  return height_m * 0.5 * (1.0 + Math.cos((Math.PI * (d - topEnd)) / SQUARE_EDGE_TAIL_M));
 }
 
 /** 18 rectified half-sine washboard bumps (lambda = 0.55 m, H = 0.042 m). */
@@ -89,12 +67,7 @@ const BRAKING_BUMP_COUNT = 18;
 const BRAKING_END_M = BRAKING_START_M + BRAKING_BUMP_COUNT * BRAKING_WAVELENGTH_M; // 13.9 m
 const BRAKING_HEIGHT_M = 0.042;
 
-/** Drop-off profile: 1 up to the lip, 0 beyond a 0.1 m long cosine face. */
-function dropFace(d: number, lip_m: number): number {
-  if (d <= lip_m) return 1;
-  if (d >= lip_m + 0.1) return 0;
-  return 0.5 * (1.0 + Math.cos((Math.PI * (d - lip_m)) / 0.1));
-}
+const BERMS_WAVELENGTH_M = 8.0;
 
 // Mixed Enduro course layout [m], equal to the §2.3 segment times at 7.5 m/s [CALIBRATED ESTIMATE]
 const MIXED_CHATTER_START_M = 7.5; // 1.0 s
@@ -112,14 +85,35 @@ function mixedBermEnvelope(d_m: number): number {
   return Math.sin((Math.PI * (d_m - MIXED_BERM_START_M)) / (MIXED_BERM_END_M - MIXED_BERM_START_M));
 }
 
-/**
- * Unfiltered raw terrain elevation z_raw(d) [m] (+Z upward) for a given scenario.
- * Distance d is in meters (d = riderSpeed_mps * t_s).
- */
-export function evaluateRawTerrainElevation_m(
-  scenarioId: TrailScenarioId,
-  d_m: number,
-): number {
+const BIG_DROP_LIP_M = 5.0;
+const BIG_DROP_HEIGHT_M = 1.35;
+/** Length of the cosine face between a drop's lip and its landing [m]. */
+const DROP_FACE_M = 0.1;
+
+/** Deck a course is built on [m]: flat up to the lip of its drop, if it has one, then 0. */
+function deckElevation_m(scenarioId: TrailScenarioId, d_m: number): number {
+  const lip_m = scenarioId === 'mixedEnduro' ? MIXED_DROP_M : BIG_DROP_LIP_M;
+  const height_m = getDeckHeight_m(scenarioId);
+  if (d_m <= lip_m) return height_m;
+  if (d_m >= lip_m + DROP_FACE_M) return 0;
+  return 0.5 * height_m * (1.0 + Math.cos((Math.PI * (d_m - lip_m)) / DROP_FACE_M));
+}
+
+/** Exact slope of deckElevation_m. */
+function deckSlope(scenarioId: TrailScenarioId, d_m: number): number {
+  const past_m = d_m - (scenarioId === 'mixedEnduro' ? MIXED_DROP_M : BIG_DROP_LIP_M);
+  if (past_m <= 0 || past_m >= DROP_FACE_M) return 0;
+  const k = Math.PI / DROP_FACE_M;
+  return -0.5 * getDeckHeight_m(scenarioId) * k * Math.sin(k * past_m);
+}
+
+function getDeckHeight_m(scenarioId: TrailScenarioId): number {
+  if (scenarioId === 'mixedEnduro') return MIXED_DROP_HEIGHT_M;
+  return scenarioId === 'bigDrop' ? BIG_DROP_HEIGHT_M : 0;
+}
+
+/** Height of the bumps, rollers and edges above the deck [m]. */
+function obstacleHeight_m(scenarioId: TrailScenarioId, d_m: number): number {
   switch (scenarioId) {
     case 'brakingBumps': {
       if (d_m <= BRAKING_START_M || d_m >= BRAKING_END_M) {
@@ -137,23 +131,17 @@ export function evaluateRawTerrainElevation_m(
       );
     }
 
-    case 'bigDrop': {
-      return 1.35 * dropFace(d_m, 5.0);
-    }
+    case 'bigDrop':
+      return 0;
 
     case 'bermsGOuts': {
       if (d_m <= 0) return 0;
-      // Smooth long-wavelength rollers (lambda = 8.0 m, H = 0.25 m, zero slope at d = 0)
-      return 0.125 * (1.0 - Math.cos((2.0 * Math.PI * d_m) / 8.0));
+      // Smooth long-wavelength rollers (H = 0.25 m, zero slope at d = 0)
+      return 0.125 * (1.0 - Math.cos((2.0 * Math.PI * d_m) / BERMS_WAVELENGTH_M));
     }
 
     case 'mixedEnduro': {
-      // Flat deck raised by the drop height, so no ramp is needed before the lip
-      if (d_m >= MIXED_DROP_M) {
-        return MIXED_DROP_HEIGHT_M * dropFace(d_m, MIXED_DROP_M);
-      }
-      let z = MIXED_DROP_HEIGHT_M;
-
+      let z = 0;
       if (d_m > MIXED_CHATTER_START_M && d_m < MIXED_CHATTER_END_M) {
         const env = smoothWindow(d_m, MIXED_CHATTER_START_M, MIXED_CHATTER_END_M, 0.9);
         z += 0.04 * env * Math.abs(Math.sin((Math.PI * (d_m - MIXED_CHATTER_START_M)) / 0.55));
@@ -167,6 +155,16 @@ export function evaluateRawTerrainElevation_m(
       );
     }
   }
+}
+
+/**
+ * Ground elevation [m] (+Z upward) at distance d_m, before a wheel rolls over it.
+ */
+export function evaluateRawTerrainElevation_m(
+  scenarioId: TrailScenarioId,
+  d_m: number,
+): number {
+  return deckElevation_m(scenarioId, d_m) + obstacleHeight_m(scenarioId, d_m);
 }
 
 /**
@@ -238,9 +236,42 @@ export function getScenarioHitWindows(
   }
 }
 
+/** Distance after the last obstacle [m]; the berm rollers repeat instead. */
+const COURSE_LENGTH_M: Readonly<Record<TrailScenarioId, number>> = {
+  brakingBumps: BRAKING_END_M + 1,
+  squareEdgeHits: 17,
+  bigDrop: 0,
+  bermsGOuts: 2 * BERMS_WAVELENGTH_M,
+  mixedEnduro: MIXED_DROP_M,
+};
+
+/** Axle paths built so far, by wheel radius. */
+const axlePaths: Record<TrailScenarioId, Map<number, AxlePath>> = {
+  brakingBumps: new Map(),
+  squareEdgeHits: new Map(),
+  bigDrop: new Map(),
+  bermsGOuts: new Map(),
+  mixedEnduro: new Map(),
+};
+
+function getAxlePath(scenarioId: TrailScenarioId, radius_m: number): AxlePath {
+  let path = axlePaths[scenarioId].get(radius_m);
+  if (!path) {
+    path = buildAxlePath(
+      (d_m) => obstacleHeight_m(scenarioId, d_m),
+      COURSE_LENGTH_M[scenarioId],
+      radius_m,
+    );
+    axlePaths[scenarioId].set(radius_m, path);
+  }
+  return path;
+}
+
 /**
- * 5-point Simpson contact-patch envelope filter (§2.3) producing finite physical roll-over
- * elevation and exact filtered vertical terrain velocity dz_r/dt = v_rider * (z(d+L/2) - z(d-L/2)) / L.
+ * Terrain as the wheel at this end feels it (§2.3): the path a rigid wheel of its radius follows
+ * over the obstacles, and the exact time derivative of that path. Drops are left out of the rolling:
+ * even at 2 m/s the wheel falls away less sharply than its own radius, so it is airborne at the lip
+ * and never touches the rounded corner.
  */
 export function sampleTerrainInto(
   scenarioId: TrailScenarioId,
@@ -250,21 +281,17 @@ export function sampleTerrainInto(
   wheelSetup: WheelSetupId,
   out: { elevation_m: number; velocity_mps: number; externalG: number },
 ): void {
+  const chassis = WHEEL_SETUP_CHASSIS_PROFILES[wheelSetup];
+  const radius_m = end === 'front' ? chassis.frontWheelRadius_m : chassis.rearWheelRadius_m;
   const d_m = riderSpeed_mps * t_s;
-  const patch_m = getContactPatchLength_m(end, wheelSetup);
-  const half = 0.5 * patch_m;
-  const quarter = 0.25 * patch_m;
-
-  const z0 = evaluateRawTerrainElevation_m(scenarioId, d_m - half);
-  const z1 = evaluateRawTerrainElevation_m(scenarioId, d_m - quarter);
-  const z2 = evaluateRawTerrainElevation_m(scenarioId, d_m);
-  const z3 = evaluateRawTerrainElevation_m(scenarioId, d_m + quarter);
-  const z4 = evaluateRawTerrainElevation_m(scenarioId, d_m + half);
-
-  // Composite Simpson average over [d - L_patch/2, d + L_patch/2]
-  out.elevation_m = (z0 + 4 * z1 + 2 * z2 + 4 * z3 + z4) / 12;
-  // Exact derivative of moving boxcar filter: v_r * (z_raw(d + L/2) - z_raw(d - L/2)) / L_patch
-  out.velocity_mps = (riderSpeed_mps * (z4 - z0)) / patch_m;
+  let path_d_m = d_m;
+  if (scenarioId === 'bermsGOuts' && d_m > BERMS_WAVELENGTH_M) {
+    // Later rollers read the stored second one, whose neighbours are rollers on both sides
+    path_d_m = BERMS_WAVELENGTH_M + (d_m % BERMS_WAVELENGTH_M);
+  }
+  readAxlePathInto(getAxlePath(scenarioId, radius_m), path_d_m, riderSpeed_mps, out);
+  out.elevation_m += deckElevation_m(scenarioId, d_m);
+  out.velocity_mps += riderSpeed_mps * deckSlope(scenarioId, d_m);
   out.externalG = evaluateExternalG(scenarioId, t_s, riderSpeed_mps, end);
 }
 

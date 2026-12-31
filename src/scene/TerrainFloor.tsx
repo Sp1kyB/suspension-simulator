@@ -17,7 +17,7 @@ const BEHIND_M = 5;
 const AHEAD_M = 8;
 const HALF_WIDTH_M = 4;
 /** Sampling step of the profile. */
-const STEP_M = 0.005;
+const STEP_M = 0.002;
 /** Samples this close to a straight line are not given their own slice of the drawn mesh. */
 const TOLERANCE_M = 0.0004;
 const MAX_SLICE_M = 0.5;

@@ -61,13 +61,13 @@ Changing the selected component swaps the displayed results only. Rider mass, wh
 
 ## 6. Terrain floor
 
-- **One source:** the floor is built from the same filtered $z_r(d)$ function that feeds the solver and the graph (`sampleTerrainInto` in `scenarios.ts`). There is no second copy of the terrain. It uses the front wheel's filter; the mullet rear wheel's filter is 2 mm shorter, which is not visible.
-- **True scale:** the graph stretches terrain to fit its axis. The floor uses the same shape in real metres, so a 42 mm braking bump is 42 mm high.
+- **One source:** the floor is built from the same $z_r(d)$ function that feeds the solver and the graph (`sampleTerrainInto` in `scenarios.ts`). There is no second copy of the terrain. It uses the front wheel's path; the mullet's smaller rear wheel follows one up to 8 mm different at a square edge.
+- **True scale:** the graph stretches terrain to fit its axis. The floor uses the same shape in real metres, so 42 mm braking bumps appear as the 31 mm path the wheel follows over them.
 - **Position:** the bike stays at $x = 0$ and the floor slides back by $v t$, so the profile under the front wheel is $z_r(v t)$ and under the rear wheel $z_r(v t - L_{\text{wb}})$.
 - **Extent:** at least `3 m` behind and `6 m` ahead of the bike, `8 m` wide, points every `20 mm` or closer. Built once per scenario and speed, then only moved in `useFrame`.
 - **Heights:** wheels, frame and floor use true elevation. The camera height follows terrain averaged over `±2 m`, which depends only on time, so scrubbing and playback look the same.
 - **Drop Test:** flat floor at zero. **Isolated view and Live Dyno:** no terrain.
-- **Known limit:** the floor shows the path the tyre follows, not the sharp rock edge. [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) covers the edge shape.
+- **Known limit:** the floor shows the path the tyre follows, not the sharp rock edge. [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) replaced the fitted edge shape with the path of a rolling wheel.
 
 ## 7. Contract changes
 
@@ -118,15 +118,15 @@ A new rider speed or course keeps the playhead's time, so the bike moves to the 
 
 ### Golden scenarios
 
-Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er. The mullet is within `0.5` points everywhere. The model matches `half.mjs` within `0.02` points on all five courses. Nothing bottoms out.
+Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er. Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92). The mullet is within `0.6` points everywhere. The model matches `half.mjs` within `0.02` points on all five courses. Nothing bottoms out.
 
 | Course | Fork + Float X2 | Fork + Super Deluxe Coil | Single-end model (fork / X2 / coil) | Peak rider g |
 | :--- | :--- | :--- | :--- | :--- |
-| Braking Bumps | `33.7%` / `45.3%` | `33.7%` / `44.1%` | `44.8%` / `52.1%` / `50.8%` | `1.1` |
-| Square-Edge Hits | `36.1%` / `52.7%` | `36.0%` / `52.8%` | `71.5%` / `82.6%` / `86.3%` | `1.5` |
+| Braking Bumps | `34.0%` / `45.2%` | `34.0%` / `43.9%` | `41.6%` / `51.0%` / `49.6%` | `1.1` |
+| Square-Edge Hits | `42.5%` / `53.5%` | `42.3%` / `53.8%` | `78.9%` / `89.5%` / `91.4%` | `1.6` |
 | Big Drop | `72.6%` / `76.7%` | `71.8%` / `87.3%` | `98.7%` / `98.0%` / `98.8%` | `3.3` |
-| Berms / G-Outs | `50.7%` / `65.1%` | `50.7%` / `76.5%` | `52.0%` / `63.9%` / `75.0%` | `0.6` |
-| Mixed Enduro | `71.2%` / `75.5%` | `70.3%` / `86.8%` | `97.7%` / `97.3%` / `98.1%` | `3.2` |
+| Berms / G-Outs | `50.5%` / `65.1%` | `50.6%` / `76.5%` | `52.1%` / `64.1%` / `75.3%` | `0.6` |
+| Mixed Enduro | `71.8%` / `75.8%` | `70.9%` / `87.0%` | `97.7%` / `97.3%` / `98.1%` | `3.2` |
 
 - **No value was retuned.** The lower travel comes from the rider's legs, not from a component, and there is no ride data to tune against.
 - **Hydraulic bottom-out barely matters now.** Position 1 to 5 changes Big Drop travel by `0.3` points, because the coil stops short of the end of its stroke. It was calibrated on the single-end model, where position 1 bottomed out.

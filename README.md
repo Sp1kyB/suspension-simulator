@@ -27,7 +27,7 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 
 The Float X2's `16`-click LSC and LSR ranges are reported by reviews; Fox states no total. Its `185 PSI` default is a calibrated estimate.
 
-**Wheel Setups:** Toggle directly between **Full 29er** (`29" F / 29" R`, default) and **Mullet / MX** (`29" F / 27.5" R`), updating rear chassis geometry, unsprung mass, and contact-patch filtering while preserving pinned A/B ghost baselines.
+**Wheel Setups:** Toggle directly between **Full 29er** (`29" F / 29" R`, default) and **Mullet / MX** (`29" F / 27.5" R`), updating rear chassis geometry, unsprung mass, and how the wheel rolls over bumps while preserving pinned A/B ghost baselines.
 
 ---
 
