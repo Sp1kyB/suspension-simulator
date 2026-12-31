@@ -23,7 +23,7 @@ import {
   useRef,
 } from 'react';
 import * as THREE from 'three';
-import { useSimConfigStore } from '../../store/useSimConfigStore';
+import { selectCadModels, useSimConfigStore } from '../../store/useSimConfigStore';
 import { FloatX2ProceduralRig, type FloatX2ProceduralRigProps } from './FloatX2ProceduralRig';
 import { Fox38ProceduralRig, type Fox38ProceduralRigProps } from './Fox38ProceduralRig';
 import {
@@ -43,9 +43,9 @@ const SUPER_DELUXE_GLB = '/models/super-deluxe-coil.glb';
 export const canLoadBrowserGlb = (): boolean =>
   typeof window !== 'undefined' && typeof fetch === 'function';
 
-/** True when the "Realistic models" switch is on and this environment can load the CAD files. */
+/** True when a switch that shows the CAD models is on and this environment can load the files. */
 function useCadModels(): boolean {
-  return useSimConfigStore((s) => s.realisticModels) && canLoadBrowserGlb();
+  return useSimConfigStore(selectCadModels) && canLoadBrowserGlb();
 }
 
 /** Fetches every CAD model. Called only once the switch is on, so nobody else downloads them. */

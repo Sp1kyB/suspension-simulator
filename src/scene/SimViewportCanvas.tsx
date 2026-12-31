@@ -8,7 +8,7 @@ import { Environment, Lightformer, OrbitControls } from '@react-three/drei';
 import { Canvas, useThree } from '@react-three/fiber';
 import { type ComponentRef, useEffect, useRef } from 'react';
 import type * as THREE from 'three';
-import { useSimConfigStore } from '../store/useSimConfigStore';
+import { selectCadModels, useSimConfigStore } from '../store/useSimConfigStore';
 import { passivePlatformFor, playbackController } from '../telemetry/playbackController';
 import { CameraFramingRig } from './cameraFraming';
 import { useImperativeRigSync } from './hooks/useImperativeRigSync';
@@ -21,6 +21,7 @@ import {
 } from './rigs/CadSuspensionRigs';
 import { preloadCapraModel } from './rigs/CapraBike';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from './rigs/FullBikeEnduroRig';
+import { preloadHorstModel } from './rigs/HorstBike';
 import type { ProceduralRigHandle } from './rigs/rigTypes';
 import { ViewportErrorBoundary } from './ViewportErrorBoundary';
 
@@ -80,7 +81,7 @@ export function SceneContent({
   cutaway = false,
 }: SimViewportCanvasProps) {
   const viewportMode = useSimConfigStore((s) => s.viewportMode);
-  const realisticModels = useSimConfigStore((s) => s.realisticModels);
+  const cadModels = useSimConfigStore(selectCadModels);
   const platformId = useSimConfigStore((s) => s.tuning.platformId);
   const damperVariantId = useSimConfigStore((s) => s.tuning.damperVariantId);
   const wheelSetup = useSimConfigStore((s) => s.tuning.wheelSetup);
@@ -103,10 +104,10 @@ export function SceneContent({
   }, [perPlatformTuning, fittedShockId]);
 
   useEffect(() => {
-    if (realisticModels) {
+    if (cadModels) {
       preloadCadModels();
     }
-  }, [realisticModels]);
+  }, [cadModels]);
 
   const capraModel = useSimConfigStore((s) => s.capraModel);
   useEffect(() => {
@@ -114,6 +115,13 @@ export function SceneContent({
       preloadCapraModel();
     }
   }, [capraModel]);
+
+  const horstModel = useSimConfigStore((s) => s.horstModel);
+  useEffect(() => {
+    if (horstModel) {
+      preloadHorstModel();
+    }
+  }, [horstModel]);
 
   const fullBikeRef = useRef<FullBikeRigHandle | null>(null);
   const isolatedRigRef = useRef<ProceduralRigHandle | null>(null);
@@ -129,15 +137,15 @@ export function SceneContent({
     <>
       <color attach="background" args={['#0c1219']} />
       {/* The studio environment adds light of its own, so the direct lights are dimmed with it */}
-      <ambientLight intensity={realisticModels ? 0.35 : 0.42} />
+      <ambientLight intensity={cadModels ? 0.35 : 0.42} />
       <hemisphereLight
         color="#a9c8e8"
         groundColor="#1d242e"
-        intensity={realisticModels ? 0.55 : 0.65}
+        intensity={cadModels ? 0.55 : 0.65}
       />
       <directionalLight
         position={[2.8, 4.2, 3.4]}
-        intensity={realisticModels ? 1.5 : 1.65}
+        intensity={cadModels ? 1.5 : 1.65}
         color="#f5f8fc"
       />
       <directionalLight position={[-2.6, 1.8, -2.4]} intensity={0.85} color="#8ab4f8" />
@@ -145,7 +153,7 @@ export function SceneContent({
       {/* Rim light from behind to separate the frame from the background */}
       <directionalLight position={[-1.2, 2.6, -3.0]} intensity={1.1} color="#cfe0ff" />
 
-      {realisticModels ? <StudioEnvironment /> : null}
+      {cadModels ? <StudioEnvironment /> : null}
 
       <OrbitControls
         ref={controlsRef}

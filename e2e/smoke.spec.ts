@@ -331,3 +331,30 @@ test('Capra model: on replaces the bike in Full Bike view, off brings it back', 
   await waitForFrames(app, 5);
   expect(await pixelDifference(app, off, await captureScene(app))).toBeLessThan(0.01);
 });
+
+test('Horst bike: on replaces the bike in Full Bike view, off brings it back', async ({ app }) => {
+  const toggle = app.getByRole('button', { name: 'Horst bike (experimental)' });
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  await app.getByRole('button', { name: 'Pause' }).click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  const off = await captureScene(app);
+
+  const model = app.waitForResponse((r) => r.url().endsWith('/models/horst-bike.glb') && r.ok());
+  await toggle.click();
+  await model;
+  await expect
+    .poll(async () => pixelDifference(app, off, await captureScene(app)))
+    .toBeGreaterThan(0.03);
+
+  await toggle.click();
+  await settleCommits(app);
+  await waitForFrames(app, 5);
+  expect(await pixelDifference(app, off, await captureScene(app))).toBeLessThan(0.01);
+
+  // A second switch-on must find every part again
+  await toggle.click();
+  await expect
+    .poll(async () => pixelDifference(app, off, await captureScene(app)))
+    .toBeGreaterThan(0.03);
+});
