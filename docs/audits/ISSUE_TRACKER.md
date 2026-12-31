@@ -20,6 +20,8 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[ ]` | Sag O-rings on fork and shock should track maximum travel and reset each run |  |
 | GH-130 | [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) | `P2` | `[ ]` | 29er/mullet selector does not change the Capra model |  |
 | GH-131 | [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) | `P2` | `[ ]` | Add physics modelling for different wheelset sizes |  |
+| GH-132 | [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) | `P2` | `[ ]` | Draw the floor as a mesh grid so obstacles are easier to see |  |
+| GH-134 | [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) | `P2` | `[ ]` | Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines |  |
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
 | ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
 | ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
@@ -28,6 +30,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[ ]` | Check Full Bike frame rate on a real graphics card |  |
 | GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[ ]` | Fine-tune the 3D bike model |  |
 | GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[ ]` | Lower the saddle on the bike model |  |
+| GH-133 | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | `P3` | `[ ]` | Add a toggle for realistic ground |  |
 | ISS-001 | [#10](https://github.com/Sp1kyB/suspension-simulator/issues/10) | `P0` | `[x]` | ISS-001: `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `090f288` |
 | ISS-002 | [#11](https://github.com/Sp1kyB/suspension-simulator/issues/11) | `P0` | `[x]` | ISS-002: Non-finite acceleration crash on Fox 38 GRIP X2 `115 kg / 50 PSI / 2.0 m` drop | `2ad1d66` |
 | ISS-003 | [#12](https://github.com/Sp1kyB/suspension-simulator/issues/12) | `P0` | `[x]` | ISS-003: End-stop wall injects `> 1 J` energy in `40/768` corners (up to `+543.5 J`) | `2ad1d66` |
@@ -685,6 +688,34 @@ What the code does today: two setups only, 29er and mullet. They already differ 
 
 New sizes are likely to need changes to the locked `src/types/**` contracts, which needs owner sign-off.
 
+### GH-132: Draw the floor as a mesh grid so obstacles are easier to see
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132)
+
+**Applies to:** `main`
+
+Owner request: make the floor mesh-based, because obstacle lines are hard to spot.
+
+Today `src/scene/TerrainFloor.tsx` draws a dark surface with a cross line every 0.5 m in a low-contrast colour.
+
+### GH-133: Add a toggle for realistic ground
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133)
+
+**Applies to:** `main`
+
+Owner request: a toggle for a realistic ground option, alongside the plain floor.
+
+### GH-134: Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134)
+
+**Applies to:** `main`
+
+Owner request: more terrain options, such as proper 3D bumps, rocks, more preset trail runs and jump lines.
+
+Today there are five presets (braking bumps, square-edge hits, big drop, berms and G-outs, mixed enduro), each a single height profile along the course. New presets need new `TrailScenarioId` values in the locked `src/types/**` contracts, which needs owner sign-off.
+
 ## Change Log
 
 | Date | Change | Model | Commit |
@@ -698,3 +729,4 @@ New sizes are likely to need changes to the locked `src/types/**` contracts, whi
 | 2026-12-31 | Logged #112, #113 and #114 from the real ride data review | Sonnet 5.6 | |
 | 2026-12-31 | Logged #124 to #128 from the owner's model and physics requests | Sonnet 5.6 | |
 | 2026-12-31 | Logged #130 and #131 (wheel sizes) | Sonnet 5.6 | |
+| 2026-12-31 | Logged #132 to #134 (ground and terrain) | Sonnet 5.6 | |

@@ -2,7 +2,7 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-zbrny3`
-- **Completed:** logged #124 to #128, #130 and #131 (documentation only). New label `experimental` marks issues that only apply to `feat/m7-realistic-models`.
+- **Completed:** logged #124 to #128, #130, #131 and #132 to #134 (documentation only). New label `experimental` marks issues that only apply to `feat/m7-realistic-models`.
 - **Key files:** `docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`.
 - **Verification:** no code changed, so tests were not run.
 - **Gotchas:** #125 likely needs new `src/types/**` fields (owner sign-off). The scope of #126 is still to be confirmed.
