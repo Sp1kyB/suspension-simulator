@@ -1,6 +1,11 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-8x36im`
+- **Completed:** `v2.1.0` published; history split into `1.0.1` to `1.3.0` plus `2.0.0-alpha.1` and `beta.1`.
+- **Rule:** release titles are the version number only; each bug-fix wave gets its own version.
+- **Next:** from now on, release each fix as it merges.
+
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pw16wr`
 - **Completed:** version `2.1.0` (not published); `v2.0.0` recorded as released; changelog lists every PR (#1–#107); PR template added.
 - **Rule:** each PR adds its notes under Unreleased in `CHANGELOG.md` and repeats them under Changelog in its description.
@@ -27,10 +32,3 @@
 - **Gotchas:** `initializeForDrop` starts the rider unloaded so it free-falls with the bike. Front fork Stribeck core runs at 8 kHz because the lighter frame mass made 4 kHz unstable. M6-04 subagent hit a model quota error before writing code.
 - **Next:** M6-04 (retry, Carbon), then M6-05 to M6-09. M6-06 also edits `src/types/**` (owner approved). Plan model split: Carbon for 04/06/09, Neon for 05/07/08.
 
-## [2026-12-30] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-qqyg4i`
-- **Completed:** #93 (`gammaDynamic` `1.3`), #97 (Fox 38 base volume `195 cc`), #94 (coil gas force `~108 N`, two new `CoilSpringSpec` fields, owner approved).
-- **Key files:** `src/data/models.ts`, `src/types/suspension.ts`, `src/physics/components/coilSpring.ts`, `tests/physics/springs.test.ts`.
-- **Verification:** lint, typecheck, 269 unit + 8 browser tests and build pass.
-- **Gotchas:** stock sag is now fork `20.0%`, coil `27.8%`. The stock fork reaches `98.7%` on the Big Drop, which counts as one bottom-out. Riders under about 57 kg fall below 25% coil sag on the softest (300 lb/in) coil.
-- **Also:** #87 (GRIP2 rebound `6`/`5`, HSR knee range shifted so stock damping is unchanged) and #95 (Float X2 retags).
-- **Next:** `M6-09` rechecks tuning on the full bike. #90 stays open and unchanged.

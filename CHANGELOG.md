@@ -8,11 +8,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Documentation
+- Each bug-fix wave is now its own version (`1.0.1` to `1.3.0`), and Milestone 6 is released as `2.0.0-alpha.1`, `2.0.0-beta.1` and `2.0.0`.
+- Release titles are the version number; the description of each release is here.
+
+### Planned
+
+Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
+
+- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
+- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
+- **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+
 ---
 
-## [2.1.0] - Unreleased
+## [2.1.0] — 2026-12-31
 
-**Truer terrain, braking forces and fork friction.** Changes since `v2.0.0`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#102](https://github.com/Sp1kyB/suspension-simulator/pull/102), [#107](https://github.com/Sp1kyB/suspension-simulator/pull/107).
+**Truer terrain, braking forces and fork friction.** Changes since `v2.0.0`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#102](https://github.com/Sp1kyB/suspension-simulator/pull/102), [#107](https://github.com/Sp1kyB/suspension-simulator/pull/107), [#108](https://github.com/Sp1kyB/suspension-simulator/pull/108). Released at `fcfbc1a`.
 
 ### Changed
 - Square edges and braking bumps are true shapes, and each wheel follows the path a rigid wheel would (#92).
@@ -44,36 +56,142 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 | `4c05d41` | `docs(tracker)` | Log the #105 commit | 1 file (`+1/-1`) | Updated the tracker. |
 | `96961b2` | `test(damper)` | Lower the GRIP2 dive limit to 4.4 (#96) | 3 files (`+6/-5`) | Approved by the owner. |
 | `e51a183` | `merge` | Merge PR #107 from `Sp1kyB/fix/audit-remediation` | 30 files (`+1876/-515`) | Merged the terrain, braking, friction and speed changes into `main`. |
+| `73e1740` | `chore(release)` | v2.1.0 version, changelog per pull request and PR template | 7 files (`+79/-18`) | Set `2.1.0`, linked every pull request and added the template. |
+| `fcfbc1a` | `merge` | Merge PR #108 from `Sp1kyB/claude/project-thread-pw16wr` | 7 files (`+79/-18`) | Merged the release paperwork. This commit is `v2.1.0`. |
 
 ---
 
 ## [2.0.0] — 2026-12-31
 
-**Milestone 6: the full bike, a moving rider and a terrain floor.** Changes since `v1.1.0`, including the `1.2.0` work merged in PR #99, which was never published. Trail Runs and Drop Tests now simulate both ends of the bike with a rider on springy legs, so travel, g and force results are not comparable with `v1.1.0`. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#85](https://github.com/Sp1kyB/suspension-simulator/pull/85), [#86](https://github.com/Sp1kyB/suspension-simulator/pull/86), [#98](https://github.com/Sp1kyB/suspension-simulator/pull/98), [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99), [#100](https://github.com/Sp1kyB/suspension-simulator/pull/100), [#101](https://github.com/Sp1kyB/suspension-simulator/pull/101). Released at `e419cdc`.
+**Milestone 6 finished: terrain floor and rider figure.** Changes since `v2.0.0-beta.1`. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#101](https://github.com/Sp1kyB/suspension-simulator/pull/101) (`M6-07` to `M6-09`). Released at `e419cdc`.
+
+### Added
+- **Terrain floor** in Full Bike view, at true scale, built from the same profile as the graph.
+- **Rider figure** that follows the simulated rider, feet on the pedals and hands on the bars.
+- Golden tests for the full bike on all five courses, and tests for the edge cases in Gate 4 item 9.
+- [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): the specification, with Gate 4 results and golden numbers.
+
+### Known issues
+- A `12 s` full-bike run takes about `135 ms` in the Chromium worker on the 4-core test machine, over the `100 ms` Gate 4 target.
+- The coil's hydraulic bottom-out dial changes Big Drop travel by only about `0.3` points, because the shock no longer reaches the end of its stroke there.
+- The rider values have no measurement behind them. Compare setups rather than trusting absolute travel.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `4a3fead` | `docs(agent)` | Mark `M6-04` to `M6-06` done | 1 file (`+3/-3`) | Updated the task board. |
+| `be66786` | `feat(M6-07,M6-08)` | Terrain floor and rider figure in the Full Bike view | 10 files (`+635/-31`) | Added both to the 3D scene, with tests. |
+| `1169d51` | `docs(agent)` | Mark `M6-07` and `M6-08` done | 1 file (`+2/-2`) | Updated the task board. |
+| `3e3bd09` | `fix(M6-08)` | Pitch the rider figure about the solver's rider centre | 4 files (`+217/-3`) | Moved the pivot from `0.20 m` to about `0.04 m` ahead of the bottom bracket, and added the Gate 4 edge-case tests. |
+| `5bf9a07` | `test(M6-09)` | Pin golden scenarios on the full bike | 2 files (`+177/-0`) | Added `goldenFullBike.test.ts` and Mixed Enduro to the `half.mjs` check. |
+| `3ac1073` | `chore(release)` | v2.0.0 docs and version for Milestone 6 | 13 files (`+126/-64`) | Set `2.0.0` and recorded the Gate 4 results, golden numbers and rider constants. |
+| `78362be` | `fix(M6-07)` | Draw a simplified floor mesh near the bike | 2 files (`+88/-22`) | Halved the floor's frame time and gave the dyno smoke test longer to run. |
+| `87a1ccc` | `merge` | Merge `main` into the Milestone 6 branch | Merge commit | Brought in the PR #100 lint fix. |
+| `e419cdc` | `merge` | Merge PR #101 from `Sp1kyB/claude/project-thread-vg9vq5` | 42 files (`+2936/-296`) | Merged `M6-04` to `M6-09` into `main`. This commit is `v2.0.0`. |
+
+---
+
+## [2.0.0-beta.1] — 2026-12-30
+
+**Milestone 6, second step: the app runs the full bike.** Changes since `v2.0.0-alpha.1`. A pre-release. Trail Runs and Drop Tests now simulate both ends of the bike, so travel, g and force results are not comparable with earlier versions. Pull requests: [#101](https://github.com/Sp1kyB/suspension-simulator/pull/101) (`M6-04` to `M6-06`). Released at `de1f9ef`.
 
 ### Added
 - **Both ends always move.** The fork, the fitted shock, the frame and the rider are solved together, and the rear wheel meets each bump `0.17 s` after the front at `7.5 m/s`. Choosing a component changes only the graphs, dials and cards ([#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)).
 - **A rider on springy legs and arms** ([#89](https://github.com/Sp1kyB/suspension-simulator/issues/89)). The g card shows the rider's g on full-bike runs and the frame's g on the bench. All rider values are estimates.
 - **Full-bike Drop Test.** Both wheels land together, and dials, shock, wheels and rider can change mid-drop.
-- **Terrain floor** in Full Bike view, at true scale, built from the same profile as the graph.
-- **Rider figure** that follows the simulated rider, feet on the pedals and hands on the bars.
 - Pinned baselines keep both ends of the bike.
-- Contracts in `src/types/**` (owner approved): both-ends setups, results and worker messages, next to the single-end ones that Live Dyno and the `1:1` bench still use.
-- Golden tests for the full bike on all five courses, and tests for the edge cases in Gate 4 item 9.
-- [`LICENSE`](./LICENSE): all rights reserved, no open-source licence ([#81](https://github.com/Sp1kyB/suspension-simulator/issues/81)).
-- Golden tests: closing low-speed compression cuts dive in a 0.2-0.4 s compression for every damper, wheel setup and 75-115 kg rider. The slight extra dive on the berm course for heavier riders comes from the rollers overlapping the berm load and is expected ([#47](https://github.com/Sp1kyB/suspension-simulator/issues/47)).
-- [Physics and maths review of `v1.1.0`](./docs/audits/physics-review-v1.1.0.md), with its findings filed as issues [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) under the new `physics` label.
-- [Plan for Milestone 6](./docs/plan/full-bike-rider-terrain.md): the specification, with Gate 4 results and golden numbers.
-- [Plan for Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md): hybrid Draco `.glb` CAD suspension & bike rigs plus a `[4-Bar Horst | 6-Bar Enduro]` linkage toggle. Not built yet.
 
 ### Changed
 - Stock bikes use less travel with a rider who can absorb hits. Big Drop peaks at 75 kg are about `72%` on the fork, `77%` on the Float X2 and `87%` on the coil, where the single-end model gives about `98%`. Nothing bottoms out on stock dials ([all numbers](./docs/plan/full-bike-rider-terrain.md#golden-scenarios)).
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `33a987b` | `feat(M6-04)` | Run the Live Drop Test on the full bike | 3 files (`+300/-21`) | Added `FullBikeLiveStepper` and its tests. |
+| `ba518bc` | `feat(M6-05)` | Worker messages for full-bike runs and live drops | 3 files (`+368/-30`) | Added the both-ends requests and replies to the worker and its client. |
+| `db2ffab` | `fix(M6-04)` | Leave the solver state untouched when a live setup is patched | 1 file (`+3/-26`) | Removed a re-basing step that moved the bike. |
+| `de1f9ef` | `feat(M6-06)` | Selecting a component changes only the graphs, dials and cards | 15 files (`+1073/-150`) | The app now runs the full bike in Trail Run and Drop Test. |
+
+---
+
+## [2.0.0-alpha.1] — 2026-12-30
+
+**Milestone 6, first step: the full-bike solver.** Changes since `v1.3.0`. A pre-release: the app does not use the new solver yet. Pull requests: [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99), [#100](https://github.com/Sp1kyB/suspension-simulator/pull/100) (the `M6-01` to `M6-03` commits of #99). Released at `6abfeda`.
+
+### Added
+- Contracts in `src/types/**` (owner approved): both-ends setups, results and worker messages, next to the single-end ones that Live Dyno and the `1:1` bench still use.
+- Full-bike solver with the rear terrain delay (`M6-02`) and a sprung rider body (`M6-03`).
+
+### Fixed
+- A lint error from an unused value in `FullBikeSolver`.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `f15e47b` | `feat(M6-01)` | Add full-bike, rider and both-ends contracts | 4 files (`+131/-10`) | New setup, result, chassis and message types in `src/types/**`. |
+| `e508697` | `feat(M6-02)` | Implement the 6-DOF `FullBikeSolver` with rear terrain delay | 3 files (`+1723/-0`) | Added the solver with the rider locked to the frame, and its tests. |
+| `fade3e5` | `feat(M6-03)` | Add the sprung rider body to `FullBikeSolver` | 6 files (`+1100/-54`) | Added `riderBody.ts`, its constants and the checks against `half.mjs`. |
+| `023aa3f` | `docs(agent)` | Record `M6-01` to `M6-03` progress | 2 files (`+11/-10`) | Updated the task board and handoff log. |
+| `10b44ca` | `merge` | Add Milestone 6 progress to PR #99 | 13 files (`+2911/-20`) | Merged `M6-01` to `M6-03` into the fixes branch. |
+| `ad4164d` | `chore(release)` | Bump to `1.2.0` | 3 files (`+11/-5`) | Set the version, which was never published. |
+| `99212e5` | `merge` | Merge PR #99 from `Sp1kyB/claude/project-thread-qqyg4i` | 29 files (`+3227/-116`) | Merged the fixes and `M6-01` to `M6-03` into `main`. |
+| `0f670b4` | `fix(lint)` | Drop an unused initial value in `FullBikeSolver` | 1 file (`+1/-1`) | Cleared a lint error. |
+| `6abfeda` | `merge` | Merge PR #100 from `Sp1kyB/claude/project-thread-qqyg4i` | 1 file (`+1/-1`) | Merged the lint fix into `main`. |
+
+---
+
+## [1.3.0] — 2026-12-30
+
+**GRIP2 rebound clicks and Float X2 labels.** Changes since `v1.2.0`. Click positions damp differently, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99) (its #87 and #95 commits). Released at `201d3f9`.
+
+### Changed
+- Fox 38 GRIP2 base rebound at 75 kg is now LSR `6`, HSR `5` clicks out, as in Fox's manual (was `8` and `6`). Damping at the stock setting is unchanged; other click positions and the recommended GRIP2 rebound clicks damp differently ([#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
+- The Float X2 `185 psi` baseline is now labelled an estimate, and its `16`-click low-speed range as reported by reviews rather than verified. No behaviour change ([#95](https://github.com/Sp1kyB/suspension-simulator/issues/95), [#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
+
+### Verified
+- Lint, typecheck, build, 269 unit tests and 8 browser tests.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `2f178cf` | `fix(data)` | GRIP2 rebound clicks and X2 verification tags (#87, #95) | 11 files (`+53/-26`) | Matched Fox's manual and relabelled two Float X2 values. |
+| `201d3f9` | `docs(handoff)` | Record the commit for #87 and #95 | 1 file (`+1/-1`) | Added the commit hash. |
+
+---
+
+## [1.2.0] — 2026-12-30
+
+**Spring physics fixes.** Changes since `v1.1.1`. Simulated behaviour changed, so this is a minor version ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99) (its #93, #94 and #97 commit). Released at `8243d9d`.
+
+### Changed
 - Air springs use a dynamic exponent of `1.3` instead of `1.2`, a better fit for fast hits ([#93](https://github.com/Sp1kyB/suspension-simulator/issues/93)). Static sag is unaffected.
 - Fox 38 base air volume estimate raised from `182` to `195 cc`, so five volume spacers give an `8:1` compression ratio instead of `26:1` ([#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)). In the single-end model the stock fork now just reaches the `98%` bottom-out mark on the Big Drop (`98.7%` peak, was `97.8%`).
 - The coil shock includes the push of its `200 PSI` gas reservoir, about `108 N` on an estimated `10 mm` shaft ([#94](https://github.com/Sp1kyB/suspension-simulator/issues/94)).
 - Stock static sag at 75 kg is now: Fox 38 `20.0%` (was `19.3%`), Super Deluxe Coil `27.8%` (was `30.3%`), Float X2 unchanged at `29.6%`.
-- Fox 38 GRIP2 base rebound at 75 kg is now LSR `6`, HSR `5` clicks out, as in Fox's manual (was `8` and `6`). Damping at the stock setting is unchanged; other click positions and the recommended GRIP2 rebound clicks damp differently ([#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
-- The Float X2 `185 psi` baseline is now labelled an estimate, and its `16`-click low-speed range as reported by reviews rather than verified. No behaviour change ([#95](https://github.com/Sp1kyB/suspension-simulator/issues/95), [#87](https://github.com/Sp1kyB/suspension-simulator/issues/87)).
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `8243d9d` | `fix(physics)` | Air exponent, fork volume and coil gas force (#93, #94, #97) | 14 files (`+158/-63`) | Changed three spring estimates and the tests and docs that depend on them. |
+
+---
+
+## [1.1.1] — 2026-12-30
+
+**Audit paperwork, physics review and licence.** Changes since `v1.1.0`. No simulated behaviour changed, so this is a patch ([versioning policy](./docs/VERSIONING.md)). Pull requests: [#85](https://github.com/Sp1kyB/suspension-simulator/pull/85), [#86](https://github.com/Sp1kyB/suspension-simulator/pull/86), [#98](https://github.com/Sp1kyB/suspension-simulator/pull/98), [#99](https://github.com/Sp1kyB/suspension-simulator/pull/99) (the #47, #80 and #81 commits of #99). Released at `bebdd08`.
+
+### Added
+- [`LICENSE`](./LICENSE): all rights reserved, no open-source licence ([#81](https://github.com/Sp1kyB/suspension-simulator/issues/81)).
+- Golden tests: closing low-speed compression cuts dive in a 0.2-0.4 s compression for every damper, wheel setup and 75-115 kg rider. The slight extra dive on the berm course for heavier riders comes from the rollers overlapping the berm load and is expected ([#47](https://github.com/Sp1kyB/suspension-simulator/issues/47)).
+- [Physics and maths review of `v1.1.0`](./docs/audits/physics-review-v1.1.0.md), with its findings filed as issues [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97) under the new `physics` label.
+- [Plan for Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md): hybrid Draco `.glb` CAD suspension & bike rigs plus a `[4-Bar Horst | 6-Bar Enduro]` linkage toggle. Not built yet.
+
+### Changed
 - Docs now name the Fox 38 as the Factory trim, matching the app and its Kashima 3D model ([#80](https://github.com/Sp1kyB/suspension-simulator/issues/80)).
 - All audit reports now live in [`docs/audits/`](./docs/audits/README.md), and all plan documents in [`docs/plan/`](./docs/plan/).
 
@@ -82,11 +200,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Changelog: PR #85 commits listed, a description for every `v1.1.0` commit, and size figures for merge commits.
 - Versioning policy describes GitHub Releases and post-`1.0.0` SemVer.
 - A missing page icon logged a 404 in the browser console, which failed the Playwright smoke tests in full Chromium.
-
-### Known issues
-- A `12 s` full-bike run takes about `135 ms` in the Chromium worker on the 4-core test machine, over the `100 ms` Gate 4 target.
-- The coil's hydraulic bottom-out dial changes Big Drop travel by only about `0.3` points, because the shock no longer reaches the end of its stroke there.
-- The rider values have no measurement behind them. Compare setups rather than trusting absolute travel.
 
 ### Commit-by-Commit Log
 
@@ -108,87 +221,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 | `7dea423` | `docs(audits)` | Preserve unified `v1.0.0` triage and strategy report | 3 files (`+780/-2`) | Added the merged 75-finding report and linked it from the audits index. |
 | `178bd9c` | `docs` | Link the Milestone 7 plan and list branch commits | 3 files (`+9/-2`) | Added the rows above and links to the plan. |
 | `06aecf6` | `merge` | Merge PR #98 from `Sp1kyB/claude/project-thread-fo8mov` | 41 files (`+1788/-48`) | Merged the physics review, the audits and the Milestone 6 and 7 plans into `main`. |
-| `f15e47b` | `feat(M6-01)` | Add full-bike, rider and both-ends contracts | 4 files (`+131/-10`) | New setup, result, chassis and message types in `src/types/**`. |
-| `e508697` | `feat(M6-02)` | Implement the 6-DOF `FullBikeSolver` with rear terrain delay | 3 files (`+1723/-0`) | Added the solver with the rider locked to the frame, and its tests. |
 | `22bf1da` | `fix(tests)` | Test LSC dive with a short compression (#47) | 1 file (`+65/-2`) | Isolated the low-speed compression dial from the berm rollers. |
 | `566fe67` | `fix(repo)` | Name the Fox 38 Factory trim and add `LICENSE` (#80, #81) | 6 files (`+25/-4`) | Corrected the docs and added the all-rights-reserved licence. |
 | `bebdd08` | `docs(handoff)` | Record #47, #80, #81 and the research | 2 files (`+14/-6`) | Updated the handoff log and changelog. |
-| `fade3e5` | `feat(M6-03)` | Add the sprung rider body to `FullBikeSolver` | 6 files (`+1100/-54`) | Added `riderBody.ts`, its constants and the checks against `half.mjs`. |
-| `8243d9d` | `fix(physics)` | Air exponent, fork volume and coil gas force (#93, #94, #97) | 14 files (`+158/-63`) | Changed three spring estimates and the tests and docs that depend on them. |
-| `023aa3f` | `docs(agent)` | Record `M6-01` to `M6-03` progress | 2 files (`+11/-10`) | Updated the task board and handoff log. |
-| `2f178cf` | `fix(data)` | GRIP2 rebound clicks and X2 verification tags (#87, #95) | 11 files (`+53/-26`) | Matched Fox's manual and relabelled two Float X2 values. |
-| `201d3f9` | `docs(handoff)` | Record the commit for #87 and #95 | 1 file (`+1/-1`) | Added the commit hash. |
-| `10b44ca` | `merge` | Add Milestone 6 progress to PR #99 | 13 files (`+2911/-20`) | Merged `M6-01` to `M6-03` into the fixes branch. |
-| `ad4164d` | `chore(release)` | Bump to `1.2.0` | 3 files (`+11/-5`) | Set the version, which was never published. |
-| `99212e5` | `merge` | Merge PR #99 from `Sp1kyB/claude/project-thread-qqyg4i` | 29 files (`+3227/-116`) | Merged the fixes and `M6-01` to `M6-03` into `main`. |
-| `0f670b4` | `fix(lint)` | Drop an unused initial value in `FullBikeSolver` | 1 file (`+1/-1`) | Cleared a lint error. |
-| `33a987b` | `feat(M6-04)` | Run the Live Drop Test on the full bike | 3 files (`+300/-21`) | Added `FullBikeLiveStepper` and its tests. |
-| `ba518bc` | `feat(M6-05)` | Worker messages for full-bike runs and live drops | 3 files (`+368/-30`) | Added the both-ends requests and replies to the worker and its client. |
-| `db2ffab` | `fix(M6-04)` | Leave the solver state untouched when a live setup is patched | 1 file (`+3/-26`) | Removed a re-basing step that moved the bike. |
-| `de1f9ef` | `feat(M6-06)` | Selecting a component changes only the graphs, dials and cards | 15 files (`+1073/-150`) | The app now runs the full bike in Trail Run and Drop Test. |
-| `4a3fead` | `docs(agent)` | Mark `M6-04` to `M6-06` done | 1 file (`+3/-3`) | Updated the task board. |
-| `be66786` | `feat(M6-07,M6-08)` | Terrain floor and rider figure in the Full Bike view | 10 files (`+635/-31`) | Added both to the 3D scene, with tests. |
-| `1169d51` | `docs(agent)` | Mark `M6-07` and `M6-08` done | 1 file (`+2/-2`) | Updated the task board. |
-| `3e3bd09` | `fix(M6-08)` | Pitch the rider figure about the solver's rider centre | 4 files (`+217/-3`) | Moved the pivot from `0.20 m` to about `0.04 m` ahead of the bottom bracket, and added the Gate 4 edge-case tests. |
-| `5bf9a07` | `test(M6-09)` | Pin golden scenarios on the full bike | 2 files (`+177/-0`) | Added `goldenFullBike.test.ts` and Mixed Enduro to the `half.mjs` check. |
-| `6abfeda` | `merge` | Merge PR #100 from `Sp1kyB/claude/project-thread-qqyg4i` | 1 file (`+1/-1`) | Merged the lint fix into `main`. |
-| `3ac1073` | `chore(release)` | v2.0.0 docs and version for Milestone 6 | 13 files (`+126/-64`) | Set `2.0.0` and recorded the Gate 4 results, golden numbers and rider constants. |
-| `78362be` | `fix(M6-07)` | Draw a simplified floor mesh near the bike | 2 files (`+88/-22`) | Halved the floor's frame time and gave the dyno smoke test longer to run. |
-| `87a1ccc` | `merge` | Merge `main` into the Milestone 6 branch | Merge commit | Brought in the PR #100 lint fix. |
-| `e419cdc` | `merge` | Merge PR #101 from `Sp1kyB/claude/project-thread-vg9vq5` | 42 files (`+2936/-296`) | Merged `M6-04` to `M6-09` into `main`. This commit is `v2.0.0`. |
-
-### Planned
-
-Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
-
-- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
-- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
-- **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
 
 ---
 
 ## [1.1.0] — 2026-12-30
 
-**Audit remediation ([PR #9](https://github.com/Sp1kyB/suspension-simulator/pull/9)).** Released at its merge commit, `afd7225`; `package.json` was bumped to `1.1.0` afterwards in [PR #85](https://github.com/Sp1kyB/suspension-simulator/pull/85). The tracker import and the first three fixes (ISS-001, ISS-005, ISS-006) reached `main` just before it, through [PR #8](https://github.com/Sp1kyB/suspension-simulator/pull/8). Resolves 69 of the 75 audit findings, tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit).
-
-Pull requests: [#8](https://github.com/Sp1kyB/suspension-simulator/pull/8), [#9](https://github.com/Sp1kyB/suspension-simulator/pull/9).
+**Audit wave 3: performance and polish.** Changes since `v1.0.2`: 15 findings, plus ISS-072 in part, which completes 69 of the 75 audit findings ([GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit)). Pull requests: [#9](https://github.com/Sp1kyB/suspension-simulator/pull/9) (wave 3 part). Released at its merge commit, `afd7225`.
 
 ### Added
-- Playwright smoke tests against the real app: `npm run test:e2e` ([ISS-028](https://github.com/Sp1kyB/suspension-simulator/issues/37)).
-- Full Gate 1 stability matrix of 1,536 drops across dial corners, rider masses, wheel setups and dampers ([ISS-027](https://github.com/Sp1kyB/suspension-simulator/issues/36)).
-- CI workflow for lint, typecheck, tests, build and browser smoke tests ([ISS-056](https://github.com/Sp1kyB/suspension-simulator/issues/65)).
-- Screen-reader labels, pressed states and visible keyboard focus ([ISS-044](https://github.com/Sp1kyB/suspension-simulator/issues/53)).
-- Fallback view when the 3D viewport fails, with playback still running ([ISS-043](https://github.com/Sp1kyB/suspension-simulator/issues/52)).
 - `npm run lint` and a Node `engines` requirement; an empty test run now fails ([ISS-072](https://github.com/Sp1kyB/suspension-simulator/issues/81), partial).
 - Fox 38 rebound dials, air token markers and Float X2 dial pointers ([ISS-045](https://github.com/Sp1kyB/suspension-simulator/issues/54), [ISS-046](https://github.com/Sp1kyB/suspension-simulator/issues/55)).
 - Out-of-range markers on the fixed chart axes ([ISS-065](https://github.com/Sp1kyB/suspension-simulator/issues/74)).
 
 ### Changed
-- End stops retuned and the hidden solid wall replaced with a softer documented backstop ([ISS-004](https://github.com/Sp1kyB/suspension-simulator/issues/13)).
-- Coil hydraulic bottom-out retuned so higher positions have a real effect ([ISS-013](https://github.com/Sp1kyB/suspension-simulator/issues/22)).
-- Air springs are anchored at static sag, and rest at the sag shown ([ISS-008](https://github.com/Sp1kyB/suspension-simulator/issues/17), [ISS-009](https://github.com/Sp1kyB/suspension-simulator/issues/18)).
-- Click adjusters pass through the documented base damping values ([ISS-012](https://github.com/Sp1kyB/suspension-simulator/issues/21)).
-- Mixed Enduro is defined by distance, so rider speed matters, and its undocumented ramp is gone ([ISS-011](https://github.com/Sp1kyB/suspension-simulator/issues/20), [ISS-037](https://github.com/Sp1kyB/suspension-simulator/issues/46)).
-- Peak and RMS g are measured at full solver rate, so readings are higher ([ISS-010](https://github.com/Sp1kyB/suspension-simulator/issues/19)).
-- Trail solves are 20-40% faster; the documented time is now the measured 20-50 ms ([ISS-015](https://github.com/Sp1kyB/suspension-simulator/issues/24)).
-- Square edges are rounded by wheel roll-over ([ISS-036](https://github.com/Sp1kyB/suspension-simulator/issues/45)).
-- Float X2 closed low-speed compression is firmer; fixed at 75 kg only ([ISS-038](https://github.com/Sp1kyB/suspension-simulator/issues/47), partial).
-- Vitest 5, which requires Node 22.12+ ([ISS-057](https://github.com/Sp1kyB/suspension-simulator/issues/66)).
 - The bundle is split into chunks under 500 kB ([ISS-069](https://github.com/Sp1kyB/suspension-simulator/issues/78)).
 
 ### Fixed
-- Crash (non-finite acceleration) on extreme Fox 38 drops; end stops adding energy; poor convergence at some masses and speeds ([ISS-002](https://github.com/Sp1kyB/suspension-simulator/issues/11), [ISS-003](https://github.com/Sp1kyB/suspension-simulator/issues/12), [ISS-014](https://github.com/Sp1kyB/suspension-simulator/issues/23)).
-- Charts going blank after switching model ([ISS-001](https://github.com/Sp1kyB/suspension-simulator/issues/10)).
-- Detached rear shock, and a bench rig stuck after leaving Live Dyno ([ISS-005](https://github.com/Sp1kyB/suspension-simulator/issues/14), [ISS-006](https://github.com/Sp1kyB/suspension-simulator/issues/15)).
-- KPIs stalling while dragging, Live mode freezing after errors or ignoring edits while paused, and allocation churn in the solver ([ISS-007](https://github.com/Sp1kyB/suspension-simulator/issues/16), [ISS-024](https://github.com/Sp1kyB/suspension-simulator/issues/33), [ISS-025](https://github.com/Sp1kyB/suspension-simulator/issues/34), [ISS-042](https://github.com/Sp1kyB/suspension-simulator/issues/51)).
-- Rider weight clamping while typing; Baseline A mixing or mismatching runs; misleading Live and bench readouts; scrubbing not pausing ([ISS-020](https://github.com/Sp1kyB/suspension-simulator/issues/29), [ISS-021](https://github.com/Sp1kyB/suspension-simulator/issues/30), [ISS-022](https://github.com/Sp1kyB/suspension-simulator/issues/31), [ISS-023](https://github.com/Sp1kyB/suspension-simulator/issues/32), [ISS-026](https://github.com/Sp1kyB/suspension-simulator/issues/35)).
-- Layout overflow at 1280x800 and 1440x900, Fox 38 crown orientation, bike grounding and pitch ([ISS-016](https://github.com/Sp1kyB/suspension-simulator/issues/25), [ISS-017](https://github.com/Sp1kyB/suspension-simulator/issues/26), [ISS-018](https://github.com/Sp1kyB/suspension-simulator/issues/27), [ISS-019](https://github.com/Sp1kyB/suspension-simulator/issues/28)).
-- Unsupported README claims and untagged calibration constants ([ISS-053](https://github.com/Sp1kyB/suspension-simulator/issues/62), [ISS-054](https://github.com/Sp1kyB/suspension-simulator/issues/63)).
-- Late trail results overwriting Live mode; frozen ghost dot; KPI colours; sag line not updating ([ISS-029](https://github.com/Sp1kyB/suspension-simulator/issues/38), [ISS-033](https://github.com/Sp1kyB/suspension-simulator/issues/42), [ISS-034](https://github.com/Sp1kyB/suspension-simulator/issues/43), [ISS-035](https://github.com/Sp1kyB/suspension-simulator/issues/44)).
-- Camera framing, and the passive end ignoring your setup ([ISS-030](https://github.com/Sp1kyB/suspension-simulator/issues/39), [ISS-031](https://github.com/Sp1kyB/suspension-simulator/issues/40), [ISS-047](https://github.com/Sp1kyB/suspension-simulator/issues/56)).
-- Shaker frequency jumps, silent substitution of invalid accelerations, and static sag ignoring maximum stroke ([ISS-032](https://github.com/Sp1kyB/suspension-simulator/issues/41), [ISS-039](https://github.com/Sp1kyB/suspension-simulator/issues/48), [ISS-058](https://github.com/Sp1kyB/suspension-simulator/issues/67)).
-- Tests that could not fail or were too loose ([ISS-048](https://github.com/Sp1kyB/suspension-simulator/issues/57), [ISS-049](https://github.com/Sp1kyB/suspension-simulator/issues/58), [ISS-050](https://github.com/Sp1kyB/suspension-simulator/issues/59), [ISS-051](https://github.com/Sp1kyB/suspension-simulator/issues/60), [ISS-052](https://github.com/Sp1kyB/suspension-simulator/issues/61)).
-- Stale documentation ([ISS-055](https://github.com/Sp1kyB/suspension-simulator/issues/64), [ISS-070](https://github.com/Sp1kyB/suspension-simulator/issues/79)).
 - Heavy memory traffic and redraws during live streaming ([ISS-040](https://github.com/Sp1kyB/suspension-simulator/issues/49), [ISS-041](https://github.com/Sp1kyB/suspension-simulator/issues/50)).
 - Small force steps in the air spring and tyre models ([ISS-059](https://github.com/Sp1kyB/suspension-simulator/issues/68), [ISS-061](https://github.com/Sp1kyB/suspension-simulator/issues/70)).
 - Coil and fork self-intersections, chart label polish and the wide-screen sidebar ([ISS-063](https://github.com/Sp1kyB/suspension-simulator/issues/72), [ISS-064](https://github.com/Sp1kyB/suspension-simulator/issues/73), [ISS-066](https://github.com/Sp1kyB/suspension-simulator/issues/75), [ISS-067](https://github.com/Sp1kyB/suspension-simulator/issues/76), [ISS-068](https://github.com/Sp1kyB/suspension-simulator/issues/77)).
@@ -203,6 +254,88 @@ Pull requests: [#8](https://github.com/Sp1kyB/suspension-simulator/pull/8), [#9]
 
 ### Verified
 - Typecheck, lint, 239 Vitest tests, build and 8 Playwright smoke tests (headless, software WebGL).
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `8adf8da` | `fix(WS-J)` | Resolve ISS-040, ISS-041, ISS-069 | 11 files (`+617/-139`) | Live trace uses a ring buffer and small delta messages (8.9 MB/s to 28 kB/s), trace redraws are throttled, and the bundle is split into chunks under 500 kB. |
+| `e0ff963` | `docs(tracker)` | Mark ISS-040, ISS-041, ISS-069 resolved (8adf8da) | 2 files (`+13/-12`) | Updated issue statuses and the handoff log for `8adf8da`. |
+| `d2a2511` | `fix(WS-K)` | Resolve ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 | 21 files (`+829/-78`) | 3D detail and clearance, chart markers and labels, smooth air-spring and tyre force transitions, damping-ratio documentation, and wide-screen sidebar layout. |
+| `6c4ec0f` | `docs(tracker)` | Mark ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 resolved (d2a2511) | 2 files (`+33/-32`) | Updated issue statuses and the handoff log for `d2a2511`. |
+| `9ad3a71` | `chore(WS-K)` | Add lint script and engines, drop --passWithNoTests (ISS-072, LICENSE pending) | 4 files (`+1307/-64`) | Added ESLint and `npm run lint` (also in CI), a Node `engines` range, and made an empty test run fail. |
+| `9aeecbe` | `docs(tracker)` | Record ISS-072 partial fix and final handoff | 2 files (`+10/-8`) | Recorded that only `LICENSE` remains on ISS-072 and wrote the handoff entry. |
+| `afd7225` | `merge` | Merge pull request #9 from Sp1kyB/fix/audit-remediation | 83 files (`+8028/-2076`) | Merged the remaining audit fixes into `main`. This commit is `v1.1.0`. |
+
+---
+
+## [1.0.2] — 2026-12-30
+
+**Audit wave 2: quality, calibration, testing and CI.** Changes since `v1.0.1`: 22 findings, plus ISS-038 in part. Pull requests: [#9](https://github.com/Sp1kyB/suspension-simulator/pull/9) (wave 2 part). Released at `3875bd7`.
+
+### Added
+- CI workflow for lint, typecheck, tests, build and browser smoke tests ([ISS-056](https://github.com/Sp1kyB/suspension-simulator/issues/65)).
+- Screen-reader labels, pressed states and visible keyboard focus ([ISS-044](https://github.com/Sp1kyB/suspension-simulator/issues/53)).
+- Fallback view when the 3D viewport fails, with playback still running ([ISS-043](https://github.com/Sp1kyB/suspension-simulator/issues/52)).
+
+### Changed
+- Square edges are rounded by wheel roll-over ([ISS-036](https://github.com/Sp1kyB/suspension-simulator/issues/45)).
+- Float X2 closed low-speed compression is firmer; fixed at 75 kg only ([ISS-038](https://github.com/Sp1kyB/suspension-simulator/issues/47), partial).
+- Vitest 5, which requires Node 22.12+ ([ISS-057](https://github.com/Sp1kyB/suspension-simulator/issues/66)).
+
+### Fixed
+- Late trail results overwriting Live mode; frozen ghost dot; KPI colours; sag line not updating ([ISS-029](https://github.com/Sp1kyB/suspension-simulator/issues/38), [ISS-033](https://github.com/Sp1kyB/suspension-simulator/issues/42), [ISS-034](https://github.com/Sp1kyB/suspension-simulator/issues/43), [ISS-035](https://github.com/Sp1kyB/suspension-simulator/issues/44)).
+- Camera framing, and the passive end ignoring your setup ([ISS-030](https://github.com/Sp1kyB/suspension-simulator/issues/39), [ISS-031](https://github.com/Sp1kyB/suspension-simulator/issues/40), [ISS-047](https://github.com/Sp1kyB/suspension-simulator/issues/56)).
+- Shaker frequency jumps, silent substitution of invalid accelerations, and static sag ignoring maximum stroke ([ISS-032](https://github.com/Sp1kyB/suspension-simulator/issues/41), [ISS-039](https://github.com/Sp1kyB/suspension-simulator/issues/48), [ISS-058](https://github.com/Sp1kyB/suspension-simulator/issues/67)).
+- Tests that could not fail or were too loose ([ISS-048](https://github.com/Sp1kyB/suspension-simulator/issues/57), [ISS-049](https://github.com/Sp1kyB/suspension-simulator/issues/58), [ISS-050](https://github.com/Sp1kyB/suspension-simulator/issues/59), [ISS-051](https://github.com/Sp1kyB/suspension-simulator/issues/60), [ISS-052](https://github.com/Sp1kyB/suspension-simulator/issues/61)).
+- Stale documentation ([ISS-055](https://github.com/Sp1kyB/suspension-simulator/issues/64), [ISS-070](https://github.com/Sp1kyB/suspension-simulator/issues/79)).
+
+### Verified
+- Typecheck, build and 213 Vitest tests.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `5a59d69` | `fix(WS-F)` | Resolve ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 | 15 files (`+519/-45`) | Late replies cannot overwrite Live state, the ghost dot hides in Live, KPI colours follow targets, the sag line redraws, and a 3D error fallback and accessibility labels were added. |
+| `ede63e1` | `docs(tracker)` | Mark ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 resolved (5a59d69) | 2 files (`+19/-18`) | Updated issue statuses and the handoff log for `5a59d69`. |
+| `e3de4b4` | `fix(WS-G)` | Resolve ISS-030, ISS-031, ISS-047 | 7 files (`+483/-83`) | Camera fits the model and window shape, the frame is lighter in colour, and the passive end uses your stored tuning. |
+| `8ca0fdd` | `docs(tracker)` | Mark ISS-030, ISS-031, ISS-047 resolved (e3de4b4) | 2 files (`+13/-12`) | Updated issue statuses and the handoff log for `e3de4b4`. |
+| `bbcecf7` | `fix(WS-H)` | Resolve ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 | 16 files (`+490/-189`) | Continuous shaker phase, rounded square edges, firmer Float X2 closed LSC, strict non-finite checks, and tighter golden, energy and tolerance tests. ISS-038 is fixed at 75 kg only and stays open. |
+| `d9d3235` | `docs(tracker)` | Mark ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 resolved (bbcecf7) | 2 files (`+27/-26`) | Updated issue statuses and the handoff log for `bbcecf7`. |
+| `6da913f` | `fix(WS-I)` | Resolve ISS-055, ISS-056, ISS-057, ISS-070 | 9 files (`+155/-361`) | Added the CI workflow, moved to Vitest 5 (npm audit findings from 3 to 0), and synced stale docs. |
+| `3875bd7` | `docs(tracker)` | Mark ISS-055, ISS-056, ISS-057, ISS-070 resolved (6da913f) | 2 files (`+15/-14`) | Updated issue statuses and the handoff log for `6da913f`. |
+
+---
+
+## [1.0.1] — 2026-12-30
+
+**Audit wave 1: critical fixes.** Changes since `v1.0.0`: 32 of the audit findings. Pull requests: [#8](https://github.com/Sp1kyB/suspension-simulator/pull/8), [#9](https://github.com/Sp1kyB/suspension-simulator/pull/9) (wave 1 part of #9). Released at `81d0e90`.
+
+### Added
+- Playwright smoke tests against the real app: `npm run test:e2e` ([ISS-028](https://github.com/Sp1kyB/suspension-simulator/issues/37)).
+- Full Gate 1 stability matrix of 1,536 drops across dial corners, rider masses, wheel setups and dampers ([ISS-027](https://github.com/Sp1kyB/suspension-simulator/issues/36)).
+
+### Changed
+- End stops retuned and the hidden solid wall replaced with a softer documented backstop ([ISS-004](https://github.com/Sp1kyB/suspension-simulator/issues/13)).
+- Coil hydraulic bottom-out retuned so higher positions have a real effect ([ISS-013](https://github.com/Sp1kyB/suspension-simulator/issues/22)).
+- Air springs are anchored at static sag, and rest at the sag shown ([ISS-008](https://github.com/Sp1kyB/suspension-simulator/issues/17), [ISS-009](https://github.com/Sp1kyB/suspension-simulator/issues/18)).
+- Click adjusters pass through the documented base damping values ([ISS-012](https://github.com/Sp1kyB/suspension-simulator/issues/21)).
+- Mixed Enduro is defined by distance, so rider speed matters, and its undocumented ramp is gone ([ISS-011](https://github.com/Sp1kyB/suspension-simulator/issues/20), [ISS-037](https://github.com/Sp1kyB/suspension-simulator/issues/46)).
+- Peak and RMS g are measured at full solver rate, so readings are higher ([ISS-010](https://github.com/Sp1kyB/suspension-simulator/issues/19)).
+- Trail solves are 20-40% faster; the documented time is now the measured 20-50 ms ([ISS-015](https://github.com/Sp1kyB/suspension-simulator/issues/24)).
+
+### Fixed
+- Crash (non-finite acceleration) on extreme Fox 38 drops; end stops adding energy; poor convergence at some masses and speeds ([ISS-002](https://github.com/Sp1kyB/suspension-simulator/issues/11), [ISS-003](https://github.com/Sp1kyB/suspension-simulator/issues/12), [ISS-014](https://github.com/Sp1kyB/suspension-simulator/issues/23)).
+- Charts going blank after switching model ([ISS-001](https://github.com/Sp1kyB/suspension-simulator/issues/10)).
+- Detached rear shock, and a bench rig stuck after leaving Live Dyno ([ISS-005](https://github.com/Sp1kyB/suspension-simulator/issues/14), [ISS-006](https://github.com/Sp1kyB/suspension-simulator/issues/15)).
+- KPIs stalling while dragging, Live mode freezing after errors or ignoring edits while paused, and allocation churn in the solver ([ISS-007](https://github.com/Sp1kyB/suspension-simulator/issues/16), [ISS-024](https://github.com/Sp1kyB/suspension-simulator/issues/33), [ISS-025](https://github.com/Sp1kyB/suspension-simulator/issues/34), [ISS-042](https://github.com/Sp1kyB/suspension-simulator/issues/51)).
+- Rider weight clamping while typing; Baseline A mixing or mismatching runs; misleading Live and bench readouts; scrubbing not pausing ([ISS-020](https://github.com/Sp1kyB/suspension-simulator/issues/29), [ISS-021](https://github.com/Sp1kyB/suspension-simulator/issues/30), [ISS-022](https://github.com/Sp1kyB/suspension-simulator/issues/31), [ISS-023](https://github.com/Sp1kyB/suspension-simulator/issues/32), [ISS-026](https://github.com/Sp1kyB/suspension-simulator/issues/35)).
+- Layout overflow at 1280x800 and 1440x900, Fox 38 crown orientation, bike grounding and pitch ([ISS-016](https://github.com/Sp1kyB/suspension-simulator/issues/25), [ISS-017](https://github.com/Sp1kyB/suspension-simulator/issues/26), [ISS-018](https://github.com/Sp1kyB/suspension-simulator/issues/27), [ISS-019](https://github.com/Sp1kyB/suspension-simulator/issues/28)).
+- Unsupported README claims and untagged calibration constants ([ISS-053](https://github.com/Sp1kyB/suspension-simulator/issues/62), [ISS-054](https://github.com/Sp1kyB/suspension-simulator/issues/63)).
+
+### Verified
+- Typecheck, build, 143 Vitest tests and 8 Playwright smoke tests.
 
 ### Commit-by-Commit Log
 
@@ -226,27 +359,12 @@ Pull requests: [#8](https://github.com/Sp1kyB/suspension-simulator/pull/8), [#9]
 | `326b577` | `fix(1G)` | Resolve ISS-027, ISS-028, ISS-053 | 11 files (`+761/-205`) | Full 1,536-drop Gate 1 matrix, 8 Playwright smoke tests on the real app, and corrected README claims. |
 | `81d0e90` | `docs(tracker)` | Mark ISS-027, ISS-028, ISS-053 resolved (326b577) | 2 files (`+13/-12`) | Updated issue statuses and the handoff log for `326b577`. |
 | `f8219c6` | `merge` | Merge pull request #8 from Sp1kyB/fix/audit-remediation | 11 files (`+1715/-996`) | Merged the tracker import and the first fix batch (`090f288`) into `main`. |
-| `5a59d69` | `fix(WS-F)` | Resolve ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 | 15 files (`+519/-45`) | Late replies cannot overwrite Live state, the ghost dot hides in Live, KPI colours follow targets, the sag line redraws, and a 3D error fallback and accessibility labels were added. |
-| `ede63e1` | `docs(tracker)` | Mark ISS-029, ISS-033, ISS-034, ISS-035, ISS-043, ISS-044 resolved (5a59d69) | 2 files (`+19/-18`) | Updated issue statuses and the handoff log for `5a59d69`. |
-| `e3de4b4` | `fix(WS-G)` | Resolve ISS-030, ISS-031, ISS-047 | 7 files (`+483/-83`) | Camera fits the model and window shape, the frame is lighter in colour, and the passive end uses your stored tuning. |
-| `8ca0fdd` | `docs(tracker)` | Mark ISS-030, ISS-031, ISS-047 resolved (e3de4b4) | 2 files (`+13/-12`) | Updated issue statuses and the handoff log for `e3de4b4`. |
-| `bbcecf7` | `fix(WS-H)` | Resolve ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 | 16 files (`+490/-189`) | Continuous shaker phase, rounded square edges, firmer Float X2 closed LSC, strict non-finite checks, and tighter golden, energy and tolerance tests. ISS-038 is fixed at 75 kg only and stays open. |
-| `d9d3235` | `docs(tracker)` | Mark ISS-032, ISS-036, ISS-039, ISS-048, ISS-049, ISS-050, ISS-051, ISS-052, ISS-058 resolved (bbcecf7) | 2 files (`+27/-26`) | Updated issue statuses and the handoff log for `bbcecf7`. |
-| `6da913f` | `fix(WS-I)` | Resolve ISS-055, ISS-056, ISS-057, ISS-070 | 9 files (`+155/-361`) | Added the CI workflow, moved to Vitest 5 (npm audit findings from 3 to 0), and synced stale docs. |
-| `3875bd7` | `docs(tracker)` | Mark ISS-055, ISS-056, ISS-057, ISS-070 resolved (6da913f) | 2 files (`+15/-14`) | Updated issue statuses and the handoff log for `6da913f`. |
-| `8adf8da` | `fix(WS-J)` | Resolve ISS-040, ISS-041, ISS-069 | 11 files (`+617/-139`) | Live trace uses a ring buffer and small delta messages (8.9 MB/s to 28 kB/s), trace redraws are throttled, and the bundle is split into chunks under 500 kB. |
-| `e0ff963` | `docs(tracker)` | Mark ISS-040, ISS-041, ISS-069 resolved (8adf8da) | 2 files (`+13/-12`) | Updated issue statuses and the handoff log for `8adf8da`. |
-| `d2a2511` | `fix(WS-K)` | Resolve ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 | 21 files (`+829/-78`) | 3D detail and clearance, chart markers and labels, smooth air-spring and tyre force transitions, damping-ratio documentation, and wide-screen sidebar layout. |
-| `6c4ec0f` | `docs(tracker)` | Mark ISS-045, ISS-046, ISS-059, ISS-060, ISS-061, ISS-062, ISS-063, ISS-064, ISS-065, ISS-066, ISS-067, ISS-068 resolved (d2a2511) | 2 files (`+33/-32`) | Updated issue statuses and the handoff log for `d2a2511`. |
-| `9ad3a71` | `chore(WS-K)` | Add lint script and engines, drop --passWithNoTests (ISS-072, LICENSE pending) | 4 files (`+1307/-64`) | Added ESLint and `npm run lint` (also in CI), a Node `engines` range, and made an empty test run fail. |
-| `9aeecbe` | `docs(tracker)` | Record ISS-072 partial fix and final handoff | 2 files (`+10/-8`) | Recorded that only `LICENSE` remains on ISS-072 and wrote the handoff entry. |
-| `afd7225` | `merge` | Merge pull request #9 from Sp1kyB/fix/audit-remediation | 83 files (`+8028/-2076`) | Merged the remaining audit fixes into `main`. This commit is `v1.1.0`. |
 
 ---
 
 ## [1.0.0] — 2026-12-30
 
-**Milestone 5: Integration, Live Mode & Gates 2 & 3 Release Sign-Off (`M5-01`–`M5-03` — Full MVP Release)**
+**Milestone 5: Integration & Live Mode (`M5-01`–`M5-03` — Full MVP Release)**
 
 Pull requests: [#7](https://github.com/Sp1kyB/suspension-simulator/pull/7).
 
@@ -309,6 +427,8 @@ Pull requests: [#6](https://github.com/Sp1kyB/suspension-simulator/pull/6).
 ## [0.3.0] — 2026-12-30
 
 **Milestone 3: Worker Runtime, Canvas Charts & Dashboard UI (`M3-01`–`M3-04`)**
+
+Pull requests: [#5](https://github.com/Sp1kyB/suspension-simulator/pull/5) (its `M3-01` to `M3-04` commits).
 
 ### Added
 - **Dedicated Physics Web Worker & Coalesced RPC (`M3-01`):** ES-module worker (`src/worker/physics.worker.ts`) and rAF-coalesced typed RPC bridge (`src/worker/workerClient.ts`, `src/worker/index.ts`) with transferable `TelemetrySlab` buffers, stale `requestId` filtering, Node/Vitest inline fallback, and `LIVE_TICK` buffer cloning so internal stepper buffers are never detached.
@@ -426,10 +546,17 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 | `5599fba` | `chore(M1)` | Update `TASKS.md` and `HANDOFF.md` for `M1-01` and `M1-02` | 2 files (`+9/-2`) | Marked `M1-01` (`f98e333`) and `M1-02` (`51afa59`) complete and logged handoff state. |
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
-[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.0.0...main
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.0...main
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0
+[2.0.0-beta.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0-beta.1
+[2.0.0-alpha.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0-alpha.1
+[1.3.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.3.0
+[1.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.2.0
+[1.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.1.1
 [1.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.1.0
+[1.0.2]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.0.2
+[1.0.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.0.1
 [1.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v1.0.0
 [0.4.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v0.4.0
 [0.3.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v0.3.0
