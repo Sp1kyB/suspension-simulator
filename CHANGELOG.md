@@ -31,14 +31,19 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 - `scripts/convert-cad/export_step_to_obj_ocp.py` converts STEP files without FreeCAD.
 
 ### Fixed
-- **Float X2 model:** removed a 37 mm gold tube that is not in the CAD, coloured the real damper shaft gold, and scaled the whole shock evenly to 230 mm instead of pulling its ends apart. Machined edges are crisp, the dials face the camera, and each dial is a separate part, ready to be turned.
+- **Float X2 model:** removed a 37 mm gold tube that is not in the CAD, coloured the real damper shaft gold, and scaled the whole shock evenly to 230 mm instead of pulling its ends apart.
+- **Super Deluxe Coil model:** rebuilt at one even scale, so the bumper no longer runs into the body before full stroke. The spring matches the CAD's size and seats, and the loose rebound knob is back on the lower eyelet.
+- **Fox fork model:** rebuilt with its axle and crown measured from the CAD, which puts the wheel at the right 44 mm offset. The steerer no longer shows above the frame.
+- **Dials turn** on all three CAD models, each with a pointer mark. Volume spacers and the GRIP X2 collar show again ([#116](https://github.com/Sp1kyB/suspension-simulator/issues/116)).
+- The coil spring no longer disappears when the camera is close ([#117](https://github.com/Sp1kyB/suspension-simulator/issues/117)).
 - The Trail Run browser test samples past the flat stretch where the trail loops, so it no longer fails by chance.
 
 ### Removed
 - **M7-02:** the CAD bike frame and wheels, rejected by the owner.
 
-### Known problems
-- Dials do not turn on the CAD models yet, and some setup details are missing ([#116](https://github.com/Sp1kyB/suspension-simulator/issues/116)).
+### Known limits
+- The fork CAD is a 2015 Fox 36, scaled up so its legs measure 38.3 mm.
+- Three details are not in the CAD and were added so that every setting shows: the coil's high-speed compression ring, the fork's low-speed rebound knob and the fork's GRIP X2 collar.
 
 ---
 

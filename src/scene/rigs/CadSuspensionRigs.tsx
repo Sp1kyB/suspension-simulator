@@ -129,6 +129,30 @@ function setGroupOpacity(
   });
 }
 
+/** Fraction of a dial's travel turned in from fully open, as a rotation. */
+function dialAngle(clicksOut: number, maxClicks: number, sweepTurns: number): number {
+  return ((maxClicks - clampNumber(clicksOut, 0, maxClicks)) / maxClicks) * Math.PI * sweepTurns;
+}
+
+type DialAngles = Readonly<Record<string, number>>;
+
+const DIAL_AXIS = new THREE.Vector3(0, 1, 0);
+
+/**
+ * Turns the `dial_*` nodes of a CAD model about their own local Y axis, keeping any tilt they were
+ * modelled with. Runs on a setting change, never during playback.
+ */
+export function applyDialAngles(root: THREE.Object3D, angles: DialAngles): void {
+  const turn = new THREE.Quaternion();
+  for (const [name, angle] of Object.entries(angles)) {
+    const node = root.getObjectByName(name);
+    if (node) {
+      const rest = (node.userData.dialRest ??= node.quaternion.toArray()) as THREE.QuaternionTuple;
+      node.quaternion.fromArray(rest).multiply(turn.setFromAxisAngle(DIAL_AXIS, angle));
+    }
+  }
+}
+
 // ============================================================================
 // 1. Fox 38 Hybrid CAD Rig
 // ============================================================================
@@ -137,9 +161,27 @@ const FORK_MAX_TOKENS = 5;
 const FORK_TOKEN_HEIGHT_M = 0.016;
 const FORK_TOKEN_TOP_Y_M = -0.042;
 const FORK_PISTON_BASE_Y_M = -0.21;
+// Measured in fox-fork.glb
+const FORK_CAD_LEG_HALF_SPACING_M = 0.0712;
+const FORK_CAD_LEG_X_M = 0.0022;
+const FORK_CAD_SEAL_TOP_Y_M = -0.2603;
+const FORK_CAD_CAP_TOP_Y_M = -0.0115;
 
 const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
-  function Fox38CadInner({ volumeTokens, cutaway = false, position, rotation }, ref) {
+  function Fox38CadInner(
+    {
+      damperVariantId,
+      volumeTokens,
+      lscClicksOut,
+      hscClicksOut,
+      lsrClicksOut,
+      hsrClicksOut,
+      cutaway = false,
+      position,
+      rotation,
+    },
+    ref,
+  ) {
     const gltf = useGLTF(FOX_FORK_GLB, DRACO_DECODER_PATH);
     const clonedScene = useMemo(() => cloneSceneWithUniqueMaterials(gltf.scene), [gltf.scene]);
 
@@ -154,10 +196,11 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
       const token = new THREE.CylinderGeometry(0.0132, 0.0128, FORK_TOKEN_HEIGHT_M * 0.86, 18);
       const airPiston = new THREE.CylinderGeometry(0.0148, 0.0148, 0.018, 22);
       const airShaft = new THREE.CylinderGeometry(0.0048, 0.0048, 0.32, 14);
-      const boostAxle = new THREE.CylinderGeometry(0.0075, 0.0075, FOX38_DIM.axleWidth_m, 20);
+      const tokenPip = new THREE.CylinderGeometry(0.011, 0.011, 0.006, 20);
+      const x2Collar = new THREE.TorusGeometry(0.0232, 0.0022, 10, 40);
       const sagORing = new THREE.TorusGeometry(0.0205, 0.0024, 10, 24);
       const bottomOutRing = new THREE.TorusGeometry(0.0225, 0.004, 10, 24);
-      return { token, airPiston, airShaft, boostAxle, sagORing, bottomOutRing };
+      return { token, airPiston, airShaft, tokenPip, x2Collar, sagORing, bottomOutRing };
     }, []);
 
     const overlayMats = useMemo(() => {
@@ -171,10 +214,10 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
         metalness: 0.88,
         roughness: 0.2,
       });
-      const anodizedBlack = new THREE.MeshStandardMaterial({
-        color: RIG_PALETTE.anodizedBlack,
-        metalness: 0.68,
-        roughness: 0.3,
+      const kashima = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.kashimaGold,
+        metalness: 0.82,
+        roughness: 0.22,
       });
       const rubber = new THREE.MeshStandardMaterial({
         color: RIG_PALETTE.rubberDark,
@@ -188,7 +231,7 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
         emissive: RIG_PALETTE.zeroColor,
         emissiveIntensity: 0,
       });
-      return { tokenOrange, cncSilver, anodizedBlack, rubber, bottomOut };
+      return { tokenOrange, cncSilver, kashima, rubber, bottomOut };
     }, []);
 
     useEffect(() => {
@@ -200,6 +243,15 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
       const stanchionAir = clonedScene.getObjectByName('stanchion_air');
       setGroupOpacity(stanchionAir, cutaway, 0.26);
     }, [clonedScene, cutaway]);
+
+    useEffect(() => {
+      applyDialAngles(clonedScene, {
+        dial_lsc: dialAngle(lscClicksOut, damperVariantId === 'gripX2' ? 18 : 16, 1.6),
+        dial_hsc: dialAngle(hscClicksOut, 8, 1.4),
+        dial_lsr: dialAngle(lsrClicksOut, 16, 1.6),
+        dial_hsr: dialAngle(hsrClicksOut, 8, 1.4),
+      });
+    }, [clonedScene, damperVariantId, lscClicksOut, hscClicksOut, lsrClicksOut, hsrClicksOut]);
 
     useEffect(() => {
       bottomOutMatRef.current = overlayMats.bottomOut;
@@ -255,7 +307,8 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
       [],
     );
 
-    const legZ = FOX38_DIM.stanchionHalfSpacing_m;
+    const legX = FORK_CAD_LEG_X_M;
+    const legZ = FORK_CAD_LEG_HALF_SPACING_M;
 
     return (
       <group
@@ -266,7 +319,7 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
         <primitive object={clonedScene} />
 
         {/* Internal cutaway air chamber (visible when cutaway is toggled) */}
-        <group position={[0, 0, -legZ]} visible={cutaway}>
+        <group position={[legX, 0, -legZ]} visible={cutaway}>
           <instancedMesh
             ref={tokenMeshRef}
             args={[overlayGeos.token, overlayMats.tokenOrange, FORK_MAX_TOKENS]}
@@ -282,24 +335,43 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps>(
           </group>
         </group>
 
-        {/* Functional lower overlays: Boost axle, sag O-ring, emissive bottom-out cue */}
+        {/* External token count: one disc per installed spacer on the air cap */}
+        <group name="fox38-token-indicator" position={[legX, FORK_CAD_CAP_TOP_Y_M, -legZ]}>
+          {Array.from(
+            { length: Math.round(clampNumber(volumeTokens, 0, FORK_MAX_TOKENS)) },
+            (_, i) => (
+              <mesh
+                key={i}
+                geometry={overlayGeos.tokenPip}
+                material={overlayMats.tokenOrange}
+                position={[0, 0.004 + i * 0.009, 0]}
+              />
+            ),
+          )}
+        </group>
+
+        {/* GRIP X2 wears a gold collar under its dials; GRIP2 has none */}
+        <mesh
+          name="fox38-gripx2-collar"
+          visible={damperVariantId === 'gripX2'}
+          geometry={overlayGeos.x2Collar}
+          material={overlayMats.kashima}
+          position={[legX, -0.0195, legZ]}
+          rotation={[Math.PI * 0.5, 0, 0]}
+        />
+
+        {/* Functional lower overlays: sag O-ring, emissive bottom-out cue */}
         <group ref={lowerOverlayRef}>
-          <mesh
-            geometry={overlayGeos.boostAxle}
-            material={overlayMats.anodizedBlack}
-            position={[FOX38_DIM.axleOffset_m, -FOX38_DIM.axleToCrown0_m, 0]}
-            rotation={[Math.PI * 0.5, 0, 0]}
-          />
           <mesh
             geometry={overlayGeos.sagORing}
             material={overlayMats.rubber}
-            position={[0, -0.212, legZ]}
+            position={[legX, FORK_CAD_SEAL_TOP_Y_M + 0.0145, legZ]}
             rotation={[Math.PI * 0.5, 0, 0]}
           />
           <mesh
             geometry={overlayGeos.bottomOutRing}
             material={overlayMats.bottomOut}
-            position={[0, -0.224, legZ]}
+            position={[legX, FORK_CAD_SEAL_TOP_Y_M + 0.004, legZ]}
             rotation={[Math.PI * 0.5, 0, 0]}
           />
         </group>
@@ -334,7 +406,19 @@ const X2_TOKEN_TOP_Y_M = -0.125;
 const X2_CAN_TOP_Y_M = -0.1129; // measured air can lip in float-x2.glb
 
 const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProps>(
-  function FloatX2CadInner({ volumeTokens, cutaway = false, position, rotation }, ref) {
+  function FloatX2CadInner(
+    {
+      volumeTokens,
+      lscClicksOut,
+      hscClicksOut,
+      lsrClicksOut,
+      hsrClicksOut,
+      cutaway = false,
+      position,
+      rotation,
+    },
+    ref,
+  ) {
     const gltf = useGLTF(FLOAT_X2_GLB, DRACO_DECODER_PATH);
     const clonedScene = useMemo(() => cloneSceneWithUniqueMaterials(gltf.scene), [gltf.scene]);
 
@@ -347,7 +431,8 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
     const overlayGeos = useMemo(() => {
       const tokenRing = new THREE.TorusGeometry(0.0252, 0.004, 10, 22);
       const bottomOutRing = new THREE.TorusGeometry(0.0208, 0.0022, 10, 36);
-      return { tokenRing, bottomOutRing };
+      const tokenPip = new THREE.BoxGeometry(0.007, 0.007, 0.007);
+      return { tokenRing, bottomOutRing, tokenPip };
     }, []);
 
     const overlayMats = useMemo(() => {
@@ -371,6 +456,15 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
       const airSleeve = clonedScene.getObjectByName('air_sleeve');
       setGroupOpacity(airSleeve, cutaway, 0.28);
     }, [clonedScene, cutaway]);
+
+    useEffect(() => {
+      applyDialAngles(clonedScene, {
+        dial_lsc: dialAngle(lscClicksOut, 16, 1.6),
+        dial_hsc: dialAngle(hscClicksOut, 8, 1.4),
+        dial_lsr: dialAngle(lsrClicksOut, 16, 1.6),
+        dial_hsr: dialAngle(hsrClicksOut, 8, 1.4),
+      });
+    }, [clonedScene, lscClicksOut, hscClicksOut, lsrClicksOut, hsrClicksOut]);
 
     useEffect(() => {
       bottomOutMatRef.current = overlayMats.bottomOut;
@@ -445,6 +539,20 @@ const FloatX2CadInner = forwardRef<ProceduralRigHandle, FloatX2ProceduralRigProp
             position={[0, X2_CAN_TOP_Y_M + 0.002, 0]}
             rotation={[Math.PI * 0.5, 0, 0]}
           />
+          {/* External token count: one pip per installed spacer, on the side of the air can */}
+          <group name="float-x2-token-indicator">
+            {Array.from(
+              { length: Math.round(clampNumber(volumeTokens, 0, X2_MAX_TOKENS)) },
+              (_, i) => (
+                <mesh
+                  key={i}
+                  geometry={overlayGeos.tokenPip}
+                  material={overlayMats.foxOrange}
+                  position={[-0.0325, X2_TOKEN_TOP_Y_M - i * X2_TOKEN_HEIGHT_M, 0]}
+                />
+              ),
+            )}
+          </group>
         </group>
       </group>
     );
@@ -474,9 +582,10 @@ export const FloatX2HybridRig = forwardRef<ProceduralRigHandle, FloatX2Procedura
 const HELIX_TURNS = 7.5;
 const AXIAL_SEGS = 140;
 const RADIAL_SEGS = 10;
-const COIL_MEAN_RADIUS_M = 0.0228; // matches CAD preload collar / retainer cup OD (~50.8 mm)
-const CAD_COIL_TOP_BASE_Y_M = -0.0547; // measured preload collar bottom in super-deluxe-coil.glb
-const CAD_COIL_BOT_BASE_Y_M = -0.1994; // measured retainer cup top in super-deluxe-coil.glb
+// Measured in super-deluxe-coil.glb. The CAD spring's coils run from 16.5 to 24.9 mm radius.
+const COIL_MEAN_RADIUS_M = 0.0212;
+const CAD_COIL_TOP_BASE_Y_M = -0.0475; // spring seat on the preload collar
+const CAD_COIL_BOT_BASE_Y_M = -0.2048; // spring seat on the retainer cup
 const PRELOAD_PITCH_M = 0.001;
 
 function buildHelixGeometry(): {
@@ -579,7 +688,16 @@ function updateHelixVertices(
 
 const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilRigProps>(
   function SuperDeluxeCoilCadInner(
-    { coilRate_lbIn, coilPreloadTurns, position, rotation },
+    {
+      coilRate_lbIn,
+      coilPreloadTurns,
+      hboPosition,
+      lscClicksOut,
+      hscClicksOut,
+      lsrClicksOut,
+      position,
+      rotation,
+    },
     ref,
   ) {
     const gltf = useGLTF(SUPER_DELUXE_GLB, DRACO_DECODER_PATH);
@@ -594,9 +712,9 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
     const lastBottomOutRef = useRef(false);
 
     const coilWireRadius = clampNumber(
-      0.0052 + ((coilRate_lbIn - 300) / 350) * 0.001,
-      0.005,
-      0.0064,
+      0.004 + ((coilRate_lbIn - 300) / 350) * 0.0008,
+      0.0038,
+      0.0049,
     );
     const preloadOffset_m = clampNumber(coilPreloadTurns, 0, 6) * PRELOAD_PITCH_M;
     const helix = useMemo(() => buildHelixGeometry(), []);
@@ -618,7 +736,7 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
       // Locate bumper mesh material inside lower for emissive bottom-out cue
       let foundBumper: THREE.MeshStandardMaterial | null = null;
       clonedScene.traverse((child) => {
-        if (child instanceof THREE.Mesh && child.name.includes('Shaft008')) {
+        if (child instanceof THREE.Mesh && child.name === 'bumper') {
           if (child.material instanceof THREE.MeshStandardMaterial) {
             foundBumper = child.material;
           }
@@ -626,6 +744,15 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
       });
       bottomOutMatRef.current = foundBumper;
     }, [clonedScene]);
+
+    useEffect(() => {
+      applyDialAngles(clonedScene, {
+        dial_hbo: ((clampNumber(hboPosition, 1, 5) - 1) / 4) * Math.PI * 1.4,
+        dial_lsc: dialAngle(lscClicksOut, 4, 1.2),
+        dial_hsc: dialAngle(hscClicksOut, 4, 1.2),
+        dial_lsr: dialAngle(lsrClicksOut, 20, 1.6),
+      });
+    }, [clonedScene, hboPosition, lscClicksOut, hscClicksOut, lsrClicksOut]);
 
     useEffect(() => {
       const stroke = Number.isFinite(lastStrokeRef.current) ? lastStrokeRef.current : 0;
@@ -695,7 +822,13 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
         name="super-deluxe-coil-hybrid-rig"
       >
         <primitive object={clonedScene} />
-        <mesh geometry={helix.geometry} material={coilMat} name="helical-coil-spring" />
+        {/* The coil moves every frame but its culling bounds do not, so never cull it */}
+        <mesh
+          geometry={helix.geometry}
+          material={coilMat}
+          name="helical-coil-spring"
+          frustumCulled={false}
+        />
       </group>
     );
   },

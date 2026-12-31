@@ -19,6 +19,8 @@ import {
   type ProceduralRigHandle,
   SuperDeluxeCoilHybridRig,
 } from '../src/scene';
+import { applyDialAngles } from '../src/scene/rigs/CadSuspensionRigs';
+import { FOX38_DIM, SHOCK_230X65_DIM } from '../src/scene/rigs/rigTypes';
 
 extend(THREE as any);
 
@@ -51,6 +53,32 @@ function readGlbHeader(fileUrl: URL): { magic: string; version: number; length: 
     length: view.getUint32(8, true),
     size: bytes.byteLength,
   };
+}
+
+interface GlbNode {
+  readonly name: string;
+  readonly mesh?: number;
+  readonly translation?: number[];
+}
+
+interface GlbJson {
+  readonly nodes: GlbNode[];
+  readonly meshes: { primitives: { attributes: { POSITION: number } }[] }[];
+  readonly accessors: { min: number[]; max: number[] }[];
+}
+
+function readGlbJson(name: string): GlbJson {
+  const bytes = fs.readFileSync(new URL(name, MODELS_BASE_URL));
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  return JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + view.getUint32(12, true))));
+}
+
+/** Local bounds of a node's mesh over all its materials [m]. */
+function extent(json: GlbJson, node: GlbNode): { min: number[]; max: number[] } {
+  const boxes = json.meshes[node.mesh!]!.primitives.map((p) => json.accessors[p.attributes.POSITION]!);
+  const pick = (f: (...v: number[]) => number, key: 'min' | 'max') =>
+    [0, 1, 2].map((i) => f(...boxes.map((b) => b[key][i]!)));
+  return { min: pick(Math.min, 'min'), max: pick(Math.max, 'max') };
 }
 
 async function createHeadlessRoot() {
@@ -103,22 +131,65 @@ describe('Gate 5.1 — Offline Draco decoders & GLB asset budgets', () => {
     expect(fs.existsSync(new URL('bike-wheel.glb', MODELS_BASE_URL))).toBe(false);
   });
 
-  it('keeps the Float X2 dials as separate nodes and has one gold shaft', () => {
-    const bytes = fs.readFileSync(new URL('float-x2.glb', MODELS_BASE_URL));
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const json = JSON.parse(new TextDecoder().decode(bytes.subarray(20, 20 + view.getUint32(12, true))));
-    const names: string[] = json.nodes.map((n: { name: string }) => n.name);
-    for (const name of ['upper', 'lower', 'air_sleeve', 'dial_blue', 'dial_red', 'dial_lower']) {
-      expect(names).toContain(name);
+  it.each([
+    ['fox-fork.glb', ['stanchion_air', 'dial_lsc', 'dial_hsc', 'dial_lsr', 'dial_hsr']],
+    ['float-x2.glb', ['air_sleeve', 'dial_lsc', 'dial_hsc', 'dial_lsr', 'dial_hsr']],
+    ['super-deluxe-coil.glb', ['preload_collar', 'bumper', 'dial_lsc', 'dial_hsc', 'dial_lsr', 'dial_hbo']],
+  ])('%s has every node the app moves, each dial on its own axis', (file, nodes) => {
+    const json = readGlbJson(file);
+    const names = json.nodes.map((n) => n.name);
+    for (const name of ['upper', 'lower', ...nodes]) {
+      expect(names, name).toContain(name);
     }
-    expect(names.filter((n) => n.includes('Kashima'))).toHaveLength(1);
+    for (const dial of json.nodes.filter((n) => n.name.startsWith('dial_'))) {
+      // An origin left at the model's own would swing the dial round the shock instead of turning it
+      expect(Math.hypot(...(dial.translation ?? [0, 0, 0])), `${dial.name} origin`).toBeGreaterThan(0.01);
+      // Round about local Y, so turning it does not make it wobble
+      const { min, max } = extent(json, dial);
+      expect(Math.abs(max[0]! + min[0]!), `${dial.name} centred in x`).toBeLessThan(0.0045);
+      expect(Math.abs(max[2]! + min[2]!), `${dial.name} centred in z`).toBeLessThan(0.0045);
+    }
+  });
 
-    // The shaft must match the CAD (25 mm scaled by 230 / 150.6), not the old 37 mm stand-in tube
-    const shaft = json.nodes.find((n: { name: string }) => n.name.includes('Kashima'));
-    const prim = json.meshes[shaft.mesh].primitives[0];
-    const { min, max } = json.accessors[prim.attributes.POSITION];
-    expect(max[0] - min[0]).toBeCloseTo(0.0382, 3);
-    expect(max[1] - min[1]).toBeGreaterThan(0.065);
+  it('gives the Float X2 its 25 mm CAD shaft and room for the full stroke', () => {
+    const json = readGlbJson('float-x2.glb');
+    const shafts = json.nodes.filter((n) => n.name.includes('Kashima'));
+    expect(shafts).toHaveLength(1);
+    const shaft = extent(json, shafts[0]!);
+    // 25 mm scaled by 230 / 150.6, not the old 37 mm stand-in tube
+    expect(shaft.max[0]! - shaft.min[0]!).toBeCloseTo(0.0382, 3);
+    const can = extent(json, json.nodes.find((n) => n.name === 'x2_sleeve_EvolAirSleeve')!);
+    expect(shaft.max[1]! - can.max[1]!).toBeGreaterThan(SHOCK_230X65_DIM.maxStroke_m);
+  });
+
+  it('gives the coil shock and fork room for the full stroke', () => {
+    const coil = readGlbJson('super-deluxe-coil.glb');
+    const body = extent(coil, coil.nodes.find((n) => n.name === 'rs_upper_RsAnodizedBlack')!);
+    const bumper = extent(coil, coil.nodes.find((n) => n.name === 'bumper')!);
+    expect(body.min[1]! - bumper.max[1]!).toBeGreaterThan(SHOCK_230X65_DIM.maxStroke_m - 0.0005);
+
+    const fork = readGlbJson('fox-fork.glb');
+    const crown = extent(fork, fork.nodes.find((n) => n.name === 'fork_upper_AnodizedBlack')!);
+    const seals = extent(fork, fork.nodes.find((n) => n.name === 'fork_lower_WiperRubber')!);
+    expect(crown.min[1]! - seals.max[1]!).toBeGreaterThan(FOX38_DIM.maxStroke_m);
+  });
+
+  it('turns dials about their own axis from their modelled tilt', () => {
+    const root = new THREE.Group();
+    const dial = new THREE.Group();
+    dial.name = 'dial_lsc';
+    dial.rotation.z = -0.8;
+    root.add(dial);
+    const axis = () => new THREE.Vector3(0, 1, 0).applyQuaternion(dial.quaternion);
+    const pointer = () => new THREE.Vector3(1, 0, 0).applyQuaternion(dial.quaternion);
+    const axis0 = axis();
+    const pointer0 = pointer();
+
+    applyDialAngles(root, { dial_lsc: 1.1, dial_missing: 2 });
+    applyDialAngles(root, { dial_lsc: 1.2 });
+    expect(axis().distanceTo(axis0)).toBeLessThan(1e-9);
+    // Angles are absolute, not added up
+    expect(pointer().angleTo(pointer0)).toBeCloseTo(1.2, 6);
   });
 });
 
@@ -177,6 +248,26 @@ describe('Gate 5.2 — Hybrid CAD rigs fall back cleanly with 0 React commits', 
     }
 
     expect(commits - commitsAfterMount).toBe(0);
+    await act(async () => root.unmount());
+  });
+
+  it('never culls the moving coil, whose bounds go stale as it is reshaped', async () => {
+    const root = await createHeadlessRoot();
+    let scene!: THREE.Scene;
+    await act(async () => {
+      const store = root.render(
+        <SuperDeluxeCoilHybridRig
+          coilRate_lbIn={450}
+          coilPreloadTurns={2}
+          hboPosition={2}
+          lscClicksOut={4}
+          hscClicksOut={4}
+          lsrClicksOut={10}
+        />,
+      );
+      scene = store.getState().scene;
+    });
+    expect(scene.getObjectByName('helical-coil-spring')!.frustumCulled).toBe(false);
     await act(async () => root.unmount());
   });
 

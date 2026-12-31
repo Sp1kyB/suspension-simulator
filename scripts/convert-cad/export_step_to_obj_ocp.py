@@ -18,7 +18,7 @@ from OCP.TCollection import TCollection_ExtendedString
 from OCP.TDataStd import TDataStd_Name
 from OCP.TDF import TDF_Label
 from OCP.TDocStd import TDocStd_Document
-from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED
+from OCP.TopAbs import TopAbs_FACE, TopAbs_REVERSED, TopAbs_SOLID
 from OCP.TopExp import TopExp_Explorer
 from OCP.TopLoc import TopLoc_Location
 from OCP.TopoDS import TopoDS
@@ -46,7 +46,18 @@ def leaves(tool, label, loc):
         for i in range(1, children.Length() + 1):
             yield from leaves(tool, children.Value(i), loc)
     else:
-        yield label_name(label), tool.GetShape_s(label).Moved(loc)
+        shape, name = tool.GetShape_s(label).Moved(loc), label_name(label)
+        # A part can hold many solids: number them (part, part001, part002, ...) as FreeCAD does
+        solids = TopExp_Explorer(shape, TopAbs_SOLID)
+        found = []
+        while solids.More():
+            found.append(solids.Current())
+            solids.Next()
+        if len(found) < 2:
+            yield name, shape
+        else:
+            for i, solid in enumerate(found):
+                yield (f"{name}{i:03d}" if i else name), solid
 
 
 def tessellate(shape, linear: float, angular: float = 0.2):

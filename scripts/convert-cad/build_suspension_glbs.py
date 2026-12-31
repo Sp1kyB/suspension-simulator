@@ -128,9 +128,89 @@ def export_glb(out_path: str):
     print(f"[Blender] Exported {os.path.basename(out_path):24s} | {tris:6,} tris | {kb:6.1f} KB")
 
 
+def shade_smooth_with_sharp_edges(obj, angle_deg: float = 32.0):
+    """Smooth shading that keeps machined edges crisp instead of smearing normals across them."""
+    obj.data.set_sharp_from_angle(angle=math.radians(angle_deg))
+
+
+def set_origin(obj, origin: Vector):
+    """Move the object's origin without moving its vertices, so a dial can turn about its axis."""
+    obj.data.transform(Matrix.Translation(-origin))
+    obj.location = origin
+
+
+def split_faces(obj, predicate, name: str):
+    """Move the faces whose vertices all satisfy `predicate` into a new object."""
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-6)
+    rest = bm.copy()
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if not all(predicate(v.co) for v in f.verts)], context="FACES")
+    bmesh.ops.delete(rest, geom=[f for f in rest.faces if all(predicate(v.co) for v in f.verts)], context="FACES")
+    assert bm.faces and rest.faces, f"Nothing to split off as {name}"
+    mesh = bpy.data.meshes.new(name)
+    bm.to_mesh(mesh)
+    rest.to_mesh(obj.data)
+    bm.free()
+    rest.free()
+    part = bpy.data.objects.new(name, mesh)
+    bpy.context.collection.objects.link(part)
+    return part
+
+
+def finish(obj, mat, parent, ratio: float):
+    """Material, parent, decimation and crisp shading for one part."""
+    obj.data.materials.clear()
+    obj.data.materials.append(mat)
+    obj.parent = parent
+    clean_and_decimate(obj, ratio)
+    shade_smooth_with_sharp_edges(obj)
+
+
+def make_dial(obj, node: str, centre: Vector, marks, mat_mark):
+    """
+    Name a dial, add pointer marks so its angle can be read, and put its origin on its axis.
+    `marks` lists boxes as (centre offset, size) in metres.
+    """
+    for offset, size in marks:
+        bpy.ops.mesh.primitive_cube_add(size=1.0, location=centre + Vector(offset))
+        box = bpy.context.active_object
+        box.data.transform(Matrix.Diagonal((*size, 1.0)))
+        box.data.materials.append(mat_mark)
+        bpy.ops.object.select_all(action="DESELECT")
+        box.select_set(True)
+        obj.select_set(True)
+        bpy.context.view_layer.objects.active = obj
+        bpy.ops.object.join()
+    set_origin(obj, centre)
+    obj.name = node
+
+
+def side_marks(radius: float, height: float, width: float):
+    """One full-height mark on a knob's side and two half-height ones, so a mark is always in view."""
+    marks = []
+    for i, share in enumerate((1.0, 0.45, 0.45)):
+        a = math.radians(-90.0 + 120.0 * i)
+        marks.append(((radius * math.cos(a), radius * math.sin(a), 0.0), (width, width, height * share)))
+    return marks
+
+
+def is_dial(obj) -> bool:
+    return obj.name.startswith("dial_")
+
+
 # ============================================================================
 # 1. Fox Fork (from Fox36.stl -> public/models/fox-fork.glb)
 # ============================================================================
+# Measured in the STL, which is in centimetres with the steerer along +Y
+FORK_CAD_CROWN_RACE_Y_CM = 8.3
+FORK_CAD_AXLE_Y_CM = -46.57
+FORK_CAD_AXLE_AHEAD_OF_LEGS_CM = 3.93
+FORK_AXLE_TO_CROWN_M = 0.583
+FORK_AXLE_OFFSET_M = 0.044
+FORK_STEERER_TOP_M = 0.165  # cut to end inside the stem
+
+
 def build_fox_fork(stl_path: str, out_path: str):
     reset_scene()
     bpy.ops.wm.stl_import(filepath=stl_path)
@@ -138,111 +218,129 @@ def build_fox_fork(stl_path: str, out_path: str):
     bpy.context.view_layer.objects.active = root_mesh
     bpy.ops.object.mode_set(mode="EDIT")
     bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.mesh.remove_doubles(threshold=1e-5)
     bpy.ops.mesh.separate(type="LOOSE")
     bpy.ops.object.mode_set(mode="OBJECT")
-
     parts = list(bpy.data.objects)
 
-    # Identify stanchions by height (~32.7 cm) and diameter (~3.6 cm)
-    stanchions = []
+    def raw_box(p):
+        mn, mx = world_bbox([p])
+        return mn, mx, mx - mn
+
+    # Identify each island by its place and size in the raw STL (cm)
+    named = {}
     for p in parts:
-        mn, mx = world_bbox([p])
-        d = mx - mn
-        if 25.0 < d.y < 40.0 and 3.0 < d.x < 4.5 and 3.0 < d.z < 4.5:
-            stanchions.append((p, (mn + mx) * 0.5))
-    assert len(stanchions) == 2, f"Expected 2 stanchions, found {len(stanchions)}"
+        mn, mx, d = raw_box(p)
+        damper_side = (mn.x + mx.x) < 0
+        if mx.y > 20:
+            named["steerer"] = p
+        elif d.y > 40:
+            named["lowers"] = p
+        elif d.y > 30:
+            named["stanchion_damper" if damper_side else "stanchion_air"] = p
+        elif d.y > 5 and d.x > 10:
+            named["crown"] = p
+        elif mn.y > 4:
+            if not damper_side:
+                named["air_cap" if d.x > 3 else "air_cap_centre"] = p
+            elif mx.y < 6.5:
+                named["damper_ring"] = p
+            else:
+                named["dial_hsc" if d.x > 3.2 else "dial_lsc"] = p
+        elif mn.y > -20:
+            named["wiper_damper" if damper_side else "wiper_air"] = p
+        else:
+            named[f"bolt_{sum(k.startswith('bolt') for k in named)}"] = p
+    assert len(named) == len(parts) == 16, f"Unexpected fork islands: {sorted(named)}"
 
-    # Map STL (x, y, z) -> Blender (x, -z, y) so steerer is +Z
-    m_yup_to_zup = Matrix.Rotation(math.radians(90.0), 4, "X")
-    apply_transform_to_meshes(parts, m_yup_to_zup)
+    # One uniform scale from axle and crown race to 583 mm. It turns the 36 mm legs into 38.3 mm.
+    k = FORK_AXLE_TO_CROWN_M / (FORK_CAD_CROWN_RACE_Y_CM - FORK_CAD_AXLE_Y_CM)
+    centres = {}
+    for side in ("damper", "air"):
+        mn, mx, _ = raw_box(named[f"stanchion_{side}"])
+        centres[side] = (mn + mx) * 0.5
+    right = (centres["damper"] - centres["air"])  # damper leg is on the rider's right
+    right = Vector((right.x, 0.0, right.z)).normalized()
+    up = Vector((0.0, 1.0, 0.0))
+    forward = up.cross(right)
+    legs = (centres["damper"] + centres["air"]) * 0.5
+    # Blender axes: +X forward, +Z up, -Y right (exported as Three.js +X, +Y, +Z)
+    rows = (forward * k, -right * k, up * k)
+    shift = (
+        FORK_AXLE_OFFSET_M - k * (forward.dot(legs) + FORK_CAD_AXLE_AHEAD_OF_LEGS_CM),
+        k * right.dot(legs),
+        -k * FORK_CAD_CROWN_RACE_Y_CM,
+    )
+    m = Matrix([(*rows[i], shift[i]) for i in range(3)] + [(0.0, 0.0, 0.0, 1.0)])
+    apply_transform_to_meshes(parts, m)
 
-    # Recompute stanchion centers in Blender Z-up space and align lateral axis to Blender Y (Three.js Z)
-    s_centers = []
-    for p, _ in stanchions:
-        mn, mx = world_bbox([p])
-        s_centers.append((mn + mx) * 0.5)
-    v_lat = s_centers[1] - s_centers[0]
-    rot_z = math.atan2(v_lat.x, v_lat.y)
-    apply_transform_to_meshes(parts, Matrix.Rotation(rot_z, 4, "Z"))
+    # Shorten the steerer to the length of the frame's head tube and stem
+    for v in named["steerer"].data.vertices:
+        if v.co.z > FORK_STEERER_TOP_M:
+            v.co.z = FORK_STEERER_TOP_M
 
-    # Ensure dropout rake points along +X (check pinch bolts average X)
-    bolts = [p for p in parts if len(p.data.polygons) < 1000 and world_bbox([p])[1].z < -30.0]
-    if bolts:
-        bmn, bmx = world_bbox(bolts)
-        if (bmn.x + bmx.x) * 0.5 < 0:
-            apply_transform_to_meshes(parts, Matrix.Rotation(math.radians(180.0), 4, "Z"))
+    # The rebound knob under the damper leg belongs to the same island as the lowers
+    knob_top = (-49.15 - FORK_CAD_CROWN_RACE_Y_CM) * k
+    knob = split_faces(named["lowers"], lambda c: c.z < knob_top and c.y < 0, "rebound_knob")
 
-    # Normalize crown to (0, 0, 0) and scale uniformly so A2C = 0.583 m
-    crown_candidates = [p for p in parts if 10000 < len(p.data.polygons) < 15000]
-    crown_obj = crown_candidates[0]
-    cmn, cmx = world_bbox([crown_obj])
-    crown_z = (cmn.z + cmx.z) * 0.5
-
-    steerer_obj = [p for p in parts if world_bbox([p])[1].z > 20.0][0]
-    smn, smx = world_bbox([steerer_obj])
-    steerer_x = (smn.x + smx.x) * 0.5
-    steerer_y = (smn.y + smx.y) * 0.5
-
-    lowers_obj = max(parts, key=lambda o: len(o.data.polygons))
-    lmn, _ = world_bbox([lowers_obj])
-    axle_z = (world_bbox(bolts)[0].z + world_bbox(bolts)[1].z) * 0.5 if bolts else (lmn.z + 2.8)
-    raw_a2c_cm = crown_z - axle_z
-    scale_to_m = 0.583 / raw_a2c_cm
-
-    m_norm = Matrix.Scale(scale_to_m, 4) @ Matrix.Translation(Vector((-steerer_x, -steerer_y, -crown_z)))
-    apply_transform_to_meshes(parts, m_norm)
-
-    # Materials
-    mat_kashima = make_pbr_mat("KashimaGold", (0.76, 0.56, 0.19, 1.0), 0.88, 0.20)
-    mat_lowers = make_pbr_mat("FoxLowersBlack", (0.09, 0.10, 0.12, 1.0), 0.35, 0.36)
-    mat_crown = make_pbr_mat("AnodizedBlack", (0.07, 0.08, 0.10, 1.0), 0.68, 0.30)
-    mat_steerer = make_pbr_mat("SteererAlloy", (0.62, 0.66, 0.70, 1.0), 0.85, 0.26)
-    mat_blue = make_pbr_mat("FoxBlueDial", (0.07, 0.34, 0.86, 1.0), 0.78, 0.24)
-    mat_silver = make_pbr_mat("CncSilver", (0.75, 0.78, 0.82, 1.0), 0.90, 0.20)
+    mat_kashima = make_pbr_mat("KashimaGold", (0.76, 0.50, 0.15, 1.0), 0.88, 0.24)
+    mat_lowers = make_pbr_mat("FoxLowersBlack", (0.035, 0.037, 0.042, 1.0), 0.15, 0.42)
+    mat_crown = make_pbr_mat("AnodizedBlack", (0.05, 0.055, 0.065, 1.0), 0.50, 0.40)
+    mat_blue = make_pbr_mat("FoxBlueDial", (0.03, 0.20, 0.80, 1.0), 0.60, 0.28)
+    mat_red = make_pbr_mat("FoxRed", (0.75, 0.04, 0.05, 1.0), 0.60, 0.28)
+    mat_silver = make_pbr_mat("CncSilver", (0.75, 0.78, 0.82, 1.0), 0.80, 0.28)
     mat_rubber = make_pbr_mat("WiperRubber", (0.04, 0.04, 0.05, 1.0), 0.05, 0.82)
+    mat_mark = make_pbr_mat("DialMark", (0.95, 0.95, 0.95, 1.0), 0.0, 0.5)
 
     g_upper = create_empty("upper")
     g_stanchion_air = create_empty("stanchion_air")
     g_lower = create_empty("lower")
+    named["stanchion_air"].name = "stanchion_air_mesh"
 
-    stanchion_set = {p for p, _ in stanchions}
-    for p in parts:
-        mn, mx = world_bbox([p])
-        cz = (mn.z + mx.z) * 0.5
-        cy = (mn.y + mx.y) * 0.5
+    layout = {
+        "steerer": (mat_crown, g_upper, 1.0),
+        "crown": (mat_crown, g_upper, 0.50),
+        "stanchion_damper": (mat_kashima, g_upper, 0.60),
+        "stanchion_air": (mat_kashima, g_stanchion_air, 0.60),
+        "damper_ring": (mat_crown, g_upper, 0.60),
+        "air_cap": (mat_silver, g_upper, 0.60),
+        "air_cap_centre": (mat_blue, g_upper, 0.50),
+        "dial_hsc": (mat_blue, g_upper, 0.20),
+        "dial_lsc": (mat_blue, g_upper, 0.30),
+        "lowers": (mat_lowers, g_lower, 0.55),
+        "wiper_damper": (mat_rubber, g_lower, 0.50),
+        "wiper_air": (mat_rubber, g_lower, 0.50),
+    }
+    for key, p in named.items():
+        mat, parent, ratio = layout.get(key, (mat_silver, g_lower, 0.40))
+        finish(p, mat, parent, ratio)
+    finish(knob, mat_red, g_lower, 1.0)
 
-        if p in stanchion_set:
-            p.data.materials.append(mat_kashima)
-            p.parent = g_stanchion_air if cy > 0 else g_upper
-            clean_and_decimate(p, 0.25)
-        elif p == lowers_obj:
-            p.data.materials.append(mat_lowers)
-            p.parent = g_lower
-            clean_and_decimate(p, 0.16)
-        elif p == steerer_obj:
-            p.data.materials.append(mat_steerer)
-            p.parent = g_upper
-            clean_and_decimate(p, 0.25)
-        elif p == crown_obj:
-            p.data.materials.append(mat_crown)
-            p.parent = g_upper
-            clean_and_decimate(p, 0.16)
-        elif cz < -0.10:
-            p.data.materials.append(mat_rubber if cz > -0.30 else mat_silver)
-            p.parent = g_lower
-            clean_and_decimate(p, 0.18)
-        else:
-            p.data.materials.append(mat_blue if len(p.data.polygons) > 3000 else mat_silver)
-            p.parent = g_upper
-            clean_and_decimate(p, 0.08)
+    for key, r0, r1 in (("dial_hsc", 0.0150, 0.0195), ("dial_lsc", 0.0040, 0.0125)):
+        mn, mx = world_bbox([named[key]])
+        c = (mn + mx) * 0.5
+        top = mx.z - c.z
+        make_dial(named[key], key, c, [(((r0 + r1) / 2, 0.0, top), (r1 - r0, 0.0022, 0.0012))], mat_mark)
+    # High-speed rebound is the CAD knob; low-speed rebound is an added inner knob below it
+    mn, mx = world_bbox([knob])
+    c = (mn + mx) * 0.5
+    r = (mx.x - mn.x) * 0.5
+    half = (mx.z - mn.z) * 0.5
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=r * 0.55, depth=0.008, location=(c.x, c.y, mn.z - 0.003))
+    lsr = bpy.context.active_object
+    lsr_c = lsr.location.copy()
+    apply_transform_to_meshes([lsr], Matrix.Translation(lsr_c))
+    lsr.location = (0.0, 0.0, 0.0)
+    finish(lsr, mat_crown, g_lower, 1.0)
+    make_dial(knob, "dial_hsr", c, side_marks(r, half * 1.3, 0.0024), mat_mark)
+    make_dial(lsr, "dial_lsr", lsr_c, side_marks(r * 0.55, 0.0070, 0.0020), mat_mark)
 
-    join_group_by_material(g_upper, "fork_upper")
+    join_group_by_material(g_upper, "fork_upper", keep_separate_pred=is_dial)
     join_group_by_material(g_stanchion_air, "fork_air")
-    join_group_by_material(g_lower, "fork_lower")
+    join_group_by_material(g_lower, "fork_lower", keep_separate_pred=is_dial)
 
-    all_mn, all_mx = world_bbox([o for o in bpy.data.objects if o.type == "MESH"])
-    _, l_mx = world_bbox([o for o in bpy.data.objects if o.type == "MESH" and o.parent == g_lower])
-    print(f"  [Fork] Scale={scale_to_m:.5f} | Three.js Y=[{all_mn.z:.3f}, {all_mx.z:.3f}] | Lowers top Y={l_mx.z:.3f} m")
+    seal = (-16.2 - FORK_CAD_CROWN_RACE_Y_CM) * k
+    print(f"  [Fork] scale={k * 100:.4f} | leg spacing={(centres['damper'] - centres['air']).length * k:.4f} m | seal top Y={seal:.4f} m")
     export_glb(out_path)
 
 
@@ -253,17 +351,7 @@ X2_CAD_EYE_TO_EYE_MM = 150.6  # bushing centres at x = 19.0 and x = -131.6
 X2_CAD_UPPER_EYE_X_MM = 19.0
 X2_CAD_SHAFT_RADIUS_MM = 12.5
 X2_EYE_TO_EYE_M = 0.230
-
-
-def shade_smooth_with_sharp_edges(obj, angle_deg: float = 32.0):
-    """Smooth shading that keeps machined edges crisp instead of smearing normals across them."""
-    obj.data.set_sharp_from_angle(angle=math.radians(angle_deg))
-
-
-def set_origin(obj, origin: Vector):
-    """Move the object's origin without moving its vertices, so a dial can turn about its axis."""
-    obj.data.transform(Matrix.Translation(-origin))
-    obj.location = origin
+X2_CAD_DIAL_AXIS = (0.76604, -0.64279, 0.0)  # Blender axes: forward and towards the viewer
 
 
 def build_float_x2(obj_path: str, out_path: str):
@@ -290,6 +378,7 @@ def build_float_x2(obj_path: str, out_path: str):
     mat_blue = make_pbr_mat("FoxBlue", (0.03, 0.20, 0.80, 1.0), 0.60, 0.28)
     mat_red = make_pbr_mat("FoxRed", (0.75, 0.04, 0.05, 1.0), 0.60, 0.28)
     mat_brass = make_pbr_mat("BrassBushing", (0.78, 0.62, 0.16, 1.0), 0.70, 0.34)
+    mat_mark = make_pbr_mat("DialMark", (0.95, 0.95, 0.95, 1.0), 0.0, 0.5)
 
     g_upper = create_empty("upper")
     g_lower = create_empty("lower")
@@ -311,54 +400,47 @@ def build_float_x2(obj_path: str, out_path: str):
     assert set(layout) == set(parts), f"Unexpected STEP parts: {set(parts) ^ set(layout)}"
 
     # The damper shaft is part of the same solid as the head: split it off so it can be gold
-    upper = parts["SPZ_SHOCK_UPPER"]
     shaft_r = X2_CAD_SHAFT_RADIUS_MM * k
     head_z = (-0.7 - X2_CAD_UPPER_EYE_X_MM) * k
-    bm = bmesh.new()
-    bm.from_mesh(upper.data)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    shaft_faces = [
-        f for f in bm.faces
-        if all(math.hypot(v.co.x, v.co.y) < shaft_r * 1.01 and v.co.z < head_z for v in f.verts)
-    ]
-    assert shaft_faces, "Damper shaft not found in SPZ_SHOCK_UPPER"
-    bmesh.ops.split(bm, geom=shaft_faces)
-    shaft_bm = bm.copy()
-    for mesh_bm, keep_shaft in ((bm, False), (shaft_bm, True)):
-        doomed = [
-            f for f in mesh_bm.faces
-            if all(math.hypot(v.co.x, v.co.y) < shaft_r * 1.01 and v.co.z < head_z for v in f.verts)
-            != keep_shaft
-        ]
-        bmesh.ops.delete(mesh_bm, geom=doomed, context="FACES")
-    shaft_mesh = bpy.data.meshes.new("KashimaShaft")
-    shaft_bm.to_mesh(shaft_mesh)
-    bm.to_mesh(upper.data)
-    bm.free()
-    shaft_bm.free()
-    shaft = bpy.data.objects.new("KashimaShaft", shaft_mesh)
-    bpy.context.collection.objects.link(shaft)
+    shaft = split_faces(
+        parts["SPZ_SHOCK_UPPER"],
+        lambda c: math.hypot(c.x, c.y) < shaft_r * 1.01 and c.z < head_z,
+        "KashimaShaft",
+    )
     parts["KashimaShaft"] = shaft
     layout["KashimaShaft"] = (mat_kashima, g_upper, 1.0)
 
-    for name, (mat, parent, ratio) in layout.items():
+    # Each adjuster is a high-speed ring around a low-speed centre: split them so both can turn.
+    # Their faces are angled 50 degrees forward, so work in a frame where the dial axis is +Z.
+    tilt = Vector((0.0, 0.0, 1.0)).rotation_difference(Vector(X2_CAD_DIAL_AXIS))
+    dials = []
+    for name, ring, hub, split_mm in (
+        ("SPZ_SHOCK_ADJUSTER_1", "dial_hsc", "dial_lsc", 3.6),
+        ("SPZ_SHOCK_ADJUSTER_2", "dial_hsr", "dial_lsr", 2.4),
+    ):
         p = parts[name]
-        p.data.materials.clear()
-        p.data.materials.append(mat)
-        p.parent = parent
-        clean_and_decimate(p, ratio)
-        shade_smooth_with_sharp_edges(p)
+        p.data.transform(tilt.inverted().to_matrix().to_4x4())
+        mn, mx = world_bbox([p])
+        c = (mn + mx) * 0.5
+        assert abs((mx.x - mn.x) - (mx.y - mn.y)) < 1e-5, f"{name} is not square to its axis"
+        p.data.transform(Matrix.Translation(-c))
+        radius = (mx.x - mn.x) * 0.5
+        parts[hub] = split_faces(p, lambda v, r=split_mm * k: math.hypot(v.x, v.y) < r, hub)
+        layout[hub] = (mat_black, g_upper, 0.20)
+        dials.append((name, ring, tilt @ c, split_mm * k, radius))
+        dials.append((hub, hub, tilt @ c, 0.0, split_mm * k))
 
-    # Adjusters stay separate nodes with their origin on their own axis, so the app can turn them
-    dials = {
-        "SPZ_SHOCK_ADJUSTER_1": "dial_blue",
-        "SPZ_SHOCK_ADJUSTER_2": "dial_red",
-        "SPZ_SHOCK_ADJUSTER_5": "dial_lower",
-    }
-    for name, node in dials.items():
-        mn, mx = world_bbox([parts[name]])
-        set_origin(parts[name], (mn + mx) * 0.5)
-        parts[name].name = node
+    for name, (mat, parent, ratio) in layout.items():
+        finish(parts[name], mat, parent, ratio)
+
+    for name, node, c, r0, r1 in dials:
+        p = parts[name]
+        lo, hi = r0 + (r1 - r0) * 0.15, r0 + (r1 - r0) * 0.75
+        face = max(v.co.z for v in p.data.vertices if lo < math.hypot(v.co.x, v.co.y) < hi)
+        make_dial(p, node, Vector((0.0, 0.0, 0.0)), [(((lo + hi) / 2, 0.0, face), (hi - lo, 0.0013, 0.0008))], mat_mark)
+        p.rotation_mode = "QUATERNION"
+        p.rotation_quaternion = tilt
+        p.location = c
 
     def centre_z(name):
         mn, mx = world_bbox([parts[name]])
@@ -369,9 +451,6 @@ def build_float_x2(obj_path: str, out_path: str):
     print(f"  [FloatX2] E2E={e2e:.4f} m | visible shaft={world_bbox([shaft])[1].z - can_top:.4f} m | can top Y={can_top:.4f} m")
     assert abs(e2e - X2_EYE_TO_EYE_M) < 5e-4
 
-    def is_dial(o):
-        return o.name.startswith("dial_")
-
     join_group_by_material(g_upper, "x2_upper", keep_separate_pred=is_dial)
     join_group_by_material(g_lower, "x2_lower", keep_separate_pred=is_dial)
     join_group_by_material(g_air_sleeve, "x2_sleeve")
@@ -381,94 +460,127 @@ def build_float_x2(obj_path: str, out_path: str):
 # ============================================================================
 # 3. RockShox Super Deluxe Coil (from super_deluxe_coil.obj -> public/models/super-deluxe-coil.glb)
 # ============================================================================
+COIL_CAD_EYE_TO_EYE_MM = 250.0
+COIL_CAD_RESERVOIR_Y_MM = 44.8
+COIL_EYE_TO_EYE_M = 0.230
+
+
 def build_super_deluxe_coil(obj_path: str, out_path: str):
     reset_scene()
     bpy.ops.wm.obj_import(filepath=obj_path, forward_axis="Y", up_axis="Z")
-    parts = [o for o in bpy.data.objects if o.type == "MESH"]
+    parts = {o.name.replace("Deluxe_Coil_", ""): o for o in bpy.data.objects if o.type == "MESH"}
 
+    # One uniform scale from 250 to 230 mm. The clear shaft between body and bumper becomes
+    # 64.9 mm, which matches the 65 mm stroke. Mirrored in depth like the Float X2, so the
+    # climb lever and rebound dial are on the side the default camera looks from.
+    k = COIL_EYE_TO_EYE_M / COIL_CAD_EYE_TO_EYE_MM
     m_step_to_blender = Matrix((
-        ( 0.0,   0.001,  0.0,   0.0),
-        ( 0.0,   0.0,   -0.001, 0.0),
-        (-0.001, 0.0,    0.0,   0.0),
-        ( 0.0,   0.0,    0.0,   1.0),
+        (0.0, k, 0.0, 0.0),
+        (0.0, 0.0, k, 0.0),
+        (-k, 0.0, 0.0, 0.0),
+        (0.0, 0.0, 0.0, 1.0),
     ))
-    apply_transform_to_meshes(parts, m_step_to_blender)
+    apply_transform_to_meshes(list(parts.values()), m_step_to_blender)
 
-    # Shift lower shaft assembly inward +20 mm so E2E = 0.230 m
-    m_shorten = Matrix.Translation(Vector((0.0, 0.0, 0.020)))
-    for p in parts:
-        if "Shaft" in p.name:
-            apply_transform_to_meshes([p], m_shorten)
+    # Drop the static spring, which the app replaces with a moving one, and the piston parts
+    # sealed inside the body, which can never be seen
+    hidden = ("Shaft001", "Shaft002", "Shaft003", "Shaft004", "Shaft005", "Shaft006", "main_body016")
+    for name in ("main_body006", *hidden):
+        bpy.data.objects.remove(parts.pop(name))
 
-    mat_black = make_pbr_mat("RsAnodizedBlack", (0.06, 0.07, 0.09, 1.0), 0.72, 0.28)
-    mat_dark_steel = make_pbr_mat("RsThreadedBody", (0.16, 0.18, 0.22, 1.0), 0.84, 0.24)
-    mat_red = make_pbr_mat("RsRedDial", (0.82, 0.10, 0.10, 1.0), 0.70, 0.26)
-    mat_blue = make_pbr_mat("RsBlueAccent", (0.06, 0.45, 0.88, 1.0), 0.75, 0.25)
-    mat_silver = make_pbr_mat("RsSilver", (0.76, 0.80, 0.84, 1.0), 0.90, 0.20)
-    mat_brass = make_pbr_mat("RsBrassBushing", (0.78, 0.62, 0.16, 1.0), 0.82, 0.28)
-    mat_bumper = make_pbr_mat("RsBumper", (0.14, 0.14, 0.15, 1.0), 0.06, 0.78)
+    mat_black = make_pbr_mat("RsAnodizedBlack", (0.05, 0.055, 0.065, 1.0), 0.55, 0.36)
+    mat_steel = make_pbr_mat("RsShaftSteel", (0.32, 0.34, 0.38, 1.0), 0.90, 0.18)
+    mat_red = make_pbr_mat("RsRedDial", (0.75, 0.04, 0.05, 1.0), 0.60, 0.28)
+    mat_blue = make_pbr_mat("RsBlueAccent", (0.02, 0.42, 0.80, 1.0), 0.40, 0.35)
+    mat_silver = make_pbr_mat("RsSilver", (0.70, 0.74, 0.78, 1.0), 0.85, 0.26)
+    mat_brass = make_pbr_mat("RsBrassBushing", (0.78, 0.62, 0.16, 1.0), 0.70, 0.34)
+    mat_bumper = make_pbr_mat("RsBumper", (0.10, 0.10, 0.11, 1.0), 0.06, 0.78)
+    mat_mark = make_pbr_mat("DialMark", (0.95, 0.95, 0.95, 1.0), 0.0, 0.5)
 
     g_upper = create_empty("upper")
     g_preload = create_empty("preload_collar")
     g_lower = create_empty("lower")
 
-    collar_obj = None
-    cup_obj = None
-    up_bush = None
-    lo_bush = None
-
-    for p in parts:
-        nm = p.name
-        if nm == "Deluxe_Coil_main_body004":
-            p.data.materials.append(mat_black)
-            p.parent = g_preload
-            collar_obj = p
-            clean_and_decimate(p, 0.14)
-        elif "Shaft" in nm:
-            if nm == "Deluxe_Coil_Shaft011":
-                p.data.materials.append(mat_brass)
-                lo_bush = p
-            elif nm == "Deluxe_Coil_Shaft009":
-                p.data.materials.append(mat_red)
-            elif nm == "Deluxe_Coil_Shaft008":
-                p.data.materials.append(mat_bumper)
-            elif nm == "Deluxe_Coil_Shaft010":
-                p.data.materials.append(mat_black)
-                cup_obj = p
-            elif nm in ("Deluxe_Coil_Shaft", "Deluxe_Coil_Shaft002"):
-                p.data.materials.append(mat_dark_steel)
-            else:
-                p.data.materials.append(mat_black)
-            p.parent = g_lower
-            clean_and_decimate(p, 0.10)
+    materials = {
+        "Shaft": mat_steel,
+        "Shaft008": mat_bumper,
+        "Shaft011": mat_brass,
+        "main_body013": mat_brass,
+        "main_body010": mat_blue,
+        "main_body011": mat_silver,
+        "main_body012": mat_silver,
+        "main_body015": mat_red,
+    }
+    ratios = {"main_body017": 0.12, "Shaft": 0.15, "Shaft007": 0.35, "main_body003": 0.35}
+    # The rebound screw at the lower eyelet is filed under the main body but moves with the shaft
+    lower_extra = {"main_body015"}
+    for name, p in parts.items():
+        if name == "main_body004":
+            parent = g_preload
+        elif name.startswith("Shaft") or name in lower_extra:
+            parent = g_lower
         else:
-            if nm == "Deluxe_Coil_main_body013":
-                p.data.materials.append(mat_brass)
-                up_bush = p
-            elif nm == "Deluxe_Coil_main_body017":
-                p.data.materials.append(mat_dark_steel)
-            elif nm in ("Deluxe_Coil_main_body009", "Deluxe_Coil_main_body010"):
-                p.data.materials.append(mat_blue)
-            elif nm in ("Deluxe_Coil_main_body007", "Deluxe_Coil_main_body001"):
-                p.data.materials.append(mat_silver)
-            else:
-                p.data.materials.append(mat_black)
-            p.parent = g_upper
-            clean_and_decimate(p, 0.06 if nm == "Deluxe_Coil_main_body017" else 0.09)
+            parent = g_upper
+        finish(p, materials.get(name, mat_black), parent, ratios.get(name, 0.20))
 
-    if up_bush and lo_bush:
-        cu = (world_bbox([up_bush])[0] + world_bbox([up_bush])[1]) * 0.5
-        cl = (world_bbox([lo_bush])[0] + world_bbox([lo_bush])[1]) * 0.5
-        print(f"  [SuperDeluxe] Upper Z={cu.z:.4f} m | Lower Z={cl.z:.4f} m | E2E={(cu.z - cl.z):.4f} m")
-    if collar_obj and cup_obj:
-        col_mn, _ = world_bbox([collar_obj])
-        _, cup_mx = world_bbox([cup_obj])
-        print(f"  [SuperDeluxe] Preload collar bottom Y={col_mn.z:.4f} m | Retainer cup top Y={cup_mx.z:.4f} m")
+    def centre(name):
+        mn, mx = world_bbox([parts[name]])
+        return (mn + mx) * 0.5
 
-    # Preserve Shaft008 name separately so SuperDeluxeCoilCadInner finds the bottom-out bumper
-    join_group_by_material(g_upper, "rs_upper")
+    axis_x = COIL_CAD_RESERVOIR_Y_MM * k
+    # Low-speed compression: the CAD knob on top of the reservoir
+    mn, mx = world_bbox([parts["main_body001"]])
+    c = Vector((axis_x, 0.0, (mn.z + mx.z) * 0.5))
+    r = (mx.y - mn.y) * 0.5
+    make_dial(parts["main_body001"], "dial_lsc", c, [
+        ((0.0, -r * 0.55, (mx.z - mn.z) * 0.5), (0.0016, r * 0.8, 0.0010)),
+        ((0.0, -r, (mx.z - mn.z) * 0.2), (0.0016, 0.0012, (mx.z - mn.z) * 0.5)),
+    ], mat_mark)
+    # High-speed compression: not in the CAD, so a plain ring is added under the low-speed knob
+    ring_z = mn.z + 0.0035
+    bpy.ops.mesh.primitive_cylinder_add(vertices=32, radius=r * 1.25, depth=0.004, location=(0.0, 0.0, 0.0))
+    ring = bpy.context.active_object
+    ring_c = Vector((axis_x, 0.0, ring_z))
+    apply_transform_to_meshes([ring], Matrix.Translation(ring_c))
+    finish(ring, mat_silver, g_upper, 1.0)
+    make_dial(ring, "dial_hsc", ring_c, side_marks(r * 1.25, 0.0038, 0.0020), mat_black)
+    # Hydraulic bottom-out: the cap at the foot of the reservoir
+    mn, mx = world_bbox([parts["main_body007"]])
+    c = Vector((axis_x, 0.0, (mn.z + mx.z) * 0.5))
+    make_dial(parts["main_body007"], "dial_hbo", c, [
+        ((0.0, mn.y - 0.0002, mn.z - c.z + 0.005), (0.0022, 0.0012, 0.006)),
+    ], mat_mark)
+    # Low-speed rebound at the lower eyelet: the red knob and its barrel turn about a fore-aft axis
+    knob = parts["Shaft009"]
+    c = centre("Shaft009")
+    tilt = Vector((0.0, 0.0, 1.0)).rotation_difference(Vector((1.0, 0.0, 0.0)))
+    to_axis = tilt.inverted().to_matrix().to_4x4() @ Matrix.Translation(-c)
+    for name in ("Shaft009", "main_body015"):
+        parts[name].data.transform(to_axis)
+    mn, mx = world_bbox([knob])
+    bpy.ops.object.select_all(action="DESELECT")
+    parts["main_body015"].select_set(True)
+    knob.select_set(True)
+    bpy.context.view_layer.objects.active = knob
+    bpy.ops.object.join()
+    marks = [((x, y, mx.z - 0.003), size) for (x, y, _), size in side_marks((mx.x - mn.x) * 0.5, 0.005, 0.0016)]
+    make_dial(knob, "dial_lsr", Vector((0.0, 0.0, 0.0)), marks, mat_mark)
+    knob.rotation_mode = "QUATERNION"
+    knob.rotation_quaternion = tilt
+    knob.location = c
+
+    e2e = centre("main_body013").z - centre("Shaft011").z
+    collar_low = world_bbox([parts["main_body004"]])[0].z
+    cup_top = world_bbox([parts["Shaft010"]])[1].z
+    print(f"  [SuperDeluxe] E2E={e2e:.4f} m | collar bottom Y={collar_low:.4f} m | cup top Y={cup_top:.4f} m")
+    assert abs(e2e - COIL_EYE_TO_EYE_M) < 5e-4
+
+    # The app lights the bumper at bottom-out, so it stays a separate, named mesh
+    parts["Shaft008"].name = "bumper"
+
+    join_group_by_material(g_upper, "rs_upper", keep_separate_pred=is_dial)
     join_group_by_material(g_preload, "rs_preload")
-    join_group_by_material(g_lower, "rs_lower", keep_separate_pred=lambda o: "Shaft008" in o.name)
+    join_group_by_material(g_lower, "rs_lower", keep_separate_pred=lambda o: is_dial(o) or o.name == "bumper")
     export_glb(out_path)
 
 

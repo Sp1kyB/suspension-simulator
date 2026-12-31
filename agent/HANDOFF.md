@@ -2,12 +2,11 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-31] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-su6ffh`
-- **Completed:** merged `main` into M7; Float X2 model fixed; CAD bike (`M7-02`) removed on the owner's order, do not bring it back; version `2.2.0-alpha.1`.
-- **Rule:** experimental pre-release only. Do not merge this branch to `main` without the owner's word.
-- **Key files:** `scripts/convert-cad/build_suspension_glbs.py`, `public/models/float-x2.glb`, `src/scene/rigs/CadSuspensionRigs.tsx`.
-- **Verification:** lint, typecheck, 521 unit tests, build and 8 browser tests.
-- **Gotchas:** the `bpy` pip package has no Draco encoder; compress its output with `gltf-transform draco`.
-- **Next:** #116, turn the dials (`dial_*` nodes exist on the X2 only).
+- **Completed:** merged `main` into M7; Float X2, coil and fork CAD models rebuilt; dials turn on all three (#116); coil culling fix (#117); CAD bike (`M7-02`) removed on the owner's order, do not bring it back.
+- **Key files:** `scripts/convert-cad/build_suspension_glbs.py`, `public/models/*.glb`, `src/scene/rigs/CadSuspensionRigs.tsx`, `tests/cadHybridRigs.test.tsx`.
+- **Verification:** lint, typecheck, 527 unit tests, build and 8 browser tests.
+- **Gotchas:** the `bpy` pip package has no Draco encoder; compress its output with `gltf-transform draco`. Scale CAD parts evenly, never stretch them. Dials turn about their node's local Y.
+- **Next:** `M7-04`, the realistic-models switch and pull request. Wait for the owner's go-ahead; nothing goes to `main` before it.
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-9k8vf9`
 - **Completed:** real ride data review, documentation only. Logged #112, #113, #114 (PHY-11 to PHY-13).
