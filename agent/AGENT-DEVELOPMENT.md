@@ -16,8 +16,8 @@ To keep **Antigravity (Gemini)** and **Claude Code** strictly in sync with zero 
 | [`.agents/skills/`](../.agents/skills/) | On-demand Antigravity skills (`auto-queue`, `issue-solver`, `change-request`, `adversarial-audit`). | Antigravity (progressive disclosure). |
 | [`.claude/commands/`](../.claude/commands/) & [`.claude/agents/`](../.claude/agents/) | Slash commands mirroring the skills + pinned `opus-fixer`, `sonnet-fixer`, `haiku-fixer` subagents. | Claude Code. |
 | [`agent/WORKFLOW.md`](./WORKFLOW.md) | Full human operator playbook, copy-paste prompt templates, tool tips, and Git clash recovery. | Read on demand. |
-| [`agent/TASKS.md`](./TASKS.md) | Live milestone task board (`M1`–`M6` done, `M7` planned). | Read on demand. |
-| [`docs/audits/ISSUE_TRACKER.md`](../docs/audits/ISSUE_TRACKER.md) + GitHub Issues | Active post-`v1.0.0` bug/audit backlog (dual-synced). | Read on demand. |
+| [`agent/TASKS.md`](./TASKS.md) | Actions list: remaining non-bug work. Rows are marked `[~]` while in progress and deleted when done. | Read on demand. |
+| [`docs/audits/ISSUE_TRACKER.md`](../docs/audits/ISSUE_TRACKER.md) + GitHub Issues | Bug backlog (dual-synced). | Read on demand. |
 | [`agent/HANDOFF.md`](./HANDOFF.md) | Rolling 5-entry cross-agent baton log (top entry first). | Read on demand. |
 
 All engineering guardrails (frozen `src/types/**`, Anti-Gaming Rule, `[CALIBRATED ESTIMATE]` tagging, Zero-Re-Render rule, top-down Change Requests, and Checkpoint-Per-Task) are defined once in [`AGENTS.md`](../AGENTS.md).

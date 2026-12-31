@@ -34,7 +34,7 @@ For each cluster in priority order:
    - Commit code/tests (`fix(<scope>): resolve #<num> — <short summary>`) and capture `git rev-parse --short HEAD`.
    - Log any newly discovered bugs in **both** GitHub Issues (`gh issue create`) and `docs/audits/ISSUE_TRACKER.md`.
    - **GitHub Issues:** `gh issue edit <num> --remove-label "in-progress"` and `gh issue close <num> --comment "Resolved in \`<sha>\` on \`<branch>\` (verified via typecheck, tests, and build)."`
-   - **Local Tracker, Changelog & Handoff:** Mark `[x]` with `Resolved in \`<sha>\`` in `docs/audits/ISSUE_TRACKER.md`, add notes under `## [Unreleased]` in `CHANGELOG.md` (and repeat them in the PR's **Changelog** section), prepend a concise `agent/HANDOFF.md` entry (max 5 kept), commit tracker/changelog/handoff updates, and `git push -u origin HEAD`.
+   - **Local Tracker, Changelog & Handoff:** Mark `[x]` with `Resolved in \`<sha>\`` in `docs/audits/ISSUE_TRACKER.md`, add notes under `## [Unreleased]` in `CHANGELOG.md` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (and repeat them in the PR's **Changelog** section), prepend a concise `agent/HANDOFF.md` entry (max 5 kept), commit tracker/changelog/handoff updates, and `git push -u origin HEAD`.
 5. **Continue Automatically** until all eligible issues are closed or quota is exhausted.
 
 ### Step 5: Failure & Hard-Stop Guardrails

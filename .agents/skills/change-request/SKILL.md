@@ -26,7 +26,7 @@ Propagate scope or specification changes top-down **before** writing implementat
    - If explicitly authorized, apply additive updates to `src/types/**` and confirm `npm run typecheck` passes.
 5. **Sync Backlog, Changelog & Mandatory Handoff:**
    - Update affected `[ ]` task scopes in `agent/TASKS.md` (or add new atomic rows with explicit `Verify Gate` commands and recommended cross-tool model tiers).
-   - Add a concise entry under `## [Unreleased]` in `CHANGELOG.md` (and repeat it in the PR's **Changelog** section if opened as a PR).
+   - Add a concise entry under `## [Unreleased]` in `CHANGELOG.md` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (and repeat it in the PR's **Changelog** section if opened as a PR).
    - **Mandatory Handoff:** Prepend a concise CR summary to `agent/HANDOFF.md` (retain only the latest 5 entries).
 6. **Commit, Push & Stop:**
    - Commit cleanly (`docs(cr): <short summary>`), push to `origin`, and **STOP** with a concise summary of updated files and any items awaiting sign-off.

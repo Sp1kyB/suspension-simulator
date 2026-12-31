@@ -18,7 +18,7 @@ Propagate this scope update top-down so specs, contracts, and backlogs stay in s
    - If explicitly authorized, apply additive updates to `src/types/**` and verify `npm run typecheck` passes.
 3. **Backlog, Changelog & Mandatory Handoff Sync (`agent/TASKS.md`, `CHANGELOG.md`, `agent/HANDOFF.md`):**
    - Update affected `[ ]` task scopes in `agent/TASKS.md` (or add atomic task rows with `Verify Gate` commands and cross-tool model tiers).
-   - Add a concise entry under `## [Unreleased]` in `CHANGELOG.md` (and repeat it in the PR's **Changelog** section if opened as a PR).
+   - Add a concise entry under `## [Unreleased]` in `CHANGELOG.md` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (and repeat it in the PR's **Changelog** section if opened as a PR).
    - **Mandatory Handoff:** Prepend a concise CR summary to `agent/HANDOFF.md` (retain only the latest 5 entries).
 4. **Commit, Push & Stop:**
    - Commit cleanly (`docs(cr): <short summary>`), push to `origin`, and **STOP** with a summary of updated files.

@@ -58,7 +58,7 @@ All source archives were evaluated offline using **FreeCAD 26.3** (`freecadcmd.e
 
 ## 5. Build Order & Verification Gate 5
 
-Exact files and commands are tracked in [agent/TASKS.md](../../agent/TASKS.md):
+What is left to build is tracked in [agent/TASKS.md](../../agent/TASKS.md):
 - **`M7-01` `[Neon]` Suspension CAD `.glb` Pipeline & Hybrid Rigs:** `scripts/convert-cad/**`, `public/models/{fox-fork,float-x2,super-deluxe-coil}.glb`, `public/draco/*`, `src/scene/rigs/CadSuspensionRigs.tsx`, studio `<Environment>` IBL in `SimViewportCanvas.tsx`, and `FullBikeEnduroRig.tsx` wiring. *(No `src/types/**` changes.)*
 - **`M7-02` `[Neon]` Modular CAD Bike Chassis & Wheels:** `bike-chassis` + `bike-wheel-front` + `bike-wheel-rear` Draco `.glb` skins integrated into `FullBikeEnduroRig.tsx` with `29er`/`mullet` scaling flush on `Y = 0` and procedural fallbacks. *(No `src/types/**` changes.)*
 - **`M7-03` `[Carbon]` `[4-Bar | 6-Bar]` Linkage Toggle & Dual-Bike Solver:** Blocked on `src/types/**` approval; adds `sixBarEnduroGeometry.ts`, `sixBarEnduroSolver.ts`, `kinematicsAdapter.ts` dispatch, 4-bar (`AMD_Enduro_Bike.STEP`) vs. 6-bar (`spz_full_assy_asm.stp`) skins, and `TopControlBar` toggle.
