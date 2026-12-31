@@ -8,6 +8,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+- Docs: marked [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112) and [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) in progress; the rebound retune awaits sign-off.
+
 ### Documentation
 
 - Real ride data review with sources and a fix plan ([report](./docs/audits/telemetry-review-v2.1.1.md)); logged [#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114).
