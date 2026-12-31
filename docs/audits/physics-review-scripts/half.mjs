@@ -22,7 +22,7 @@ export function run({front,rear,scenario,v=7.5,DI=null,rider=null,dur,h=1/8000,l
  const o={};
  function der(t,y,d){samp(t,'front',tf);samp(lag?t-tau:t,'rear',tr);
   for(let i=0;i<n;i++)d[i]=y[n+i];
-  const end=(E,ter,lx,zu,vu,offE)=>{const zs=offE+y[0]+lx*y[1],vs=y[6]+lx*y[7];const ft=P.evaluateTyreForce(ter.elevation_m-zu,ter.velocity_mps-vu,E.kt,E.ct);E.kin.solveFromWheelCompressionInto(zu-zs,vu-vs,E.scr);E.port.evaluateInto(E.scr.stroke_m,E.scr.shaftVel_mps,E.kin.computeBushingNormalLoad(ft),E.fs);E.fw=E.fs.total_N/E.scr.motionRatio;E.ft=ft;E.s=E.scr.stroke_m;E.v=E.scr.shaftVel_mps;return (ft-E.fw)/E.mu-g};
+  const end=(E,ter,lx,zu,vu,offE)=>{const zs=offE+y[0]+lx*y[1],vs=y[6]+lx*y[7];const ft=P.evaluateTyreForce(ter.elevation_m-zu,ter.velocity_mps-vu,E.kt,E.ct);E.kin.solveFromWheelCompressionInto(zu-zs,vu-vs,E.scr);E.port.evaluateInto(E.scr.stroke_m,E.scr.shaftVel_mps,E.kin.computeBushingNormalLoad(ft,E.scr.stroke_m),E.fs);E.fw=E.fs.total_N/E.scr.motionRatio;E.ft=ft;E.s=E.scr.stroke_m;E.v=E.scr.shaftVel_mps;return (ft-E.fw)/E.mu-g};
   d[8]=end(F,tf,lF,y[2],y[8],off.F);d[9]=end(R,tr,lR,y[3],y[9],off.R);
   const gF=F.ms*g*tf.externalG,gR=R.ms*g*tr.externalG; // same external load input as the app, per end
   let Fz=F.fw+R.fw-mf*g,Mz=F.fw*lF+R.fw*lR;

@@ -703,14 +703,14 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
     const frontKin = this.frontKinScratch;
     this.frontKinematics.solveFromWheelCompressionInto(zUf - zSf, vUf - vSf, frontKin);
+    const groundF_N = this.frontGroundForce(fTyreF);
     this.frontShaftPort.evaluateInto(
       frontKin.stroke_m,
       clampShaftSpeed(frontKin.shaftVel_mps),
-      this.frontKinematics.computeBushingNormalLoad(fTyreF),
+      this.frontKinematics.computeBushingNormalLoad(fTyreF, frontKin.stroke_m, groundF_N),
       this.frontForceScratch,
     );
     // Net vertical force between wheel and frame: the shaft's, less the share the ground force takes
-    const groundF_N = this.frontGroundForce(fTyreF);
     const fWheelF =
       this.frontKinematics.projectShaftForceToWheel(
         this.frontForceScratch.total_N,
@@ -730,7 +730,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.rearShaftPort.evaluateInto(
       rearKin.stroke_m,
       clampShaftSpeed(rearKin.shaftVel_mps),
-      this.rearKinematics.computeBushingNormalLoad(fTyreR),
+      this.rearKinematics.computeBushingNormalLoad(fTyreR, rearKin.stroke_m),
       this.rearForceScratch,
     );
     const brakeR_N = this.rearBrakeForce(fTyreR);
@@ -1001,16 +1001,16 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const deltaTDotF = this.frontTerrainScratch.velocity_mps - vUf;
     const fTyreF = evaluateTyreForce(deltaTf, deltaTDotF, this.frontKTyre_N_m, this.frontCTyre_Ns_m);
 
+    const groundF_N = this.frontGroundForce(fTyreF);
     const deltaZwF = zUf - zSf;
     this.frontKinematics.solveFromWheelCompressionInto(deltaZwF, vUf - vSf, this.frontKinScratch);
     this.frontShaftPort.evaluateInto(
       this.frontKinScratch.stroke_m,
       this.frontKinScratch.shaftVel_mps,
-      this.frontKinematics.computeBushingNormalLoad(fTyreF),
+      this.frontKinematics.computeBushingNormalLoad(fTyreF, this.frontKinScratch.stroke_m, groundF_N),
       this.frontForceScratch,
     );
     // Net vertical force between wheel and frame: the shaft's, less the share the ground force takes
-    const groundF_N = this.frontGroundForce(fTyreF);
     const fWheelF =
       this.frontKinematics.projectShaftForceToWheel(
         this.frontForceScratch.total_N,
@@ -1028,7 +1028,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.rearShaftPort.evaluateInto(
       this.rearKinScratch.stroke_m,
       this.rearKinScratch.shaftVel_mps,
-      this.rearKinematics.computeBushingNormalLoad(fTyreR),
+      this.rearKinematics.computeBushingNormalLoad(fTyreR, this.rearKinScratch.stroke_m),
       this.rearForceScratch,
     );
     const brakeR_N = this.rearBrakeForce(fTyreR);

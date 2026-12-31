@@ -273,7 +273,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
         : kin.shaftVel_mps < -MAX_SHAFT_SPEED_MPS
           ? -MAX_SHAFT_SPEED_MPS
           : kin.shaftVel_mps;
-    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre);
+    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre, kin.stroke_m);
 
     // 3. 1D shaft port evaluation & virtual-work projection to vertical wheel rate
     this.shaftPort.evaluateInto(kin.stroke_m, shaftVelClamped, normalLoad_N, this.forceScratch);
@@ -448,7 +448,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const deltaZw = zU - zS;
     const kin = this.kinScratch;
     this.kinematics.solveFromWheelCompressionInto(deltaZw, vU - vS, kin);
-    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre);
+    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre, kin.stroke_m);
     this.shaftPort.evaluateInto(kin.stroke_m, kin.shaftVel_mps, normalLoad_N, this.forceScratch);
 
     const fWheelSusp = this.kinematics.projectShaftForceToWheel(
@@ -494,7 +494,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const deltaZw = zU - zS;
     const kin = this.kinScratch;
     this.kinematics.solveFromWheelCompressionInto(deltaZw, vU - vS, kin);
-    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre);
+    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre, kin.stroke_m);
     this.shaftPort.evaluateInto(kin.stroke_m, kin.shaftVel_mps, normalLoad_N, this.forceScratch);
 
     const fWheelSusp = this.kinematics.projectShaftForceToWheel(

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { FRAME_GEOMETRIES, getFrameGeometry } from '../../src/physics/constants/frameGeometry';
-import { GRAVITY_MPS2, M_PER_MM } from '../../src/physics/constants/oemSpecs';
+import {
+  GRAVITY_MPS2,
+  M_PER_MM,
+  SUSPENSION_MODELS,
+  computeSprungMass_kg,
+} from '../../src/physics/constants/oemSpecs';
 import {
   HORST_LINK_LUTS,
   HORST_LUT_NODE_COUNT,
@@ -16,6 +21,8 @@ import {
   createKinematicsAdapterForPlatform,
   createRearHorstLinkKinematicsAdapter,
 } from '../../src/physics/kinematics/kinematicsAdapter';
+import { solveStaticSag } from '../../src/physics/solvers';
+import { getDefaultTuningForPlatform } from '../../src/data/models';
 import type { WheelSetupId } from '../../src/types/contracts';
 
 const WHEEL_SETUPS = Object.keys(FRAME_GEOMETRIES) as WheelSetupId[];
@@ -200,7 +207,7 @@ describe('Kinematics Adapters — 1:1 Bench, 63.9° Fork Virtual-Work & 4-Bar Re
     expect(bench.solveWheelTravelFromStroke(0.042)).toBe(0.042);
     expect(bench.projectShaftForceToWheel(850, res.motionRatio)).toBe(850);
     expect(bench.projectWheelForceToShaft(850, res.motionRatio)).toBe(850);
-    expect(bench.computeBushingNormalLoad(1200)).toBe(0.0);
+    expect(bench.computeBushingNormalLoad(1200, 0.05, -300)).toBe(0.0);
   });
 
   it('63.9° Fork adapter satisfies sin(HTA) motion ratio, virtual-work power invariance, and PTFE bushing normal load', () => {
@@ -236,9 +243,42 @@ describe('Kinematics Adapters — 1:1 Bench, 63.9° Fork Virtual-Work & 4-Bar Re
       10,
     );
 
-    // Stanchion bushing normal reaction: N_bush = |F_tyre| * cos(HTA)
-    expect(fork.computeBushingNormalLoad(1500)).toBeCloseTo(1500 * expectedCos, 10);
-    expect(fork.computeBushingNormalLoad(0)).toBe(0);
+    // Cantilever on two bushings: N_bush = F_across * (1 + 2a/b), a = 0.36 - s, b = 0.14 (#96)
+    expect(fork.computeBushingNormalLoad(1500, 0.05)).toBeCloseTo(
+      1500 * expectedCos * (1 + (2 * 0.31) / 0.14),
+      9,
+    );
+    expect(fork.computeBushingNormalLoad(0, 0.05)).toBe(0);
+  });
+
+  it('fork bushing drag at rest is 40-50 N, falls with stroke and includes the brake force (#96)', () => {
+    const fork = createForkKinematicsAdapter('29er');
+    const { endStops } = SUSPENSION_MODELS.fox38;
+    const tuning = getDefaultTuningForPlatform('fox38', 75, 'gripX2');
+    const sag = solveStaticSag(tuning);
+    const wheelLoad_N = computeSprungMass_kg('front', 75, '29er') * GRAVITY_MPS2 + 3.85 * GRAVITY_MPS2;
+    const atRest_N =
+      endStops.bushingMu * fork.computeBushingNormalLoad(wheelLoad_N, sag.staticSag_m);
+    expect(atRest_N).toBeGreaterThan(40);
+    expect(atRest_N).toBeLessThan(50);
+
+    let previous = Infinity;
+    for (let s_m = 0; s_m <= 0.17; s_m += 0.01) {
+      const load_N = fork.computeBushingNormalLoad(1000, s_m);
+      expect(load_N).toBeLessThan(previous);
+      previous = load_N;
+    }
+
+    // Braking at the patch: load across the fork plus the couple X * R_w about the lower bushing
+    const across_N = 400 * fork.cosHta - 250 * fork.sinHta;
+    const upper_N = (across_N * 0.31 - 250 * 0.372) / 0.14;
+    expect(fork.computeBushingNormalLoad(400, 0.05, -250)).toBeCloseTo(
+      Math.abs(upper_N) + Math.abs(across_N + upper_N),
+      9,
+    );
+    expect(fork.computeBushingNormalLoad(400, 0.05, -250)).toBeGreaterThan(
+      fork.computeBushingNormalLoad(400, 0.05),
+    );
   });
 
   it('4-Bar Rear adapter satisfies virtual-work power invariance, scalar mode, platform factory, and NaN-free over-travel extrapolation', () => {
@@ -267,7 +307,7 @@ describe('Kinematics Adapters — 1:1 Bench, 63.9° Fork Virtual-Work & 4-Bar Re
         shaftForce_N * kinScalar.shaftVel_mps,
         10,
       );
-      expect(rear.computeBushingNormalLoad(3000)).toBe(0.0);
+      expect(rear.computeBushingNormalLoad(3000, 0.03)).toBe(0.0);
 
       // Extreme RK4 trial excursion safety (top-out -40 mm and over-bottom-out +220 mm): zero NaNs
       const extremeTopOut = rear.solveFromWheelCompression(-0.04, -4.0, true);

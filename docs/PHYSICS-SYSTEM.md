@@ -186,8 +186,10 @@ where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 3500,\
 ### 7.3 Stribeck Seal Stiction & Fork PTFE Bushing Drag
 
 With $v_{\text{fric}} = 0.003\text{ m/s}$ and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
-$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{fric}}}\right)$$
-where $N_{\text{bush}} = |F_{\text{tyre}}|\cos\theta_{\text{HTA}}$ ($\mu_b = 0.05$) for Fox 38 and $N_{\text{bush}} = 0$ for rear shocks.
+$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{reg}}}\right), \qquad v_{\text{reg}} = v_{\text{fric}}\left(1 + \frac{\mu_b N_{\text{bush}}}{F_{\text{stiction}}}\right)$$
+where $N_{\text{bush}} = 0$ for rear shocks and the 1:1 bench. For the Fox 38 in frame ($\mu_b = 0.05$) the load acts below both bushings, so they react it as a cantilever ([#96](https://github.com/Sp1kyB/suspension-simulator/issues/96)). With $X$ the horizontal ground force (+ forward), $R_w$ the front wheel radius, overhang $a(s) = 0.36\text{ m} - s$ (axle to lower bushing) and spacing $b = 0.14\text{ m}$, all `[CALIBRATED ESTIMATE]`:
+$$F_\perp = F_{\text{tyre}}\cos\theta_{\text{HTA}} + X\sin\theta_{\text{HTA}}, \qquad R_{\text{up}} = \frac{F_\perp\,a(s) + X R_w}{b}, \qquad N_{\text{bush}} = |R_{\text{up}}| + |F_\perp + R_{\text{up}}|$$
+With $X = 0$ this is $|F_\perp|(1 + 2a/b)$: about `45 N` of drag at rest. $v_{\text{reg}}$ widens with the drag so that the slope at $v_s = 0$ stays no steeper than with seals alone, which the substep tiers require. The stroke dependence is an assumption: in a fork with both bushings fixed in the lowers, $a$ and $b$ would be constant.
 
 ---
 
@@ -208,7 +210,7 @@ $$F_{w,i} = \frac{F_{\text{shaft},i}}{MR_i} - X_i \sigma_i, \qquad M_{\text{nose
 - **Rear brake:** the caliper is on the seatstay, so $\sigma_{\text{brake}} = x'_{\text{axle}} + R_w \theta'_{\text{ss}}$. Anti-rise is $-\sigma L_{\text{wb}} / H$: `33%` at 30% sag.
 - **Chain:** the wheel turns with the taut upper chain run, $\sigma_{\text{drive}} = x'_{\text{axle}} + R_w (\mathbf{v}_{\text{axle}} \cdot \hat{\mathbf{u}}_{\text{chain}}) / r_{\text{cog}}$. Anti-squat with 32/21 gearing is `105%` at 30% sag and `15%` at full travel (29er); `77%` and `8%` on the mullet.
 - **Where it applies:** Braking Bumps asks for `0.3 g`, 65% at the front. No course is pedalled, so chain force acts only through the solver's `pedalling` option.
-- **Not modelled:** the rider holds their posture, so their inertia goes straight to the frame; speed stays constant, as if gravity on a descent balanced the brakes; wheel inertia in the linkage terms (under 6 N); the brake's effect on fork bushing load.
+- **Not modelled:** the rider holds their posture, so their inertia goes straight to the frame; speed stays constant, as if gravity on a descent balanced the brakes; wheel inertia in the linkage terms (under 6 N).
 
 ---
 
