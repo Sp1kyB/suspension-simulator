@@ -1,7 +1,7 @@
 # Task Board — MTB Suspension Simulator
 
 Legend: `[ ]` Todo | `[~]` In Progress | `[x]` Done | `[!]` Blocked
-Source Blueprint: [docs/plan/implementation_plan.md](../docs/plan/implementation_plan.md) §5 · Workflow Rules: [AGENTS.md](../AGENTS.md)
+Source Blueprint: [docs/plan/implementation_plan.md](../docs/plan/implementation_plan.md) §5 · Workflow Rules: [AGENTS.md](./AGENTS.md)
 
 Milestones 1–6 are done. Milestone 7 is planned. Work after `v1.0.0` is tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues). Entries below record each task as it was built.
 
