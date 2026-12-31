@@ -10,6 +10,14 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
+### Planned
+
+Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
+
+- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
+- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
+- **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+
 ---
 
 ## [2.2.0] — 2026-12-31
@@ -35,13 +43,13 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 - Eleven feature and check requests (#82, #105, #106, #125 to #128, #131 to #134) moved from GitHub Issues to the actions list. The issue tracker now holds bugs only.
 - Agent rules: check the actions list before building a feature, mark the row in progress, and delete it when done.
 
-### Planned
+### Commit-by-Commit Log
 
-Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
-
-- **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
-- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
-- **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `ff472fa` | `merge` | Merge `feat/m7-realistic-models` into `main` | | Keeps `main`'s version history. |
+| `08cc678` | `chore(release)` | Number the merge `2.2.0` | 8 files (`+17/-17`) | Owner request. |
+| `1307fb8` | `merge` | PR #140 | | This commit is `v2.2.0`. |
 
 ---
 
