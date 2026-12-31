@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-zbrny3`
+- **Completed:** logged #124 to #128 (documentation only). New label `experimental` marks issues that only apply to `feat/m7-realistic-models`.
+- **Key files:** `docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`.
+- **Verification:** no code changed, so tests were not run.
+- **Gotchas:** #125 likely needs new `src/types/**` fields (owner sign-off). The scope of #126 is still to be confirmed.
+- **Next:** owner prioritises #124 to #128.
+
 ## [2026-12-31] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-su6ffh`
 - **Completed:** the owner asked for the experimental models to live on `feat/m7-realistic-models`, not `main`. Restored that branch at `62b0b0d` and reverted #119 and #120 here. Kept #118 and the #117 coil fix (`87673db`).
 - **Verification:** full unit suite, types, lint and build pass; browser tests run in CI on the pull request.
@@ -24,8 +31,3 @@
 - **Rules added:** Cross-tool tiers (`Haiku`=`Helium`, `Sonnet`=`Neon`, `Opus`=`Carbon`), default `Medium` effort, mandatory `agent/HANDOFF.md` + `CHANGELOG.md`/PR changelog on all changes, dual GitHub Issue + `ISSUE_TRACKER.md` bug logging/resolution, and SemVer release/tag rules (`docs/VERSIONING.md`).
 - **Verification:** `515/515` unit tests pass, `vite build` passes, `tsc` clean in `src/` & `tests/` (`eslint`/`@playwright/test` not installed locally; CI runs full suite on PR).
 - **Next:** Owner review, merge PR, and publish GitHub Release `v2.1.1` on the merge commit.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-8x36im`
-- **Completed:** `v2.1.0` published; history split into `1.0.1` to `1.3.0` plus `2.0.0-alpha.1` and `beta.1`.
-- **Rule:** release titles are the version number only; each bug-fix wave gets its own version.
-- **Next:** from now on, release each fix as it merges.

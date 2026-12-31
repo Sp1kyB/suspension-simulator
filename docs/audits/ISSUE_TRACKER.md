@@ -15,12 +15,17 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[x]` | Square-edge terrain input is about half as abrupt as a real step | `2b1f4f4` |
 | GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P2` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
 | GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P2` | `[ ]` | Coil hydraulic bottom-out dial has almost no effect on the full bike |  |
+| GH-124 | [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124) | `P2` | `[ ]` | Rider's feet do not sit on the pedals of the experimental bike model |  |
+| GH-125 | [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125) | `P2` | `[ ]` | Model wheel rotation so the simulator can show wheelspin |  |
+| GH-127 | [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127) | `P2` | `[ ]` | Sag O-rings on fork and shock should track maximum travel and reset each run |  |
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[ ]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* |  |
 | ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
 | ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
 | PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[ ]` | 12 s trail solve takes longer than the 100 ms target |  |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[ ]` | Check Full Bike frame rate on a real graphics card |  |
+| GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[ ]` | Fine-tune the 3D bike model |  |
+| GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[ ]` | Lower the saddle on the bike model |  |
 | ISS-001 | [#10](https://github.com/Sp1kyB/suspension-simulator/issues/10) | `P0` | `[x]` | ISS-001: `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `090f288` |
 | ISS-002 | [#11](https://github.com/Sp1kyB/suspension-simulator/issues/11) | `P0` | `[x]` | ISS-002: Non-finite acceleration crash on Fox 38 GRIP X2 `115 kg / 50 PSI / 2.0 m` drop | `2ad1d66` |
 | ISS-003 | [#12](https://github.com/Sp1kyB/suspension-simulator/issues/12) | `P0` | `[x]` | ISS-003: End-stop wall injects `> 1 J` energy in `40/768` corners (up to `+543.5 J`) | `2ad1d66` |
@@ -597,6 +602,65 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 - **Problem & Details:** The simulated Float X2 reaches `2042 mm/s` compression at p99.9, against `1053–1170` in the one real dataset.
 - **High-Level Approach:** Investigate, phase 3. See the review's fix plan.
 
+### GH-124: Rider's feet do not sit on the pedals of the experimental bike model
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#124](https://github.com/Sp1kyB/suspension-simulator/issues/124)
+
+**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+
+Owner request: pedal and foot placement.
+
+From reading the code: the rider figure puts the feet at fixed spindle positions taken from the simple bike, with diagonal cranks at x ±0.135 m, y ∓0.105 m (`PEDALS` in `src/scene/rigs/RiderFigure.tsx`). The Capra CAD model has level cranks, 170 mm from the bottom bracket (`scripts/capra-cad/build_capra.py`), so the two cannot line up.
+
+### GH-125: Model wheel rotation so the simulator can show wheelspin
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125)
+
+**Applies to:** `main`
+
+Owner request: wheelspin, with unsprung and rotating mass modelled.
+
+What the code does on `main` today:
+
+- **Unsprung mass is modelled**, as vertical motion on the tyre spring and damper: 3.85 kg front, 5.35 kg rear (29er) or 5.20 kg (mullet).
+- **Rotating mass is not modelled.** Wheels have no rotational inertia or angular speed, and there is no tyre slip. Brake and drive forces are only capped at grip times tyre load, so a wheel cannot spin up, lock or spin.
+- The pedalling input in `fullBikeSolver.ts` is never set by the app (#91).
+- The 3D wheels move with the suspension but do not turn.
+
+Adding this is new simulated behaviour and is likely to need new fields in the locked `src/types/**` contracts, which needs owner sign-off.
+
+### GH-126: Fine-tune the 3D bike model
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126)
+
+**Applies to:** `feat/m7-realistic-models` (label `experimental`)
+
+Owner request: model fine tuning. Logged as visual tuning of the experimental 3D bike model. The specific changes are still to be listed.
+
+### GH-127: Sag O-rings on fork and shock should track maximum travel and reset each run
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127)
+
+**Applies to:** `main` and `feat/m7-realistic-models`
+
+Owner request:
+
+- The fork O-ring should be pushed up the stanchion to the furthest travel reached, and stay there.
+- Add the same indicator to the shock.
+- Both reset when a new run starts.
+
+Current state: the Fox 38 and Float X2 rigs (procedural and CAD) draw an O-ring at a fixed place, so it records nothing. The Super Deluxe Coil rig has none.
+
+### GH-128: Lower the saddle on the bike model
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128)
+
+**Applies to:** `main` and `feat/m7-realistic-models`
+
+Owner request: lower the seat.
+
+The saddle is drawn at a fixed height on both the simple bike (`saddlePos` in `FullBikeEnduroRig.tsx`) and the Capra CAD model (`scripts/capra-cad/build_capra.py`).
+
 ## Change Log
 
 | Date | Change | Model | Commit |
@@ -608,3 +672,4 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 | 2026-12-31 | Faster full-bike solve (#105, first run still over 100 ms) | Opus | `559b3c2` |
 | 2026-12-31 | Fork bushings loaded through their overhang (#96); GRIP2 dive limit 5 to 4.4 approved by the owner | Sonnet | `223241d` |
 | 2026-12-31 | Logged #112, #113 and #114 from the real ride data review | Sonnet 5.6 | |
+| 2026-12-31 | Logged #124 to #128 from the owner's model and physics requests | Sonnet 5.6 | |
