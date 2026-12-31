@@ -1,10 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getDefaultTuningForPlatform } from '../../src/data/models';
-import { createAirSpringModel, evaluateFrictionForce } from '../../src/physics/components';
+import {
+  createAirSpringModel,
+  evaluateFrictionForce,
+  evaluateTyreForce,
+} from '../../src/physics/components';
 import { smoothRamp } from '../../src/physics/components/damper';
-import { SUSPENSION_MODELS } from '../../src/physics/constants/oemSpecs';
+import { SUSPENSION_MODELS, TYRE_CONTACT_EPS_M } from '../../src/physics/constants/oemSpecs';
 import { createKinematicsAdapterForPlatform } from '../../src/physics/kinematics';
-import { QuarterBikeSolver, runTrailSimulation } from '../../src/physics/solvers';
+import { FullBikeSolver, QuarterBikeSolver, runTrailSimulation } from '../../src/physics/solvers';
 import * as scenarios from '../../src/physics/tracks/scenarios';
 import { PlaybackController } from '../../src/telemetry/playbackController';
 
@@ -76,7 +80,7 @@ describe('ISS-015 / ISS-042 — solver hot path', () => {
         (endStops.sealDynamic_N +
           (endStops.sealBreakaway_N - endStops.sealDynamic_N) * Math.exp(-r * r) +
           endStops.bushingMu * 700) *
-        Math.tanh(v / endStops.vFric_mps);
+        Math.tanh(v / (endStops.vFric_mps * (1 + (endStops.bushingMu * 700) / endStops.sealBreakaway_N)));
       expect(Math.abs(evaluateFrictionForce(v, 700, endStops) - friction_N)).toBeLessThan(1e-10);
       expect(Math.abs(smoothRamp(v, 0.02) - 0.5 * (v + Math.hypot(v, 0.02)))).toBeLessThan(1e-14);
     }
@@ -97,6 +101,70 @@ describe('ISS-015 / ISS-042 — solver hot path', () => {
       const force_N = pPos_Pa * air.aPos_m2 - pNeg_Pa * air.aNeg_m2 - 101_325 * air.aEff_m2;
       expect(Math.abs(air.evaluate(s_m, 'dynamic') / force_N - 1)).toBeLessThan(1e-11);
     }
+  });
+
+  it('the tabulated air spring matches the gas law at every pressure, token and sag (#105)', () => {
+    for (const platformId of ['fox38', 'floatX2'] as const) {
+      const { spring, maxStroke_m } = SUSPENSION_MODELS[platformId];
+      if (spring.type !== 'air') throw new Error(`${platformId} must have an air spring`);
+      let worst = 0;
+      for (const psi of [spring.minPsi, spring.maxPsi]) {
+        for (const tokens of [spring.minTokens, spring.maxTokens]) {
+          for (const anchor_m of [0, 0.0065, 0.3 * maxStroke_m]) {
+            const air = createAirSpringModel(spring, maxStroke_m, psi, tokens, anchor_m);
+            for (let s_m = -0.001; s_m < 1.02 * maxStroke_m; s_m += 1.37e-4) {
+              const exact_N = air.evaluateWithGamma(s_m, spring.gammaDynamic);
+              const error_N = Math.abs(air.evaluate(s_m, 'dynamic') - exact_N);
+              worst = Math.max(worst, error_N / Math.max(1, Math.abs(exact_N)));
+            }
+          }
+        }
+      }
+      expect(worst).toBeLessThan(1e-11);
+    }
+  });
+
+  it('the firm-contact tyre shortcut matches the softplus law to rounding error (#105)', () => {
+    for (let x = 17; x < 30; x += 0.0101) {
+      const e = Math.exp(x);
+      const exact_N = 8e4 * TYRE_CONTACT_EPS_M * Math.log1p(e) + (250 * e * 1.7) / (1 + e);
+      const force_N = evaluateTyreForce(x * TYRE_CONTACT_EPS_M, 1.7, 8e4, 250);
+      expect(Math.abs(force_N / exact_N - 1)).toBeLessThan(1e-14);
+    }
+  });
+
+  it.each([
+    ['an ordinary landing', 0],
+    ['shaft speeds beyond the integrator cap', -40],
+  ])('reading full-bike telemetry between steps never changes the ride: %s (#105)', (_, vB_mps) => {
+    const setup = {
+      front: getDefaultTuningForPlatform('fox38'),
+      rear: getDefaultTuningForPlatform('floatX2'),
+    };
+    const [quiet, read] = [new FullBikeSolver(setup), new FullBikeSolver(setup)];
+    for (const solver of [quiet, read]) {
+      solver.initializeForDrop(0.3);
+      const y = Array.from(solver.getState());
+      y[6] = vB_mps;
+      y[10] = vB_mps;
+      solver.setState(y);
+    }
+    const chassis = {
+      time_s: 0,
+      frameHeave_m: 0,
+      framePitch_rad: 0,
+      riderHeave_m: 0,
+      riderPitch_rad: 0,
+      frameAccG: 0,
+      riderAccG: 0,
+    };
+    for (let i = 0; i < 400; i++) {
+      read.writeChassisSample(chassis);
+      quiet.stepRK4(i * 0.001, 0.001);
+      read.stepRK4(i * 0.001, 0.001);
+      expect(Array.from(read.getState())).toEqual(Array.from(quiet.getState()));
+    }
+    expect(read.getRiderAccelerationStats()).toEqual(quiet.getRiderAccelerationStats());
   });
 
   it('playback updates one pivot set in place and matches the exact linkage', () => {

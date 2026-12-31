@@ -13,6 +13,13 @@ import {
   type FrameGeometrySpec,
   getFrameGeometry,
 } from '../constants/frameGeometry';
+import {
+  CHAINRING_TEETH,
+  CHAIN_PITCH_MM,
+  COMBINED_CG_HEIGHT_M,
+  M_PER_MM,
+  REAR_COG_TEETH,
+} from '../constants/oemSpecs';
 
 export const HORST_LUT_NODE_COUNT = 512;
 
@@ -44,6 +51,10 @@ export interface HorstLinkExactState {
   readonly dStroke_dTheta_mmPerRad: number;
   /** Exact analytical d(LR)/d(theta) [1/rad] */
   readonly dLeverageRatio_dTheta_perRad: number;
+  /** Exact d(axle x)/d(deltaZw), + forward [-] */
+  readonly axleSlopeX: number;
+  /** Exact d(seatstay angle)/d(deltaZw), + nose-up [rad/mm] */
+  readonly seatstaySlope_perMm: number;
   /** Closed-loop 2D pivot coordinates in mm relative to BB = (0, 0) */
   readonly pivots_mm: HorstLinkPivots;
 }
@@ -269,8 +280,54 @@ export function solveHorstLinkAtRockerAngle(
     dWheelTravel_dTheta_mmPerRad: dWheelTravel_dTheta,
     dStroke_dTheta_mmPerRad: dStroke_dTheta,
     dLeverageRatio_dTheta_perRad: dLeverageRatio_dTheta,
+    axleSlopeX: (omegaCs * cPerpX - omegaSs * axRelY) / dWheelTravel_dTheta,
+    seatstaySlope_perMm: omegaSs / dWheelTravel_dTheta,
     pivots_mm: pivots,
   };
+}
+
+const sprocketRadius_mm = (teeth: number): number =>
+  CHAIN_PITCH_MM / (2 * Math.sin(Math.PI / teeth));
+
+/**
+ * How far the rear contact patch moves forward per mm of wheel compression [-] while the brake is
+ * holding the wheel. The caliper is on the seatstay, so wheel and seatstay turn together.
+ * By virtual work, a ground force X (+ forward) then compresses the suspension with X * slope.
+ */
+export function computeBrakePatchSlope(
+  state: HorstLinkExactState,
+  geom: FrameGeometrySpec,
+): number {
+  return state.axleSlopeX + geom.rearWheelRadius_mm * state.seatstaySlope_perMm;
+}
+
+/**
+ * The same slope while the wheel is driven: with the cranks held, the taut upper chain run turns the
+ * cog as the axle moves along it.
+ */
+export function computeDrivePatchSlope(
+  state: HorstLinkExactState,
+  geom: FrameGeometrySpec,
+): number {
+  const { bb, axle } = state.pivots_mm;
+  const ringRadius_mm = sprocketRadius_mm(CHAINRING_TEETH);
+  const cogRadius_mm = sprocketRadius_mm(REAR_COG_TEETH);
+  const dx = bb.x - axle.x;
+  const dy = bb.y - axle.y;
+  // Direction of the upper run from cog to chainring: the line of centres, tilted by the size difference
+  const angle_rad =
+    Math.atan2(dy, dx) + Math.asin((ringRadius_mm - cogRadius_mm) / Math.hypot(dx, dy));
+  const cogTurn_perMm =
+    (state.axleSlopeX * Math.cos(angle_rad) + Math.sin(angle_rad)) / cogRadius_mm;
+  return state.axleSlopeX + geom.rearWheelRadius_mm * cogTurn_perMm;
+}
+
+/**
+ * Share of the rear load change from braking (anti-rise) or driving (anti-squat) that the linkage
+ * carries instead of the spring [%], from the matching contact-patch slope.
+ */
+export function patchSlopeToAntiPct(patchSlope: number, geom: FrameGeometrySpec): number {
+  return (-patchSlope * geom.wheelbase_mm * M_PER_MM * 100) / COMBINED_CG_HEIGHT_M;
 }
 
 /**
@@ -480,6 +537,8 @@ export class HorstLinkHermiteLut {
   private readonly zwToLr_slope: Float64Array;
   private readonly zwToTheta_val: Float64Array;
   private readonly zwToTheta_slope: Float64Array;
+  private readonly zwToBrakePatchSlope: Float64Array;
+  private readonly zwToDrivePatchSlope: Float64Array;
 
   // Uniform stroke grid [sMin_mm .. sMax_mm]
   public readonly sMin_mm: number;
@@ -525,6 +584,8 @@ export class HorstLinkHermiteLut {
     this.zwToLr_slope = new Float64Array(n);
     this.zwToTheta_val = new Float64Array(n);
     this.zwToTheta_slope = new Float64Array(n);
+    this.zwToBrakePatchSlope = new Float64Array(n);
+    this.zwToDrivePatchSlope = new Float64Array(n);
 
     for (let i = 0; i < n; i++) {
       const targetZw = i === n - 1 ? this.zwMax_mm : this.zwMin_mm + i * this.zwStep_mm;
@@ -539,6 +600,9 @@ export class HorstLinkHermiteLut {
 
       this.zwToTheta_val[i] = st.rockerAngle_rad;
       this.zwToTheta_slope[i] = 1 / st.dWheelTravel_dTheta_mmPerRad;
+
+      this.zwToBrakePatchSlope[i] = computeBrakePatchSlope(st, this.geometry);
+      this.zwToDrivePatchSlope[i] = computeDrivePatchSlope(st, this.geometry);
     }
 
     // 2. Tabulate 512 uniform stroke nodes for exact O(1) inverse lookup
@@ -639,6 +703,24 @@ export class HorstLinkHermiteLut {
     out.wheelTravel_mm = deltaZw_mm;
     out.leverageRatio = leverageRatio;
     out.rockerAngle_rad = rockerAngle_rad;
+  }
+
+  /** `computeBrakePatchSlope` at wheel compression deltaZw [mm], held at the ends of the table. */
+  public evaluateBrakePatchSlope(deltaZw_mm: number): number {
+    return this.interpolatePatchSlope(this.zwToBrakePatchSlope, deltaZw_mm);
+  }
+
+  /** `computeDrivePatchSlope` at wheel compression deltaZw [mm], held at the ends of the table. */
+  public evaluateDrivePatchSlope(deltaZw_mm: number): number {
+    return this.interpolatePatchSlope(this.zwToDrivePatchSlope, deltaZw_mm);
+  }
+
+  /** Linear: nodes are 0.35 mm apart and the slopes are nearly straight. */
+  private interpolatePatchSlope(values: Float64Array, deltaZw_mm: number): number {
+    const last = this.nodeCount - 1;
+    const u = Math.min(last, Math.max(0, (deltaZw_mm - this.zwMin_mm) * this.zwInvStep));
+    const i = Math.min(last - 1, Math.floor(u));
+    return values[i]! + (u - i) * (values[i + 1]! - values[i]!);
   }
 
   /**

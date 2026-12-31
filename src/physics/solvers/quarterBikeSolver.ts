@@ -209,7 +209,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const model = SUSPENSION_MODELS[tuning.platformId];
     const chassis = WHEEL_SETUP_CHASSIS_PROFILES[tuning.wheelSetup];
     this.wheelSetup = tuning.wheelSetup;
-    this.terrainScratchTime_s = Number.NaN; // contact patch length follows the wheel setup
+    this.terrainScratchTime_s = Number.NaN; // the axle path follows the wheel setup
     this.sprungMass_kg = computeSprungMass_kg(model.end, tuning.riderMass_kg, tuning.wheelSetup);
     this.unsprungMass_kg = getUnsprungMass_kg(model.end, tuning.wheelSetup);
     this.kTyre_N_m =
@@ -273,7 +273,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
         : kin.shaftVel_mps < -MAX_SHAFT_SPEED_MPS
           ? -MAX_SHAFT_SPEED_MPS
           : kin.shaftVel_mps;
-    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre);
+    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre, kin.stroke_m);
 
     // 3. 1D shaft port evaluation & virtual-work projection to vertical wheel rate
     this.shaftPort.evaluateInto(kin.stroke_m, shaftVelClamped, normalLoad_N, this.forceScratch);
@@ -448,7 +448,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const deltaZw = zU - zS;
     const kin = this.kinScratch;
     this.kinematics.solveFromWheelCompressionInto(deltaZw, vU - vS, kin);
-    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre);
+    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre, kin.stroke_m);
     this.shaftPort.evaluateInto(kin.stroke_m, kin.shaftVel_mps, normalLoad_N, this.forceScratch);
 
     const fWheelSusp = this.kinematics.projectShaftForceToWheel(
@@ -494,7 +494,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     const deltaZw = zU - zS;
     const kin = this.kinScratch;
     this.kinematics.solveFromWheelCompressionInto(deltaZw, vU - vS, kin);
-    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre);
+    const normalLoad_N = this.kinematics.computeBushingNormalLoad(fTyre, kin.stroke_m);
     this.shaftPort.evaluateInto(kin.stroke_m, kin.shaftVel_mps, normalLoad_N, this.forceScratch);
 
     const fWheelSusp = this.kinematics.projectShaftForceToWheel(

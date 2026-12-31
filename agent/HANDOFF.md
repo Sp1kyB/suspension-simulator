@@ -1,6 +1,11 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2026-12-31] Agent: Claude remediation lead (Sonnet; Opus/Sonnet subagents) | Branch: `fix/audit-remediation`
+- **Completed:** every GitHub issue on `docs/audits/ISSUE_TRACKER.md`; closed #88, #89, #83, #84; #92 `2b1f4f4`; braking for #91 `16c6d01`; #96 `223241d` (closed); faster solve for #105.
+- **Open:** #91 pedalling and #82 (`Blocked: requires src/types/** sign-off`), #105 first run over 100 ms, #103, #104, #106. #90 left alone by the owner.
+- **Gotchas:** the owner approved packing limit 5 to 4 (#92) and GRIP2 dive limit 5 to 4.4 (#96).
+
 ## [2026-12-31] Agent: Claude (Opus 5.6, Sonnet 5.6 for M6-07/08) | Branch: `claude/project-thread-vg9vq5`
 - **Completed:** M6-04 `33a987b`, M6-05 `ba518bc`, M6-06 `de1f9ef`, M6-07 and M6-08 `be66786`, M6-09 `5bf9a07`. Review fix `3e3bd09`: the rider figure pitched about the wrong point. Version `2.0.0`, not published.
 - **Key files:** `src/worker/**`, `src/telemetry/playbackController.ts`, `src/store/bikeSetup.ts`, `src/scene/TerrainFloor.tsx`, `src/scene/rigs/RiderFigure.tsx`, `tests/physics/goldenFullBike.test.ts`, `tests/fullBikeEdgeCases.test.ts`.
@@ -31,10 +36,3 @@
 - **Gotchas:** land #90, #93, #94, #97 before `M6-09` if they are approved, since they shift sag and golden numbers. #94 needs a `src/types/**` field.
 - **Next:** owner's decisions on the six researched issues.
 
-## [2026-12-30] Agent: Claude (Opus 5.6) | Branch: `claude/project-thread-fo8mov`
-- **Completed:** physics review of `v1.1.0`, issues #88–#97 (plus #47, #87), audits moved to `docs/audits/`, plan documents moved to `docs/plan/`, change request adding Milestone 6 (full bike, rider, terrain floor). Plan only: nothing is built.
-- **Key files:** `docs/audits/**`, `docs/plan/**` (new: `full-bike-rider-terrain.md`), `docs/DECISIONS_AND_RISKS.md`, `agent/TASKS.md`.
-- **Verification:** 239 unit tests passed on `8c960b7`; no `src/**` change since. One test import path follows the moved plan file; that test, lint and typecheck pass.
-- **Gotchas:** rider constants are estimates. `docs/audits/physics-review-scripts/half.mjs` is the reference model for Gate 4.
-- **Also on this branch:** Milestone 7 plan (CAD models, 4-bar/6-bar toggle) and the two other `v1.0.0` audit reports, added by the owner.
-- **Next:** review of the plans. Do not start `M6-01` until the owner says so and approves changing `src/types/**`.

@@ -111,7 +111,8 @@ export function evaluateEndStopPotentialEnergy(
 
 /**
  * Regularised Stribeck seal stiction + PTFE stanchion bushing normal-force friction [N] (§2.6C).
- * Zero jump at v_s = 0 via tanh(v_s / v_fric).
+ * Zero jump at v_s = 0 via tanh(v_s / v_reg). v_reg widens from v_fric with bushing drag, so the slope
+ * at rest never exceeds the seal-only slope that the substep tiers are sized for.
  */
 export function evaluateFrictionForce(
   shaftVel_mps: number,
@@ -125,10 +126,9 @@ export function evaluateFrictionForce(
   const ratioSq = ratio * ratio;
   // Both cut-offs are below double rounding: exp(-50) ~ 2e-22, and tanh(x) === 1 for x > 20
   const stribeck = ratioSq > 50 ? 0 : Math.exp(-ratioSq);
+  const bushing_N = spec.bushingMu * Math.abs(normalLoad_N);
   const mag =
-    spec.sealDynamic_N +
-    (spec.sealBreakaway_N - spec.sealDynamic_N) * stribeck +
-    spec.bushingMu * Math.abs(normalLoad_N);
-  const x = shaftVel_mps / spec.vFric_mps;
+    spec.sealDynamic_N + (spec.sealBreakaway_N - spec.sealDynamic_N) * stribeck + bushing_N;
+  const x = shaftVel_mps / (spec.vFric_mps * (1 + bushing_N / spec.sealBreakaway_N));
   return mag * (x > 20 ? 1 : x < -20 ? -1 : Math.tanh(x));
 }

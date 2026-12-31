@@ -47,7 +47,7 @@ function makeMockSlab(sampleCount: number, sampleRate_Hz: number): TelemetrySlab
   };
 }
 
-describe('M2-05: Trail Scenarios & Contact-Patch Filter', () => {
+describe('M2-05: Trail Scenarios & Terrain Input', () => {
   const allScenarios: TrailScenarioId[] = [
     'brakingBumps',
     'squareEdgeHits',
@@ -90,8 +90,8 @@ describe('M2-05: Trail Scenarios & Contact-Patch Filter', () => {
     expect(brakeRear.externalG).toBeCloseTo(-0.15, 3);
   });
 
-  it('applies per-setup rear contact-patch length (65 mm 29er vs 63 mm mullet)', () => {
-    // Shorter 63 mm mullet rear contact patch yields higher peak vertical velocity over square-edge onset
+  it('rolls the smaller mullet rear wheel over a square edge more sharply than the 29er wheel', () => {
+    // A 353 mm wheel meets the same edge at a steeper angle than a 372 mm one
     const speed = 7.5;
     let peakVel29 = 0;
     let peakVelMullet = 0;
@@ -304,10 +304,34 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
     return peak;
   };
 
+  /**
+   * Peak shaft speed [m/s] over each edge of Square-Edge Hits, then of the Mixed Enduro roots, on the
+   * single-end model. The old 2.0-4.2 (fork) and 0.8-1.6 (shock) window was what the tuned edge
+   * rounding was fitted to; true steps go past it (#92).
+   */
+  const EDGE_SPEEDS_MPS: Record<string, Record<'29er' | 'mullet', readonly number[]>> = {
+    gripX2: {
+      '29er': [2.75, 3.86, 4.91, 2.73, 3.68, 4.56],
+      mullet: [2.75, 3.85, 4.91, 2.72, 3.68, 4.56],
+    },
+    grip2: {
+      '29er': [2.93, 4.09, 5.22, 2.89, 3.91, 4.85],
+      mullet: [2.93, 4.09, 5.22, 2.89, 3.91, 4.84],
+    },
+    floatX2TwinTube: {
+      '29er': [1.28, 1.8, 2.31, 1.28, 1.72, 2.15],
+      mullet: [1.31, 1.85, 2.38, 1.31, 1.77, 2.22],
+    },
+    rc2t: {
+      '29er': [1.32, 1.86, 2.41, 1.31, 1.78, 2.24],
+      mullet: [1.34, 1.92, 2.47, 1.34, 1.83, 2.3],
+    },
+  };
+
   for (const variant of ALL_VARIANTS) {
     for (const wheelSetup of ['29er', 'mullet'] as const) {
-      it(`${variant.join('/')} ${wheelSetup}: every square edge gives 2.0-4.2 m/s fork / 0.8-1.6 m/s shock`, () => {
-        const [min_mps, max_mps] = variant[0] === 'fox38' ? [2.0, 4.2] : [0.8, 1.6];
+      it(`${variant.join('/')} ${wheelSetup}: every square edge gives its pinned shaft speed`, () => {
+        const expected_mps = [...EDGE_SPEEDS_MPS[variant[1]]![wheelSetup]];
         for (const [scenarioId, edges_m] of [
           ['squareEdgeHits', [5.0, 9.5, 14.5]],
           ['mixedEnduro', [48.0, 53.25, 58.5]],
@@ -319,8 +343,8 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
               const d = slab.time_s[i]! * 7.5;
               if (d > edge_m - 0.5 && d < edge_m + 1.5) peak_mps = Math.max(peak_mps, v);
             });
-            expect(peak_mps, `${scenarioId} ${edge_m} m`).toBeGreaterThanOrEqual(min_mps);
-            expect(peak_mps, `${scenarioId} ${edge_m} m`).toBeLessThanOrEqual(max_mps);
+            const pinned_mps = expected_mps.shift()!;
+            expect(Math.abs(peak_mps - pinned_mps), `${scenarioId} ${edge_m} m`).toBeLessThan(0.03);
           }
         }
       });
@@ -350,7 +374,8 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
 
     it(`${variant.join('/')}: Braking Bumps pack the suspension below sag at chatter speeds`, () => {
       const { slab, kpis } = run(variant, 'brakingBumps');
-      expect(kpis.packingDriftPct).toBeGreaterThan(5);
+      // Limit lowered from 5 with the owner's approval: the wheel follows a 31 mm path, not 38 mm (#92)
+      expect(kpis.packingDriftPct).toBeGreaterThan(4);
       expect(kpis.bottomOutCount).toBe(0);
       expect(Math.max(...slab.shaftVel_mps)).toBeGreaterThan(0.18);
     });
@@ -376,9 +401,10 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
       const deck_m = id === 'mixedEnduro' ? 1.2 : 0;
       for (const [edge_m, height_m] of edges) {
         const crest_m = maxOver(edge_m - 0.5, edge_m + 1.5, id) - deck_m;
-        expect(crest_m / height_m).toBeGreaterThan(0.98);
-        expect(crest_m / height_m).toBeLessThanOrEqual(1);
-        expect(evaluateRawTerrainElevation_m(id, edge_m) - deck_m).toBeCloseTo(height_m / 2, 9);
+        expect(crest_m).toBeCloseTo(height_m, 9);
+        // The ground is a true step: the wheel radius does the rounding (axlePath.test.ts)
+        expect(evaluateRawTerrainElevation_m(id, edge_m - 1e-9) - deck_m).toBeCloseTo(0, 9);
+        expect(evaluateRawTerrainElevation_m(id, edge_m) - deck_m).toBeCloseTo(height_m, 9);
       }
     }
 

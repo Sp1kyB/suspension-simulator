@@ -25,7 +25,7 @@ Before locking the mathematical and software architecture, `Plan.md` was audited
 
 3. **Slack Head-Tube Angle ($\theta_{\text{HTA}} = 63.9^\circ$) Virtual-Work Projection & Bushing Normal Drag:**
    - *Trap:* Naive quarter-car fork models divide vertical sprung weight by $\sin\theta_{\text{HTA}}$ instead of projecting via virtual work, causing a `~24%` static sag error ($\sin^2 63.9^\circ = 0.8065$ vs. $1/\sin^2 63.9^\circ = 1.240$) and ignoring stanchion bending friction.
-   - *Resolution:* Exact Lagrangian projection ($s_f = \Delta z_{\text{comp}} / \sin\theta_{\text{HTA}}$, vertical chassis support $F_{z,\text{fork}} = F_{\text{shaft}} / \sin\theta_{\text{HTA}}$, static balance $F_{\text{shaft,static}} = m_{s,f} g \sin\theta_{\text{HTA}}$) plus PTFE bushing normal-force friction $\mu_b N_{\text{bush}}$ from perpendicular stanchion shear $N_{\text{bush}} = |F_{\text{tyre}}|\cos\theta_{\text{HTA}}$.
+   - *Resolution:* Exact Lagrangian projection ($s_f = \Delta z_{\text{comp}} / \sin\theta_{\text{HTA}}$, vertical chassis support $F_{z,\text{fork}} = F_{\text{shaft}} / \sin\theta_{\text{HTA}}$, static balance $F_{\text{shaft,static}} = m_{s,f} g \sin\theta_{\text{HTA}}$) plus PTFE bushing normal-force friction $\mu_b N_{\text{bush}}$ from perpendicular stanchion shear $N_{\text{bush}} = |F_{\text{tyre}}|\cos\theta_{\text{HTA}}\,(1 + 2a/b)$ (§2.6C, which also adds the front brake force).
 
 4. **Pre-Solved Closed-Loop 4-Bar Horst-Link Geometry (`230×65 mm` Closure):**
    - *Trap:* Arbitrary 4-bar coordinates or simple swingarm arcs either detach shock eyelets in 3D, pass through toggle singularities, or inflect mid-stroke.
@@ -117,7 +117,7 @@ Define relative vertical wheel-to-chassis compression $\Delta z_w \triangleq z_u
 2. **`In-Frame Fork` Rig (Head-Tube Angle $\theta_{\text{HTA}} = 63.9^\circ$ from horizontal):**
    The fork lowers telescope along the $63.9^\circ$ steering axis while the front wheel rolls freely forward by $\Delta x_u = s \cos\theta_{\text{HTA}}$. Thus vertical wheel-to-crown displacement is $\Delta z_w = s \sin\theta_{\text{HTA}}$ (`170.0 mm` axial stroke corresponds to `152.7 mm` vertical axle travel), giving constant motion ratio:
    $$MR_{\text{fork}} \equiv \sin\theta_{\text{HTA}} = 0.89803, \qquad s = \frac{\Delta z_w}{\sin\theta_{\text{HTA}}}, \qquad v_s = \frac{\Delta \dot{z}_w}{\sin\theta_{\text{HTA}}}$$
-   By virtual work ($F_{w,\text{susp}}\,\delta(\Delta z_w) = F_{\text{shaft}}\,\delta s$), the vertical wheel-rate suspension reaction is $F_{w,\text{susp}} = \frac{F_{\text{shaft}}}{\sin\theta_{\text{HTA}}}$ (representing the combined vertical projection of axial spring/damper force $F_{\text{shaft}}\sin\theta_{\text{HTA}}$ and stanchion bushing normal reaction $N_{\text{bush}}\cos\theta_{\text{HTA}}$, where $N_{\text{bush}} = |F_{\text{tyre}}|\cos\theta_{\text{HTA}}$ drives PTFE bushing friction $\mu_b N_{\text{bush}}$). At static equilibrium ($F_{w,\text{susp}} = m_{s,f} g_0$), required axial fork force is $F_{\text{shaft}}(s_{\text{sag}}, 0) = m_{s,f} g_0 \sin\theta_{\text{HTA}}$.
+   By virtual work ($F_{w,\text{susp}}\,\delta(\Delta z_w) = F_{\text{shaft}}\,\delta s$), the vertical wheel-rate suspension reaction is $F_{w,\text{susp}} = \frac{F_{\text{shaft}}}{\sin\theta_{\text{HTA}}}$ (representing the combined vertical projection of axial spring/damper force $F_{\text{shaft}}\sin\theta_{\text{HTA}}$ and stanchion bushing normal reaction $N_{\text{bush}}\cos\theta_{\text{HTA}}$, where the bushing load $N_{\text{bush}}$ of §2.6C drives PTFE bushing friction $\mu_b N_{\text{bush}}$). At static equilibrium ($F_{w,\text{susp}} = m_{s,f} g_0$), required axial fork force is $F_{\text{shaft}}(s_{\text{sag}}, 0) = m_{s,f} g_0 \sin\theta_{\text{HTA}}$.
 3. **`In-Frame Rear Linkage` Rig (Closed-Loop 4-Bar Horst-Link):**
    From the exact 4-bar kinematic mapping $s = \Phi_{\text{link}}(\Delta z_w)$ with progressive leverage ratio $LR(s) \triangleq \frac{\mathrm{d}(\Delta z_w)}{\mathrm{d}s} \in [2.217,\, 2.805]$:
    $$MR_{\text{rear}}(s) = LR(s), \qquad s = \Phi_{\text{link}}(\Delta z_w), \qquad v_s = \frac{\Delta \dot{z}_w}{LR(s)}$$
@@ -139,12 +139,14 @@ $$m_u \ddot{z}_u = -F_{w,\text{susp}}(s, v_s) + F_{\text{tyre}}\big(z_r(t) - z_u
 
 ### 2.3 Terrain Profiles $z_r(d)$ & External G-Load Channel $g_{\text{ext}}(t)$
 
-Given rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default `7.5 m/s` = `27 km/h`), horizontal distance is $d(t) = v_{\text{rider}} t$ and terrain vertical velocity is $\dot{z}_r(t) = v_{\text{rider}} \frac{\mathrm{d}z_r}{\mathrm{d}d}$ (evaluated analytically or via central difference over wheel-radius contact-patch envelope filter $L_{\text{patch}} = 0.065\text{ m}$ so sharp square edges have finite physical wheel roll-over slope rather than Dirac-delta $\infty$ velocity):
+Given rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default `7.5 m/s` = `27 km/h`), horizontal distance is $d(t) = v_{\text{rider}} t$ and terrain vertical velocity is $\dot{z}_r(t) = v_{\text{rider}} \frac{\mathrm{d}z_r}{\mathrm{d}d}$ along the path a rigid wheel of radius $R_w$ (per end and wheel setup, Table A) follows over the ground $z_g$:
+$$z_r(d) = \max_{|x| \le R_w}\left[z_g(d + x) + \sqrt{R_w^2 - x^2} - R_w\right]$$
+It is built once per course and radius on a `1 mm` grid (`src/physics/tracks/axlePath.ts`), averaged over `20 mm` for the tread (`TREAD_SMOOTHING_M` `[CALIBRATED ESTIMATE]`), and read back so that velocity is the exact derivative of elevation. The `65 mm` contact-patch filter used up to `v2.0.0` is gone: on top of the rolling circle it would smooth each edge twice ([#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)). Drop faces are read directly, not rolled over: even at `2 m/s` the wheel leaves the lip without touching the rounded corner.
 
 1. **Braking Bumps / Stutter Chatter (Tests LSR Packing & Small-Bump Traction):**
-   - Series of 18 rectified half-sine washboard bumps (`wavelength` $\lambda_b = 0.55\text{ m}$, `height` $H_b = 0.042\text{ m}$) for $d \in [4, 14]\text{ m}$, paired with moderate braking weight-transfer G-load $g_{\text{ext}}(t) = +0.25\,\text{smoothstep}$ (front) / $-0.15$ (rear).
+   - Series of 18 rectified half-sine washboard bumps (`wavelength` $\lambda_b = 0.55\text{ m}$, `height` $H_b = 0.042\text{ m}$) for $d \in [4, 14]\text{ m}$, ridden on the brakes. The full bike applies the braking force at the contact patches, as described below ([#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)). The single-end model has no frame geometry and keeps the G-load $g_{\text{ext}}(t) = +0.25\,\text{smoothstep}$ (front) / $-0.15$ (rear). The wheel cannot reach the bottom of the gaps, so its path is `31 mm` high.
 2. **Square-Edge Rock / Root Hits (Tests HSC Spike Absorption vs. Harshness):**
-   - Three spaced asymmetric steep-onset obstacles at $d \in \{5.0, 9.5, 14.5\}\text{ m}$ with heights $\{0.055, 0.085, 0.115\}\text{ m}$ and a $C^1$ logistic rise centred on the edge, $z = h / (1 + e^{-4(d - d_0)/\sigma})$, whose width follows the distance a rigid wheel needs to roll over an edge of height $h$: $\sigma_{\text{edge}}(h) = 0.75\sqrt{2 R_w h}$ with $R_w = 0.372\text{ m}$ (`0.152 / 0.189 / 0.219 m`; `SQUARE_EDGE_ROLLOVER_FRACTION = 0.75` `[CALIBRATED ESTIMATE]`). The `0.8 m` trailing ramp starts $1.5\,\sigma$ after the edge (`SQUARE_EDGE_CREST_WIDTHS` `[CALIBRATED ESTIMATE]`). Every hit generates shaft speeds of `2.0–4.2 m/s` fork / `0.8–1.6 m/s` shock on the default `75 kg` setups at `7.5 m/s`, $g_{\text{ext}}(t) = 0$. Mixed Enduro uses the same edge shape.
+   - Three spaced asymmetric steep-onset obstacles at $d \in \{5.0, 9.5, 14.5\}\text{ m}$ with heights $\{0.055, 0.085, 0.115\}\text{ m}$ and a true vertical step up. A flat top (`0.23 / 0.28 / 0.33 m`; Mixed Enduro roots `0.23 / 0.28 / 0.32 m`, layout `[CALIBRATED ESTIMATE]`) leads to a `0.8 m` cosine ramp down. A 29-inch wheel first touches a step of height $h$ at $\sqrt{2 R_w h - h^2}$ before it (`0.195 / 0.237 / 0.269 m`) and rises at up to `7.3 m/s` at `7.5 m/s`. Peak shaft speeds, 75 kg and stock dials: full bike `1.4–2.3 m/s` fork and `0.9–1.4 m/s` shock; single-end model `3.0–5.6 m/s` and `1.3–2.5 m/s`. These are results, not targets: the earlier `2.0–4.2` / `0.8–1.6 m/s` target is withdrawn because the edge had to be rounded to meet it. $g_{\text{ext}}(t) = 0$. Mixed Enduro uses the same edge shape.
 3. **Big Drop / Flat Landing (Tests Tokens, Bottom-Out Elastomer, HBO & Rebound Pogo):**
    - Elevated takeoff platform $z_r = 1.35\text{ m}$ for $d \in [0, 5.0]\text{ m}$ dropping sharply to $z_r = 0\text{ m}$ for $d > 5.1\text{ m}$ (producing true unilateral airborne top-out followed by a `1.35 m` flat impact at $v_z \approx -5.15\text{ m/s}$), $g_{\text{ext}}(t) = 0$.
 4. **Berms / G-Outs (Tests Mid-Stroke Air/Coil Support & LSC Platform):**
@@ -153,6 +155,17 @@ Given rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default
    - Fixed course in distance (layout `[CALIBRATED ESTIMATE]`; times are at the default `7.5 m/s`): High-Speed Chatter ($d \in [7.5, 26.25]\text{ m}$, `40 mm` / `0.55 m`, $1.0\text{–}3.5\text{ s}$) $\to$ `1.2 g` Berm with `180 mm` roller ($d \in [30, 43.5]\text{ m}$, $4.0\text{–}5.8\text{ s}$) $\to$ Square-Edge Root Garden ($d \in [47.25, 63.75]\text{ m}$, `55 / 80 / 105 mm` hits at $48.0, 53.25, 58.5\text{ m}$, $6.3\text{–}8.5\text{ s}$) $\to$ `1.2 m` Drop-to-Flat Recovery (lip at $d = 67.5\text{ m}$, `0.1 m` face, $9.0\text{–}12.0\text{ s}$).
    - The whole course before the lip sits on a flat deck at $z_r = 1.2\text{ m}$ (as in Big Drop), so there is no takeoff ramp or kicker. The berm load envelope follows distance; its `1.2 g` peak does not scale with speed.
    - The run is always `12.0 s`, so the lip is only reached at `5.7 m/s` or faster.
+
+**Braking and chain forces (full bike, [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)):** a ground force $X_i$ (+ forward) at each contact patch adds $X_i\sigma_i$ of suspension compression, where $\sigma_i$ is the forward patch travel per metre of wheel compression, and one pitch moment $H\sum_i X_i$. $\sigma$ comes from the head angle at the fork, and from the 4-bar linkage at the rear (512-node tables in `horstLinkSolver.ts`, one for the seatstay-mounted brake and one for the chain). All constants are `[CALIBRATED ESTIMATE]`:
+
+| Constant | Value |
+| :--- | :--- |
+| Combined centre of mass height $H$ (`COMBINED_CG_HEIGHT_M`) | `1.1 m` |
+| Braking asked for on Braking Bumps (`BRAKING_DECEL_G`) / front share (`BRAKE_FRONT_SHARE`) | `0.3 g` / `0.65` |
+| Tyre grip limit (`TYRE_GRIP_COEFFICIENT`) | `0.7` |
+| Gear for anti-squat (`CHAINRING_TEETH` / `REAR_COG_TEETH`) | `32 / 21` |
+
+No course is pedalled. `FullBikeSolver` accepts a crank torque and cadence, but choosing pedalling in the app needs a new course or run setting in `src/types/**`.
 
 ### 2.4 Unilateral Tyre Contact Mechanics
 
@@ -234,8 +247,10 @@ where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks ou
 
 #### C. Regularised Stribeck Seal Stiction & Fork Bushing Friction
 With smooth velocity threshold $v_{\text{fric}} = 0.003\text{ m/s}$ (`3 mm/s`) and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
-$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{fric}}}\right)$$
-where $N_{\text{bush}} = |F_{\text{tyre}}|\cos\theta_{\text{HTA}}$ for the Fox 38 ($\mu_b = 0.05$) and $N_{\text{bush}} = 0$ for rear shocks.
+$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{reg}}}\right), \qquad v_{\text{reg}} = v_{\text{fric}}\left(1 + \frac{\mu_b N_{\text{bush}}}{F_{\text{stiction}}}\right)$$
+where $N_{\text{bush}} = 0$ for rear shocks and the 1:1 bench. For the Fox 38 in frame ($\mu_b = 0.05$) the load acts below both bushings, so they react it as a cantilever ([#96](https://github.com/Sp1kyB/suspension-simulator/issues/96)). With $X$ the horizontal ground force (+ forward), $R_w$ the front wheel radius, overhang $a(s) = 0.36\text{ m} - s$ (axle to lower bushing) and spacing $b = 0.14\text{ m}$, all `[CALIBRATED ESTIMATE]`:
+$$F_\perp = F_{\text{tyre}}\cos\theta_{\text{HTA}} + X\sin\theta_{\text{HTA}}, \qquad R_{\text{up}} = \frac{F_\perp\,a(s) + X R_w}{b}, \qquad N_{\text{bush}} = |R_{\text{up}}| + |F_\perp + R_{\text{up}}|$$
+With $X = 0$ this is $|F_\perp|(1 + 2a/b)$: about `45 N` of drag at rest. $v_{\text{reg}}$ widens with the drag so that the slope at $v_s = 0$ stays no steeper than with seals alone, which the substep tiers require. The stroke dependence is an assumption: in a fork with both bushings fixed in the lowers, $a$ and $b$ would be constant.
 
 ### 2.7 Exact Closed-Loop 4-Bar Horst-Link Kinematics Specification
 
@@ -302,7 +317,6 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | Wheelbase / Chainstay / BB Drop | $L_{\text{wb}}, L_{\text{rc}}, z_{\text{bb}}$ | `1266 mm` / `440 mm` / `28 mm` | `1269 mm` / `435 mm` offset *(Nomad V6 High: `443 mm` CS, `27 mm` drop)* / `344 mm` BB height | `[VERIFIED OEM]` `29er` blends Megatower V2 Size L High (`1266` / `440 mm`) with Enduro S4 low BB (`63.9°`, `28 mm` drop); `mullet` is Nomad V6 High; `P_axle0 = (-435.0, +9.0) mm` `[CALIBRATED ESTIMATE]` |
 | Unloaded Rear Axle Offset | `P_axle0` | `(-440.0, +28.0) mm` | `(-435.0, +9.0) mm` *(preserves `344 mm` BB height w/ `353 mm` rear radius)* | `29er` `[VERIFIED OEM]`; `mullet` `[CALIBRATED ESTIMATE]` |
 | Front / Rear Wheel Rolling Radius | $R_{w,f} / R_{w,r}$ | `0.372 m` / `0.372 m` (`29" / 29"`) | `0.372 m` / `0.353 m` (`29" / 27.5"`, `~19 mm` smaller) | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
-| Contact-Patch Filter Length | $L_{\text{patch},f} / L_{\text{patch},r}$ | `0.065 m` / `0.065 m` | `0.065 m` / `0.063 m` | `29er` `[VERIFIED]`; `mullet` `L_{\text{patch},r}` `[CALIBRATED ESTIMATE]` |
 | Complete Bike Mass | $m_{\text{bike}}$ | `15.5 kg` | `15.35 kg` (`-0.15 kg` rear wheel/tyre) | `29er` `[VERIFIED]`; `mullet` delta `[CALIBRATED ESTIMATE]` |
 | Default Rider Mass (+ Gear) | $m_{\text{rider}}$ (+$m_{\text{gear}}$) | `75.0 kg` (`+3.5 kg` gear) | `75.0 kg` (`+3.5 kg` gear) | UI slider `45–120 kg` (`100–265 lbs`); gear offset aligns naked weight to kitted load |
 | Static Weight Split (Front / Rear) | $w_f / w_r$ | `39.0%` Front / `61.0%` Rear | `39.0%` Front / `61.0%` Rear | `[CALIBRATED ESTIMATE]` Neutral trail stance matching Fox/RS front & rear sag charts simultaneously |
@@ -379,7 +393,8 @@ suspension-simulator/
 │   │   │   ├── horstLinkSolver.ts    # Closed-form circle-circle 4-bar solver + 512-node Hermite table
 │   │   │   └── kinematicsAdapter.ts  # Unified TransmissionPort (1:1 Bench, 63.9° Fork, 4-Bar Rear, future 4-DOF)
 │   │   ├── tracks/
-│   │   │   └── scenarios.ts          # 5 deterministic trail z_r(d) + g_ext(t) generators & contact-patch filter
+│   │   │   ├── scenarios.ts          # 5 deterministic trail z_r(d) + g_ext(t) generators
+│   │   │   └── axlePath.ts           # Path of a rigid wheel rolling over the ground
 │   │   ├── solvers/
 │   │   │   ├── staticSagSolver.ts    # Isothermal (gamma=1.0) bracketed root finder
 │   │   │   ├── quarterBikeSolver.ts  # 2-DOF ChassisDynamicsSolver with 1000 Hz base + adaptive substepped RK4
@@ -588,7 +603,7 @@ flowchart TD
 - **`M2-02` `[Carbon]` Implement Closed-Loop 4-Bar Horst-Link Solver & Kinematics Adapter (`horstLinkSolver.ts`, `kinematicsAdapter.ts`):** Implement analytical circle–circle solver, 512-node cubic-Hermite lookup table, `63.9°` fork virtual-work adapter, and `1:1` bench adapter.
 - **`M2-03` `[Carbon]` Implement Spring Modules (`airSpring.ts`, `coilSpring.ts`):** Implement EVOL transfer-port gas spring ($\gamma_{\text{static}}=1.0$, $\gamma_{\text{dyn}}=1.30$) and coil + 5-pos HBO.
 - **`M2-04` `[Carbon]` Implement Damper, Friction, Bumpers & Unilateral Tyre (`damper.ts`, `endStopsAndFriction.ts`, `tyreContact.ts`):** Implement zero-anchored dual-slope damper with cross-talk, fixed RC2T HSR, Stribeck/bushing friction, MCU quadratic bumpers, and softplus non-adhesive tyre contact.
-- **`M2-05` `[Neon]` Implement 5 Deterministic Trail Scenarios & KPI Calculator (`scenarios.ts`, `computeKpis.ts`):** Build *Braking Bumps*, *Square-Edge Hits*, *Big Drop*, *Berms / G-Outs*, and *Mixed Trail Run* with $g_{\text{ext}}(t)$ and contact-patch filter, plus hysteresis-debounced KPIs.
+- **`M2-05` `[Neon]` Implement 5 Deterministic Trail Scenarios & KPI Calculator (`scenarios.ts`, `computeKpis.ts`):** Build *Braking Bumps*, *Square-Edge Hits*, *Big Drop*, *Berms / G-Outs*, and *Mixed Trail Run* with $g_{\text{ext}}(t)$ and rolling-wheel terrain input, plus hysteresis-debounced KPIs.
 - **`M2-06` `[Carbon]` Implement Static Sag Root-Finder, Substepped RK4 & Live Stepper (`src/physics/solvers/**`):** Build `1,000 Hz` / `4,000 Hz` adaptive substepped RK4 solver, 2-DOF Quarter-Bike integrator, and `dt_wall <= 50 ms` clamped Live Dyno/Drop stepper.
 - **`M2-07` `[Carbon]` Author Milestone 2 Headless Verification Suite (`stabilityAndConvergence.test.ts`, `goldenPhysicsFeel.test.ts`):** Lock all mathematical invariants before any UI work begins.
 

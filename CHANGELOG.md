@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [Unreleased]
+
+### Changed
+- Square edges and braking bumps are true shapes, and each wheel follows the path a rigid wheel would (#92).
+- Braking acts at the tyre contact patches in the full bike, with anti-rise and the front brake's pull along the fork (#91, braking only).
+- Fork bushing friction is loaded through the fork's overhang, about `45 N` at rest. Fork travel falls by a few points on most courses (#96).
+- A warm `12 s` full-bike solve is about a quarter faster (#105).
+
 ## [2.0.0] - Unreleased
 
 **Milestone 6: the full bike, a moving rider and a terrain floor.** Changes since `v1.1.0`, including the `1.2.0` work merged in PR #99, which was never published. Trail Runs and Drop Tests now simulate both ends of the bike with a rider on springy legs, so travel, g and force results are not comparable with `v1.1.0`. This is a major version because the shared contracts and the solver changed ([versioning policy](./docs/VERSIONING.md)).

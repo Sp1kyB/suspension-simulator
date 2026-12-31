@@ -27,6 +27,11 @@ import {
 
 const MM_PER_M = 1e3;
 
+/** Axle to lower (near) bushing along the fork axis at full extension [m] [CALIBRATED ESTIMATE] */
+export const FORK_BUSHING_OVERHANG_M = 0.36;
+/** Spacing between the two stanchion bushings, held constant with stroke [m] [CALIBRATED ESTIMATE] */
+export const FORK_BUSHING_SPACING_M = 0.14;
+
 /** Caller-owned scalar kinematics state for allocation-free RK4 stages (no pivots). */
 export type KinematicsScratch = {
   -readonly [K in keyof Omit<KinematicsEvalResult, 'pivots2D_mm'>]: KinematicsEvalResult[K];
@@ -74,10 +79,11 @@ export interface KinematicsAdapter extends FrameKinematicsPort {
    */
   projectWheelForceToShaft(wheelForce_N: number, motionRatio: number): number;
   /**
-   * Stanchion PTFE bushing normal reaction N_bush [N] driven by vertical tyre load F_tyre [N].
-   * Non-zero only for In-Frame Fork: N_bush = |F_tyre| * cos(HTA) (§2.2).
+   * Summed normal reaction N_bush [N] of both stanchion bushings at stroke s, from the vertical tyre
+   * load [N] and the horizontal ground force at the contact patch (+ forward) [N].
+   * Non-zero only for In-Frame Fork (§2.6C).
    */
-  computeBushingNormalLoad(tyreForce_N: number): number;
+  computeBushingNormalLoad(tyreForce_N: number, stroke_m: number, groundForce_N?: number): number;
 }
 
 export interface ForkKinematicsAdapter extends KinematicsAdapter {
@@ -138,7 +144,7 @@ export function createDirectBenchKinematicsAdapter(
     projectWheelForceToShaft(wheelForce_N: number, _motionRatio = 1.0): number {
       return wheelForce_N;
     },
-    computeBushingNormalLoad(_tyreForce_N: number): number {
+    computeBushingNormalLoad(_tyreForce_N: number, _stroke_m: number): number {
       return 0.0;
     },
   };
@@ -149,7 +155,7 @@ export function createDirectBenchKinematicsAdapter(
  *  - MR_fork === sin(HTA) = 0.89802758...
  *  - s = deltaZw / sin(HTA), v_s = deltaZwVel / sin(HTA)
  *  - F_w,susp = F_shaft / sin(HTA)
- *  - N_bush = |F_tyre| * cos(HTA)
+ *  - N_bush: cantilever reaction on two bushings, see computeBushingNormalLoad
  */
 export function createForkKinematicsAdapter(
   wheelSetup: WheelSetupId = '29er',
@@ -160,6 +166,7 @@ export function createForkKinematicsAdapter(
   const sinHta = Math.sin(hta_rad);
   const cosHta = Math.cos(hta_rad);
   const invSinHta = 1 / sinHta;
+  const wheelRadius_m = geom.frontWheelRadius_mm * M_PER_MM;
 
   function solveFromWheelCompressionInto(
     deltaZw_m: number,
@@ -205,8 +212,14 @@ export function createForkKinematicsAdapter(
     projectWheelForceToShaft(wheelForce_N: number, motionRatio = sinHta): number {
       return wheelForce_N * motionRatio;
     },
-    computeBushingNormalLoad(tyreForce_N: number): number {
-      return Math.abs(tyreForce_N) * cosHta;
+    computeBushingNormalLoad(tyreForce_N: number, stroke_m: number, groundForce_N = 0): number {
+      // Load across the fork axis at the axle, and its moment about the lower bushing. The patch is
+      // one wheel radius below the axle, so a ground force adds the couple X * R_w.
+      const across_N = tyreForce_N * cosHta + groundForce_N * sinHta;
+      const overhang_m = FORK_BUSHING_OVERHANG_M - stroke_m;
+      const upper_N =
+        (across_N * overhang_m + groundForce_N * wheelRadius_m) / FORK_BUSHING_SPACING_M;
+      return Math.abs(upper_N) + Math.abs(across_N + upper_N);
     },
   };
 }
@@ -285,7 +298,7 @@ export function createRearHorstLinkKinematicsAdapter(
     projectWheelForceToShaft(wheelForce_N: number, motionRatio: number): number {
       return wheelForce_N * motionRatio;
     },
-    computeBushingNormalLoad(_tyreForce_N: number): number {
+    computeBushingNormalLoad(_tyreForce_N: number, _stroke_m: number): number {
       return 0.0;
     },
   };

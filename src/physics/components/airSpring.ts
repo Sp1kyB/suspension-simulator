@@ -22,6 +22,8 @@ export const DIMPLE_BLEND_HALF_WIDTH_M = 0.0005;
 
 const MIN_VOLUME_M3 = 1e-12;
 const BLEND_ENERGY_INTERVALS = 16;
+/** Cells of the tabulated sealed gas force: ~40 um each, so cubic interpolation errs by < 1e-11. */
+const GAS_TABLE_CELLS = 4096;
 
 export type AirGammaMode = 'static' | 'dynamic';
 
@@ -156,14 +158,18 @@ export function createAirSpringModel(
     );
   }
 
-  function sealedForce(s_m: number, c: GasCharge): number {
+  /** Force of both sealed chambers, without `portCorrection`. */
+  function sealedGasForce(s_m: number, c: GasCharge): number {
     return (
       c.pos * inversePower(posVolume(s_m), c.gamma) * aPos_m2 -
       c.neg * inversePower(negVolume(s_m), c.gamma) * aNeg_m2 -
       atmForce_N +
-      c.shift_N +
-      portCorrection(s_m, c)
+      c.shift_N
     );
+  }
+
+  function sealedForce(s_m: number, c: GasCharge): number {
+    return sealedGasForce(s_m, c) + portCorrection(s_m, c);
   }
 
   /** `portGap_N` at s_eq, falling smoothly to zero at the anchor (static sag). */
@@ -216,8 +222,47 @@ export function createAirSpringModel(
     return forceFromCharge(stroke_m, charge);
   }
 
+  // Nearly every RK4 stage lands in the sealed dynamic branch, whose two powers were the largest
+  // single cost of a run (#105). It is read from a cubic Hermite table, filled on first use.
+  const cell_m = (maxGasStroke_m - blendHi_m) / GAS_TABLE_CELLS;
+  const cellsPerM = 1 / cell_m;
+  let gasTable: Float64Array | null = null;
+
+  /** Force [N] and its slope times the cell length [N], interleaved per node over the sealed range. */
+  function tabulateSealedGasForce(c: GasCharge): Float64Array {
+    const table = new Float64Array(2 * (GAS_TABLE_CELLS + 1));
+    for (let i = 0; i <= GAS_TABLE_CELLS; i++) {
+      const s_m = blendHi_m + i * cell_m;
+      const vPos_m3 = posVolume(s_m);
+      const vNeg_m3 = negVolume(s_m);
+      const posStiffness = (c.pos * inversePower(vPos_m3, c.gamma) * aPos_m2 * aPos_m2) / vPos_m3;
+      const negStiffness = (c.neg * inversePower(vNeg_m3, c.gamma) * aNeg_m2 * aNeg_m2) / vNeg_m3;
+      table[2 * i] = sealedGasForce(s_m, c);
+      table[2 * i + 1] = c.gamma * (posStiffness + negStiffness) * cell_m;
+    }
+    return table;
+  }
+
+  function evaluateDynamic(stroke_m: number): number {
+    const sG = clamp(stroke_m, 0, maxGasStroke_m);
+    if (sG < blendHi_m) return forceFromCharge(sG, dynamicCharge);
+    const table = (gasTable ??= tabulateSealedGasForce(dynamicCharge));
+    const x = (sG - blendHi_m) * cellsPerM;
+    const cell = Math.min(GAS_TABLE_CELLS - 1, Math.floor(x));
+    const t = x - cell;
+    const f0 = table[2 * cell]!;
+    const slope0 = table[2 * cell + 1]!;
+    const slope1 = table[2 * cell + 3]!;
+    const rise = table[2 * cell + 2]! - f0;
+    const gas_N =
+      f0 + t * (slope0 + t * (3 * rise - 2 * slope0 - slope1 + t * (slope0 + slope1 - 2 * rise)));
+    return gas_N + portCorrection(sG, dynamicCharge);
+  }
+
   function evaluate(stroke_m: number, gammaMode: AirGammaMode): number {
-    return forceFromCharge(stroke_m, gammaMode === 'static' ? staticCharge : dynamicCharge);
+    return gammaMode === 'static'
+      ? forceFromCharge(stroke_m, staticCharge)
+      : evaluateDynamic(stroke_m);
   }
 
   /** Integral of c * V^-gamma dV from vFrom to vTo. */

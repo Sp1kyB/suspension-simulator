@@ -27,7 +27,7 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 
 The Float X2's `16`-click LSC and LSR ranges are reported by reviews; Fox states no total. Its `185 PSI` default is a calibrated estimate.
 
-**Wheel Setups:** Toggle directly between **Full 29er** (`29" F / 29" R`, default) and **Mullet / MX** (`29" F / 27.5" R`), updating rear chassis geometry, unsprung mass, and contact-patch filtering while preserving pinned A/B ghost baselines.
+**Wheel Setups:** Toggle directly between **Full 29er** (`29" F / 29" R`, default) and **Mullet / MX** (`29" F / 27.5" R`), updating rear chassis geometry, unsprung mass, and how the wheel rolls over bumps while preserving pinned A/B ghost baselines.
 
 ---
 
@@ -91,7 +91,7 @@ What is verified today, and what is not:
 - **`npm test`:** `464` Vitest tests in `31` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
 - **`npm run test:e2e`:** `8` Playwright smoke tests pass under headless software WebGL. They assert average main-thread JS time below `4 ms` per frame; measured about `1–2 ms`.
 - **Gate 4 (full bike):** every item is tested and met except the solve time below.
-- **Trail solve time:** the Gate 4 target is under `100 ms` for a `12 s` full-bike run. It is not met on the machine used for this release: about `135 ms` in the Chromium worker once warm (`165 ms` for the first run), `125 ms` in Node. The single-end model takes `33 ms` there.
+- **Trail solve time:** the Gate 4 target is under `100 ms` for a `12 s` full-bike run. On the 4-core test machine a warm run now takes about `85 ms` (air shock) or `78 ms` (coil) in Node, but the first run after loading takes about `145 ms` with the air shock. Not yet measured on real hardware.
 - **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.
 - **Gate 3 (golden feel and kinematics):** the Gate 3 test files are part of the Vitest suite, but Gates 1–3 are not declared passed.
 - **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`), but no run has passed yet: those so far were cancelled or are still queued.

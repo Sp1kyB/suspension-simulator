@@ -91,6 +91,29 @@ export const FRAME_CG_X_M = 0.15;
 export const FRAME_PITCH_INERTIA_KGM2 = 0.9;
 
 // ============================================================================
+// Brake & Chain Forces at the Contact Patches (#91)
+// ============================================================================
+
+/** Height of the bike-and-rider centre of mass above the ground [m], as used by the v1.1.0 physics review [CALIBRATED ESTIMATE] */
+export const COMBINED_CG_HEIGHT_M = 1.1;
+
+/** Steady braking on the Braking Bumps course [g]; gravity on a 17 degree descent balances it at constant speed [CALIBRATED ESTIMATE] */
+export const BRAKING_DECEL_G = 0.3;
+
+/** Front brake's share of the total braking force [-] [CALIBRATED ESTIMATE] */
+export const BRAKE_FRONT_SHARE = 0.65;
+
+/** Most a tyre can push along loose ground, as a fraction of its vertical load [-] [CALIBRATED ESTIMATE] */
+export const TYRE_GRIP_COEFFICIENT = 0.7;
+
+/** Chainring and rear cog teeth used for anti-squat [CALIBRATED ESTIMATE] */
+export const CHAINRING_TEETH = 32;
+export const REAR_COG_TEETH = 21;
+
+/** Bicycle chain pitch, 1/2 inch [mm] */
+export const CHAIN_PITCH_MM = 12.7;
+
+// ============================================================================
 // Dual Wheel-Setup Chassis Profiles — Table A (§2.9, ADR-P7)
 // ============================================================================
 
@@ -106,8 +129,6 @@ export interface WheelSetupChassisProfile {
   readonly bbHeight_m: number;
   readonly frontWheelRadius_m: number;
   readonly rearWheelRadius_m: number;
-  readonly contactPatchFront_m: number;
-  readonly contactPatchRear_m: number;
   readonly bikeMass_kg: number;
   readonly unsprungMassFront_kg: number;
   readonly unsprungMassRear_kg: number;
@@ -133,8 +154,6 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     bbHeight_m: 0.344, // 0.372 - 0.028 = 0.344 m
     frontWheelRadius_m: 0.372, // [VERIFIED] 29" trail/enduro tyre outer radius
     rearWheelRadius_m: 0.372, // [VERIFIED]
-    contactPatchFront_m: 0.065, // [VERIFIED] 65 mm
-    contactPatchRear_m: 0.065, // [VERIFIED] 65 mm
     bikeMass_kg: GLOBAL_CHASSIS_SPEC.bikeMass_kg, // 15.5 kg [VERIFIED]
     unsprungMassFront_kg: GLOBAL_CHASSIS_SPEC.unsprungMassFront_kg, // 3.85 kg [VERIFIED]
     unsprungMassRear_kg: GLOBAL_CHASSIS_SPEC.unsprungMassRear_kg, // 5.35 kg [VERIFIED]
@@ -158,8 +177,6 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     bbHeight_m: 0.344, // 0.353 - 0.009 = 0.344 m
     frontWheelRadius_m: 0.372, // [VERIFIED] 29" front
     rearWheelRadius_m: 0.353, // [CALIBRATED ESTIMATE] 27.5" rear (~19 mm smaller)
-    contactPatchFront_m: 0.065, // [VERIFIED] 65 mm
-    contactPatchRear_m: 0.063, // [CALIBRATED ESTIMATE] 63 mm
     bikeMass_kg: 15.35, // [CALIBRATED ESTIMATE] -0.15 kg rear wheel/tyre delta
     unsprungMassFront_kg: 3.85, // [VERIFIED]
     unsprungMassRear_kg: 5.20, // [CALIBRATED ESTIMATE] -0.15 kg 27.5" wheel/tyre
@@ -224,15 +241,6 @@ export function getUnsprungMass_kg(
 ): number {
   const chassis = WHEEL_SETUP_CHASSIS_PROFILES[wheelSetup];
   return end === 'front' ? chassis.unsprungMassFront_kg : chassis.unsprungMassRear_kg;
-}
-
-/** Compute contact-patch filter length [m] for a suspension end and wheel setup. */
-export function getContactPatchLength_m(
-  end: SuspensionEnd,
-  wheelSetup: WheelSetupId = '29er',
-): number {
-  const chassis = WHEEL_SETUP_CHASSIS_PROFILES[wheelSetup];
-  return end === 'front' ? chassis.contactPatchFront_m : chassis.contactPatchRear_m;
 }
 
 /** Resolve active SuspensionModelSpec and DamperSpec safely. */

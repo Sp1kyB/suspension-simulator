@@ -10,7 +10,7 @@
 - **The rider moves.** Rider mass sits on springy, damped legs and arms instead of being bolted to the frame.
 - **The bike rides on the terrain.** Full Bike view shows a basic floor with the same shape as the terrain on the graph.
 
-Out of scope: pedalling and braking forces ([#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)), matching a real frame's leverage ([#90](https://github.com/Sp1kyB/suspension-simulator/issues/90)), the other component fixes ([#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)), steering, and any scenery.
+Out of scope: matching a real frame's leverage ([#90](https://github.com/Sp1kyB/suspension-simulator/issues/90)), the other component fixes ([#92](https://github.com/Sp1kyB/suspension-simulator/issues/92)–[#97](https://github.com/Sp1kyB/suspension-simulator/issues/97)), steering, and any scenery. Braking and pedalling forces were also left out and followed in [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91): see [implementation_plan.md §2.3](./implementation_plan.md).
 
 ## 2. State and geometry
 
@@ -30,7 +30,7 @@ $$m_b \ddot z_b = F_{w,f} + F_{w,r} - F_{\text{leg}} - F_{\text{arm}} - m_b g_0 
 $$I_b \ddot\theta_b = a_f F_{w,f} + a_r F_{w,r} - a_{\text{leg}} F_{\text{leg}} - a_{\text{arm}} F_{\text{arm}} - M_G$$
 $$m_d \ddot z_d = F_{\text{leg}} + F_{\text{arm}} - m_d g_0 - \tfrac{m_d}{M} G, \qquad I_d \ddot\phi_d = b_{\text{leg}} F_{\text{leg}} + b_{\text{arm}} F_{\text{arm}}$$
 
-$G = \sum_i m_{s,i} g_0\, g_{\text{ext},i}$ and $M_G = \sum_i (x_i - x_c)\, m_{s,i} g_0\, g_{\text{ext},i}$ carry the existing per-end G-load. $a$ and $b$ are lever arms from the frame and rider centres. Wheel equations are unchanged.
+$G = \sum_i m_{s,i} g_0\, g_{\text{ext},i}$ and $M_G = \sum_i (x_i - x_c)\, m_{s,i} g_0\, g_{\text{ext},i}$ carry the existing per-end G-load. On Braking Bumps, forces at the contact patches replace it ([#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)). $a$ and $b$ are lever arms from the frame and rider centres. Wheel equations are unchanged.
 
 ## 4. Rider model
 
@@ -61,13 +61,13 @@ Changing the selected component swaps the displayed results only. Rider mass, wh
 
 ## 6. Terrain floor
 
-- **One source:** the floor is built from the same filtered $z_r(d)$ function that feeds the solver and the graph (`sampleTerrainInto` in `scenarios.ts`). There is no second copy of the terrain. It uses the front wheel's filter; the mullet rear wheel's filter is 2 mm shorter, which is not visible.
-- **True scale:** the graph stretches terrain to fit its axis. The floor uses the same shape in real metres, so a 42 mm braking bump is 42 mm high.
+- **One source:** the floor is built from the same $z_r(d)$ function that feeds the solver and the graph (`sampleTerrainInto` in `scenarios.ts`). There is no second copy of the terrain. It uses the front wheel's path; the mullet's smaller rear wheel follows one up to 8 mm different at a square edge.
+- **True scale:** the graph stretches terrain to fit its axis. The floor uses the same shape in real metres, so 42 mm braking bumps appear as the 31 mm path the wheel follows over them.
 - **Position:** the bike stays at $x = 0$ and the floor slides back by $v t$, so the profile under the front wheel is $z_r(v t)$ and under the rear wheel $z_r(v t - L_{\text{wb}})$.
 - **Extent:** at least `3 m` behind and `6 m` ahead of the bike, `8 m` wide, points every `20 mm` or closer. Built once per scenario and speed, then only moved in `useFrame`.
 - **Heights:** wheels, frame and floor use true elevation. The camera height follows terrain averaged over `±2 m`, which depends only on time, so scrubbing and playback look the same.
 - **Drop Test:** flat floor at zero. **Isolated view and Live Dyno:** no terrain.
-- **Known limit:** the floor shows the path the tyre follows, not the sharp rock edge. [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) covers the edge shape.
+- **Known limit:** the floor shows the path the tyre follows, not the sharp rock edge. [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) replaced the fitted edge shape with the path of a rolling wheel.
 
 ## 7. Contract changes
 
@@ -102,7 +102,7 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 
 ## 9. Verification Gate 4
 
-1. *Matches the current solver where it should:* rider locked, rear delay off and $I_b = M\,|a_f a_r|$ gives fork and shock stroke within `0.1%` of travel of `QuarterBikeSolver` on all five courses.
+1. *Matches the current solver where it should:* rider locked, rear delay off, the old fixed braking load and $I_b = M\,|a_f a_r|$ gives fork and shock stroke within `0.1%` of travel of `QuarterBikeSolver` on all five courses.
 2. *Matches the reference model:* with the rider on, peak travel within `1` point of [`half.mjs`](../audits/physics-review-scripts/half.mjs) on Braking Bumps, Square-Edge, Big Drop and Berms.
 3. *Sag:* both ends settle within `0.1%` of travel of `solveStaticSag`, rider on or locked.
 4. *Stability:* the Gate 1 limits hold at both ends. With the front and rear dials at opposite extremes, a `2.0 m` drop gives no `NaN`.
@@ -114,19 +114,21 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 
 **Results (2026-12-31):** items 1–7 and 9 pass, and so does the React commit half of item 8. The solve time half does not on the 4-core test machine: `125 ms` in Node and `135 ms` in the Chromium worker once warm. Commit `fade3e5`, where `94 ms` was first recorded, takes `127–130 ms` on the same machine, so this is the machine and not a slowdown.
 
+**Later (`#105`):** a warm `12 s` run takes about `85 ms` (air) and `78 ms` (coil) in Node on the same kind of machine. The first run after loading is still about `145 ms` with the air shock.
+
 A new rider speed or course keeps the playhead's time, so the bike moves to the place on the new run that it reaches at that time.
 
 ### Golden scenarios
 
-Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er. The mullet is within `0.5` points everywhere. The model matches `half.mjs` within `0.02` points on all five courses. Nothing bottoms out.
+Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er. Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92), braking as of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91). The mullet is within `0.6` points everywhere. The model matches `half.mjs` within `0.02` points on all five courses when both brake with the old fixed G-load. Nothing bottoms out.
 
 | Course | Fork + Float X2 | Fork + Super Deluxe Coil | Single-end model (fork / X2 / coil) | Peak rider g |
 | :--- | :--- | :--- | :--- | :--- |
-| Braking Bumps | `33.7%` / `45.3%` | `33.7%` / `44.1%` | `44.8%` / `52.1%` / `50.8%` | `1.1` |
-| Square-Edge Hits | `36.1%` / `52.7%` | `36.0%` / `52.8%` | `71.5%` / `82.6%` / `86.3%` | `1.5` |
+| Braking Bumps | `42.0%` / `39.8%` | `41.9%` / `38.0%` | `41.6%` / `51.0%` / `49.6%` | `1.0` |
+| Square-Edge Hits | `42.5%` / `53.5%` | `42.3%` / `53.8%` | `78.9%` / `89.5%` / `91.4%` | `1.6` |
 | Big Drop | `72.6%` / `76.7%` | `71.8%` / `87.3%` | `98.7%` / `98.0%` / `98.8%` | `3.3` |
-| Berms / G-Outs | `50.7%` / `65.1%` | `50.7%` / `76.5%` | `52.0%` / `63.9%` / `75.0%` | `0.6` |
-| Mixed Enduro | `71.2%` / `75.5%` | `70.3%` / `86.8%` | `97.7%` / `97.3%` / `98.1%` | `3.2` |
+| Berms / G-Outs | `50.5%` / `65.1%` | `50.6%` / `76.5%` | `52.1%` / `64.1%` / `75.3%` | `0.6` |
+| Mixed Enduro | `71.8%` / `75.8%` | `70.9%` / `87.0%` | `97.7%` / `97.3%` / `98.1%` | `3.2` |
 
 - **No value was retuned.** The lower travel comes from the rider's legs, not from a component, and there is no ride data to tune against.
 - **Hydraulic bottom-out barely matters now.** Position 1 to 5 changes Big Drop travel by `0.3` points, because the coil stops short of the end of its stroke. It was calibrated on the single-end model, where position 1 bottomed out.

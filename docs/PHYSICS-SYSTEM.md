@@ -186,8 +186,10 @@ where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 3500,\
 ### 7.3 Stribeck Seal Stiction & Fork PTFE Bushing Drag
 
 With $v_{\text{fric}} = 0.003\text{ m/s}$ and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
-$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{fric}}}\right)$$
-where $N_{\text{bush}} = |F_{\text{tyre}}|\cos\theta_{\text{HTA}}$ ($\mu_b = 0.05$) for Fox 38 and $N_{\text{bush}} = 0$ for rear shocks.
+$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{reg}}}\right), \qquad v_{\text{reg}} = v_{\text{fric}}\left(1 + \frac{\mu_b N_{\text{bush}}}{F_{\text{stiction}}}\right)$$
+where $N_{\text{bush}} = 0$ for rear shocks and the 1:1 bench. For the Fox 38 in frame ($\mu_b = 0.05$) the load acts below both bushings, so they react it as a cantilever ([#96](https://github.com/Sp1kyB/suspension-simulator/issues/96)). With $X$ the horizontal ground force (+ forward), $R_w$ the front wheel radius, overhang $a(s) = 0.36\text{ m} - s$ (axle to lower bushing) and spacing $b = 0.14\text{ m}$, all `[CALIBRATED ESTIMATE]`:
+$$F_\perp = F_{\text{tyre}}\cos\theta_{\text{HTA}} + X\sin\theta_{\text{HTA}}, \qquad R_{\text{up}} = \frac{F_\perp\,a(s) + X R_w}{b}, \qquad N_{\text{bush}} = |R_{\text{up}}| + |F_\perp + R_{\text{up}}|$$
+With $X = 0$ this is $|F_\perp|(1 + 2a/b)$: about `45 N` of drag at rest. $v_{\text{reg}}$ widens with the drag so that the slope at $v_s = 0$ stays no steeper than with seals alone, which the substep tiers require. The stroke dependence is an assumption: in a fork with both bushings fixed in the lowers, $a$ and $b$ would be constant.
 
 ---
 
@@ -197,7 +199,18 @@ With tyre compression $\delta_t \triangleq z_r(t) - z_u(t)$, rate $\dot{\delta}_
 $$\delta_{\text{eff}}(\delta_t) = \epsilon_t \ln\!\left(1 + \exp\!\left(\frac{\delta_t}{\epsilon_t}\right)\right)$$
 $$F_{\text{tyre}}(\delta_t, \dot{\delta}_t) = \begin{cases} 0 & \text{if } \delta_t \le -4\epsilon_t \\ \max\!\Big(0,\; k_t \,\delta_{\text{eff}}(\delta_t) + c_t \,\sigma\!\left(\frac{\delta_t}{\epsilon_t}\right) \dot{\delta}_t \Big) & \text{otherwise} \end{cases}$$
 
-This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives sustained braking dive and centrifugal cornering loads. A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
+This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives centrifugal cornering loads. In the single-end model it also stands in for braking; the full bike brakes at the contact patches instead (below). A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
+
+### Braking & Chain Forces at the Contact Patches (Full Bike)
+
+Each tyre can also push along the ground with a force $X_i$ (+ forward), limited by grip and so zero in the air. With $\sigma_i = \mathrm{d}x_{\text{patch},i} / \mathrm{d}\Delta z_{w,i}$, how far the contact patch moves forward per metre of wheel compression, virtual work gives a compression force $X_i \sigma_i$ beside the spring's, and the pitch moment is the whole weight transfer, counted once:
+$$F_{w,i} = \frac{F_{\text{shaft},i}}{MR_i} - X_i \sigma_i, \qquad M_{\text{nose-up}} = H \sum_i X_i, \qquad |X_i| \le \mu F_{\text{tyre},i}$$
+
+- **Fork:** $\sigma_f = -\cot\theta_{\text{HTA}}$. `350 N` of front braking pushes `154 N` along the fork.
+- **Rear brake:** the caliper is on the seatstay, so $\sigma_{\text{brake}} = x'_{\text{axle}} + R_w \theta'_{\text{ss}}$. Anti-rise is $-\sigma L_{\text{wb}} / H$: `33%` at 30% sag.
+- **Chain:** the wheel turns with the taut upper chain run, $\sigma_{\text{drive}} = x'_{\text{axle}} + R_w (\mathbf{v}_{\text{axle}} \cdot \hat{\mathbf{u}}_{\text{chain}}) / r_{\text{cog}}$. Anti-squat with 32/21 gearing is `105%` at 30% sag and `15%` at full travel (29er); `77%` and `8%` on the mullet.
+- **Where it applies:** Braking Bumps asks for `0.3 g`, 65% at the front. No course is pedalled, so chain force acts only through the solver's `pedalling` option.
+- **Not modelled:** the rider holds their posture, so their inertia goes straight to the frame; speed stays constant, as if gravity on a descent balanced the brakes; wheel inertia in the linkage terms (under 6 N).
 
 ---
 
@@ -229,12 +242,12 @@ Coordinates are in **millimetres relative to the Bottom Bracket `BB = (0.0, 0.0)
 
 ## 10. Trail Scenarios & Diagnostic KPIs
 
-Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default `7.5 m/s`) through a rolling contact-patch envelope filter (`L_patch = 0.065 m` `29er` / `0.063 m` `mullet` rear):
+Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0, 15.0]\text{ m/s}$ (default `7.5 m/s`) as the path a rigid wheel follows over the ground $z_g$, $z_r(d) = \max_x [z_g(d+x) + \sqrt{R_w^2 - x^2} - R_w]$, with the wheel radius of each end and a `20 mm` tread average `[CALIBRATED ESTIMATE]`. Drops are read directly, since the wheel is airborne at the lip:
 
 | Scenario | Primary Tuning Target | Input Profile |
 | :--- | :--- | :--- |
-| **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$), $g_{\text{ext}}$ braking transfer (`+0.25 g` F / `-0.15 g` R) |
-| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 asymmetric steep-onset hits (`0.055`, `0.085`, `0.115 m`), wheel roll-over logistic rise $\sigma = 0.75\sqrt{2 R_w h}$ (`0.152–0.219 m`) |
+| **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$; the wheel's path is `31 mm` high), braking at the contact patches (`0.3 g` asked for, §8); the single-end model uses $g_{\text{ext}}$ `+0.25 g` F / `-0.15 g` R |
+| **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 vertical steps (`0.055`, `0.085`, `0.115 m`) with a `0.8 m` ramp down; the wheel starts to climb $\sqrt{2 R_w h - h^2}$ before each (`0.195–0.269 m`) |
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
 | **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses (`1.4 s` each) |
 | **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
@@ -259,7 +272,6 @@ Full source citations and rationale for every empirical constant are maintained 
 | Head-Tube Angle $\theta_{\text{HTA}}$ | `63.9°` | `63.9°` *(Nomad V6 High: `63.8°`)* | `[VERIFIED OEM]` |
 | Wheelbase / Chainstay / BB Drop | `1266` / `440` / `28 mm` | `1269` / `435` offset / `344 mm` BB height | `29er` `[VERIFIED OEM]`; `mullet` `P_axle0` `[CALIBRATED ESTIMATE]` |
 | Wheel Rolling Radius ($R_{w,f} / R_{w,r}$) | `0.372 / 0.372 m` | `0.372 / 0.353 m` | `29er` `[VERIFIED]`; `mullet` `R_{w,r}` `[CALIBRATED ESTIMATE]` |
-| Contact-Patch Length ($L_{\text{patch},f/r}$) | `0.065 / 0.065 m` | `0.065 / 0.063 m` | `29er` `[VERIFIED]`; `mullet` `L_{\text{patch},r}` `[CALIBRATED ESTIMATE]` |
 | Bike Mass / Default Rider (+ Gear) | `15.5 kg` / `75.0 (+3.5) kg` | `15.35 kg` / `75.0 (+3.5) kg` | `29er` `[VERIFIED]`; `mullet` `-0.15 kg` `[CALIBRATED ESTIMATE]` |
 | Static Weight Split (F / R) | `39.0% / 61.0%` | `39.0% / 61.0%` | `[CALIBRATED ESTIMATE]` |
 | Unsprung Mass ($m_{u,f} / m_{u,r}$) | `3.85 / 5.35 kg` | `3.85 / 5.20 kg` | `29er` `[VERIFIED]`; `mullet` `m_{u,r}` `[CALIBRATED ESTIMATE]` |
