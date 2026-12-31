@@ -8,10 +8,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
-### Documentation
-- Each bug-fix wave is now its own version (`1.0.1` to `1.3.0`), and Milestone 6 is released as `2.0.0-alpha.1`, `2.0.0-beta.1` and `2.0.0`.
-- Release titles are the version number; the description of each release is here.
-
 ### Planned
 
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-PLAN.md#5-post-mvp-extensions):
@@ -19,6 +15,29 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/plan/DEVELOPMENT-
 - **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+
+---
+
+## [2.1.1] — 2026-12-31
+
+**Multi-agent governance & native Antigravity/Claude integration.** Documentation and tooling patch release (`docs/VERSIONING.md`). Changes since `v2.1.0`. Pull requests: [#109](https://github.com/Sp1kyB/suspension-simulator/pull/109), [#110](https://github.com/Sp1kyB/suspension-simulator/pull/110).
+
+### Documentation & Tooling
+- Consolidated shared operating rules into root `AGENTS.md` (auto-loaded by Antigravity and imported via `@AGENTS.md` in `CLAUDE.md`) with cross-tool model tiers (`Haiku`/`Helium`, `Sonnet`/`Neon`, `Opus`/`Carbon`) and default `Medium` effort.
+- Codified mandatory `agent/HANDOFF.md` updates on all actions, mandatory `CHANGELOG.md` + PR **Changelog** notes, dual GitHub Issue + `docs/audits/ISSUE_TRACKER.md` bug logging/resolution, and SemVer release/tagging rules (`docs/VERSIONING.md`).
+- Updated `agent/WORKFLOW.md`, `agent/AGENT-DEVELOPMENT.md`, `agent/AGENTS.md`, and `agent/TASKS.md` to eliminate rule drift and add Auto-Queue, Issue Solver, Change Request, and Adversarial Audit playbooks.
+- Added native Antigravity skills in `.agents/skills/` (`auto-queue`, `issue-solver`, `change-request`, `adversarial-audit`) and matching Claude Code slash commands (`.claude/commands/`) and model-pinned subagents (`.claude/agents/`).
+- Agents never push `main` or a local-only branch without being asked, undo only their own edits after a failed fix, and merge (not rebase) when pulling.
+- Each bug-fix wave is now its own version (`1.0.1` to `1.3.0`), and Milestone 6 is released as `2.0.0-alpha.1`, `2.0.0-beta.1` and `2.0.0`.
+- Release titles are the version number; the description of each release is here.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `e282ac3` | `docs(changelog)` | Give each bug-fix wave its own version (#109) | 4 files (`+243/-109`) | Split the release history into separate versions. |
+| `21c20f3` | `docs(governance)` | Formalize Antigravity and Claude rules, skills and commands | 22 files (`+721/-161`) | Added shared agent rules, skills, commands and subagents, and set `2.1.1`. |
+| `e68450e` | `chore` | Merge latest `main` into PR #110 | Merge commit | Kept the new release history and moved its notes under `2.1.1`. |
 
 ---
 
@@ -546,7 +565,8 @@ Pull requests: [#1](https://github.com/Sp1kyB/suspension-simulator/pull/1), [#2]
 | `5599fba` | `chore(M1)` | Update `TASKS.md` and `HANDOFF.md` for `M1-01` and `M1-02` | 2 files (`+9/-2`) | Marked `M1-01` (`f98e333`) and `M1-02` (`51afa59`) complete and logged handoff state. |
 | `98dee6f` | `merge` | Merge PR #3 from `Sp1kyB/feat/m1-foundation` | 14 files (`+4040/-2`) | Merged Milestone 1 foundation scaffold and frozen TypeScript contracts. |
 
-[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.0...main
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.1.1...main
+[2.1.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.1
 [2.1.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.1.0
 [2.0.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0
 [2.0.0-beta.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.0.0-beta.1
