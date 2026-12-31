@@ -23,8 +23,9 @@ Before `1.0.0`, the minor number followed the milestone (`0.<milestone>.0`), and
 | `v0.3.0` | Released (pre-1.0) | Milestone 3 — Worker, State, Telemetry & UI | `M3-01`–`M3-04` | `8b38ef7` | 2026-12-30 |
 | `v0.4.0` | Released (pre-1.0) | Milestone 4 — Procedural 3D Rigs | `M4-01`–`M4-02` | `9a82da0` (`0e45e6f`, PR #6) | 2026-12-30 |
 | `v1.0.0` | Released (Full MVP Release) | Milestone 5 — Integration, Gate 2 & Release Sign-Off | `M5-01`–`M5-03` + Gates 2 & 3 | `87cb54b` (PR #7 merge on `main`) | 2026-12-30 |
-| `v1.1.0` | Released (latest) | Audit remediation | 69 of 75 audit findings ([issue index](./audits/ISSUE_TRACKER.md)) | `afd7225` (PR #9 merge on `main`) | 2026-12-30 |
-| `v2.0.0` | Not published yet | Milestone 6 — Full Bike, Rider & Terrain Floor | `M6-01`–`M6-09` + Gate 4 | the pull request's merge commit | — |
+| `v1.1.0` | Released | Audit remediation | 69 of 75 audit findings ([issue index](./audits/ISSUE_TRACKER.md)) | `afd7225` (PR #9 merge on `main`) | 2026-12-30 |
+| `v2.0.0` | Released (latest) | Milestone 6 — Full Bike, Rider & Terrain Floor | `M6-01`–`M6-09` + Gate 4 | `e419cdc` (PR #101 merge on `main`) | 2026-12-31 |
+| `v2.1.0` | Not published yet | Truer terrain, braking and fork friction | #91 (braking), #92, #96, #105 | the pull request's merge commit | — |
 
 Every version is published as a [GitHub Release](https://github.com/Sp1kyB/suspension-simulator/releases). `v0.1.0`–`v0.4.0` are marked as pre-releases.
 
@@ -32,6 +33,8 @@ Every version is published as a [GitHub Release](https://github.com/Sp1kyB/suspe
 
 ## Changelog Rules
 
+- Every pull request adds its own notes to [CHANGELOG.md](../CHANGELOG.md) under **Unreleased**, and repeats them under **Changelog** in its description ([template](../.github/pull_request_template.md)).
+- Each version in the changelog links the pull requests it contains.
 - Every commit on `main` has a row in the commit log of its version in [CHANGELOG.md](../CHANGELOG.md), with its size and what it did.
 - A commit cannot list its own SHA, so the last commits of a pull request, and its merge commit, are added by the next pull request, under **Unreleased** or the version being released.
 - Issue references link to [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues).

@@ -2,7 +2,7 @@
 
 > **A browser-based, deterministic physics simulator for mountain bike suspension dynamics—built with React 19, Three.js (`@react-three/fiber`), Web Workers, and HTML5 Canvas 2D (`uPlot`).**
 
-**Current Status:** `v2.0.0 — Full Bike, Rider & Terrain Floor (not published yet; the latest release is v1.1.0). Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
+**Current Status:** `v2.1.0 — Truer Terrain, Braking & Fork Friction (not published yet; the latest release is v2.0.0). Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
 
 ---
 
@@ -88,7 +88,7 @@ npm run build    # Typecheck (tsc --noEmit) and build production bundle
 
 What is verified today, and what is not:
 
-- **`npm test`:** `464` Vitest tests in `31` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
+- **`npm test`:** `515` Vitest tests in `33` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
 - **`npm run test:e2e`:** `8` Playwright smoke tests pass under headless software WebGL. They assert average main-thread JS time below `4 ms` per frame; measured about `1–2 ms`.
 - **Gate 4 (full bike):** every item is tested and met except the solve time below.
 - **Trail solve time:** the Gate 4 target is under `100 ms` for a `12 s` full-bike run. On the 4-core test machine a warm run now takes about `85 ms` (air shock) or `78 ms` (coil) in Node, but the first run after loading takes about `145 ms` with the air shock. Not yet measured on real hardware.
