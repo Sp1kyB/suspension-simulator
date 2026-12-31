@@ -85,9 +85,10 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         hbo: null,
         lscEnvelope: { open_Ns_m: 220, base_Ns_m: 400, closed_Ns_m: 780, kneeOpen_mps: 0.22, kneeClosed_mps: 0.45 },
         hscEnvelope: { open_Ns_m: 140, base_Ns_m: 230, closed_Ns_m: 420, kneeOpen_mps: 0.22, kneeClosed_mps: 0.45 },
-        lsrEnvelope: { open_Ns_m: 480, base_Ns_m: 880, closed_Ns_m: 1600, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
+        // [CALIBRATED ESTIMATE] all lsr/hsr envelopes set from measured rebound shaft speed (#112, #113)
+        lsrEnvelope: { open_Ns_m: 288, base_Ns_m: 528, closed_Ns_m: 960, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
         // [CALIBRATED ESTIMATE] knee range keeps the stock (5 clicks out) knee at 0.3125 m/s
-        hsrEnvelope: { open_Ns_m: 240, base_Ns_m: 400, closed_Ns_m: 700, kneeOpen_mps: 0.21875, kneeClosed_mps: 0.46875 },
+        hsrEnvelope: { open_Ns_m: 144, base_Ns_m: 240, closed_Ns_m: 420, kneeOpen_mps: 0.21875, kneeClosed_mps: 0.46875 },
         kneeBlend_mps: 0.035,
         crossTalkKappa: 0.18, // [CALIBRATED ESTIMATE] 20mm VVC bleed cross-talk
         verification: 'CALIBRATED_ESTIMATE',
@@ -102,8 +103,8 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         hbo: null,
         lscEnvelope: { open_Ns_m: 180, base_Ns_m: 440, closed_Ns_m: 920, kneeOpen_mps: 0.20, kneeClosed_mps: 0.52 },
         hscEnvelope: { open_Ns_m: 125, base_Ns_m: 285, closed_Ns_m: 540, kneeOpen_mps: 0.20, kneeClosed_mps: 0.52 },
-        lsrEnvelope: { open_Ns_m: 460, base_Ns_m: 920, closed_Ns_m: 1650, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
-        hsrEnvelope: { open_Ns_m: 230, base_Ns_m: 380, closed_Ns_m: 720, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
+        lsrEnvelope: { open_Ns_m: 276, base_Ns_m: 552, closed_Ns_m: 990, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
+        hsrEnvelope: { open_Ns_m: 138, base_Ns_m: 228, closed_Ns_m: 432, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
         kneeBlend_mps: 0.035,
         crossTalkKappa: 0.05, // [CALIBRATED ESTIMATE] 24mm 23-shim base valve
         verification: 'CALIBRATED_ESTIMATE',
@@ -167,8 +168,8 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         // [CALIBRATED ESTIMATE] closed LSC = 10000 (critical damping) so closing it reduces berm dive
         lscEnvelope: { open_Ns_m: 1900, base_Ns_m: 3100, closed_Ns_m: 10_000, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
         hscEnvelope: { open_Ns_m: 850, base_Ns_m: 1450, closed_Ns_m: 2800, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
-        lsrEnvelope: { open_Ns_m: 3800, base_Ns_m: 6800, closed_Ns_m: 12500, kneeOpen_mps: 0.10, kneeClosed_mps: 0.22 },
-        hsrEnvelope: { open_Ns_m: 1600, base_Ns_m: 2800, closed_Ns_m: 4800, kneeOpen_mps: 0.10, kneeClosed_mps: 0.22 },
+        lsrEnvelope: { open_Ns_m: 2660, base_Ns_m: 4760, closed_Ns_m: 8750, kneeOpen_mps: 0.10, kneeClosed_mps: 0.22 },
+        hsrEnvelope: { open_Ns_m: 1120, base_Ns_m: 1960, closed_Ns_m: 3360, kneeOpen_mps: 0.10, kneeClosed_mps: 0.22 },
         kneeBlend_mps: 0.015,
         crossTalkKappa: 0.03, // [CALIBRATED ESTIMATE] Twin-Tube architecture
         verification: 'CALIBRATED_ESTIMATE',
@@ -241,8 +242,8 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         },
         lscEnvelope: { open_Ns_m: 2200, base_Ns_m: 3400, closed_Ns_m: 5400, kneeOpen_mps: 0.09, kneeClosed_mps: 0.18 },
         hscEnvelope: { open_Ns_m: 800, base_Ns_m: 1250, closed_Ns_m: 2200, kneeOpen_mps: 0.09, kneeClosed_mps: 0.18 },
-        lsrEnvelope: { open_Ns_m: 3600, base_Ns_m: 7000, closed_Ns_m: 13000, kneeOpen_mps: 0.10, kneeClosed_mps: 0.18 },
-        hsrEnvelope: { fixed_Ns_m: 2600, knee_mps: 0.14 },
+        lsrEnvelope: { open_Ns_m: 2800, base_Ns_m: 5400, closed_Ns_m: 10_000, kneeOpen_mps: 0.10, kneeClosed_mps: 0.18 },
+        hsrEnvelope: { fixed_Ns_m: 2000, knee_mps: 0.14 },
         kneeBlend_mps: 0.015,
         crossTalkKappa: 0.03,
         verification: 'CALIBRATED_ESTIMATE',

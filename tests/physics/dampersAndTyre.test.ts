@@ -97,8 +97,8 @@ describe('M2-04: Dual-Slope Hydraulic Damper', () => {
       hsrClicksOut: 8,
     });
 
-    expect(a.coeffs.cHsr_Ns_m).toBe(2600);
-    expect(b.coeffs.cHsr_Ns_m).toBe(2600);
+    expect(a.coeffs.cHsr_Ns_m).toBe(2000);
+    expect(b.coeffs.cHsr_Ns_m).toBe(2000);
     expect(a.evaluate(-1.5)).toBe(b.evaluate(-1.5));
   });
 });
@@ -189,10 +189,10 @@ describe('M2-04: Unilateral Softplus Tyre Contact', () => {
 describe('ISS-012 — damper adjusters pass through every Table C anchor', () => {
   // [open, base, closed] in N*s/m, transcribed from implementation_plan.md Table C
   const tableC = [
-    ['fox38', 'grip2', [220, 400, 780], [140, 230, 420], [480, 880, 1600], [240, 400, 700]],
-    ['fox38', 'gripX2', [180, 440, 920], [125, 285, 540], [460, 920, 1650], [230, 380, 720]],
-    ['floatX2', 'floatX2TwinTube', [1900, 3100, 10_000], [850, 1450, 2800], [3800, 6800, 12500], [1600, 2800, 4800]],
-    ['superDeluxeCoil', 'rc2t', [2200, 3400, 5400], [800, 1250, 2200], [3600, 7000, 13000], null],
+    ['fox38', 'grip2', [220, 400, 780], [140, 230, 420], [288, 528, 960], [144, 240, 420]],
+    ['fox38', 'gripX2', [180, 440, 920], [125, 285, 540], [276, 552, 990], [138, 228, 432]],
+    ['floatX2', 'floatX2TwinTube', [1900, 3100, 10_000], [850, 1450, 2800], [2660, 4760, 8750], [1120, 1960, 3360]],
+    ['superDeluxeCoil', 'rc2t', [2200, 3400, 5400], [800, 1250, 2200], [2800, 5400, 10_000], null],
   ] as const;
 
   for (const [platformId, variantId, lsc, hsc, lsr, hsr] of tableC) {
@@ -236,8 +236,8 @@ describe('#87 — Fox 38 GRIP2 rebound base clicks', () => {
     const c = resolveDamperCoefficients(spec, getDefaultTuningForPlatform('fox38', 75, 'grip2'));
     expect(c.cLsc_Ns_m).toBeCloseTo(400, 6);
     expect(c.cHsc_Ns_m).toBeCloseTo(230, 6);
-    expect(c.cLsr_Ns_m).toBeCloseTo(880, 6);
-    expect(c.cHsr_Ns_m).toBeCloseTo(400, 6);
+    expect(c.cLsr_Ns_m).toBeCloseTo(528, 6);
+    expect(c.cHsr_Ns_m).toBeCloseTo(240, 6);
     expect(c.vKneeR_mps).toBeCloseTo(0.3125, 12);
   });
 });

@@ -8,6 +8,7 @@ import {
   TRAIL_SCENARIOS,
   getDefaultTuningForPlatform,
 } from '../../src/physics/constants/oemSpecs';
+import { getFrameGeometry } from '../../src/physics/constants/frameGeometry';
 import {
   FullBikeLiveStepper,
   runFullBikeTrailSimulation,
@@ -45,34 +46,34 @@ const PEAK_TRAVEL_PCT: Record<
 > = {
   '29er': {
     floatX2: {
-      brakingBumps: [39.5, 40.1],
-      squareEdgeHits: [38.0, 53.5],
-      bigDrop: [67.1, 76.5],
-      bermsGOuts: [46.3, 65.0],
-      mixedEnduro: [66.2, 75.5],
+      brakingBumps: [36.3, 37.8],
+      squareEdgeHits: [38.1, 53.6],
+      bigDrop: [66.1, 76.0],
+      bermsGOuts: [46.2, 65.0],
+      mixedEnduro: [65.8, 75.3],
     },
     superDeluxeCoil: {
-      brakingBumps: [39.4, 38.3],
-      squareEdgeHits: [37.8, 53.8],
-      bigDrop: [66.5, 87.2],
-      bermsGOuts: [46.3, 76.5],
-      mixedEnduro: [65.4, 86.8],
+      brakingBumps: [36.2, 36.5],
+      squareEdgeHits: [37.7, 53.2],
+      bigDrop: [66.0, 87.1],
+      bermsGOuts: [46.3, 76.4],
+      mixedEnduro: [65.3, 86.8],
     },
   },
   mullet: {
     floatX2: {
-      brakingBumps: [39.2, 40.3],
-      squareEdgeHits: [37.7, 53.9],
-      bigDrop: [67.1, 76.9],
-      bermsGOuts: [46.2, 64.9],
-      mixedEnduro: [66.1, 75.9],
+      brakingBumps: [36.0, 38.1],
+      squareEdgeHits: [37.8, 53.4],
+      bigDrop: [66.1, 76.4],
+      bermsGOuts: [46.2, 64.8],
+      mixedEnduro: [65.7, 75.6],
     },
     superDeluxeCoil: {
-      brakingBumps: [39.1, 38.6],
-      squareEdgeHits: [37.5, 54.3],
-      bigDrop: [66.6, 87.4],
-      bermsGOuts: [46.3, 76.2],
-      mixedEnduro: [65.5, 87.0],
+      brakingBumps: [35.9, 36.8],
+      squareEdgeHits: [37.5, 53.1],
+      bigDrop: [66.2, 87.3],
+      bermsGOuts: [46.2, 76.2],
+      mixedEnduro: [65.4, 86.9],
     },
   },
 };
@@ -118,6 +119,19 @@ describe('Golden scenarios on the full bike, 75 kg rider, stock dials', () => {
   });
 });
 
+/** Peak shock travel [%] while the rear wheel is on the 115 mm edge of Square-Edge Hits. */
+function peakOnLastEdge(setup: BikeSetupTuning): number {
+  const speed_mps = TRAIL_SCENARIOS.squareEdgeHits.defaultSpeed_mps;
+  const wheelbase_m = getFrameGeometry(setup.rear.wheelSetup).wheelbase_mm * 1e-3;
+  const { slab } = ride(setup, 'squareEdgeHits').ends.rear;
+  let peakPct = 0;
+  slab.strokePct.forEach((pct, i) => {
+    const pastEdge_m = slab.time_s[i]! * speed_mps - wheelbase_m - 14.5;
+    if (pastEdge_m > -0.5 && pastEdge_m < 1.5) peakPct = Math.max(peakPct, pct);
+  });
+  return peakPct;
+}
+
 describe('The dials still do their job on the full bike', () => {
   for (const rear of REARS) {
     for (const end of ['front', 'rear'] as const) {
@@ -138,9 +152,14 @@ describe('The dials still do their job on the full bike', () => {
         // High-speed compression holds the bike up on square edges, low-speed on berms
         const peak = (patch: Partial<SuspensionTuningParams>, scenarioId: TrailScenarioId) =>
           kpis(patch, scenarioId).peakTravelPct;
-        expect(peak({ hscClicksOut: 0 }, 'squareEdgeHits')).toBeLessThan(
-          peak({ hscClicksOut: damper.hsc.maxClicksOut }, 'squareEdgeHits') - 5,
-        );
+        // Float X2: peak on the 115 mm edge only, with the owner's approval. The whole-run peak now
+        // comes from the front wheel hitting that edge and pitching load rearwards, which HSC barely
+        // affects (#113)
+        const edgePeak = (hscClicksOut: number) =>
+          platformId === 'floatX2'
+            ? peakOnLastEdge({ ...base, rear: { ...base.rear, hscClicksOut } })
+            : peak({ hscClicksOut }, 'squareEdgeHits');
+        expect(edgePeak(0)).toBeLessThan(edgePeak(damper.hsc.maxClicksOut) - 5);
         expect(peak({ lscClicksOut: 0 }, 'bermsGOuts')).toBeLessThan(
           peak({ lscClicksOut: damper.lsc.maxClicksOut }, 'bermsGOuts') - 0.5,
         );
