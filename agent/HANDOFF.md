@@ -2,6 +2,13 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pttqwz`
+- **Completed:** PR #140 merged as `1307fb8` (`2.2.0`). Changelog tidy-up: `Planned` back under Unreleased, commit log rows added.
+- **Key files:** `CHANGELOG.md`.
+- **Verification:** documentation only.
+- **Gotchas:** this session cannot create GitHub Releases, so the owner publishes `v2.2.0` on `1307fb8`. CI is on; browser tests can time out on slow runners (#135).
+- **Next:** `T-01`, `T-02`.
+
+## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-pttqwz`
 - **Completed:** merged `feat/m7-realistic-models` into `main` as `2.2.0` (owner request). Models stay behind switches, off by default.
 - **Key files:** code, tests and assets are identical to the experimental branch; only records and version differ from it.
 - **Verification:** typecheck, lint, 553 unit tests, build and 13 browser tests, all passing locally.
@@ -28,10 +35,3 @@
 - **Verification:** documentation only; gates re-run, see PR #137.
 - **Gotchas:** The rebound change that #138 questions is `v2.1.4`. #90 is parked; do not touch.
 - **Next:** #138 (`batch:rebound-damping`), then `batch:bike-visuals` needs no sign-off.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-kpcbno`
-- **Completed:** records catch-up over all project threads; prepared `2.2.0` (since renumbered to `2.1.5`). Covers #118 (rebound retune, #112/#113, `b6ffd9d`), which had no entry. Logged #135, #136.
-- **Key files:** `CHANGELOG.md`, `docs/VERSIONING.md`, `agent/TASKS.md`, `docs/audits/ISSUE_TRACKER.md`, `README.md`, `package.json`.
-- **Verification:** typecheck, lint, 520 unit tests, build and 8 browser tests pass. CI workflow is disabled, so pull requests get no automatic checks.
-- **Gotchas:** `v2.1.5` does not contain the CAD models of `2.2.0-alpha.1`. Records on `feat/m7-realistic-models` are behind `main`; never merge `main` there without keeping its models.
-- **Next:** see the newest entry.
