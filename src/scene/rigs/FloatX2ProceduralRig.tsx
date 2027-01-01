@@ -119,9 +119,14 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
         color: RIG_PALETTE.anodizedCharcoal,
         metalness: 0.6,
         roughness: 0.34,
-        transparent: cutaway,
-        opacity: cutaway ? 0.3 : 1,
-        depthWrite: !cutaway,
+      });
+      const airSleeveCutaway = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.anodizedCharcoal,
+        metalness: 0.6,
+        roughness: 0.34,
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
       });
       const cncSilver = new THREE.MeshStandardMaterial({
         color: RIG_PALETTE.cncSilver,
@@ -160,6 +165,7 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
         kashima,
         anodizedBlack,
         airSleeve,
+        airSleeveCutaway,
         cncSilver,
         foxOrange,
         foxBlue,
@@ -167,7 +173,7 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
         rubber,
         bottomOut,
       };
-    }, [cutaway]);
+    }, []);
 
     useEffect(() => {
       bottomOutMatRef.current = materials.bottomOut;
@@ -341,19 +347,19 @@ export const FloatX2ProceduralRig = forwardRef<ProceduralRigHandle, FloatX2Proce
           {/* Stepped Outer EVOL Air Sleeve */}
           <mesh
             geometry={geometries.airSleeveUpper}
-            material={materials.airSleeve}
+            material={cutaway ? materials.airSleeveCutaway : materials.airSleeve}
             position={[0, -0.068, 0]}
             renderOrder={cutaway ? 2 : 0}
           />
           <mesh
             geometry={geometries.airSleeveStep}
-            material={materials.airSleeve}
+            material={cutaway ? materials.airSleeveCutaway : materials.airSleeve}
             position={[0, -0.112, 0]}
             renderOrder={cutaway ? 2 : 0}
           />
           <mesh
             geometry={geometries.airSleeveLower}
-            material={materials.airSleeve}
+            material={cutaway ? materials.airSleeveCutaway : materials.airSleeve}
             position={[0, -0.138, 0]}
             renderOrder={cutaway ? 2 : 0}
           />

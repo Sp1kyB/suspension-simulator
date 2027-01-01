@@ -78,8 +78,7 @@ export interface CapraBikeProps {
   readonly wheelSetup: WheelSetupId;
   readonly forkSetup: CapraSuspensionSetup;
   readonly shockSetup: CapraSuspensionSetup;
-  readonly forkCutaway: boolean;
-  readonly shockCutaway: boolean;
+  readonly cutaway: boolean;
 }
 
 /** Shows or hides the named parts of the model. */
@@ -93,7 +92,7 @@ function setVisible(scene: THREE.Object3D, names: readonly string[], visible: bo
 }
 
 const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraModel(
-  { replaces, wheelSetup, forkSetup, shockSetup, forkCutaway, shockCutaway },
+  { replaces, wheelSetup, forkSetup, shockSetup, cutaway },
   ref,
 ) {
   const gltf = useGLTF(CAPRA_GLB, DECODER_PATH);
@@ -216,7 +215,7 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
           hscClicksOut={forkSetup.hscClicksOut}
           lsrClicksOut={forkSetup.lsrClicksOut}
           hsrClicksOut={forkSetup.hsrClicksOut}
-          cutaway={forkCutaway}
+          cutaway={cutaway}
         />
       </group>
 
@@ -240,6 +239,7 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
               lscClicksOut={shockSetup.lscClicksOut}
               hscClicksOut={shockSetup.hscClicksOut}
               lsrClicksOut={shockSetup.lsrClicksOut}
+              cutaway={cutaway}
             />
           ) : (
             <FloatX2HybridRig
@@ -251,7 +251,7 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
               hscClicksOut={shockSetup.hscClicksOut}
               lsrClicksOut={shockSetup.lsrClicksOut}
               hsrClicksOut={shockSetup.hsrClicksOut}
-              cutaway={shockCutaway}
+              cutaway={cutaway}
             />
           )}
         </group>

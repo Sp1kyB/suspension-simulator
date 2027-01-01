@@ -16,6 +16,7 @@ export interface SuperDeluxeCoilRigProps {
   readonly lscClicksOut: number;
   readonly hscClicksOut: number;
   readonly lsrClicksOut: number;
+  readonly cutaway?: boolean;
   readonly position?: readonly [number, number, number];
   readonly rotation?: readonly [number, number, number];
 }
@@ -153,6 +154,7 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
       lscClicksOut,
       hscClicksOut,
       lsrClicksOut,
+      cutaway = false,
       position,
       rotation,
     },
@@ -243,6 +245,14 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
         metalness: 0.82,
         roughness: 0.24,
       });
+      const steelDarkCutaway = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.steelDark,
+        metalness: 0.82,
+        roughness: 0.24,
+        transparent: true,
+        opacity: 0.3,
+        depthWrite: false,
+      });
       const cncSilver = new THREE.MeshStandardMaterial({
         color: RIG_PALETTE.cncSilver,
         metalness: 0.85,
@@ -271,6 +281,7 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
         coilRed,
         anodizedBlack,
         steelDark,
+        steelDarkCutaway,
         cncSilver,
         redDial,
         travelMark,
@@ -442,7 +453,8 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
           {/* Threaded Damper Body & Preload Collar */}
           <mesh
             geometry={geometries.threadedBody}
-            material={materials.steelDark}
+            material={cutaway ? materials.steelDarkCutaway : materials.steelDark}
+            renderOrder={cutaway ? 2 : 0}
             name="rc2t-damper-body"
             position={[0, (BODY_TOP_Y_M + BODY_BOTTOM_Y_M) / 2, 0]}
           />
@@ -466,8 +478,10 @@ export const SuperDeluxeCoilRig = forwardRef<ProceduralRigHandle, SuperDeluxeCoi
         {/* Lower Shaft Assembly: translates +stroke_m along local +Y */}
         <group ref={lowerShaftGroupRef} name="rc2t-lower">
           <mesh
+            name="rc2t-shaft"
             geometry={geometries.shaft}
-            material={materials.anodizedBlack}
+            // Bright in X-ray: a black shaft does not read through the body
+            material={cutaway ? materials.cncSilver : materials.anodizedBlack}
             position={[0, -0.168, 0]}
           />
           <group ref={oRingRef} name="rc2t-sag-oring">

@@ -73,13 +73,9 @@ function StudioEnvironment() {
 
 export interface SimViewportCanvasProps {
   readonly driveClock?: boolean;
-  readonly cutaway?: boolean;
 }
 
-export function SceneContent({
-  driveClock = true,
-  cutaway = false,
-}: SimViewportCanvasProps) {
+export function SceneContent({ driveClock = true }: SimViewportCanvasProps) {
   const viewportMode = useSimConfigStore((s) => s.viewportMode);
   const cadModels = useSimConfigStore(selectCadModels);
   const studio = useSimConfigStore(selectStudioLook);
@@ -119,6 +115,7 @@ export function SceneContent({
 
   const realisticGround = useSimConfigStore((s) => s.realisticGround);
   const horstModel = useSimConfigStore((s) => s.horstModel);
+  const xray = useSimConfigStore((s) => s.xray);
   useEffect(() => {
     if (horstModel) {
       preloadHorstModel();
@@ -191,7 +188,7 @@ export function SceneContent({
             lsrClicksOut={lsrClicksOut}
             hsrClicksOut={hsrClicksOut}
             passiveTuning={passiveTuning}
-            cutaway={cutaway}
+            cutaway={xray}
           />
         </group>
       ) : platformId === 'fox38' ? (
@@ -203,7 +200,7 @@ export function SceneContent({
           hscClicksOut={hscClicksOut}
           lsrClicksOut={lsrClicksOut}
           hsrClicksOut={hsrClicksOut}
-          cutaway={cutaway}
+          cutaway={xray}
         />
       ) : platformId === 'floatX2' ? (
         <FloatX2HybridRig
@@ -213,7 +210,7 @@ export function SceneContent({
           hscClicksOut={hscClicksOut}
           lsrClicksOut={lsrClicksOut}
           hsrClicksOut={hsrClicksOut}
-          cutaway={cutaway}
+          cutaway={xray}
         />
       ) : (
         <SuperDeluxeCoilHybridRig
@@ -224,16 +221,14 @@ export function SceneContent({
           lscClicksOut={lscClicksOut}
           hscClicksOut={hscClicksOut}
           lsrClicksOut={lsrClicksOut}
+          cutaway={xray}
         />
       )}
     </>
   );
 }
 
-export function SimViewportCanvas({
-  driveClock = true,
-  cutaway = false,
-}: SimViewportCanvasProps) {
+export function SimViewportCanvas({ driveClock = true }: SimViewportCanvasProps) {
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative' }}>
       <ViewportErrorBoundary driveClock={driveClock}>
@@ -245,7 +240,7 @@ export function SimViewportCanvas({
           camera={{ fov: 35, near: 0.05, far: 40, position: [0.22, 0.72, 2.38] }}
           gl={{ antialias: true, powerPreference: 'high-performance' }}
         >
-          <SceneContent driveClock={driveClock} cutaway={cutaway} />
+          <SceneContent driveClock={driveClock} />
         </Canvas>
       </ViewportErrorBoundary>
     </div>

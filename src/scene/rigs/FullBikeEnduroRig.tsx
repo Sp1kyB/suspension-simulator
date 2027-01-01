@@ -538,8 +538,6 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     };
     const forkSetup = isForkSelected ? activeDials : passive;
     const shockSetup = isForkSelected ? passive : activeDials;
-    const showRearCutaway = cutaway && platformId === 'floatX2';
-    const showForkCutaway = cutaway && isForkSelected;
 
     // Initial shock orientation at s = 0
     const initShockRotZ = Math.atan2(
@@ -691,7 +689,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
                 hscClicksOut={forkSetup.hscClicksOut}
                 lsrClicksOut={forkSetup.lsrClicksOut}
                 hsrClicksOut={forkSetup.hsrClicksOut}
-                cutaway={showForkCutaway}
+                cutaway={cutaway}
               />
             </group>
 
@@ -860,6 +858,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
                   lscClicksOut={shockSetup.lscClicksOut}
                   hscClicksOut={shockSetup.hscClicksOut}
                   lsrClicksOut={shockSetup.lsrClicksOut}
+                  cutaway={cutaway}
                 />
               ) : (
                 <FloatX2HybridRig
@@ -869,7 +868,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
                   hscClicksOut={shockSetup.hscClicksOut}
                   lsrClicksOut={shockSetup.lsrClicksOut}
                   hsrClicksOut={shockSetup.hsrClicksOut}
-                  cutaway={showRearCutaway}
+                  cutaway={cutaway}
                 />
               )}
             </group>
@@ -911,8 +910,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
             wheelSetup={wheelSetup}
             forkSetup={forkSetup}
             shockSetup={shockSetup}
-            forkCutaway={showForkCutaway}
-            shockCutaway={showRearCutaway}
+            cutaway={cutaway}
           />
         ) : null}
       </group>

@@ -26,6 +26,8 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
   const horstModel = useSimConfigStore((s) => s.horstModel);
   const realisticGround = useSimConfigStore((s) => s.realisticGround);
   const setRealisticGround = useSimConfigStore((s) => s.setRealisticGround);
+  const xray = useSimConfigStore((s) => s.xray);
+  const setXray = useSimConfigStore((s) => s.setXray);
   const setRealisticModels = useSimConfigStore((s) => s.setRealisticModels);
   const setCapraModel = useSimConfigStore((s) => s.setCapraModel);
   const setHorstModel = useSimConfigStore((s) => s.setHorstModel);
@@ -108,6 +110,15 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                     onClick={() => setRealisticGround(!realisticGround)}
                   >
                     Realistic ground
+                  </button>
+                  <button
+                    type="button"
+                    className={`segmented__btn ${xray ? 'segmented__btn--active' : ''}`}
+                    aria-pressed={xray}
+                    title="Makes the fork and shock bodies see-through. Changes the look only, not the results."
+                    onClick={() => setXray(!xray)}
+                  >
+                    X-ray
                   </button>
                 </div>
                 <div className="segmented">

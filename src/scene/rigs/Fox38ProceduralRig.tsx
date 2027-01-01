@@ -164,6 +164,15 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
         metalness: 0.22,
         roughness: 0.34,
       });
+      // Lowers in X-ray, so the air shaft shows inside them
+      const foxOrangeCutaway = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.foxOrange,
+        metalness: 0.22,
+        roughness: 0.34,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
+      });
       const anodizedBlack = new THREE.MeshStandardMaterial({
         color: RIG_PALETTE.anodizedBlack,
         metalness: 0.65,
@@ -206,6 +215,7 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
         kashima,
         kashimaCutaway,
         foxOrange,
+        foxOrangeCutaway,
         anodizedBlack,
         foxBlue,
         cncSilver,
@@ -369,12 +379,14 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
             </group>
           </group>
 
-          {/* Right Leg (Damper Side, z = +legX) — GRIP2 vs GRIP X2 Top Cap */}
+          {/* Right Leg (Damper Side, z = +legX) — GRIP2 vs GRIP X2 Top Cap. Its stanchion goes
+              see-through too: it stands in front of the air side in the side view */}
           <group position={[0, 0, legX]}>
             <mesh
               geometry={geometries.stanchion}
-              material={materials.kashima}
+              material={cutaway ? materials.kashimaCutaway : materials.kashima}
               position={[0, -0.185, 0]}
+              renderOrder={cutaway ? 2 : 0}
             />
             {/* GRIP2: round black cap with blue ring. GRIP X2: wide octagonal cap, gold collar */}
             <mesh
@@ -426,12 +438,14 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
           {/* Left & Right Orange Lowers */}
           <mesh
             geometry={geometries.lowerLeg}
-            material={materials.foxOrange}
+            material={cutaway ? materials.foxOrangeCutaway : materials.foxOrange}
+            renderOrder={cutaway ? 2 : 0}
             position={[0.006, LOWER_LEG_TOP_Y_M - LOWER_LEG_LEN_M * 0.5, -legX]}
           />
           <mesh
             geometry={geometries.lowerLeg}
-            material={materials.foxOrange}
+            material={cutaway ? materials.foxOrangeCutaway : materials.foxOrange}
+            renderOrder={cutaway ? 2 : 0}
             position={[0.006, LOWER_LEG_TOP_Y_M - LOWER_LEG_LEN_M * 0.5, legX]}
           />
 
@@ -439,7 +453,8 @@ export const Fox38ProceduralRig = forwardRef<ProceduralRigHandle, Fox38Procedura
           <mesh
             name="fox38-brake-arch"
             geometry={geometries.archTop}
-            material={materials.foxOrange}
+            material={cutaway ? materials.foxOrangeCutaway : materials.foxOrange}
+            renderOrder={cutaway ? 2 : 0}
             position={[0.024, ARCH_CENTRE_Y_M, 0]}
             rotation={[0, Math.PI * 0.5, 0]}
             scale={[1, ARCH_FLATTEN, 1]}

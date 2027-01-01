@@ -79,6 +79,8 @@ export interface SimConfigState {
   readonly horstModel: boolean;
   /** Textured dirt under the bike instead of the grid floor. Appearance only; never part of a tuning. */
   readonly realisticGround: boolean;
+  /** See-through fork and shock bodies in the 3D view. Look only. */
+  readonly xray: boolean;
   readonly savedNonDynoRigMode: MechanicalRigMode;
   readonly weightUnit: WeightUnit;
   readonly trail: TrailRunConfig;
@@ -117,6 +119,7 @@ export interface SimConfigState {
   setCapraModel: (enabled: boolean) => void;
   setHorstModel: (enabled: boolean) => void;
   setRealisticGround: (enabled: boolean) => void;
+  setXray: (enabled: boolean) => void;
   setRigMode: (rigMode: MechanicalRigMode) => void;
   setWeightUnit: (unit: WeightUnit) => void;
   setTrailScenario: (scenarioId: TrailScenarioId) => void;
@@ -193,6 +196,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   capraModel: false,
   horstModel: false,
   realisticGround: false,
+  xray: false,
   savedNonDynoRigMode: 'inFrame',
   weightUnit: 'kg',
   trail: {
@@ -457,6 +461,7 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
   setCapraModel: (enabled) =>
     set(enabled ? { capraModel: true, horstModel: false } : { capraModel: false }),
   setRealisticGround: (enabled) => set({ realisticGround: enabled }),
+  setXray: (enabled) => set({ xray: enabled }),
   setHorstModel: (enabled) =>
     set(enabled ? { horstModel: true, capraModel: false } : { horstModel: false }),
 

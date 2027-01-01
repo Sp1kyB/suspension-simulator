@@ -132,26 +132,45 @@ export function disposeClonedMaterials(root: THREE.Object3D): void {
   });
 }
 
-function setGroupOpacity(
+/**
+ * Makes the meshes under `root` see-through, and puts back exactly what they had when turned off.
+ * Runs on a view change, never during playback.
+ */
+export function setGroupOpacity(
   root: THREE.Object3D | null | undefined,
   translucent: boolean,
   opacity = 0.28,
 ): void {
-  if (!root) {
-    return;
-  }
-  root.traverse((child) => {
-    if (child instanceof THREE.Mesh) {
-      child.renderOrder = translucent ? 2 : 0;
-      const mats = Array.isArray(child.material) ? child.material : [child.material];
-      for (const m of mats) {
-        if (m instanceof THREE.MeshStandardMaterial) {
-          m.transparent = translucent;
-          m.opacity = translucent ? opacity : 1;
-          m.depthWrite = !translucent;
-          m.needsUpdate = true;
-        }
+  root?.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) {
+      return;
+    }
+    if (translucent) {
+      child.userData.opaqueRenderOrder ??= child.renderOrder;
+      child.renderOrder = 2;
+    } else if (child.userData.opaqueRenderOrder !== undefined) {
+      child.renderOrder = child.userData.opaqueRenderOrder as number;
+      delete child.userData.opaqueRenderOrder;
+    }
+    const mats = Array.isArray(child.material) ? child.material : [child.material];
+    for (const m of mats as THREE.Material[]) {
+      const saved = m.userData.opaqueState as
+        | Pick<THREE.Material, 'transparent' | 'opacity' | 'depthWrite'>
+        | undefined;
+      if (translucent) {
+        m.userData.opaqueState ??= {
+          transparent: m.transparent,
+          opacity: m.opacity,
+          depthWrite: m.depthWrite,
+        };
+        Object.assign(m, { transparent: true, opacity, depthWrite: false });
+      } else if (saved) {
+        Object.assign(m, saved);
+        delete m.userData.opaqueState;
+      } else {
+        continue;
       }
+      m.needsUpdate = true;
     }
   });
 }
@@ -270,8 +289,16 @@ const Fox38CadInner = forwardRef<ProceduralRigHandle, Fox38ProceduralRigProps & 
         lower.name = 'fox38-lowers';
       }
       lowerNodeRef.current = lower;
-      const stanchionAir = clonedScene.getObjectByName('stanchion_air');
-      setGroupOpacity(stanchionAir, cutaway, 0.26);
+      // Both legs, because the damper side stands in front of the air side in the side view. The
+      // crown hides the upper spacers and the lowers hide the air shaft, so they go too
+      for (const name of [
+        'stanchion_air',
+        'fork_upper_KashimaGold',
+        'fork_upper_AnodizedBlack',
+        'fork_lower_FoxLowersBlack',
+      ]) {
+        setGroupOpacity(clonedScene.getObjectByName(name), cutaway, 0.26);
+      }
     }, [clonedScene, cutaway]);
 
     useEffect(() => {
@@ -771,6 +798,7 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
       lscClicksOut,
       hscClicksOut,
       lsrClicksOut,
+      cutaway = false,
       position,
       rotation,
       onCadMount,
@@ -844,6 +872,11 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
     }, [clonedScene]);
 
     useEffect(() => {
+      // The damper body is one mesh with the head and reservoir; the shaft shows inside it
+      setGroupOpacity(clonedScene.getObjectByName('rs_upper_RsAnodizedBlack'), cutaway, 0.28);
+    }, [clonedScene, cutaway]);
+
+    useEffect(() => {
       applyDialAngles(clonedScene, {
         dial_hbo: ((clampNumber(hboPosition, 1, 5) - 1) / 4) * Math.PI * 1.4,
         dial_lsc: dialAngle(lscClicksOut, 4, 1.2),
@@ -863,6 +896,26 @@ const SuperDeluxeCoilCadInner = forwardRef<ProceduralRigHandle, SuperDeluxeCoilR
         preloadNodeRef.current.position.y = -preloadOffset_m;
       }
     }, [helix, preloadOffset_m, coilWireRadius]);
+
+    // The CAD shaft is too dark to read through the body, so it is drawn bright while X-ray is on.
+    // Declared before the disposal below, so the model has its own material back when that runs.
+    useEffect(() => {
+      const shaft = clonedScene.getObjectByName('rs_lower_RsShaftSteel');
+      if (!cutaway || !(shaft instanceof THREE.Mesh)) {
+        return undefined;
+      }
+      const original = shaft.material;
+      const bright = new THREE.MeshStandardMaterial({
+        color: RIG_PALETTE.cncSilver,
+        metalness: 0.6,
+        roughness: 0.3,
+      });
+      shaft.material = bright;
+      return () => {
+        shaft.material = original;
+        bright.dispose();
+      };
+    }, [clonedScene, cutaway]);
 
     useEffect(() => {
       return () => {
