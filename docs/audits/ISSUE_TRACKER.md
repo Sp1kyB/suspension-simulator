@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-122 issues: 16 open, 106 closed as of 2027-01-01. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
+122 issues: 15 open, 107 closed as of 2027-01-01. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
 
 ## Master Summary Table
 
@@ -19,7 +19,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | AUD-166 | [#166](https://github.com/Sp1kyB/suspension-simulator/issues/166) | `P2` | `[ ]` | `500 Hz` slab aliasing in `computeKpis.ts` misses sub-millisecond bottom-out pulses and peaks (`N-05`) |  |
 | AUD-167 | [#167](https://github.com/Sp1kyB/suspension-simulator/issues/167) | `P2` | `[ ]` | `LiveDyno` leaves `shaftVel_mps` nonzero when stroke is clamped at `[0.001, 0.995] * S_max` |  |
 | AUD-168 | [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168) | `P2` | `[ ]` | 6-DOF fidelity gaps: missing horizontal step impact (`F-06`), `+24%` fork unsprung KE (`F-07`), fixed HTA (`F-08`) |  |
-| AUD-169 | [#169](https://github.com/Sp1kyB/suspension-simulator/issues/169) | `P3` | `[ ]` | Stale `[VERIFIED]`/`VERIFIED_OEM` tags and contradicted spec/decision tables across docs and constants |  |
+| AUD-169 | [#169](https://github.com/Sp1kyB/suspension-simulator/issues/169) | `P3` | `[x]` | Stale `[VERIFIED]`/`VERIFIED_OEM` tags and contradicted spec/decision tables across docs and constants | PR-0 |
 | GH-155 | [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) | `P3` | `[ ]` | 3D view controls overlap the rig coupling buttons at `1280` and `1440 px` wide |  |
 | GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
@@ -795,25 +795,16 @@ Left over from #122: no brake hose reaches the front caliper, and the caliper sl
 
 Owner-approved Option A: retuned split LSR/HSR rebound envelopes across all 4 damper variants (`src/data/models.ts`) so `bigDrop` has `0 ms` post-landing top-out on all 4 pairs, full-integral GRIP2 pogo separation is restored, rear `p95` stays in `[240, 248] mm/s`, and front `p95` lands in `[550, 620] mm/s` (`tests/physics/reboundShaftSpeed.test.ts`). Float X2 open HSR set to `1030 N·s/m` to keep all 384 extreme `2.0 m` drop corners inside `-5.0 mm`. Updated ride-data comparison recorded in `docs/audits/telemetry-review-v2.1.1.md` (`T-03`).
 
-## Batches
+## Batches (Active Overhaul Plan, 2027-01-01)
 
-**Ownership since 2026-12-31:** Claude took the 3D scene work (`#124`, `#130`, `#136`, resolved in `2b54da5`) and Gemini took physics and browser tests (`#135`, `#138`, `#104`, `#90`, released in `2.2.1`). Open as of 2027-01-01: `#91`, `#103`, `#114`, `#155`, and the `v2.2.6` physics audit batch `#158`–`#169` (**do not fix until owner decides `DEC-01`–`DEC-16`**).
+All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`) are closed; `#82`, `#105`, `#125`–`#128`, `#131`–`#134` moved to the local task lists (`T-01`–`T-20`). Active open bug batches follow [physics-overhaul.md](../plan/physics-overhaul.md) (`DEC-01`–`DEC-16` approved 2027-01-01):
 
-Each open issue has one priority and one `batch:` label on GitHub. Priorities: `P1` wrong or misleading simulation, `P2` should be done next, `P3` minor or waiting. `needs-signoff` waits for the owner; `blocked` waits for another issue, data or hardware.
-
-| Order | Batch label | Issues | Why here | Blocked on |
-| :---: | :--- | :--- | :--- | :--- |
-| 1 | `batch:rebound-damping` | #138, #114 | Owner-reported feel problem, and `2.1.4` shipped the change behind it | #138: which setups feel wrong, and approval for any test limit change. #114: a second rear shock dataset |
-| 2 | `batch:travel-calibration` | #103, #104 | Damping changes travel use, so settle batch 1 first | #103: owner decision on rider constants or courses. #104: #103 |
-| 3 | `batch:perf-ci` | #135, #105, #106 | Automatic checks are off until the browser tests are reliable | #135: owner go-ahead (asked to wait). #105, #106: timing on the owner's computer |
-| 4 | `batch:bike-visuals` | #127, #128 | Ready now; can run beside batches 1 to 3 | Nothing |
-| 5 | `batch:terrain-floor` | #132, #133, #134 | #132 and #133 are ready now | #134: `src/types/**` sign-off |
-| 6 | `batch:experimental-bike` | #130, #124, #136, #126 | Models are on `main`, switched off by default | #126: dropped by the owner on 2027-01-01 |
-| 7 | `batch:contract-changes` | #91, #125, #131, #82 | One sign-off for the locked contracts covers all four | `src/types/**` sign-off |
-
-Parked: #90 (the owner wants it left alone; labels unchanged, no batch).
-
-Related, not duplicates: #125 and #131 both need wheel rotational inertia; #103 and #104 share one cause. #91 is half done (braking landed in `16c6d01`; pedalling remains). No open issue was found to be fixed already.
+| Order | Stage | Open Issues | Focus |
+| :---: | :--- | :--- | :--- |
+| 1 | **Stage 2.5** | `#158`, `#159`, `#160`, `#161`, `#162`, `#163`, `#164`, `#165`, `#166`, `#167`, `#168` (`F-07`) | Critical RK4 stability (`N-01`/`N-02`), RSU fork bushing overhang, turbulent `v|v|` HBO, OEM `12.7 mm` coil shaft, Float X2 `18` clicks & HSR curve, global `externalG`, full-rate KPIs, `LiveDyno` clamp |
+| 2 | **Stage 3** | `#91` | Horizontal braking inertia on sprung rider (`F-04`) + wired pedalling course (`src/types/**` signed off) |
+| 3 | **Stages 4–5** | `#103`, `#114`, `#168` (`F-06`/`F-08`) | Empirical calibration vs. S1 + permitted S2 fork data after `T-09` new terrain |
+| 4 | **UI** | `#155` | Isolated view rig-coupling button overlap at `1280/1440 px` (independent of physics) |
 
 ## Change Log
 
@@ -836,4 +827,5 @@ Related, not duplicates: #125 and #131 both need wheel rotational inertia; #103 
 | 2026-12-31 | Versions split into finer numbers (see [VERSIONING.md](../VERSIONING.md)) | Sonnet 5.6 | |
 | 2026-12-31 | Cut redundant frames in Playwright browser tests and parallelized CI (#135, `T-14`); benchmarked `T-16` on owner's machine | Neon (Medium) | `75af837` |
 | 2026-12-31 | Merged `main` into PR #141; reopened #135 (CI e2e still red on the PR and on `main`, 3 of 13 tests) | Haiku 5.5 (Medium) | |
-| 2027-01-01 | `v2.2.6` physics, maths & data provenance audit ([physics-review-v2.2.6.md](./physics-review-v2.2.6.md)); archived superseded `v1.1.0` review; logged `#158`–`#169`, added missing `#155`, updated `#91`/`#103`/`#114` and header counts (`122` total: `16` open, `106` closed). **Code untouched.** | Helium (Medium) | |
+| 2027-01-01 | `v2.2.6` physics, maths & data provenance audit ([physics-review-v2.2.6.md](./physics-review-v2.2.6.md)); archived superseded `v1.1.0` review; logged `#158`–`#169`, added missing `#155`, updated `#91`/`#103`/`#114` and header counts (`122` total: `16` open, `106` closed). **Code untouched.** | Helium (Medium) | `7945695` |
+| 2027-01-01 | PR-0 docs & tag hygiene (`#169`, `T-31`): updated `physics-overhaul.md` (`DEC-01`–`DEC-16` locked, hold lifted, Stage 2.5 added), cleaned `DECISIONS_AND_RISKS.md` / `Plan.md` / `implementation_plan.md` / `PHYSICS-SYSTEM.md` / `full-bike-rider-terrain.md` / `VERSIONING.md` / `oemSpecs.ts` & `frameGeometry.ts` tags, rebuilt `Batches` table (`122` total: `15` open, `107` closed). | Neon (Medium) | |

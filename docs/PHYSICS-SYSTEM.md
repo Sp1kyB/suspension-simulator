@@ -175,13 +175,13 @@ $$c(\alpha) = c_{\text{open}} + (c_{\text{closed}} - c_{\text{open}})\,\alpha^{p
 The exponent $p$ is derived per channel, with $\alpha_{\text{base}}$ the firmness of the base click setting, so every adjuster passes exactly through its calibrated open, base and closed values.
 $$c_{\text{HSC,eff}}(\alpha_{\text{HSC}}, \alpha_{\text{LSC}}) = c_{\text{HSC}}(\alpha_{\text{HSC}}) \cdot \big(1 + \kappa_{\text{ct}}\,\alpha_{\text{LSC}}\big)$$
 
-Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences: `0.18` (Fox 38 GRIP2 20 mm VVC), `0.05` (Fox 38 GRIP X2 24 mm 23-shim base valve), and `0.03` (twin-tube Float X2 / decoupled RC2T). RC2T HSR is fixed to a factory internal shim (`2000 N·s/m`, $v_k = 0.14\text{ m/s}$).
+Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences: `0.18` (Fox 38 GRIP2 20 mm VVC), `0.05` (Fox 38 GRIP X2 24 mm 23-shim base valve), and `0.03` (twin-tube Float X2 / decoupled RC2T). RC2T HSR is fixed to a factory internal shim (`1650 N·s/m`, $v_k = 0.105\text{ m/s}$, post-`#138`).
 
 ### 7.2 RockShox RC2T 5-Position Hydraulic Bottom Out (HBO)
 
 Active exclusively on Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
 $$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 48000\}\text{ N}\cdot\text{s/m}$.
+where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 12000,\, 40000,\, 100000,\, 250000\}\text{ N}\cdot\text{s/m}$ (`#104`; turbulent `v|v|` replacement tracked in `#159`).
 
 ### 7.3 Stribeck Seal Stiction & Fork PTFE Bushing Drag
 
@@ -275,7 +275,7 @@ Full source citations and rationale for every empirical constant are maintained 
 | Bike Mass / Default Rider (+ Gear) | `15.5 kg` / `75.0 (+3.5) kg` | `15.35 kg` / `75.0 (+3.5) kg` | `29er` `[VERIFIED]`; `mullet` `-0.15 kg` `[CALIBRATED ESTIMATE]` |
 | Static Weight Split (F / R) | `39.0% / 61.0%` | `39.0% / 61.0%` | `[CALIBRATED ESTIMATE]` |
 | Unsprung Mass ($m_{u,f} / m_{u,r}$) | `3.85 / 5.35 kg` | `3.85 / 5.20 kg` | `29er` `[VERIFIED]`; `mullet` `m_{u,r}` `[CALIBRATED ESTIMATE]` |
-| Tyre Stiffness ($k_{t,f} / k_{t,r}$) | `85,000 / 95,000 N/m` | `85,000 / 95,000 N/m` | `[VERIFIED]` (literature lab tests) |
+| Tyre Stiffness ($k_{t,f} / k_{t,r}$) | `85,000 / 95,000 N/m` | `85,000 / 95,000 N/m` | `[CALIBRATED ESTIMATE]` (`T-08`; lab literature `~20–60 N/mm` linear progressive) |
 | Tyre Damping ($c_{t,f} / c_{t,r}$) | `165 / 195 N·s/m` | `165 / 195 N·s/m` | `[CALIBRATED ESTIMATE]` (COR ≈ `0.65`) |
 
 ### Suspension Hardware & Calibrated Damper Envelopes
@@ -295,7 +295,7 @@ Full source citations and rationale for every empirical constant are maintained 
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{LSR}}$ `[Open→Base→Closed]` | `384→704→1280` | `368→736→1320` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSR}}$ `[Open→Base→Closed]` | `168→280→490` | `161→266→504` | `1030→1050→1800` | **Fixed:** `1650` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..48000` | `[CALIBRATED ESTIMATE]` |
+| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..250000` | `[CALIBRATED ESTIMATE]` |
 | Seal Breakaway / Dynamic | `26 N / 16 N` | `26 N / 16 N` | `28 N / 18 N` | `16 N / 11 N` | `[CALIBRATED ESTIMATE]` |
 | Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `1.3e8`, `2e5` | `54 mm`, `1.3e8`, `2e5` | `[CALIBRATED ESTIMATE]` |
 | Top-Out MCU ($k_{\text{to}}, c_{\text{to}}$) | `6.25e7`, `5e4` | `6.25e7`, `5e4` | `1.5e8`, `1.2e5` | `1.5e8`, `1.2e5` | `[CALIBRATED ESTIMATE]` |

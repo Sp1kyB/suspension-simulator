@@ -146,11 +146,11 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     id: '29er',
     label: '29er (29" / 29")',
     referenceFrame: 'Standard 4-Bar Horst-Link Enduro (29er, Size L)',
-    hta_deg: GLOBAL_CHASSIS_SPEC.hta_deg, // 63.9° [VERIFIED OEM]
+    hta_deg: GLOBAL_CHASSIS_SPEC.hta_deg, // 63.9° [CALIBRATED ESTIMATE] generic Size L enduro (#90)
     hta_rad: GLOBAL_CHASSIS_SPEC.hta_rad,
-    wheelbase_m: GLOBAL_CHASSIS_SPEC.wheelbase_m, // 1.266 m [VERIFIED OEM]
-    chainstay_m: GLOBAL_CHASSIS_SPEC.chainstay_m, // 0.440 m [VERIFIED OEM]
-    bbDrop_m: GLOBAL_CHASSIS_SPEC.bbDrop_m, // 0.028 m [VERIFIED OEM]
+    wheelbase_m: GLOBAL_CHASSIS_SPEC.wheelbase_m, // 1.266 m [CALIBRATED ESTIMATE] (#90)
+    chainstay_m: GLOBAL_CHASSIS_SPEC.chainstay_m, // 0.440 m [CALIBRATED ESTIMATE] (#90)
+    bbDrop_m: GLOBAL_CHASSIS_SPEC.bbDrop_m, // 0.028 m [CALIBRATED ESTIMATE] (#90)
     bbHeight_m: 0.344, // 0.372 - 0.028 = 0.344 m
     frontWheelRadius_m: 0.372, // [VERIFIED] 29" trail/enduro tyre outer radius
     rearWheelRadius_m: 0.372, // [VERIFIED]
@@ -159,11 +159,11 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     unsprungMassRear_kg: GLOBAL_CHASSIS_SPEC.unsprungMassRear_kg, // 5.35 kg [VERIFIED]
     weightSplitFront: GLOBAL_CHASSIS_SPEC.weightSplitFront, // 0.39 [CALIBRATED ESTIMATE]
     weightSplitRear: GLOBAL_CHASSIS_SPEC.weightSplitRear, // 0.61 [CALIBRATED ESTIMATE]
-    tyreStiffnessFront_N_m: GLOBAL_CHASSIS_SPEC.tyreStiffnessFront_N_m, // 85,000 N/m [VERIFIED]
-    tyreStiffnessRear_N_m: GLOBAL_CHASSIS_SPEC.tyreStiffnessRear_N_m, // 95,000 N/m [VERIFIED]
+    tyreStiffnessFront_N_m: GLOBAL_CHASSIS_SPEC.tyreStiffnessFront_N_m, // 85,000 N/m [CALIBRATED ESTIMATE] (T-08)
+    tyreStiffnessRear_N_m: GLOBAL_CHASSIS_SPEC.tyreStiffnessRear_N_m, // 95,000 N/m [CALIBRATED ESTIMATE] (T-08)
     tyreDampingFront_Ns_m: GLOBAL_CHASSIS_SPEC.tyreDampingFront_Ns_m, // 165 N*s/m [CALIBRATED ESTIMATE]
     tyreDampingRear_Ns_m: GLOBAL_CHASSIS_SPEC.tyreDampingRear_Ns_m, // 195 N*s/m [CALIBRATED ESTIMATE]
-    verification: 'VERIFIED_OEM',
+    verification: 'CALIBRATED_ESTIMATE',
   },
   mullet: {
     id: 'mullet',
@@ -182,8 +182,8 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     unsprungMassRear_kg: 5.20, // [CALIBRATED ESTIMATE] -0.15 kg 27.5" wheel/tyre
     weightSplitFront: 0.39, // [CALIBRATED ESTIMATE]
     weightSplitRear: 0.61, // [CALIBRATED ESTIMATE]
-    tyreStiffnessFront_N_m: 85_000, // [VERIFIED]
-    tyreStiffnessRear_N_m: 95_000, // [VERIFIED]
+    tyreStiffnessFront_N_m: 85_000, // [CALIBRATED ESTIMATE] (T-08)
+    tyreStiffnessRear_N_m: 95_000, // [CALIBRATED ESTIMATE] (T-08)
     tyreDampingFront_Ns_m: 165, // [CALIBRATED ESTIMATE]
     tyreDampingRear_Ns_m: 195, // [CALIBRATED ESTIMATE]
     verification: 'CALIBRATED_ESTIMATE',

@@ -243,7 +243,7 @@ $$c_{\text{HSC,eff}}(\alpha_{\text{HSC}}, \alpha_{\text{LSC}}) = c_{\text{HSC}}(
 #### B. RockShox Super Deluxe RC2T 5-Position Hydraulic Bottom Out (HBO)
 Active **exclusively** on the Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, active needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
 $$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks out`, `Position 5` = closed / `0 clicks out`) selects $c_{\text{HBO}} \in \{1000,\, 3500,\, 8500,\, 18000,\, 48000\}\text{ N}\cdot\text{s/m}$.
+where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks out`, `Position 5` = closed / `0 clicks out`) selects $c_{\text{HBO}} \in \{1000,\, 12000,\, 40000,\, 100000,\, 250000\}\text{ N}\cdot\text{s/m}$ (`#104`; scheduled for turbulent `v|v|` replacement in `#159`).
 
 #### C. Regularised Stribeck Seal Stiction & Fork Bushing Friction
 With smooth velocity threshold $v_{\text{fric}} = 0.003\text{ m/s}$ (`3 mm/s`) and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
@@ -299,7 +299,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
   1. **Static Sag (`mm` & `%`):** Isothermal ($\gamma = 1.0$) root $s_{\text{sag}}$ of $F_{\text{spring}}(s_{\text{sag}}) + F_{\text{endstop}}(s_{\text{sag}}, 0) - MR(s_{\text{sag}})\,m_s g_0 = 0$; $\text{Sag}_{\%} = 100 \cdot s_{\text{sag}} / S_{\max}$.
   2. **Peak Travel Used (`%`):** $100 \cdot \max_{t} s(t) / S_{\max}$ (clamped display `0–100%+` if elastomer compresses past nominal stroke).
   3. **Bottom-Out Count:** Number of distinct hysteresis-debounced excursions where $s(t) \ge 0.98\,S_{\max}$ (re-arms only after $s(t)$ drops below $0.90\,S_{\max}$ so a single deep hit never double-counts).
-  4. **Packing Indicator (`mm` & `% stroke`):** Mean positive travel offset deeper than static sag evaluated across active rapid-hit windows $\mathcal{W}_{\text{hit}}$:
+  4. **Packing Indicator (`mm` & `% stroke`):** Mean signed travel offset relative to static sag evaluated across active rapid-hit windows $\mathcal{W}_{\text{hit}}$ (`DEC-08`):
      $$I_{\text{pack}} = \frac{1}{|\mathcal{W}_{\text{hit}}|} \int_{\mathcal{W}_{\text{hit}}} \frac{s(t) - s_{\text{sag}}}{S_{\max}} \cdot 100\,\mathrm{d}t$$
      *(Positive values `+8%` indicate packing down into mid-stroke; near `0%` indicates balanced recovery).*
   5. **Chassis Acceleration / Harshness (`Peak g` & `RMS g`):**
@@ -321,7 +321,7 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | Default Rider Mass (+ Gear) | $m_{\text{rider}}$ (+$m_{\text{gear}}$) | `75.0 kg` (`+3.5 kg` gear) | `75.0 kg` (`+3.5 kg` gear) | UI slider `45–120 kg` (`100–265 lbs`); gear offset aligns naked weight to kitted load |
 | Static Weight Split (Front / Rear) | $w_f / w_r$ | `39.0%` Front / `61.0%` Rear | `39.0%` Front / `61.0%` Rear | `[CALIBRATED ESTIMATE]` Neutral trail stance matching Fox/RS front & rear sag charts simultaneously |
 | Unsprung Mass (Front / Rear) | $m_{u,f} / m_{u,r}$ | `3.85 kg` / `5.35 kg` | `3.85 kg` / `5.20 kg` (`-0.15 kg` 27.5" wheel/tyre) | `29er` `[VERIFIED]`; `mullet` `m_{u,r}` `[CALIBRATED ESTIMATE]` |
-| Tyre Radial Stiffness (Front / Rear) | $k_{t,f} / k_{t,r}$ | `85,000 N/m` / `95,000 N/m` | `85,000 N/m` / `95,000 N/m` | `[VERIFIED]` Literature range `20–160 N/mm` (DIVA-Portal / Padova MTB pneumatic lab tests @ 23/26 PSI) |
+| Tyre Radial Stiffness (Front / Rear) | $k_{t,f} / k_{t,r}$ | `85,000 N/m` / `95,000 N/m` | `85,000 N/m` / `95,000 N/m` | `[CALIBRATED ESTIMATE]` (`T-08`; published Dressel & Sadauckas / Padova lab range `~20–60 N/mm` linear progressive @ 20–25 PSI) |
 | Tyre Vertical Damping (Front / Rear) | $c_{t,f} / c_{t,r}$ | `165 N·s/m` / `195 N·s/m` | `165 N·s/m` / `195 N·s/m` | `[CALIBRATED ESTIMATE]` Targets MTB tyre drop-bounce COR $e \approx 0.65$ ($\zeta_t \approx 0.14$) |
 
 #### Table B — Suspension Spring, Volume, Click & Limit Specifications
