@@ -27,7 +27,8 @@ const TOLERANCE_M = 0.0004;
 const MAX_SLICE_M = 0.5;
 const CROSS_LINE_SPACING_M = 0.25;
 const LINE_EVERY = Math.round(CROSS_LINE_SPACING_M / STEP_M);
-const LANE_SPACING_M = 0.5;
+/** Equal to the cross line spacing, so the cells are square in plan view. */
+const LANE_SPACING_M = CROSS_LINE_SPACING_M;
 /** Longitudinal grid lines, both edges and the wheel track included. */
 const LANES = (2 * HALF_WIDTH_M) / LANE_SPACING_M + 1;
 /** A cross line is drawn lane by lane: software WebGL drops a whole line that passes behind the camera. */
