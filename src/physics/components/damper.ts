@@ -136,7 +136,7 @@ export function hasClimbSwitch(spec: DamperSpec): boolean {
 
 /**
  * Climb-lever platform [N] in compression: the lever preloads a valve, which holds up to its blow-off
- * force and then adds no more. Rebound flows past it freely (T-12, DEC-14).
+ * force and then adds no more. Rebound flows past it freely (T-12, DEC-01).
  */
 function climbPlatformForce_N(shaftVel_mps: number, platform_N: number): number {
   return platform_N * Math.tanh(shaftVel_mps / CLIMB_PLATFORM_REF_SPEED_MPS);

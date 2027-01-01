@@ -24,7 +24,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
   - **Coil shaft ([#162](https://github.com/Sp1kyB/suspension-simulator/issues/162)):** `12.7 mm` instead of `10 mm`, so the gas force is `175 N` and stock sag is `26.3%`.
   - **Float X2 ([#163](https://github.com/Sp1kyB/suspension-simulator/issues/163), [#164](https://github.com/Sp1kyB/suspension-simulator/issues/164)):** Every high-speed rebound click now does something, and low-speed compression and rebound have `18` clicks.
   - **Air spring ([#165](https://github.com/Sp1kyB/suspension-simulator/issues/165)):** The gas keeps stiffening through full travel.
-  - **KPIs ([#166](https://github.com/Sp1kyB/suspension-simulator/issues/166)):** Bottom-outs, peak travel and peak tyre force come from every solver step, so short hits are no longer missed.
+  - **KPIs ([#166](https://github.com/Sp1kyB/suspension-simulator/issues/166)):** Bottom-outs, peak travel, peak tyre force and airborne time come from every solver step, so short hits are no longer missed.
   - **Live Dyno ([#167](https://github.com/Sp1kyB/suspension-simulator/issues/167)):** Shaft speed reads zero while the stroke is held at its limit.
   - **Fork wheel inertia (`F-07` of [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168)):** The fork wheel's fore-aft motion is included. `F-06` and `F-08` stay open for Stages 4–5.
   - **Re-trimmed to stay inside existing limits:** backstop damping (`5.0e6` to `1.2e7`), GRIP2 base low-speed rebound (`704` to `735`) and RC2T base low-speed rebound (`7000` to `7050`).
@@ -35,7 +35,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Tests
 
-- Added the Stage 2.5 gates `G-2.5a`, `G-2.5b` and `G-2.5c` in `tests/physics/stage25Gates.test.ts` ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174)), and gave the reference model `half.mjs` the same berm-load and fork-inertia fixes.
+- Added the Stage 2.5 gates `G-2.5a`, `G-2.5b` and `G-2.5c` in `tests/physics/stage25Gates.test.ts` ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174)), and gave the reference model `half.mjs` the same berm-load and fork-inertia fixes. Unit tests now get `20 s` each instead of `5 s`, because full-bike runs take up to `5 s` on GitHub's runners.
 - Added a range check on the square-edge shaft speeds alongside the pinned values (`T-21`): every edge peak must stay within `2.5–5.5 m/s` (fork) and `1.1–2.7 m/s` (shock) `[CALIBRATED ESTIMATE]`, so re-pinning cannot silently accept a large change. Physics and results do not change.
 
 ### Documentation

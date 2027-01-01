@@ -923,11 +923,13 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   /** Accumulate run statistics from the stage-1 evaluation in `k1` and both end evaluations at `t_s`. */
   private recordStage1(t_s: number): void {
     this.frontExtremes.record(
+      t_s,
       this.frontEval.stroke_m,
       this.frontEval.tyreForce_N,
       this.frontMaxStroke_m,
     );
     this.rearExtremes.record(
+      t_s,
       this.rearEval.stroke_m,
       this.rearEval.tyreForce_N,
       this.rearMaxStroke_m,
