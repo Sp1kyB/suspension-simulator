@@ -1,6 +1,6 @@
 # Plan: Physics Overhaul
 
-> **Status:** planned, nothing built. The owner deferred [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114) to this plan, approved the `src/types/**` changes below and asked for this audit trail (decisions of 2027-01-01). Physics code waits until the owner has read it.
+> **Status:** planned, nothing built. The owner deferred [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114) to this plan, approved the `src/types/**` changes below and asked for this audit trail (decisions of 2027-01-01). **On 2027-01-01 the owner said to wait:** no stage starts until they say go.
 
 ## Decisions so far
 
@@ -8,6 +8,7 @@
 | :--- | :--- | :--- |
 | 2027-01-01 | Contract changes approved (#82, #91, #125, #131, #134, climb lever, 6-bar linkage), with a detailed audit trail | All stages |
 | 2027-01-01 | Do not change Big Drop height or rider constants on their own; settle them here | #103 |
+| 2027-01-01 | Wait: do not start the overhaul yet | All stages |
 | 2027-01-01 | Use the telemetry author's real data (the owner states they have permission); settle #114 here | Stages 1 and 5 |
 
 ## Where things stand (audit baseline)

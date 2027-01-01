@@ -12,6 +12,8 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Documentation
 
+- Recorded two owner decisions (2027-01-01): the 3D bike model fine-tuning ([#126](https://github.com/Sp1kyB/suspension-simulator/issues/126), `T-20`) is dropped, and the physics overhaul waits.
+
 - The task list and handoff notes left Git (`agent/TASKS.md`, `agent/HANDOFF.md` removed). They now live only in `Claudehandoff.md` and `Geminihandoff.md`, so branches no longer clash on them. Cloud sessions put their handoff note in the pull request description.
 - The Auto-Queue, Issue Solver, Change Request, Audit and Assigned Batch prompts, commands and skills now name `Claudehandoff.md` and `Geminihandoff.md` and use per-agent worktrees. An agent resumes only its own interrupted work unless the user asks it to take over.
 - Brought the agent folder up to date: gate statuses and sign-offs in `AGENT-DEVELOPMENT.md` and missing changelog steps in the `WORKFLOW.md` prompts.

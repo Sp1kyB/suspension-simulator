@@ -31,7 +31,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[x]` | Check Full Bike frame rate on a real graphics card | moved to `T-15` |
 | GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[ ]` | Browser tests time out on slow CI runners; Live Dyno still fails on some runs after `adee1da` |  |
 | GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[x]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg | `2b54da5` |
-| GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | moved to `T-20` |
+| GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | dropped by the owner (`T-20`) |
 | GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[x]` | Lower the saddle on the bike model | moved to `T-04` |
 | GH-133 | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | `P3` | `[x]` | Add a toggle for realistic ground | moved to `T-05` |
 | ISS-001 | [#10](https://github.com/Sp1kyB/suspension-simulator/issues/10) | `P0` | `[x]` | ISS-001: `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `090f288` |
@@ -655,7 +655,7 @@ Adding this is new simulated behaviour and is likely to need new fields in the l
 
 **Priority / Status / Target:** `P3` / `[x]` / [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126)
 
-Not a bug: moved to the local task list as `T-20`.
+Not a bug: dropped by the owner on 2027-01-01 (was `T-20`).
 
 **Applies to:** the experimental models, switched off by default (label `experimental`)
 
@@ -786,7 +786,7 @@ Each open issue has one priority and one `batch:` label on GitHub. Priorities: `
 | 3 | `batch:perf-ci` | #135, #105, #106 | Automatic checks are off until the browser tests are reliable | #135: owner go-ahead (asked to wait). #105, #106: timing on the owner's computer |
 | 4 | `batch:bike-visuals` | #127, #128 | Ready now; can run beside batches 1 to 3 | Nothing |
 | 5 | `batch:terrain-floor` | #132, #133, #134 | #132 and #133 are ready now | #134: `src/types/**` sign-off |
-| 6 | `batch:experimental-bike` | #130, #124, #136, #126 | Models are on `main`, switched off by default | #126: list of changes wanted |
+| 6 | `batch:experimental-bike` | #130, #124, #136, #126 | Models are on `main`, switched off by default | #126: dropped by the owner on 2027-01-01 |
 | 7 | `batch:contract-changes` | #91, #125, #131, #82 | One sign-off for the locked contracts covers all four | `src/types/**` sign-off |
 
 Parked: #90 (the owner wants it left alone; labels unchanged, no batch).
