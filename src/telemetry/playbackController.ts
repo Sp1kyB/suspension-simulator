@@ -140,6 +140,8 @@ function createEmptyCursor(): TelemetrySampleCursor {
     hboForce_N: 0,
     tyreForce_N: 0,
     rockerAngle_rad: 0,
+    wheelOmega_radps: 0,
+    tyreSlipRatio: 0,
     bottomOutActive: false,
     airborne: false,
   };
@@ -160,6 +162,8 @@ function copyCursor(src: Readonly<TelemetrySampleCursor>, dst: TelemetrySampleCu
   dst.hboForce_N = src.hboForce_N;
   dst.tyreForce_N = src.tyreForce_N;
   dst.rockerAngle_rad = src.rockerAngle_rad;
+  dst.wheelOmega_radps = src.wheelOmega_radps;
+  dst.tyreSlipRatio = src.tyreSlipRatio;
   dst.bottomOutActive = src.bottomOutActive;
   dst.airborne = src.airborne;
 }
@@ -189,6 +193,8 @@ function cloneSlab(src: TelemetrySlab): TelemetrySlab {
     hboForce_N: view(11),
     tyreForce_N: view(12),
     rockerAngle_rad: view(13),
+    wheelOmega_radps: view(14),
+    tyreSlipRatio: view(15),
   };
 }
 

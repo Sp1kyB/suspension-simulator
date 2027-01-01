@@ -19,7 +19,6 @@ export interface TrailScenarioMeta {
   readonly defaultSpeed_mps: number;
   readonly minSpeed_mps: number;
   readonly maxSpeed_mps: number;
-  readonly contactPatch_m: number;
 }
 
 export interface TerrainSample {
@@ -31,9 +30,18 @@ export interface TerrainSample {
   readonly externalG: number;
 }
 
+export interface PedallingConfig {
+  /** Mean crank torque applied by the rider [N*m] (#91) */
+  readonly meanCrankTorque_Nm: number;
+  /** Crank cadence [RPM] (#91) */
+  readonly cadence_rpm: number;
+}
+
 export interface TrailRunConfig {
   readonly scenarioId: TrailScenarioId;
   readonly riderSpeed_mps: number;
+  /** Optional pedalling torque/cadence input (#91) */
+  readonly pedalling?: PedallingConfig;
 }
 
 export interface LiveDropConfig {

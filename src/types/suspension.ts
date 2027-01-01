@@ -1,30 +1,7 @@
 /**
- * Frozen Suspension Domain Types & Branded SI Units (M1-02)
- * Source of Truth: implementation_plan.md §2.1, §2.5, §2.6, §2.9, §3.3
+ * Frozen Suspension Domain Types (M1-02, Stage 2 Overhaul Contracts)
+ * Source of Truth: implementation_plan.md §2.1, §2.5, §2.6, §2.9, §3.3; physics-overhaul.md
  */
-
-declare const __brand: unique symbol;
-
-export type Brand<T, B extends string> = T & { readonly [__brand]: B };
-
-// Branded SI & MTB Engineering Unit Types
-export type Meters = Brand<number, 'm'>;
-export type Millimeters = Brand<number, 'mm'>;
-export type Seconds = Brand<number, 's'>;
-export type MetersPerSecond = Brand<number, 'm/s'>;
-export type Kilograms = Brand<number, 'kg'>;
-export type Newtons = Brand<number, 'N'>;
-export type Pascals = Brand<number, 'Pa'>;
-export type Psi = Brand<number, 'psi'>;
-export type LbPerIn = Brand<number, 'lb/in'>;
-export type NewtonsPerMeter = Brand<number, 'N/m'>;
-export type NewtonSecondsPerMeter = Brand<number, 'N*s/m'>;
-export type Radians = Brand<number, 'rad'>;
-export type GForce = Brand<number, 'g'>;
-export type CubicCentimeters = Brand<number, 'cc'>;
-export type SquareMillimeters = Brand<number, 'mm^2'>;
-export type Percent = Brand<number, '%'>;
-export type Hertz = Brand<number, 'Hz'>;
 
 // Platform, Damper & Operating Mode Identifiers
 export type SuspensionPlatformId = 'fox38' | 'floatX2' | 'superDeluxeCoil';
@@ -36,6 +13,8 @@ export type ViewportMode = 'fullBike' | 'isolated';
 export type MechanicalRigMode = 'inFrame' | 'directBench';
 export type WheelSetupId = '29er' | 'mullet';
 export type HboPosition = 1 | 2 | 3 | 4 | 5;
+export type ClimbSwitchMode = 'open' | 'threshold';
+export type LinkageArchitectureId = 'horst4Bar' | 'enduro6Bar';
 
 export type VerificationTag = 'VERIFIED_OEM' | 'VERIFIED' | 'CALIBRATED_ESTIMATE';
 
@@ -106,8 +85,10 @@ export interface HboSpec {
   readonly onsetFraction: number;
   /** Active needle cup depth in meters (0.013 m for 65 mm stroke) */
   readonly activeLength_m: number;
-  /** Velocity-squared damping coefficients for Positions 1..5 [N*s/m] */
+  /** Linear damping coefficients for Positions 1..5 [N*s/m] (position-squared * velocity) */
   readonly coeffsByPosition_Ns_m: readonly [number, number, number, number, number];
+  /** Optional turbulent Bernoulli orifice coefficients for Positions 1..5 [N*s^2/m^2] (position-squared * v*|v|, Stage 2.5 #159) */
+  readonly turbulentCoeffsByPosition_Ns2_m2?: readonly [number, number, number, number, number];
   readonly verification: VerificationTag;
 }
 
@@ -201,6 +182,10 @@ export interface SuspensionTuningParams {
   readonly hsrClicksOut: number;
   /** 5-position Hydraulic Bottom Out dial (RS Super Deluxe RC2T only) */
   readonly hboPosition: HboPosition;
+  /** Threshold climb lever state (RS Super Deluxe Coil RC2T only; default 'open', T-12) */
+  readonly climbSwitch?: ClimbSwitchMode;
+  /** Rear linkage architecture (default 'horst4Bar', M7-03) */
+  readonly linkageId?: LinkageArchitectureId;
   /** Mechanical linkage coupling context (decoupled from 3D viewport mode) */
   readonly rigMode: MechanicalRigMode;
   /** Wheel-setup geometry baseline (default '29er' = 29"/29", 'mullet' = 29"/27.5" MX) */
