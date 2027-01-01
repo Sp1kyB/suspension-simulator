@@ -2,18 +2,16 @@
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
 ## [2027-01-01] Agent: Claude (Sonnet 5.6, edits by a Sonnet subagent) | Branch: `claude/project-thread-0tnpok`
-- **Completed:** `T-27` square ground mesh (`863063f`), version `2.2.3`, in PR #147.
+- **Completed:** square ground mesh change request and `T-27` (`863063f`), version `2.2.3`, PR #147; merged `main` (PR #148) and resolved this file's conflict.
 - **Key files:** `src/scene/TerrainFloor.tsx`, `tests/terrainFloor.test.tsx`, release records.
-- **Verification:** typecheck, lint, 574/574 unit tests, build and 14/14 browser tests pass locally.
-- **Gotchas:** this session cannot create GitHub Releases; `v2.2.3` belongs on the merge of PR #147.
-- **Next:** owner merges PR #147.
+- **Verification:** typecheck, lint, 574/574 unit tests, build and 14/14 browser tests passed before the merge, which brought in documents only.
+- **Gotchas:** squares chosen over triangles; this session cannot create GitHub Releases; `v2.2.3` belongs on the merge of PR #147.
+- **Next:** owner squash merges PR #147.
 
-## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-0tnpok`
-- **Completed:** change request for a square ground mesh (owner request). Documents only, no code.
-- **Key files:** `docs/plan/Plan.md`, `docs/plan/full-bike-rider-terrain.md` §6, `docs/DECISIONS_AND_RISKS.md` (ADR-P13), `agent/TASKS.md`, `CHANGELOG.md`.
-- **Verification:** documentation only.
-- **Gotchas:** squares were chosen over triangles (the owner allowed either). Local two-agent handoff files are not present in this cloud session.
-- **Next:** `T-27` is ready to build.
+## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-96ivnx`
+- **Completed:** recorded the owner's decisions; added `docs/plan/physics-overhaul.md`. Documents only, no tests run.
+- **Gotchas:** contract changes are signed off, physics code waits until the owner reads the plan. `#135` belongs to another thread. PR #147 takes `T-27` and ADR-P13.
+- **Next:** `T-09`, `T-13`, `M7-03` (after one contracts PR), `T-06`, `T-21`, `T-24`, `T-25`.
 
 ## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-72154q`
 - **Completed:** set up the two-agent local handoff files at the owner's request (`AGENTS.md` §8); created `Claudehandoff.md` and `Geminihandoff.md` in the main checkout with all 65 past entries from Git history.

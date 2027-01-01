@@ -226,6 +226,8 @@ To decide: recalibrate the HBO constants, or leave them until travel on the full
 
 Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-13`.
 
+**2027-01-01:** the owner deferred this to the [physics overhaul](../plan/physics-overhaul.md).
+
 - **Sources / Evidence:** `CL-052` (`FIX-14`) · Static audit
 - **Affected Files:** `src/types/suspension.ts`
 - **Problem & Details:** Branded SI unit types are declared in `src/types/suspension.ts` but never applied outside `src/types`; public contracts pass plain `number`s.
@@ -612,6 +614,8 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 ### PHY-13: Rear shock fastest compression is about twice real ride data
 
 **Priority / Status / Target:** `P3` / `[ ]` / [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114)
+
+**2027-01-01:** the owner deferred this to the [physics overhaul](../plan/physics-overhaul.md).
 
 - **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
 - **Affected Files:** Not yet known
