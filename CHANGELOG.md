@@ -10,6 +10,12 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
+### Decisions (2027-01-01)
+
+- Added the [physics overhaul plan](./docs/plan/physics-overhaul.md) with its audit trail; [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114) move into it.
+- Recorded the owner's sign-off for the `src/types/**` changes and for Gates 1 to 3. Dropped `M7-02`, `T-15`, `T-16`, `T-18`, `T-19`, `T-22` and `T-23`.
+- Pull requests are now squash merged, and the issue solver reports in chat instead of commenting on GitHub.
+
 ### Planned
 
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPMENT-PLAN.md#5-post-mvp-extensions) (archived):
