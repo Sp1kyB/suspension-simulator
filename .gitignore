@@ -52,6 +52,11 @@ assets-raw/
 # Bundled physics for the audit check scripts
 docs/audits/physics-review-scripts/phys.mjs
 
+# Local two-agent handoff files and per-agent worktrees (AGENTS.md section 8)
+Claudehandoff.md
+Geminihandoff.md
+.worktrees/
+
 # Python bytecode
 __pycache__/
 *.pyc
