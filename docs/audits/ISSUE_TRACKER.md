@@ -2,12 +2,25 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-108 issues: 4 open, 104 closed as of 2026-12-31. This tracker is for bugs; features and other work are in the local task list, and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md).
+122 issues: 16 open, 106 closed as of 2027-01-01. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
 
 ## Master Summary Table
 
 | ID | Issue | Priority | Status | Title | Commit |
 | :--- | :---: | :---: | :---: | :--- | :---: |
+| AUD-158 | [#158](https://github.com/Sp1kyB/suspension-simulator/issues/158) | `P0` | `[ ]` | Loaded front-fork Stribeck regularization escapes substepping (RK4 unstable) and erases stiction (`N-01`, `F-02`) |  |
+| AUD-159 | [#159](https://github.com/Sp1kyB/suspension-simulator/issues/159) | `P0` | `[ ]` | Super Deluxe Coil HBO Pos 5 is RK4-unstable at `8 kHz` and uses linear `v` instead of turbulent `v\|v\|` (`N-02`, `F-03`) |  |
+| AUD-160 | [#160](https://github.com/Sp1kyB/suspension-simulator/issues/160) | `P1` | `[ ]` | Fox 38 bushing overhang (`0.36 - stroke_m`) models an inverted USD fork instead of lower-casting bushings (`F-01`) |  |
+| AUD-161 | [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161) | `P1` | `[ ]` | Rear-delayed global `externalG` injects spurious `±6.26°` pitch swings on `bermsGOuts` (`F-05`) |  |
+| AUD-162 | [#162](https://github.com/Sp1kyB/suspension-simulator/issues/162) | `P1` | `[ ]` | Super Deluxe Coil damper shaft diameter is `10.0 mm` vs. OEM `12.7 mm` (`1/2"`), understating gas force `38%` |  |
+| AUD-163 | [#163](https://github.com/Sp1kyB/suspension-simulator/issues/163) | `P1` | `[ ]` | Float X2 HSR click curve has dead open half (`p = 5.267`, clicks `6–8` out flat at `1030 N·s/m`) (`F-10`) |  |
+| AUD-164 | [#164](https://github.com/Sp1kyB/suspension-simulator/issues/164) | `P2` | `[ ]` | Float X2 LSC/LSR click range (`16`) conflicts with RideFox 2021–2024 manuals (`16–18` clicks out) |  |
+| AUD-165 | [#165](https://github.com/Sp1kyB/suspension-simulator/issues/165) | `P2` | `[ ]` | Obsolete `AIR_STROKE_CLAMP_FRACTION` (`0.992`) creates a `1,559 N` bottom-out stiffness cliff on Float X2 (`F-09`) |  |
+| AUD-166 | [#166](https://github.com/Sp1kyB/suspension-simulator/issues/166) | `P2` | `[ ]` | `500 Hz` slab aliasing in `computeKpis.ts` misses sub-millisecond bottom-out pulses and peaks (`N-05`) |  |
+| AUD-167 | [#167](https://github.com/Sp1kyB/suspension-simulator/issues/167) | `P2` | `[ ]` | `LiveDyno` leaves `shaftVel_mps` nonzero when stroke is clamped at `[0.001, 0.995] * S_max` |  |
+| AUD-168 | [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168) | `P2` | `[ ]` | 6-DOF fidelity gaps: missing horizontal step impact (`F-06`), `+24%` fork unsprung KE (`F-07`), fixed HTA (`F-08`) |  |
+| AUD-169 | [#169](https://github.com/Sp1kyB/suspension-simulator/issues/169) | `P3` | `[ ]` | Stale `[VERIFIED]`/`VERIFIED_OEM` tags and contradicted spec/decision tables across docs and constants |  |
+| GH-155 | [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) | `P3` | `[ ]` | 3D view controls overlap the rig coupling buttons at `1280` and `1440 px` wide |  |
 | GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
@@ -784,7 +797,7 @@ Owner-approved Option A: retuned split LSR/HSR rebound envelopes across all 4 da
 
 ## Batches
 
-**Ownership since 2026-12-31:** Claude took the 3D scene work (`#124`, `#130`, `#136`, resolved in `2b54da5`) and Gemini took physics and browser tests (`#135`, `#138`, `#104`, `#90`, released in `2.2.1`). Still open: `#91`, `#103`, `#114`.
+**Ownership since 2026-12-31:** Claude took the 3D scene work (`#124`, `#130`, `#136`, resolved in `2b54da5`) and Gemini took physics and browser tests (`#135`, `#138`, `#104`, `#90`, released in `2.2.1`). Open as of 2027-01-01: `#91`, `#103`, `#114`, `#155`, and the `v2.2.6` physics audit batch `#158`–`#169` (**do not fix until owner decides `DEC-01`–`DEC-16`**).
 
 Each open issue has one priority and one `batch:` label on GitHub. Priorities: `P1` wrong or misleading simulation, `P2` should be done next, `P3` minor or waiting. `needs-signoff` waits for the owner; `blocked` waits for another issue, data or hardware.
 
@@ -823,3 +836,4 @@ Related, not duplicates: #125 and #131 both need wheel rotational inertia; #103 
 | 2026-12-31 | Versions split into finer numbers (see [VERSIONING.md](../VERSIONING.md)) | Sonnet 5.6 | |
 | 2026-12-31 | Cut redundant frames in Playwright browser tests and parallelized CI (#135, `T-14`); benchmarked `T-16` on owner's machine | Neon (Medium) | `75af837` |
 | 2026-12-31 | Merged `main` into PR #141; reopened #135 (CI e2e still red on the PR and on `main`, 3 of 13 tests) | Haiku 5.5 (Medium) | |
+| 2027-01-01 | `v2.2.6` physics, maths & data provenance audit ([physics-review-v2.2.6.md](./physics-review-v2.2.6.md)); archived superseded `v1.1.0` review; logged `#158`–`#169`, added missing `#155`, updated `#91`/`#103`/`#114` and header counts (`122` total: `16` open, `106` closed). **Code untouched.** | Helium (Medium) | |

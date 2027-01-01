@@ -16,6 +16,10 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Documentation
 
+- **Comprehensive physics, maths & data provenance audit (`v2.2.6`, read-only):** Added [docs/audits/physics-review-v2.2.6.md](./docs/audits/physics-review-v2.2.6.md) covering implemented equations, RK4 stability eigenvalues, OEM manual checks (FOX 38, Float X2, RockShox Super Deluxe Coil RC2T), literature benchmarking, prior-audit reconciliation, and a 16-item decision queue (`DEC-01`–`DEC-16`). No physics code, tests, or constants were modified.
+- **Archived superseded `v1.1.0` physics review:** Moved `docs/audits/physics-review-v1.1.0.md` to [docs/archive/physics-review-v1.1.0.md](./docs/archive/physics-review-v1.1.0.md) with a `SUPERSEDED` banner; updated links in `docs/audits/README.md`, `docs/archive/README.md`, and `docs/plan/full-bike-rider-terrain.md`.
+- **Dual-synced GitHub Issues & `ISSUE_TRACKER.md`:** Opened 12 audit bug issues ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)–[#169](https://github.com/Sp1kyB/suspension-simulator/issues/169)) covering critical RK4 instabilities (`N-01`, `N-02`), formulation bugs (`F-01`–`F-03`, `F-05`–`F-10`, `N-05`, `LiveDyno`), OEM data mismatches (`12.7 mm` coil shaft, `≥ 18` Float X2 clicks), and stale `[VERIFIED]`/`VERIFIED_OEM` doc tags. Updated open issues [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91), [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103), and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114), added missing [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) to `ISSUE_TRACKER.md`, and updated tracker counts (`122 issues: 16 open, 106 closed`).
+
 - Corrected the single-end square-edge shaft speeds in the implementation plan to match the tests (`2.7–5.3 m/s` fork, `1.3–2.5 m/s` shock).
 
 - Recorded two owner decisions (2027-01-01): the 3D bike model fine-tuning ([#126](https://github.com/Sp1kyB/suspension-simulator/issues/126), `T-20`) is dropped, and the physics overhaul waits.
