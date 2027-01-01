@@ -25,13 +25,14 @@ const STEP_M = 0.002;
 /** Samples this close to a straight line are not given their own slice of the drawn mesh. */
 const TOLERANCE_M = 0.0004;
 const MAX_SLICE_M = 0.5;
-const CROSS_LINE_SPACING_M = 0.25;
-const LINE_EVERY = Math.round(CROSS_LINE_SPACING_M / STEP_M);
-const LANE_SPACING_M = 0.5;
-/** Longitudinal grid lines, both edges and the wheel track included. */
-const LANES = (2 * HALF_WIDTH_M) / LANE_SPACING_M + 1;
-/** A cross line is drawn lane by lane: software WebGL drops a whole line that passes behind the camera. */
-const CROSS_VERTICES = (LANES - 1) * 2;
+/**
+ * Side of the square grid cells [m], by rider speed. A 60 Hz display shows the ground moving
+ * speed / 60 per frame; past half a cell the cross lines seem to jump back and forth, so this keeps
+ * each step within a quarter of a cell.
+ */
+function cellSizeFor(speed_mps: number): number {
+  return speed_mps <= 3.75 ? 0.25 : speed_mps <= 7.5 ? 0.5 : 1;
+}
 /** Keeps grid lines clear of the surface they lie on [m]. */
 const LINE_LIFT_M = 0.002;
 const CAMERA_AVERAGE_M = 2;
@@ -111,6 +112,11 @@ export function createTerrainFloor(): TerrainFloorHandle {
   group.add(surface, crossLines, laneLines);
 
   let key = '';
+  let cell_m = cellSizeFor(0);
+  /** Longitudinal grid lines, both edges and the wheel track included. */
+  let lanes = 0;
+  /** A cross line is drawn lane by lane: software WebGL drops a whole line that passes behind the camera. */
+  let crossVertices = 0;
   /** Distance along the course of each drawn slice. */
   let sliceX = new Float64Array(2);
   /** Running sum of the profile heights, for the camera's moving average. */
@@ -121,6 +127,10 @@ export function createTerrainFloor(): TerrainFloorHandle {
     const length_m = v * TRAIL_SCENARIOS[scenarioId].duration_s;
     const count = Math.ceil((BEHIND_M + length_m + AHEAD_M) / STEP_M) + 1;
     const frontX_m = getFrontAxleX_m(wheelSetup);
+    cell_m = cellSizeFor(v);
+    const lineEvery = Math.round(cell_m / STEP_M);
+    lanes = (2 * HALF_WIDTH_M) / cell_m + 1;
+    crossVertices = (lanes - 1) * 2;
 
     const heights = new Float64Array(count);
     const sample = { elevation_m: 0, velocity_mps: 0, externalG: 0 };
@@ -136,8 +146,8 @@ export function createTerrainFloor(): TerrainFloorHandle {
     const positions = new Float32Array(kept.length * 6);
     const uvs = new Float32Array(kept.length * 4);
     const indices = new Uint32Array((kept.length - 1) * 6);
-    const lanePositions = new Float32Array(kept.length * LANES * 3);
-    const laneIndices = new Uint32Array((kept.length - 1) * LANES * 2);
+    const lanePositions = new Float32Array(kept.length * lanes * 3);
+    const laneIndices = new Uint32Array((kept.length - 1) * lanes * 2);
     sliceX = new Float64Array(kept.length);
     kept.forEach((i, j) => {
       const x = frontX_m - BEHIND_M + i * STEP_M;
@@ -146,26 +156,26 @@ export function createTerrainFloor(): TerrainFloorHandle {
       positions.set([x, y, -HALF_WIDTH_M, x, y, HALF_WIDTH_M], j * 6);
       const u = (i * STEP_M) / GROUND_TILE_M;
       uvs.set([u, 0, u, 1], j * 4);
-      for (let k = 0; k < LANES; k++) {
-        lanePositions.set([x, y + LINE_LIFT_M, -HALF_WIDTH_M + k * LANE_SPACING_M], (j * LANES + k) * 3);
+      for (let k = 0; k < lanes; k++) {
+        lanePositions.set([x, y + LINE_LIFT_M, -HALF_WIDTH_M + k * cell_m], (j * lanes + k) * 3);
       }
       if (j < kept.length - 1) {
         const a = j * 2;
         // Wound to face up
         indices.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], j * 6);
-        for (let k = 0; k < LANES; k++) {
-          const b = j * LANES + k;
-          laneIndices.set([b, b + LANES], (j * LANES + k) * 2);
+        for (let k = 0; k < lanes; k++) {
+          const b = j * lanes + k;
+          laneIndices.set([b, b + lanes], (j * lanes + k) * 2);
         }
       }
     });
     const linePositions: number[] = [];
-    for (let i = 0; i < count; i += LINE_EVERY) {
+    for (let i = 0; i < count; i += lineEvery) {
       const x = frontX_m - BEHIND_M + i * STEP_M;
       const y = heights[i]! + LINE_LIFT_M;
-      for (let k = 0; k < LANES - 1; k++) {
-        const z = -HALF_WIDTH_M + k * LANE_SPACING_M;
-        linePositions.push(x, y, z, x, y, z + LANE_SPACING_M);
+      for (let k = 0; k < lanes - 1; k++) {
+        const z = -HALF_WIDTH_M + k * cell_m;
+        linePositions.push(x, y, z, x, y, z + cell_m);
       }
     }
 
@@ -215,12 +225,12 @@ export function createTerrainFloor(): TerrainFloorHandle {
     const last = sliceAt(d_m + DRAWN_AHEAD_M);
     surface.geometry.setDrawRange(first * 6, (last - first + 1) * 6);
     const lineAt = (d: number) =>
-      Math.max(0, Math.round((d + BEHIND_M) / CROSS_LINE_SPACING_M));
+      Math.max(0, Math.round((d + BEHIND_M) / cell_m));
     const firstLine = lineAt(d_m - DRAWN_BEHIND_M);
-    laneLines.geometry.setDrawRange(first * LANES * 2, (last - first + 1) * LANES * 2);
+    laneLines.geometry.setDrawRange(first * lanes * 2, (last - first + 1) * lanes * 2);
     crossLines.geometry.setDrawRange(
-      firstLine * CROSS_VERTICES,
-      (lineAt(d_m + DRAWN_AHEAD_M) - firstLine) * CROSS_VERTICES,
+      firstLine * crossVertices,
+      (lineAt(d_m + DRAWN_AHEAD_M) - firstLine) * crossVertices,
     );
   };
 

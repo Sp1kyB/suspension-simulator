@@ -2,7 +2,7 @@
 
 > **A browser-based, deterministic physics simulator for mountain bike suspension dynamics—built with React 19, Three.js (`@react-three/fiber`), Web Workers, and HTML5 Canvas 2D (`uPlot`).**
 
-**Current Status:** `v2.1.5 — Coil Spring Fix; Experimental Models on Their Own Branch. Verification gates are not yet formally signed off; see [Verification Status](#verification-status).`
+**Current Status:** `v2.1.5 — Coil Spring Fix; Experimental Models on Their Own Branch. Gates 1 to 3 are signed off; see [Verification Status](#verification-status).`
 
 ---
 
@@ -10,7 +10,7 @@
 
 Mountain bike suspension tuning is deeply non-linear and coupled: adding volume tokens ramps up end-stroke progression without ruining small-bump compliance; closing low-speed rebound (LSR) causes **packing down** across stutter bumps; opening rebound too far causes **pogoing** after drops; and low- vs. high-speed compression (LSC vs. HSC) govern completely different shaft velocity regimes (berm G-outs vs. square-edge root hits).
 
-This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–8,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and a **procedural 3D component & articulated 4-bar bike viewport** designed to render at `60 fps` with no React commits during playback (real-GPU frame rate is not yet verified).
+This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–8,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and a **procedural 3D component & articulated 4-bar bike viewport** designed to render at `60 fps` with no React commits during playback.
 
 ---
 
@@ -88,15 +88,15 @@ npm run build    # Typecheck (tsc --noEmit) and build production bundle
 
 What is verified today, and what is not:
 
-- **`npm test`:** `520` Vitest tests in `34` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; a formal Gate 1 pass is not yet recorded.
+- **`npm test`:** `520` Vitest tests in `34` files pass. This suite covers Gate 1 (stability and convergence, `tests/physics/stabilityAndConvergence.test.ts`) and the physics, kinematics, and UI test files. Gate 1 coverage is in place; the owner signed off Gates 1 to 3 on 2027-01-01.
 - **`npm run test:e2e`:** `8` Playwright smoke tests pass under headless software WebGL. They assert average main-thread JS time below `4 ms` per frame; measured about `1–2 ms`.
 - **Gate 4 (full bike):** every item is tested and met except the solve time below.
 - **Trail solve time:** the Gate 4 target is under `100 ms` for a `12 s` full-bike run. On the 4-core test machine a warm run now takes about `85 ms` (air shock) or `78 ms` (coil) in Node, but the first run after loading takes about `145 ms` with the air shock. Not yet measured on real hardware.
-- **Not verified:** `60 fps` on real GPU hardware, GC pause behaviour, and the Gate 2 DevTools profile.
-- **Gate 3 (golden feel and kinematics):** the Gate 3 test files are part of the Vitest suite, but Gates 1–3 are not declared passed.
+- **Real hardware:** the owner reports Full Bike view runs fine on their graphics card (2027-01-01). GC pauses and a DevTools profile are not recorded.
+- **Gates 1 to 3:** signed off by the owner on 2027-01-01.
 - **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`) but it is currently disabled, so pull requests get no automatic checks. Run the checks above locally.
 
-Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Bugs are tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues) and other remaining work in [agent/TASKS.md](./agent/TASKS.md).
+Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Bugs are tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues) and other remaining work is kept in a local task list ([AGENTS.md](./AGENTS.md) §8).
 
 ---
 

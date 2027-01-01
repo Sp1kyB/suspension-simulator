@@ -2,12 +2,13 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-108 issues: 4 open, 104 closed as of 2026-12-31. This tracker is for bugs; features and other work are in the [actions list](../../agent/TASKS.md), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md).
+108 issues: 4 open, 104 closed as of 2026-12-31. This tracker is for bugs; features and other work are in the local task list, and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md).
 
 ## Master Summary Table
 
 | ID | Issue | Priority | Status | Title | Commit |
 | :--- | :---: | :---: | :---: | :--- | :---: |
+| GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
 | GH-138 | [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) | `P1` | `[x]` | Rebound physics seem off, too much bounce | `6fe4164` |
@@ -31,7 +32,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[x]` | Check Full Bike frame rate on a real graphics card | moved to `T-15` |
 | GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[ ]` | Browser tests time out on slow CI runners; Live Dyno still fails on some runs after `adee1da` |  |
 | GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[x]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg | `2b54da5` |
-| GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | moved to `T-20` |
+| GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | dropped by the owner (`T-20`) |
 | GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[x]` | Lower the saddle on the bike model | moved to `T-04` |
 | GH-133 | [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133) | `P3` | `[x]` | Add a toggle for realistic ground | moved to `T-05` |
 | ISS-001 | [#10](https://github.com/Sp1kyB/suspension-simulator/issues/10) | `P0` | `[x]` | ISS-001: `SpringCurveChart` & `DamperDynoChart` go permanently blank on platform switch | `090f288` |
@@ -224,7 +225,9 @@ To decide: recalibrate the HBO constants, or leave them until travel on the full
 
 **Priority / Status / Target:** `P3` / `[x]` / [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-13`.
+Not a bug: moved to the local task list as `T-13`.
+
+**2027-01-01:** the owner deferred this to the [physics overhaul](../plan/physics-overhaul.md).
 
 - **Sources / Evidence:** `CL-052` (`FIX-14`) · Static audit
 - **Affected Files:** `src/types/suspension.ts`
@@ -263,7 +266,7 @@ Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-13`.
 
 **Priority / Status / Target:** `P3` / `[x]` / [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-16`.
+Not a bug: moved to the local task list as `T-16`.
 
 Milestone 6 Gate 4 item 8 (`docs/plan/full-bike-rider-terrain.md`) asks for a 12 s trail solve under 100 ms in the worker.
 
@@ -277,7 +280,7 @@ Measured on the owner's machine (Node `v26.14.0`, `fix/perf-ci-batch`): `fox38 +
 
 **Priority / Status / Target:** `P3` / `[x]` / [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-15`.
+Not a bug: moved to the local task list as `T-15`.
 
 The terrain floor and rider figure added in Milestone 6 (#101) have only been checked with software WebGL, where frame time matches the previous release after the floor mesh was simplified.
 
@@ -613,6 +616,8 @@ To do: run Trail Run in Full Bike view on real hardware and confirm it holds 60 
 
 **Priority / Status / Target:** `P3` / `[ ]` / [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114)
 
+**2027-01-01:** the owner deferred this to the [physics overhaul](../plan/physics-overhaul.md).
+
 - **Sources / Evidence:** [Real ride data review](./telemetry-review-v2.1.1.md).
 - **Affected Files:** Not yet known
 - **Problem & Details:** The simulated Float X2 reaches `2042 mm/s` compression at p99.9, against `1053–1170` in the one real dataset.
@@ -632,7 +637,7 @@ From reading the code: the rider figure puts the feet at fixed spindle positions
 
 **Priority / Status / Target:** `P3` / `[x]` / [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-10`.
+Not a bug: moved to the local task list as `T-10`.
 
 **Applies to:** `main`
 
@@ -651,7 +656,7 @@ Adding this is new simulated behaviour and is likely to need new fields in the l
 
 **Priority / Status / Target:** `P3` / `[x]` / [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-20`.
+Not a bug: dropped by the owner on 2027-01-01 (was `T-20`).
 
 **Applies to:** the experimental models, switched off by default (label `experimental`)
 
@@ -661,7 +666,7 @@ Owner request: model fine tuning. Logged as visual tuning of the experimental 3D
 
 **Priority / Status / Target:** `P2` / `[x]` / [#127](https://github.com/Sp1kyB/suspension-simulator/issues/127)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-01`.
+Not a bug: moved to the local task list as `T-01`.
 
 **Applies to:** the default and experimental models
 
@@ -677,7 +682,7 @@ Current state: the Fox 38 and Float X2 rigs (procedural and CAD) draw an O-ring 
 
 **Priority / Status / Target:** `P3` / `[x]` / [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-04`.
+Not a bug: moved to the local task list as `T-04`.
 
 **Applies to:** the default and experimental models
 
@@ -699,7 +704,7 @@ From reading the code: `CapraBike` is never given the wheel setup, and the CAD m
 
 **Priority / Status / Target:** `P3` / `[x]` / [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-11`.
+Not a bug: moved to the local task list as `T-11`.
 
 **Applies to:** `main`
 
@@ -713,7 +718,7 @@ New sizes are likely to need changes to the locked `src/types/**` contracts, whi
 
 **Priority / Status / Target:** `P2` / `[x]` / [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-02`.
+Not a bug: moved to the local task list as `T-02`.
 
 **Applies to:** `main`
 
@@ -725,7 +730,7 @@ Today `src/scene/TerrainFloor.tsx` draws a dark surface with a cross line every 
 
 **Priority / Status / Target:** `P3` / `[x]` / [#133](https://github.com/Sp1kyB/suspension-simulator/issues/133)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-05`.
+Not a bug: moved to the local task list as `T-05`.
 
 **Applies to:** `main`
 
@@ -735,13 +740,19 @@ Owner request: a toggle for a realistic ground option, alongside the plain floor
 
 **Priority / Status / Target:** `P2` / `[x]` / [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134)
 
-Not a bug: moved to the [actions list](../../agent/TASKS.md) as `T-09`.
+Not a bug: moved to the local task list as `T-09`.
 
 **Applies to:** `main`
 
 Owner request: more terrain options, such as proper 3D bumps, rocks, more preset trail runs and jump lines.
 
 Today there are five presets (braking bumps, square-edge hits, big drop, berms and G-outs, mixed enduro), each a single height profile along the course. New presets need new `TrailScenarioId` values in the locked `src/types/**` contracts, which needs owner sign-off.
+
+### GH-152: Full Bike floor grid shimmers at speed
+
+**Priority / Status / Target:** `P2` / `[x]` / [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) · Resolved in `0a8b00f`
+
+Cross lines `0.25 m` apart alias against the display rate: at `7.5 m/s` on 60 Hz the floor moves half a cell per frame. A 30 fps recording moves one whole cell, so it does not show the fault. Fix: square cells sized by rider speed (ADR-P14). Regression test in `tests/terrainFloor.test.tsx`.
 
 ### GH-135: Browser tests time out on slow CI runners (Live Dyno, Live Drop)
 
@@ -782,7 +793,7 @@ Each open issue has one priority and one `batch:` label on GitHub. Priorities: `
 | 3 | `batch:perf-ci` | #135, #105, #106 | Automatic checks are off until the browser tests are reliable | #135: owner go-ahead (asked to wait). #105, #106: timing on the owner's computer |
 | 4 | `batch:bike-visuals` | #127, #128 | Ready now; can run beside batches 1 to 3 | Nothing |
 | 5 | `batch:terrain-floor` | #132, #133, #134 | #132 and #133 are ready now | #134: `src/types/**` sign-off |
-| 6 | `batch:experimental-bike` | #130, #124, #136, #126 | Models are on `main`, switched off by default | #126: list of changes wanted |
+| 6 | `batch:experimental-bike` | #130, #124, #136, #126 | Models are on `main`, switched off by default | #126: dropped by the owner on 2027-01-01 |
 | 7 | `batch:contract-changes` | #91, #125, #131, #82 | One sign-off for the locked contracts covers all four | `src/types/**` sign-off |
 
 Parked: #90 (the owner wants it left alone; labels unchanged, no batch).

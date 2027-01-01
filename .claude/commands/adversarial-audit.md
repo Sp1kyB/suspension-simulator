@@ -5,6 +5,8 @@ description: Conduct a read-only 6-domain adversarial audit of the repo using 3 
 Act as a Principal Systems Engineer and Technical Auditor. Conduct a **comprehensive, adversarial, read-only audit** of this repository against its specifications.
 **Recommended Lead:** `opus` *(Gemini `Carbon`)* at `High` effort. Extra focus/notes: `$ARGUMENTS`
 
+**Local handoff files (`AGENTS.md` §8):** read `Geminihandoff.md` in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`) so that work Gemini marks `[~]` is reported as in progress, not as a defect. The audit writes nothing. If the file does not exist, say so and carry on.
+
 **Hard Constraints:**
 - **Read-Only:** Do **NOT** edit source files, tests, docs, or Git history.
 - **No Rubber-Stamping:** Assume subtle bugs, spec drift, performance shortcuts, or weakened test assertions exist until verified.

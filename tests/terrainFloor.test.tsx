@@ -99,6 +99,21 @@ describe('TerrainFloor', () => {
   const trail = { scenarioId: 'squareEdgeHits' as const, riderSpeed_mps: 7.5 };
   const context = { trail, wheelSetup: '29er' as const };
 
+  it('widens the square cells with speed, so a 60 Hz frame never moves the grid half a cell', () => {
+    const floor = createTerrainFloor();
+    for (const [speed, cell] of [[2, 0.25], [3.75, 0.25], [4, 0.5], [7.5, 0.5], [8, 1], [15, 1]] as const) {
+      floor.update({ ...context, trail: { ...trail, riderSpeed_mps: speed } }, 1);
+      const cross = floor.crossLines.geometry.getAttribute('position');
+      const perLine = (8 / cell) * 2;
+      expect(cross.getX(perLine) - cross.getX(0)).toBeCloseTo(cell, 5);
+      expect(cross.getZ(1) - cross.getZ(0)).toBeCloseTo(cell, 6);
+      const lanes = floor.laneLines.geometry.getAttribute('position');
+      expect(lanes.getZ(1) - lanes.getZ(0)).toBeCloseTo(cell, 6);
+      expect(speed / 60 / cell).toBeLessThanOrEqual(0.2500001);
+    }
+    floor.dispose();
+  });
+
   it('grids the floor both ways, with the longitudinal lines following the profile (T-02)', () => {
     const floor = createTerrainFloor();
     // 9 s into mixedEnduro is the drop lip, so the drawn stretch has real height in it
@@ -123,6 +138,7 @@ describe('TerrainFloor', () => {
       const y = (pos.getY(a) + pos.getY(b)) / 2;
       worst = Math.max(worst, Math.abs(y - floorHeightAt(floor.surface, x) - 0.002));
     }
+    // 0.5 m apart at 7.5 m/s: both edges and the wheel track (z = 0) included
     expect([...lanesZ].sort((p, q) => p - q)).toEqual(Array.from({ length: 17 }, (_, k) => -4 + k / 2));
     expect(worst).toBeLessThan(0.0005);
     expect(maxY - minY).toBeGreaterThan(0.03);
@@ -130,9 +146,12 @@ describe('TerrainFloor', () => {
     const cross = floor.crossLines.geometry.getAttribute('position');
     // 16 pieces per cross line: one 8 m piece reaching behind the camera is not drawn in software WebGL
     for (let v = 0; v < 32; v += 2) {
+      expect(cross.getZ(v)).toBeCloseTo(-4 + v / 4, 6);
+      expect(cross.getX(v)).toBe(cross.getX(0));
       expect(cross.getZ(v + 1) - cross.getZ(v)).toBeCloseTo(0.5, 6);
     }
-    expect(cross.getX(32) - cross.getX(0)).toBeCloseTo(0.25, 5);
+    // Square cells in plan view: cross lines are as far apart as the lanes
+    expect(cross.getX(32) - cross.getX(0)).toBeCloseTo(0.5, 5);
     expect(floor.crossLines.geometry.drawRange.count).toBeGreaterThan(100);
     floor.dispose();
   });

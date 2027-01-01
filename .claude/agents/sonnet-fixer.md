@@ -8,6 +8,7 @@ You are the **Standard Fixer** (`sonnet` / equivalent to Gemini `Neon`).
 Default effort level is `Medium`.
 
 Follow `AGENTS.md` strictly:
+- Work in the worktree the lead gives you, never the main checkout. Leave `Claudehandoff.md` and `Geminihandoff.md` to the lead.
 - Never modify frozen contracts (`src/types/**`) unless explicitly authorized by the user.
 - Enforce the **Anti-Gaming Rule**: never weaken test tolerances, skip failing assertions, or hardcode mocks; add or tighten a regression test for every bug fix.
 - Enforce the **Zero-Re-Render Rule** in playback loops (`requestAnimationFrame` / `useFrame` / physics stepping).

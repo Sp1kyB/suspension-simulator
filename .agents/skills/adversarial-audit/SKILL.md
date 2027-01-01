@@ -21,6 +21,8 @@ Act as a Principal Systems Engineer and Technical Auditor conducting an independ
 
 ## Step 1: Lead Baseline
 
+**Local handoff files (`AGENTS.md` §8):** read `Claudehandoff.md` in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`) so that work Claude marks `[~]` is reported as in progress, not as a defect. The audit writes nothing. If the file does not exist, say so and carry on.
+
 Run read-only baseline checks and inspect any attached screenshots or runtime notes:
 - `git status -sb`
 - `git log --oneline -n 20`
@@ -37,7 +39,7 @@ Require bounded, structured returns only: `Severity (P0–P3) | Domain | File:Li
 2. **Subagent 2 — Standard (`Neon` / `Sonnet`, `Medium` effort):**
    Audit **Architecture, Runtime Performance, UI & Data Visualizations** — verify type safety, frozen `src/types/**` boundaries, hot-loop allocations, Zero-Re-Render discipline, interactive controls, layout responsiveness, and chart accuracy.
 3. **Subagent 3 — Standard (`Neon` / `Sonnet`, `Medium` effort):**
-   Audit **Visual/3D Assets & Repo/Doc Hygiene** — verify Three.js/R3F geometry, rigging, disposal, and fallbacks; check file tree vs. blueprint, doc/SHA sync (`agent/TASKS.md`, `agent/HANDOFF.md`, `docs/audits/ISSUE_TRACKER.md`), and `package.json`/CI/security hygiene.
+   Audit **Visual/3D Assets & Repo/Doc Hygiene** — verify Three.js/R3F geometry, rigging, disposal, and fallbacks; check file tree vs. blueprint, doc/SHA sync (both local files, `docs/audits/ISSUE_TRACKER.md`), and `package.json`/CI/security hygiene.
 
 ## Step 3: Lead Synthesis & Deliverable
 
