@@ -1,5 +1,9 @@
 # Suspension simulator: physics and maths review
 
+> [!WARNING]
+> **SUPERSEDED (2027-01-01):** This `v1.1.0` (`v1.0.13` split tag, commit `8c960b7`) audit is kept for historical reference only. It has been superseded by [**Physics, Mathematics & Data Provenance Review (`v2.2.6`)**](../audits/physics-review-v2.2.6.md).
+> Many findings here were fixed in `v2.0.0`–`v2.2.1` (full-bike solver, sprung rider, rigid-wheel terrain, air exponent, gas force, bushing cantilever), while independent recheck revealed new critical RK4 instabilities (`N-01`, `N-02`), formulation bugs (`F-01`–`F-05`), and OEM data errors (Super Deluxe Coil shaft Ø `12.7 mm` vs. `10.0 mm`, Float X2 click range `≥ 18` vs. `16`). Do **not** use this document as an active calibration baseline.
+
 Dec 30, 2026 · `v1.1.0` (commit `8c960b7`) · Findings are tracked in GitHub Issues; statuses live there, not here.
 
 ## Verdict
