@@ -156,7 +156,7 @@ const FRAME_GEOMETRY_29ER_PRIMARY: HorstLinkPrimaryGeometry = {
   pRockerFrame: SHARED_P_RF,
   pShockLower: SHARED_P_SL,
   pHorst0: SHARED_P_HORST0,
-  pAxle0: { x: -440.0, y: 28.0 }, // [VERIFIED OEM] 440 mm CS, 28 mm BB drop
+  pAxle0: { x: -440.0, y: 28.0 }, // [CALIBRATED ESTIMATE] 440 mm CS, 28 mm BB drop (#90)
   pRockerSeatstay0: SHARED_P_RSS0,
   pShockUpper0: SHARED_P_SU0,
   rearWheelRadius_mm: 372.0,
@@ -165,7 +165,7 @@ const FRAME_GEOMETRY_29ER_PRIMARY: HorstLinkPrimaryGeometry = {
   bbHeight_mm: 344.0,
   rockerAngleMin_rad: -1.02,
   rockerAngleMax_rad: 0.0,
-  axleOffsetTag: 'VERIFIED_OEM',
+  axleOffsetTag: 'CALIBRATED_ESTIMATE',
 };
 
 const FRAME_GEOMETRY_MULLET_PRIMARY: HorstLinkPrimaryGeometry = {

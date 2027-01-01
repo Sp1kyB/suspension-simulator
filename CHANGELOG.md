@@ -16,6 +16,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Documentation
 
+- **Physics overhaul plan & docs/tag hygiene (`#169`, `T-31`):** Lifted the overhaul hold in `docs/plan/physics-overhaul.md` with `DEC-01`–`DEC-16` locked (all Option A) and added the 7-PR execution plan (Stage 2.5 structural/RK4 fixes ahead of calibration). Fixed stale/contradicted tables in `docs/DECISIONS_AND_RISKS.md`, `docs/plan/Plan.md`, `docs/plan/implementation_plan.md` (including signed `packingDriftPct`, `DEC-08`), `docs/PHYSICS-SYSTEM.md`, `docs/plan/full-bike-rider-terrain.md`, `docs/audits/ISSUE_TRACKER.md` (`Batches`), and `docs/VERSIONING.md` (resolved `main` SHAs; `git tag v2.2.4` left immutable on `76863d6`). Re-tagged stale `[VERIFIED]`/`VERIFIED_OEM` annotations in `src/physics/constants/oemSpecs.ts` and `src/physics/constants/frameGeometry.ts` to `CALIBRATED_ESTIMATE` (zero runtime behaviour change).
 - **Comprehensive physics, maths & data provenance audit (`v2.2.6`, read-only):** Added [docs/audits/physics-review-v2.2.6.md](./docs/audits/physics-review-v2.2.6.md) covering implemented equations, RK4 stability eigenvalues, OEM manual checks (FOX 38, Float X2, RockShox Super Deluxe Coil RC2T), literature benchmarking, prior-audit reconciliation, and a 16-item decision queue (`DEC-01`–`DEC-16`). No physics code, tests, or constants were modified.
 - **Archived superseded `v1.1.0` physics review:** Moved `docs/audits/physics-review-v1.1.0.md` to [docs/archive/physics-review-v1.1.0.md](./docs/archive/physics-review-v1.1.0.md) with a `SUPERSEDED` banner; updated links in `docs/audits/README.md`, `docs/archive/README.md`, and `docs/plan/full-bike-rider-terrain.md`.
 - **Dual-synced GitHub Issues & `ISSUE_TRACKER.md`:** Opened 12 audit bug issues ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)–[#169](https://github.com/Sp1kyB/suspension-simulator/issues/169)) covering critical RK4 instabilities (`N-01`, `N-02`), formulation bugs (`F-01`–`F-03`, `F-05`–`F-10`, `N-05`, `LiveDyno`), OEM data mismatches (`12.7 mm` coil shaft, `≥ 18` Float X2 clicks), and stale `[VERIFIED]`/`VERIFIED_OEM` doc tags. Updated open issues [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91), [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103), and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114), added missing [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) to `ISSUE_TRACKER.md`, and updated tracker counts (`122 issues: 16 open, 106 closed`).
@@ -32,6 +33,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `7945695` | `docs(audit)` | add v2.2.6 physics audit and archive superseded v1.1.0 (#158-#169) (#170) | 7 files changed | Docs-only audit PR; no `src/**` or `tests/**` changes. |
 | `7218301` | `test(T-21)` | add a range check on square-edge shaft speeds (#154) | 4 files changed | Tests and documents only; no `src/**` changes. |
 
 ### Planned
@@ -1365,10 +1367,13 @@ Physics and results do not change.
 
 ---
 
-[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.0...main
+[Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.6...main
 [2.2.6]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.6
+[2.2.5]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.5
 [2.2.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.4
 [2.2.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.3
+[2.2.2]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.2
+[2.2.1]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.1
 [2.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0
 [2.2.0-alpha.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.4
 [2.2.0-alpha.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.3

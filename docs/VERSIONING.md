@@ -62,18 +62,18 @@ Versions before `1.0.0`, and `-alpha` and `-beta` versions, are published as pre
 | `v2.1.2` | Fork bushing friction | `223241d` | New number. It was part of the old `2.1.0`. |
 | `v2.1.3` | Faster trail solving | `e51a183` | New number. It was part of the old `2.1.0`. |
 | `v2.1.4` | Lighter rebound damping | `b6ffd9d` | New number. It was part of the planned `2.2.0`, which was never released. It also holds the documents-only changes of the old `2.1.1`. This commit still contains the experimental CAD models, switched off. |
-| `v2.1.5` | Coil spring stays visible, experimental models off main | merge of PR #137 | New number. It is the rest of the planned `2.2.0`, which was never released. |
+| `v2.1.5` | Coil spring stays visible, experimental models off main | `2d806ca` (PR #137) | New number. It is the rest of the planned `2.2.0`, which was never released. |
 | `v2.2.0-alpha.1` | CAD fork and shocks (experimental) | `b73c1ef` | Number and commit unchanged. A pre-release, later moved off `main`. |
 | `v2.2.0-alpha.2` | Capra model (experimental) | `c0d053c` | Was `2.2.1-alpha.1`, which was never released. |
 | `v2.2.0-alpha.3` | CAD fork and shocks fitted to the Capra (experimental) | `0c54d7a` | New number. This step had no version before. |
 | `v2.2.0-alpha.4` | Horst-link bike model (experimental) | `9ba6355` | New number. This step had no version before. |
-| `v2.2.0` | Experimental models on `main`, switched off | merge of `feat/m7-realistic-models` | The owner chose this number. |
-| `v2.2.1` | Rebound and coil bottom-out retune, generic linkage name, reliable browser tests | `dac8707` | New number. |
-| `v2.2.2` | Grid floor, realistic ground, sag O-rings, lower saddle and Capra fixes | merge of the 3D scene pull request | New number. |
-| `v2.2.3` | Square ground mesh in the Full Bike view | merge of PR #147 | New number. |
-| `v2.2.4` | Grid cells grow with speed so the floor no longer shimmers | merge of the pull request for #152 | New number. |
-| `v2.2.5` | Pedals on the Horst bike | merge of PR #156 | New number. |
-| `v2.2.6` | Live modes stay responsive on slow machines | merge of PR #149 | New number. |
+| `v2.2.0` | Experimental models on `main`, switched off | `1307fb8` (PR #140) | The owner chose this number. |
+| `v2.2.1` | Rebound and coil bottom-out retune, generic linkage name, reliable browser tests | `dac8707` (PR #144) | New number. |
+| `v2.2.2` | Grid floor, realistic ground, sag O-rings, lower saddle and Capra fixes | `96421b8` (PR #143) | New number. |
+| `v2.2.3` | Square ground mesh in the Full Bike view | `1de6c8b` (PR #147) | New number. |
+| `v2.2.4` | Grid cells grow with speed so the floor no longer shimmers | `a774431` (PR #153) *(note: git tag `v2.2.4` was placed on `76863d6`, PR #154 `test(T-21)`, and left immutable by owner decision 2027-01-01)* | New number. |
+| `v2.2.5` | Pedals on the Horst bike | `89be43d` (PR #156) | New number. |
+| `v2.2.6` | Live modes stay responsive on slow machines | `54f85e5` (PR #149) | New number. |
 
 Two versions, `0.4.2` and `1.0.7`, contain only tests and documents. They keep a number because they close a milestone step and an audit wave in the history that was split. New changes of that kind get no number.
 

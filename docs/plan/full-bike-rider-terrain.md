@@ -120,17 +120,16 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 
 A new rider speed or course keeps the playhead's time, so the bike moves to the place on the new run that it reaches at that time.
 
-### Golden scenarios
+### Golden scenarios (`v2.2.6`, post-`#96`/`#104`/`#138`)
 
-Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er. Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92), braking as of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91). The mullet is within `0.6` points everywhere. The model matches `half.mjs` within `0.02` points on all five courses when both brake with the old fixed G-load. Nothing bottoms out.
+Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er (`tests/physics/goldenFullBike.test.ts`). Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92), braking as of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91), bushing overhang as of [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96), rebound split as of [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138). Nothing bottoms out (`#103`).
 
-| Course | Fork + Float X2 | Fork + Super Deluxe Coil | Single-end model (fork / X2 / coil) | Peak rider g |
-| :--- | :--- | :--- | :--- | :--- |
-| Braking Bumps | `42.0%` / `39.8%` | `41.9%` / `38.0%` | `41.6%` / `51.0%` / `49.6%` | `1.0` |
-| Square-Edge Hits | `42.5%` / `53.5%` | `42.3%` / `53.8%` | `78.9%` / `89.5%` / `91.4%` | `1.6` |
-| Big Drop | `72.6%` / `76.7%` | `71.8%` / `87.3%` | `98.7%` / `98.0%` / `98.8%` | `3.3` |
-| Berms / G-Outs | `50.5%` / `65.1%` | `50.6%` / `76.5%` | `52.1%` / `64.1%` / `75.3%` | `0.6` |
-| Mixed Enduro | `71.8%` / `75.8%` | `70.9%` / `87.0%` | `97.7%` / `97.3%` / `98.1%` | `3.2` |
+| Course | Fork + Float X2 | Fork + Super Deluxe Coil | Peak rider g |
+| :--- | :--- | :--- | :--- |
+| Braking Bumps | `38.0%` / `39.0%` | `37.9%` / `37.8%` | `~1.0` |
+| Square-Edge Hits | `38.1%` / `53.5%` | `37.9%` / `53.7%` | `~1.6` |
+| Big Drop | `66.9%` / `76.5%` | `66.4%` / `87.2%` | `~3.3` |
+| Berms / G-Outs | `46.3%` / `65.0%` | `46.4%` / `76.1%` | `~0.6` |
+| Mixed Enduro | `66.4%` / `75.7%` | `65.9%` / `86.9%` | `~3.2` |
 
-- **No value was retuned.** The lower travel comes from the rider's legs, not from a component, and there is no ride data to tune against.
-- **Hydraulic bottom-out barely matters now.** Position 1 to 5 changes Big Drop travel by `0.3` points, because the coil stops short of the end of its stroke. It was calibrated on the single-end model, where position 1 bottomed out.
+- **Hydraulic bottom-out (`#104`):** After `6ce8d21` (`v2.2.1`), Position 1 to 5 saves `~1.9` points on a `2.0 m` full-bike drop (scheduled for turbulent `v|v|` replacement in `#159`).
