@@ -544,6 +544,10 @@ body,
   gap: 4px;
 }
 
+.chip-grid--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+
 .chip-grid--5 {
   grid-template-columns: repeat(5, 1fr);
 }

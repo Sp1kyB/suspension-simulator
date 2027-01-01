@@ -90,7 +90,7 @@ describe('FullBikeLiveStepper', () => {
   it('clamps the drop height and survives a 2 m drop with opposite dial extremes', () => {
     const extreme: BikeSetupTuning = {
       front: { ...stock.front, lscClicksOut: 0, hscClicksOut: 0, lsrClicksOut: 0 },
-      rear: { ...stock.rear, lscClicksOut: 16, hscClicksOut: 8, lsrClicksOut: 16 },
+      rear: { ...stock.rear, lscClicksOut: 18, hscClicksOut: 8, lsrClicksOut: 18 },
     };
     const stepper = new FullBikeLiveStepper(extreme, { dropHeight_m: 9 });
     expect(stepper.getDropHeight_m()).toBe(2);

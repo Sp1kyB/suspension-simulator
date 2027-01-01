@@ -10,12 +10,32 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
+### Added
+
+- **Climb switch for the Super Deluxe Coil (`T-12`, [#174](https://github.com/Sp1kyB/suspension-simulator/pull/174)):** Open or Threshold, in the Compression section of the sidebar. Threshold adds a `600 N` `[CALIBRATED ESTIMATE]` compression platform that blows off on hard hits.
+
+### Fixed
+
+- **Stage 2.5: the physics overhaul's stability, structure and OEM fixes ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174), unversioned until `v2.3.0`).** Old and new figures are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#stage-25-sign-off).
+  - **Solver step control ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)):** Fork friction keeps its `3 mm/s` width under load, so a loaded fork holds still as it should. Both solvers now shorten the step, to `16 kHz` at most, whenever friction, damping or the bottom-out circuit would push RK4 past `|hλ| = 1.8`, and look ahead with the current acceleration.
+  - **Hydraulic bottom-out ([#159](https://github.com/Sp1kyB/suspension-simulator/issues/159)):** The coil shock's circuit follows speed squared, as oil through a needle does.
+  - **Fork bushings ([#160](https://github.com/Sp1kyB/suspension-simulator/issues/160)):** The lever is a constant `0.24 m`, as on a right-side-up fork. Bushing drag at rest falls from about `45 N` to `35 N`.
+  - **Berms ([#161](https://github.com/Sp1kyB/suspension-simulator/issues/161)):** Cornering load reaches both ends at once, and its two corners sit at fixed distances at any speed.
+  - **Coil shaft ([#162](https://github.com/Sp1kyB/suspension-simulator/issues/162)):** `12.7 mm` instead of `10 mm`, so the gas force is `175 N` and stock sag is `26.3%`.
+  - **Float X2 ([#163](https://github.com/Sp1kyB/suspension-simulator/issues/163), [#164](https://github.com/Sp1kyB/suspension-simulator/issues/164)):** Every high-speed rebound click now does something, and low-speed compression and rebound have `18` clicks.
+  - **Air spring ([#165](https://github.com/Sp1kyB/suspension-simulator/issues/165)):** The gas keeps stiffening through full travel.
+  - **KPIs ([#166](https://github.com/Sp1kyB/suspension-simulator/issues/166)):** Bottom-outs, peak travel and peak tyre force come from every solver step, so short hits are no longer missed.
+  - **Live Dyno ([#167](https://github.com/Sp1kyB/suspension-simulator/issues/167)):** Shaft speed reads zero while the stroke is held at its limit.
+  - **Fork wheel inertia (`F-07` of [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168)):** The fork wheel's fore-aft motion is included. `F-06` and `F-08` stay open for Stages 4–5.
+  - **Re-trimmed to stay inside existing limits:** backstop damping (`5.0e6` to `1.2e7`), GRIP2 base low-speed rebound (`704` to `735`) and RC2T base low-speed rebound (`7000` to `7050`).
+
 ### Changed
 
 - **Stage 2 unified frozen contracts (`src/types/**`, `T-13`, `DEC-11`, [#173](https://github.com/Sp1kyB/suspension-simulator/pull/173), zero behaviour change):** Removed the 17 unused branded SI unit types (`T-13`/`#82`), removed dead `contactPatch_m` from `TrailScenarioMeta` and `TRAIL_SCENARIOS`, fixed `HboSpec` JSDoc and added optional `turbulentCoeffsByPosition_Ns2_m2` (`#159` prep, owner-approved), added `ClimbSwitchMode` (`T-12`), `LinkageArchitectureId` & `SixBarExtraPivots` (`M7-03`), `PedallingConfig` on `TrailRunConfig` (`#91`), `wheelOmega_radps` & `tyreSlipRatio` channels on `TelemetrySlab`/`TelemetrySampleCursor`/`PlaybackController` (`14 → 16` channels, `T-10`/`#125`), and `PAUSE_LIVE` / `RESUME_LIVE` on `WorkerRequest`. Deferred `'27.5'` (PR-4) and new `TrailScenarioId` literals (PR-5) to keep exhaustive `Record` maps sound. Updated `tests/liveStreaming.test.tsx:91` 1-second streaming payload cap from `29,400 B` to `33,600 B` (`+4,200 B` for 2 added Float32 channels, owner-approved) and added playback interpolation test for the new channels. Zero physics or UI behaviour changes; unversioned (`v2.3.0` will land with the completed physics overhaul).
 
 ### Tests
 
+- Added the Stage 2.5 gates `G-2.5a`, `G-2.5b` and `G-2.5c` in `tests/physics/stage25Gates.test.ts` ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174)), and gave the reference model `half.mjs` the same berm-load and fork-inertia fixes.
 - Added a range check on the square-edge shaft speeds alongside the pinned values (`T-21`): every edge peak must stay within `2.5–5.5 m/s` (fork) and `1.1–2.7 m/s` (shock) `[CALIBRATED ESTIMATE]`, so re-pinning cannot silently accept a large change. Physics and results do not change.
 
 ### Documentation

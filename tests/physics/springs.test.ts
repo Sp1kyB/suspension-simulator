@@ -157,16 +157,21 @@ describe('M2-03: EVOL Air Spring', () => {
       expect(fStat).toBeGreaterThan(0);
       expect(fDyn).toBeGreaterThan(0);
     }
-    // Clamped identically beyond 0.992 * S_max
-    expect(m.evaluate(floatX2.maxStroke_m + 0.05, 'dynamic')).toBe(
+    // The gas keeps compressing past full travel (#165) and is held only from 1.05 * S_max
+    const clamp_m = 1.05 * floatX2.maxStroke_m;
+    expect(m.evaluate(0.998 * floatX2.maxStroke_m, 'dynamic')).toBeGreaterThan(
+      m.evaluate(0.993 * floatX2.maxStroke_m, 'dynamic'),
+    );
+    expect(m.evaluate(floatX2.maxStroke_m + 0.002, 'dynamic')).toBeGreaterThan(
       m.evaluate(floatX2.maxStroke_m, 'dynamic'),
     );
+    expect(m.evaluate(floatX2.maxStroke_m + 0.05, 'dynamic')).toBe(m.evaluate(clamp_m, 'dynamic'));
   });
 });
 
 describe('M2-03: Coil Spring & 5-Position HBO', () => {
-  // 200 PSI gauge on a 5 mm radius shaft = 108.3 N, written out so a changed constant is caught
-  const GAS_N = 200 * PA_PER_PSI * Math.PI * 0.005 ** 2;
+  // 200 PSI gauge on a 12.7 mm shaft (#162) = 174.7 N, written out so a changed constant is caught
+  const GAS_N = 200 * PA_PER_PSI * Math.PI * 0.00635 ** 2;
 
   it('follows Hooke law with 1.0 mm/turn preload collar plus the constant reservoir gas force', () => {
     const model = createCoilSpringModel(superDeluxeCoil, 350, 2.0);
@@ -194,9 +199,9 @@ describe('M2-03: Coil Spring & 5-Position HBO', () => {
     }
   });
 
-  it('gas force lowers stock coil sag to about 27.8% and rests on the top-out pad when unloaded (#94)', () => {
+  it('gas force lowers stock coil sag to about 26.3% and rests on the top-out pad when unloaded (#94)', () => {
     const tuning = getDefaultTuningForPlatform('superDeluxeCoil', 75);
-    expect(solveStaticSag(tuning).staticSagPct).toBeCloseTo(27.8, 1);
+    expect(solveStaticSag(tuning).staticSagPct).toBeCloseTo(26.3, 1);
 
     const topOut_m = solveUnloadedTopOutStroke(tuning);
     expect(topOut_m).toBeLessThan(0);

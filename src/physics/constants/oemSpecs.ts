@@ -47,8 +47,8 @@ export const ATMOSPHERIC_PRESSURE_PA = GLOBAL_CHASSIS_SPEC.atmosphericPressure_P
 /** Maximum shock/fork shaft speed clamp for RK4 numerical safety (§2.8) */
 export const MAX_SHAFT_SPEED_MPS = 25.0;
 
-/** Gas-law stroke clamp fraction to avoid zero-volume singularity (§2.5A) */
-export const AIR_STROKE_CLAMP_FRACTION = 0.992;
+/** Stroke fraction beyond which the gas law is held constant (§2.5A, #165): past every end stop [CALIBRATED ESTIMATE] */
+export const AIR_STROKE_CLAMP_FRACTION = 1.05;
 
 /** Softplus tyre contact transition width [m] = 0.25 mm (§2.4) */
 export const TYRE_CONTACT_EPS_M = 2.5e-4;
@@ -293,6 +293,12 @@ export function interpolateDamperChannel(
     envelope.kneeOpen_mps + (envelope.kneeClosed_mps - envelope.kneeOpen_mps) * a;
   return { coeff_Ns_m, knee_mps };
 }
+
+/** Blow-off force of the RC2T climb lever's Threshold platform at the shaft (T-12) [N] [CALIBRATED ESTIMATE] */
+export const CLIMB_PLATFORM_FORCE_N = 600;
+
+/** Shaft speed over which that platform builds up [m/s] [CALIBRATED ESTIMATE] */
+export const CLIMB_PLATFORM_REF_SPEED_MPS = 0.03;
 
 // ============================================================================
 // Rider-Weight Baseline Lookup Interpolators (Tables B & §2.9)

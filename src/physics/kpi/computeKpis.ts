@@ -10,10 +10,65 @@ const BOTTOM_OUT_ARM_FRACTION = 0.90;
 const BOTTOM_OUT_TRIGGER_FRACTION = 0.98;
 const AIRBORNE_TYRE_FORCE_THRESHOLD_N = 1e-3;
 
+/** Stroke and tyre-force extremes accumulated over every integration step (#166). */
+export interface RunExtremes {
+  readonly peakStroke_m: number;
+  readonly peakTyreForce_N: number;
+  readonly bottomOutCount: number;
+}
+
 /** Sprung-mass acceleration statistics accumulated over every integration step [g]. */
 export interface ChassisAccelerationStats {
   readonly peakAbsG: number;
   readonly rmsG: number;
+  readonly extremes?: RunExtremes;
+}
+
+/** Counts bottom-outs with hysteresis: one at >= 98% of stroke, re-armed below 90%. */
+class BottomOutCounter {
+  public count = 0;
+  private armed = true;
+
+  public record(stroke_m: number, maxStroke_m: number): void {
+    if (this.armed && stroke_m >= BOTTOM_OUT_TRIGGER_FRACTION * maxStroke_m) {
+      this.count += 1;
+      this.armed = false;
+    } else if (!this.armed && stroke_m < BOTTOM_OUT_ARM_FRACTION * maxStroke_m) {
+      this.armed = true;
+    }
+  }
+
+  public reset(): void {
+    this.count = 0;
+    this.armed = true;
+  }
+}
+
+/** Zero-allocation tracker a solver feeds at every substep. */
+export class RunExtremesTracker {
+  private peakStroke_m = -Infinity;
+  private peakTyreForce_N = 0;
+  private readonly bottomOuts = new BottomOutCounter();
+
+  public reset(): void {
+    this.peakStroke_m = -Infinity;
+    this.peakTyreForce_N = 0;
+    this.bottomOuts.reset();
+  }
+
+  public record(stroke_m: number, tyreForce_N: number, maxStroke_m: number): void {
+    if (stroke_m > this.peakStroke_m) this.peakStroke_m = stroke_m;
+    if (tyreForce_N > this.peakTyreForce_N) this.peakTyreForce_N = tyreForce_N;
+    this.bottomOuts.record(stroke_m, maxStroke_m);
+  }
+
+  public snapshot(): RunExtremes {
+    return {
+      peakStroke_m: this.peakStroke_m,
+      peakTyreForce_N: this.peakTyreForce_N,
+      bottomOutCount: this.bottomOuts.count,
+    };
+  }
 }
 
 function isInHitWindows(
@@ -39,7 +94,8 @@ function isInHitWindows(
  *  - Peak tyre contact force (N) & total airborne time (s)
  *
  * Pass `accStats` from the solver for any simulated run: the slab is decimated and misses short
- * acceleration spikes. Without it, peak and RMS g fall back to the slab samples.
+ * spikes of acceleration, stroke and tyre force, and with them whole bottom-outs (#166). Without it,
+ * those KPIs fall back to the slab samples.
  */
 export function computeRunKpis(
   slab: TelemetrySlab,
@@ -69,14 +125,11 @@ export function computeRunKpis(
   const accArr = slab.sprungAccG;
   const tyreArr = slab.tyreForce_N;
 
-  const triggerStroke = BOTTOM_OUT_TRIGGER_FRACTION * maxStroke_m;
-  const rearmStroke = BOTTOM_OUT_ARM_FRACTION * maxStroke_m;
   const hasWindows = hitWindows_s.length > 0;
   const dt_s = slab.sampleRate_Hz > 0 ? 1 / slab.sampleRate_Hz : slab.duration_s / Math.max(1, n - 1);
 
   let peakStroke_m = -Infinity;
-  let bottomOutCount = 0;
-  let bottomOutArmed = true;
+  const bottomOuts = new BottomOutCounter();
 
   let packSumPct = 0;
   let packCount = 0;
@@ -97,13 +150,7 @@ export function computeRunKpis(
       peakStroke_m = s_m;
     }
 
-    // Hysteresis-debounced bottom-out excursion counter
-    if (bottomOutArmed && s_m >= triggerStroke) {
-      bottomOutCount += 1;
-      bottomOutArmed = false;
-    } else if (!bottomOutArmed && s_m < rearmStroke) {
-      bottomOutArmed = true;
-    }
+    bottomOuts.record(s_m, maxStroke_m);
 
     const offsetPct = ((s_m - staticSag.staticSag_m) / maxStroke_m) * 100;
     fullRunPackSumPct += offsetPct;
@@ -128,6 +175,8 @@ export function computeRunKpis(
 
   const packingDriftPct =
     packCount > 0 ? packSumPct / packCount : fullRunPackSumPct / n;
+  const extremes = accStats?.extremes;
+  peakStroke_m = extremes?.peakStroke_m ?? peakStroke_m;
   const clampedPeak_m = Number.isFinite(peakStroke_m) ? Math.max(0, peakStroke_m) : 0;
 
   return {
@@ -135,11 +184,11 @@ export function computeRunKpis(
     staticSag_mm: staticSag.staticSag_m * 1000,
     peakTravelPct: (clampedPeak_m / maxStroke_m) * 100,
     peakTravel_mm: clampedPeak_m * 1000,
-    bottomOutCount,
+    bottomOutCount: extremes?.bottomOutCount ?? bottomOuts.count,
     packingDriftPct,
     peakChassisAccG: accStats?.peakAbsG ?? peakAbsAccG,
     rmsChassisAccG: accStats?.rmsG ?? Math.sqrt(sumSqAccG / n),
-    peakTyreForce_N,
+    peakTyreForce_N: extremes?.peakTyreForce_N ?? peakTyreForce_N,
     airborneTime_s: airborneSamples * dt_s,
   };
 }

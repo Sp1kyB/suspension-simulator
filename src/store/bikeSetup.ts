@@ -36,7 +36,10 @@ export function buildBikeSetup(
 }
 
 function sameTuning(a: SuspensionTuningParams, b: SuspensionTuningParams): boolean {
-  return a === b || (Object.keys(a) as (keyof SuspensionTuningParams)[]).every((k) => a[k] === b[k]);
+  if (a === b) return true;
+  // Keys of both: an optional field such as climbSwitch may be set on one side only
+  const keys = Object.keys({ ...a, ...b }) as (keyof SuspensionTuningParams)[];
+  return keys.every((k) => a[k] === b[k]);
 }
 
 /** Compared by value: selecting the other end rebuilds the setup without changing the bike. */

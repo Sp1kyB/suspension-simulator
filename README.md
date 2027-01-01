@@ -22,10 +22,10 @@ The physics engine and UI adapt dynamically to three flagship reference platform
 | :--- | :--- | :--- | :--- |
 | **Fox 38 Factory — GRIP2** *(2021–2024)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (`50–140 PSI`, `0–5 × 10 cc` tokens) | `8` HSC · `16` LSC · `8` HSR · `16` LSR |
 | **Fox 38 Factory — GRIP X2** *(2025+)* | `170 mm` fork (`63.9°` HTA) | Float NA2 EVOL Air (in-view damper variant toggle) | `8` HSC · `18` LSC · `8` HSR · `16` LSR |
-| **Fox Float X2** *(MY2021–2025)* | `230×65 mm` rear shock | Twin-Tube EVOL Air (`100–300 PSI`, `0–4 × 0.25 in³` spacers) | `8` HSC · `16` LSC · `8` HSR · `16` LSR |
-| **RockShox Super Deluxe Coil Ultimate RC2T** *(MY2023+)* | `230×65 mm` rear shock | Steel Coil (`300–650 lbs/in` in `50 lb` steps, `2–5` preload turns) | `5-pos` HSC & LSC · `20` LSR · fixed HSR · `5-pos` HBO |
+| **Fox Float X2** *(MY2021–2025)* | `230×65 mm` rear shock | Twin-Tube EVOL Air (`100–300 PSI`, `0–4 × 0.25 in³` spacers) | `8` HSC · `18` LSC · `8` HSR · `18` LSR |
+| **RockShox Super Deluxe Coil Ultimate RC2T** *(MY2023+)* | `230×65 mm` rear shock | Steel Coil (`300–650 lbs/in` in `50 lb` steps, `2–5` preload turns) | `5-pos` HSC & LSC · `20` LSR · fixed HSR · `5-pos` HBO · climb switch |
 
-The Float X2's `16`-click LSC and LSR ranges are reported by reviews; Fox states no total. Its `185 PSI` default is a calibrated estimate.
+The Float X2's `18`-click LSC and LSR ranges are the top of the `16–18` clicks in Fox's manuals. Its `185 PSI` default is a calibrated estimate.
 
 **Wheel Setups:** Toggle directly between **Full 29er** (`29" F / 29" R`, default) and **Mullet / MX** (`29" F / 27.5" R`), updating rear chassis geometry, unsprung mass, and how the wheel rolls over bumps while preserving pinned A/B ghost baselines.
 
@@ -36,7 +36,7 @@ The Float X2's `16`-click LSC and LSR ranges are reported by reviews; Fox states
 - **Hybrid Simulation Modes:** Pre-computed deterministic **Trail Runs** (solved in about `0.1–0.2 s` inside a Web Worker for instant scrubbing and exact A/B overlays) alongside an interactive **Live Dyno / Drop Test** mode with a manual drop trigger (`0.5–2.0 m`) and direct bench shaker (`0.5–15 Hz`).
 - **Full Bike With a Moving Rider:** Trail Runs and Drop Tests solve the fork, the fitted shock, the frame and a rider on springy legs and arms together, and the rear wheel meets each bump `0.17 s` after the front at `7.5 m/s`. Choosing a component changes only the graphs, dials and cards. Full Bike view rides on a floor with the same shape as the terrain graph. The rider values are estimates, so compare setups rather than trusting absolute travel.
 - **Single-End Bench:** Live Dyno and the `1:1` bench test one component on its own with a 2-DOF model.
-- **Adaptive Substepped RK4:** Integrates at `1,000 Hz` base resolution and automatically subdivides to `4,000 Hz` across tyre contact transitions, stiction bands, and top-out/bottom-out regions, and to `8,000 Hz` when an extreme hit reaches a solid backstop.
+- **Adaptive Substepped RK4:** Integrates at `1,000 Hz` base resolution and automatically subdivides to `4,000 Hz` across tyre contact transitions, stiction bands, and top-out/bottom-out regions, and up to `16,000 Hz` when a hard hit or loaded friction would otherwise make the step unstable.
 - **Realistic Air & Coil Springs:** Dual-chamber EVOL air springs solve static sag isothermally and cycle dynamically using polytropic compression across a transfer-port dimple with volume-token progression. Coil shocks combine linear Hooke's law, preload and a constant reservoir gas force with a velocity- and position-sensitive 5-position Hydraulic Bottom Out (HBO) circuit.
 - **Smooth Dual-Slope Damping & Friction:** Separates low- and high-speed compression/rebound with damper-specific bleed cross-talk, Stribeck seal stiction, fork stanchion bushing drag under braking/impact shear, and polyurethane top-out/bottom-out bumpers.
 - **Closed-Loop 4-Bar Rear Kinematics & Unilateral Tyre Contact:** Drives rear shocks through an exact analytical Horst-link linkage (`230 → 165 mm` eye-to-eye, progressive `2.805 → 2.217:1` leverage ratio) with non-adhesive tyre contact and an external vertical G-load channel for sustained berms and G-outs.
