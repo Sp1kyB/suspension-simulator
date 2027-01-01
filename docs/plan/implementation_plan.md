@@ -69,7 +69,7 @@ To guarantee `<4 ms` main-thread JS frame budgets and zero GC churn while runnin
 2. **Mode A — Trail Run Mode (Pre-Computed Deterministic Slab):**
    - Whenever any tuning slider, rider weight, or trail scenario changes (debounced via `requestAnimationFrame` coalescing so rapid slider drags dispatch at most 1 job per frame; one solve is in flight at a time and only the newest waiting job is kept, so every finished solve is shown):
      - Worker solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via 60-iteration bracketed bisection in `<0.05 ms`.
-     - Worker integrates the full `8.0–12.0 s` trail scenario at `1,000 Hz` (with `4,000–8,000 Hz` adaptive substepping in stiff zones), downsampling output telemetry to `500 Hz` into a contiguous **Struct-of-Arrays (SoA) `Float32Array` slab** (`14` channels × `4,000–6,000` samples × `4` bytes = `224–336 KB`).
+     - Worker integrates the full `8.0–12.0 s` trail scenario at `1,000 Hz` (with `4,000–8,000 Hz` adaptive substepping in stiff zones), downsampling output telemetry to `500 Hz` into a contiguous **Struct-of-Arrays (SoA) `Float32Array` slab** (`16` channels × `4,000–6,000` samples × `4` bytes = `256–384 KB`).
      - Total compute wall time in V8: **`~20–50 ms`** for the single-end model (a `12 s` full-bike run takes about `0.1–0.2 s`), measured on the `8–12 s` runs (Node 22 warm median `22–35 ms`; Chromium worker `24–48 ms`). A Mixed Enduro run needs `~130,000` derivative evaluations, so the original `1.2–2.5 ms` target (`< 20 ns` each) is not reachable at this step rate. The buffer is transferred (`postMessage(msg, [slab.buffer])`) to the main thread's `PlaybackController`.
    - **Playback & Scrubbing:** The main-thread `PlaybackController` advances the playhead inside a single master `requestAnimationFrame` loop (synchronised with R3F's `useFrame`), performing O(1) index lookup + linear interpolation into the SoA slab to update Three.js `Object3D` matrices and `uPlot` Canvas 2D operating dots with **0 React commits**.
    - **A/B Ghost Pinning:** Clicking *"Pin Baseline (A)"* clones the current `TelemetrySlab` and `RunKpiSummary` as the baseline—zero recomputation required.
@@ -477,7 +477,7 @@ flowchart LR
 ```
 
 - **Struct-of-Arrays (`TelemetrySlab`) Layout (`500 Hz` sample grid):**
-  Contiguous typed channels (`time_s`, `stroke_m`, `strokePct`, `shaftVel_mps`, `wheelTravel_m`, `terrainZ_m`, `sprungZ_m`, `unsprungZ_m`, `sprungAccG`, `springForce_N`, `dampingForce_N`, `hboForce_N`, `tyreForce_N`, `rockerAngle_rad`) stored inside a single transferable `ArrayBuffer`.
+  Contiguous typed channels (`time_s`, `stroke_m`, `strokePct`, `shaftVel_mps`, `wheelTravel_m`, `terrainZ_m`, `sprungZ_m`, `unsprungZ_m`, `sprungAccG`, `springForce_N`, `dampingForce_N`, `hboForce_N`, `tyreForce_N`, `rockerAngle_rad`, `wheelOmega_radps`, `tyreSlipRatio`) stored inside a single transferable `ArrayBuffer`.
 - **Why `0` React Commits Are Guaranteed:**
   1. `PlaybackController` is a plain TypeScript class outside React state. `play()`, `pause()`, `scrub(t)`, and `tick(dt)` never call `setState` or `zustand.setState`.
   2. Each `uPlot` chart mounts **two stacked `<canvas>` layers**: the bottom `uPlot` canvas renders static/precomputed curves (redrawn only on parameter change), while a lightweight top transparent `<canvas>` overlay (`pointer-events: none`) redraws **only the moving operating dot `(x, y)` and playhead hairline** inside the master `useFrame` callback in `<0.15 ms` per frame.

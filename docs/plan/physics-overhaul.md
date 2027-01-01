@@ -41,12 +41,12 @@ Measured figures come from [physics-review-v2.2.6.md](../audits/physics-review-v
 | Item | File | Change |
 | :--- | :--- | :--- |
 | `#91` pedalling | `src/types/terrain.ts` | Add `PedallingConfig` (`meanCrankTorque_Nm`, `cadence_rpm`) as optional `pedalling?` on `TrailRunConfig` |
-| `#134` / `T-09` terrain | `src/types/terrain.ts` | Extend `TrailScenarioId` with `'rockGarden' \| 'slopedDrop' \| 'jumpLine'`; remove dead `contactPatch_m` from `TrailScenarioMeta` |
-| `#125` / `T-10` wheel spin | `src/types/telemetry.ts` | Add `'wheelOmega_radps'` and `'tyreSlipRatio'` to `TELEMETRY_CHANNEL_NAMES`, `TelemetrySlab`, and `TelemetrySampleCursor` |
-| `#131` / `T-11` wheel sizes | `src/types/suspension.ts` | Extend `WheelSetupId` with `'27.5'` |
+| `#134` / `T-09` terrain | `src/types/terrain.ts` | Remove dead `contactPatch_m` from `TrailScenarioMeta` in PR-2; defer `'rockGarden' \| 'slopedDrop' \| 'jumpLine'` union extension to PR-5 so exhaustive `Record<TrailScenarioId, ...>` maps stay sound without dummy entries (owner-approved 2027-01-01) |
+| `#125` / `T-10` wheel spin | `src/types/telemetry.ts` | Add `'wheelOmega_radps'` and `'tyreSlipRatio'` to `TELEMETRY_CHANNEL_NAMES`, `TelemetrySlab`, and `TelemetrySampleCursor` (`14 → 16` channels) |
+| `#131` / `T-11` wheel sizes | `src/types/suspension.ts` | Defer `'27.5'` union extension on `WheelSetupId` to PR-4 so exhaustive `Record<WheelSetupId, ...>` maps stay sound without dummy entries (owner-approved 2027-01-01) |
 | `T-12` climb lever | `src/types/suspension.ts` | Add `ClimbSwitchMode = 'open' \| 'threshold'` and optional `climbSwitch?` on `SuspensionTuningParams` |
 | `M7-03` 6-bar linkage | `src/types/suspension.ts`, `telemetry.ts` | Add `LinkageArchitectureId = 'horst4Bar' \| 'enduro6Bar'`, optional `linkageId?`, and `SixBarExtraPivots` on `BikePoseSnapshot` |
-| `#82` / `T-13` & `DEC-11` cleanup | `src/types/suspension.ts`, `contracts.ts` | Remove 17 unused branded SI types (`Brand<T,B>`); fix `HboSpec` JSDoc (`#159` prep); add `PAUSE_LIVE` / `RESUME_LIVE` to `WorkerRequest` |
+| `#82` / `T-13` & `DEC-11` cleanup | `src/types/suspension.ts`, `contracts.ts` | Remove 17 unused branded SI types (`Brand<T,B>`); fix `HboSpec` JSDoc and add optional `turbulentCoeffsByPosition_Ns2_m2` (`#159` prep, owner-approved 2027-01-01); add `PAUSE_LIVE` / `RESUME_LIVE` to `WorkerRequest` |
 
 ## Stages (7-PR Execution Plan)
 
@@ -70,3 +70,4 @@ Each physics PR re-runs the Stage 1 comparison script and appends a before/after
 
 | Date | Stage | Constant or contract | Old | New | Comparison result | PR |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2027-01-01 | Stage 2 | Unified frozen contracts (`src/types/**`, `14 → 16` slab channels) + `tests/liveStreaming.test.tsx:91` 1 s payload budget | `14` channels (`29,400 B` cap), 17 unused branded types, dead `contactPatch_m` | `16` channels (`33,600 B` cap, owner-approved 2027-01-01), `turbulentCoeffsByPosition_Ns2_m2`, `ClimbSwitchMode`, `LinkageArchitectureId`, `PedallingConfig`, `PAUSE_LIVE`/`RESUME_LIVE` | Identical to Stage 1 baseline across all 4 damper pairs and 5 courses (zero behaviour change) | [#173](https://github.com/Sp1kyB/suspension-simulator/pull/173) |

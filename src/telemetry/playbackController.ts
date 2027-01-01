@@ -254,7 +254,7 @@ function computePassiveEndSag_m(
 }
 
 /**
- * O(1) index lookup + linear interpolation across all 14 SoA Float32 channels.
+ * O(1) index lookup + linear interpolation across all 16 SoA Float32 channels.
  */
 function sampleSlabAtTime(
   slab: TelemetrySlab,
@@ -281,6 +281,8 @@ function sampleSlabAtTime(
     out.hboForce_N = slab.hboForce_N[0] ?? 0;
     out.tyreForce_N = slab.tyreForce_N[0] ?? 0;
     out.rockerAngle_rad = slab.rockerAngle_rad[0] ?? 0;
+    out.wheelOmega_radps = slab.wheelOmega_radps[0] ?? 0;
+    out.tyreSlipRatio = slab.tyreSlipRatio[0] ?? 0;
     out.bottomOutActive = out.strokePct >= 98.0;
     out.airborne = out.tyreForce_N <= 1e-3;
     return;
@@ -311,6 +313,8 @@ function sampleSlabAtTime(
   out.hboForce_N = slab.hboForce_N[i0]! * inv + slab.hboForce_N[i1]! * alpha;
   out.tyreForce_N = slab.tyreForce_N[i0]! * inv + slab.tyreForce_N[i1]! * alpha;
   out.rockerAngle_rad = slab.rockerAngle_rad[i0]! * inv + slab.rockerAngle_rad[i1]! * alpha;
+  out.wheelOmega_radps = slab.wheelOmega_radps[i0]! * inv + slab.wheelOmega_radps[i1]! * alpha;
+  out.tyreSlipRatio = slab.tyreSlipRatio[i0]! * inv + slab.tyreSlipRatio[i1]! * alpha;
   out.bottomOutActive = out.strokePct >= 98.0;
   out.airborne = out.tyreForce_N <= 1e-3;
 }

@@ -57,7 +57,7 @@ export const STIFF_STROKE_LOW_FRACTION = 0.04;
 export const STIFF_STROKE_HIGH_FRACTION = 0.78;
 export const OUTPUT_SAMPLE_RATE_HZ = 500;
 
-/** Allocate a contiguous single-ArrayBuffer SoA TelemetrySlab (14 Float32 channels). */
+/** Allocate a contiguous single-ArrayBuffer SoA TelemetrySlab (16 Float32 channels). */
 export function allocateTelemetrySlab(
   sampleCount: number,
   sampleRate_Hz: number,
