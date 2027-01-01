@@ -46,4 +46,4 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('package-lock.json') }}
       - run: npx playwright install --with-deps chromium
-      - run: taskset -c 0,1 npm run test:e2e -- --trace off -g "Live Drop|Live Dyno" --repeat-each 5 # TEMPORARY, reverted before merge
+      - run: taskset -c 0,1 npm run test:e2e -- --trace off -g "Live Drop|Live Dyno" --repeat-each 2 # TEMPORARY, reverted before merge

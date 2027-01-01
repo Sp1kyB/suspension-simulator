@@ -258,7 +258,7 @@ export async function expectChartsDrawn(page: Page, when: string): Promise<void>
                 }
               }
               return (last - first) / width;
-            }, rgb),
+            }, rgb).then((v) => { console.log(`E ${Date.now() / 1000} ${label} ${name} ${v}`); return v; }),
           {
             message: `${label}: ${name} curve extent, ${when}`,
             intervals: [250, 500, 1000],
