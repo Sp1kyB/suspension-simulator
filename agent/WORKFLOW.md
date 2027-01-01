@@ -1,7 +1,7 @@
 # Multi-Agent Execution Workflow — Antigravity (Gemini) + Claude Code
 
 > **Audience:** Human operator playbook & reusable prompt library (kept out of root [`AGENTS.md`](../AGENTS.md) to keep always-on context lean).
-> **Shared Control Files:** [`AGENTS.md`](../AGENTS.md) · [`CLAUDE.md`](../CLAUDE.md) · [`TASKS.md`](./TASKS.md) · [`HANDOFF.md`](./HANDOFF.md) · [`ISSUE_TRACKER.md`](../docs/audits/ISSUE_TRACKER.md)
+> **Shared Control Files:** [`AGENTS.md`](../AGENTS.md) · [`CLAUDE.md`](../CLAUDE.md) · [`ISSUE_TRACKER.md`](../docs/audits/ISSUE_TRACKER.md). The task list and handoff notes are local files (`AGENTS.md` §8).
 
 ---
 
@@ -9,15 +9,15 @@
 
 Never paste chat history between **Claude Code** and **Antigravity**. Every fresh session reads only:
 1. Root `AGENTS.md` (auto-loaded by Antigravity; imported via `@AGENTS.md` in `CLAUDE.md` for Claude).
-2. `agent/TASKS.md` and/or `docs/audits/ISSUE_TRACKER.md` + `gh issue list`.
-3. Top entry of `agent/HANDOFF.md` (rolling 5-entry baton; older history lives in `git log`).
+2. your task list and/or `docs/audits/ISSUE_TRACKER.md` + `gh issue list`.
+3. Newest handoff notes in both local files (`Claudehandoff.md`, `Geminihandoff.md`).
 4. Only the spec sections and source files inside its assigned scope (plus read-only `src/types/**`).
 
 ### Seamless Tool Relay (Antigravity ↔ Claude)
-Because every task or issue cluster checkpoints (verify → commit → update trackers → push), when one tool hits 0% quota:
+Each tool has its own worktree and local handoff file (`AGENTS.md` §8), and every task or issue cluster checkpoints (verify → commit → update trackers → push). When one tool hits 0% quota:
 1. Do **not** revert or clean up anything manually.
-2. Open the other tool in the same local folder and run the exact same workflow skill/command (or prompt below).
-3. The startup recovery step inspects `git status`, `git diff`, and any `[~]` / `in-progress` items, finishes the interrupted work, and keeps rolling.
+2. Open the other tool and tell it that the first one has stopped and that it should take over. Then run the same workflow skill/command (or prompt below).
+3. It reads the stopped agent's local file, continues the interrupted work in that agent's worktree (`git worktree list`), and records the takeover in its own file. Without your instruction it leaves the other agent's `[~]` work alone.
 
 ---
 
@@ -29,7 +29,7 @@ Because every task or issue cluster checkpoints (verify → commit → update tr
 | :--- | :--- | :--- | :--- | :--- |
 | **Heavyweight** | `Opus` | `Carbon` | `Medium` (`High` for complex physics/solvers, adversarial audits, or 3rd-attempt escalations) | Track A core physics & solvers, 4-bar/6-bar kinematics closure, concurrency/perf, subtle multi-file bugs, test hardening |
 | **Standard (Lead)** | `Sonnet` | `Neon` *(or `Orchestrator` for fresh-quota Auto-Queue)* | `Medium` | Lead orchestration, Track B isolated 3D rigs, Track C Worker/charts/store/UI, CI wiring, standard unit/integration tests |
-| **Lightweight** | `Haiku` | `Helium` | `Medium` (`Low` for trivial edits) | Pure documentation, README updates, broken links, stale SHAs, `HANDOFF.md` cleanup, trivial `package.json` metadata |
+| **Lightweight** | `Haiku` | `Helium` | `Medium` (`Low` for trivial edits) | Pure documentation, README updates, broken links, stale SHAs, trivial `package.json` metadata |
 
 ### Track Directory Fences
 Never let two concurrent agents edit overlapping paths in the same batch (`src/types/**` is frozen unless explicitly approved):
@@ -70,12 +70,9 @@ Never let two concurrent agents edit overlapping paths in the same batch (`src/t
    ```powershell
    git fetch origin; git merge origin/main
    ```
-   If `agent/TASKS.md` or `agent/HANDOFF.md` conflicts, keep both `origin/main`'s spec updates and the branch's `[~]` marks and row removals, remove conflict markers, then:
-   ```powershell
-   git add agent/TASKS.md agent/HANDOFF.md; git commit -m "chore: merge latest main"; git push -u origin HEAD
-   ```
+   The task list and handoff notes are not in Git, so they cannot conflict. Resolve other conflicts, then commit and push.
 3. **Parallel Execution or Side-by-Side Comparison (`git worktree`):**
-   Never `git checkout` inside an active agent folder. Use a temporary worktree on a second port:
+   Never `git checkout` inside the main checkout or another agent's worktree. Use a temporary worktree on a second port:
    ```powershell
    git worktree add ..\mtb-sim-compare <commit-sha-or-tag>
    cd ..\mtb-sim-compare
@@ -86,7 +83,7 @@ Never let two concurrent agents edit overlapping paths in the same batch (`src/t
    git worktree remove ..\mtb-sim-compare
    ```
 4. **Release Numbering, Changelog & Tagging (per [`docs/VERSIONING.md`](../docs/VERSIONING.md)):**
-   - **Every change** updates `CHANGELOG.md` under `## [Unreleased]` (with Commit-by-Commit Log rows and issue/PR links) **and** repeats those exact notes in the PR's **Changelog** section.
+   - **Every change** updates `CHANGELOG.md` under `## [Unreleased]`, or under its new version section for a finished app change (with Commit-by-Commit Log rows and issue/PR links) **and** repeats those exact notes in the PR's **Changelog** section.
    - **Every bug** is logged in both GitHub Issues (`gh issue create`) and `docs/audits/ISSUE_TRACKER.md`; every bug fix updates both with the resolving SHA.
    - **Every finished app change** adds one to the last version number in its own pull request and gets a GitHub Release tagged `vX.Y.Z` on the merge commit; documents and tests alone get no version. Bump `package.json` first (`npm version <X.Y.Z> --no-git-tag-version`), move the notes to that version in `CHANGELOG.md`, add a row to `docs/VERSIONING.md`, and verify the full suite (avoid pushing standalone tags before publishing).
 
@@ -98,7 +95,11 @@ Never let two concurrent agents edit overlapping paths in the same batch (`src/t
 
 ### Prompt A — Universal Change Request (CR) Protocol
 ```markdown
-Read `AGENTS.md`, `agent/TASKS.md`, and the top entry of `agent/HANDOFF.md` first. Do NOT start implementation yet.
+Read `AGENTS.md`, your task list, and the newest handoff notes first. Do NOT start implementation yet.
+
+**Local handoff files (`AGENTS.md` §8):** Claude writes `Claudehandoff.md` and reads `Geminihandoff.md`; Gemini writes `Geminihandoff.md` and reads `Claudehandoff.md`. Both are in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`). Read the other agent's `## Tasks` and newest handoff entries before each task and again before merging. Do not take a task or issue it marks `[~]`, and tell the user if its work touches your files. Write only your own file: update it when you mark work `[~]` and at every checkpoint. If the files do not exist (cloud session, CI, fresh clone), do not create them: follow `AGENTS.md` §8 rule 6.
+
+Work in your own worktree, never in the main checkout (`AGENTS.md` §8). Run `git worktree list` and reuse yours if it holds unfinished work. Otherwise run `git fetch origin`, `git worktree add -b docs/<topic> .worktrees/<agent>-<topic> origin/main` and `npm ci`. A cloud session already has its own copy: if it is on `main`, create a `docs/<topic>` branch. If the branch tracks a remote branch, run `git pull --no-rebase`.
 
 ### Apply Change Request: <Short Title of Change>
 Propagate this scope update top-down so specs, contracts, and backlogs stay in sync:
@@ -108,9 +109,10 @@ Propagate this scope update top-down so specs, contracts, and backlogs stay in s
    - Tag any empirical estimates with `[CALIBRATED ESTIMATE]` and log rationale in `docs/DECISIONS_AND_RISKS.md`.
 2. **Authorized Contract Updates (Only If Required):**
    - <State "No changes to frozen contracts" OR explicitly authorize additive fields in `src/types/**` and require `npx tsc --noEmit` to pass.>
-3. **Backlog & Handoff Sync (`agent/TASKS.md`, `agent/HANDOFF.md`):**
-   - Update affected `[ ]` task scopes in `agent/TASKS.md` (or add new atomic task rows with `Verify Gate` commands).
-   - Prepend a concise CR summary to `agent/HANDOFF.md`.
+3. **Backlog & Handoff Sync (your task list, handoff note):**
+   - Update affected `[ ]` task scopes in your task list (or add new atomic task rows with `Verify Gate` commands).
+   - Add an entry under `## [Unreleased]` in `CHANGELOG.md` (repeat it in the PR's **Changelog** section).
+   - Prepend a concise CR summary under `## Handoff` in your local file (keep every entry).
 
 Commit all updates cleanly (`docs(cr): <short summary>`), push to `origin`, and **STOP** with a summary of updated files.
 ```
@@ -119,22 +121,22 @@ Commit all updates cleanly (`docs(cr): <short summary>`), push to `origin`, and 
 *Zero-edit prompt. Paste into a fresh Antigravity (`Orchestrator`, `Medium` effort) or Claude Code (`--model sonnet`, `Medium` effort) session.*
 
 ```markdown
-Run in **Auto-Queue Mode** per `AGENTS.md` (default effort: `Medium`). Read `AGENTS.md`, `agent/TASKS.md`, and the top entry of `agent/HANDOFF.md` first (read only the sections of `docs/plan/` relevant to the active task).
+Run in **Auto-Queue Mode** per `AGENTS.md` (default effort: `Medium`). Read `AGENTS.md`, your task list, and the newest handoff notes first (read only the sections of `docs/plan/` relevant to the active task).
+
+**Local handoff files (`AGENTS.md` §8):** Claude writes `Claudehandoff.md` and reads `Geminihandoff.md`; Gemini writes `Geminihandoff.md` and reads `Claudehandoff.md`. Both are in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`). Read the other agent's `## Tasks` and newest handoff entries before each task and again before merging. Do not take a task or issue it marks `[~]`, and tell the user if its work touches your files. Write only your own file: update it when you mark work `[~]` and at every checkpoint. If the files do not exist (cloud session, CI, fresh clone), do not create them: follow `AGENTS.md` §8 rule 6.
 
 ### Startup & Recovery Check
-1. Check `git status` and current branch:
-   - If on `main`, create and switch to `feat/implementation` (or pull and checkout if it already exists on `origin`).
-   - If already on a `feat/*` branch, run `git pull --no-rebase` if a remote tracking branch exists.
-2. Check `agent/TASKS.md` for any `[~]` task interrupted by a previous quota limit:
-   - Inspect existing work (`git diff`), finish implementing it against the spec, pass its `Verify Gate`, and complete its commit/push checkpoint before moving on.
+1. Work in your own worktree, never in the main checkout (`AGENTS.md` §8). Run `git worktree list` and reuse yours if it holds unfinished work. Otherwise run `git fetch origin`, `git worktree add -b feat/<topic> .worktrees/<agent>-<topic> origin/main` and `npm ci`. A cloud session already has its own copy: if it is on `main`, create a `feat/<topic>` branch. If the branch tracks a remote branch, run `git pull --no-rebase`.
+2. Resume only your own interrupted work: what your local file marks `[~]` (where there is no file, what is on your own branch). Leave the other agent's work alone unless the user says it has stopped and asks you to take over. Finish it against the spec, pass its `Verify Gate`, and complete its commit/push checkpoint before moving on.
 
 ### Continuous Execution Loop (Repeat Until Quota Exhausted or Hard Stop)
-1. Pick the next unblocked `[ ]` task in `agent/TASKS.md` in priority order (respect all blocking Verification Gates and frozen `src/types/**` boundaries).
-2. Mark it `[~]` in `agent/TASKS.md`, implement it cleanly (escalating from Standard `Sonnet`/`Neon` to Heavyweight `Opus`/`Carbon` at `High` effort after 2 failed verify attempts), and run its exact `Verify Gate` command until green (max 3 attempts).
+1. Read the other agent's local file again, then pick the next unblocked `[ ]` task in your task list in priority order (respect all blocking Verification Gates and frozen `src/types/**` boundaries).
+2. Mark it `[~]` in your local file, implement it cleanly (escalating from Standard `Sonnet`/`Neon` to Heavyweight `Opus`/`Carbon` at `High` effort after 2 failed verify attempts), and run its exact `Verify Gate` command until green (max 3 attempts).
 3. Immediately checkpoint before touching the next task:
    - Commit code/tests (`feat(<TASK-ID>): <short summary>`) and capture `git rev-parse --short HEAD`.
-   - Delete the finished row from `agent/TASKS.md`.
-   - Prepend a concise entry to `agent/HANDOFF.md` (retain only the latest 5 entries).
+   - Update `CHANGELOG.md` per `AGENTS.md` rules 8 and 10 (repeat the notes in the PR's **Changelog** section).
+   - Delete the finished row from your task list.
+   - Prepend a concise entry under `## Handoff` in your local file (max 10 lines; include model + effort; keep every entry), and refresh its `## Tasks`.
    - Commit tracker updates (or include cleanly) and `git push -u origin HEAD`.
 4. Loop immediately to step 1 without waiting for user input.
 
@@ -142,7 +144,7 @@ Run in **Auto-Queue Mode** per `AGENTS.md` (default effort: `Medium`). Read `AGE
 Stop and report clearly ONLY if:
 - A task requires modifying frozen contracts (`src/types/**`),
 - A `Verify Gate` fails after 3 fix attempts, or
-- No eligible rows are left in `agent/TASKS.md`.
+- No eligible rows are left in your task list.
 ```
 
 ### Prompt C — Unsupervised Issue Solver (GitHub Issues + Local Tracker)
@@ -152,15 +154,16 @@ Stop and report clearly ONLY if:
 You are the **Remediation Lead** running in **Unsupervised Auto-Queue Mode** per `AGENTS.md` (default effort: `Medium`) to triage, fix, verify, and close open issues across **GitHub Issues** (`gh` CLI) and `docs/audits/ISSUE_TRACKER.md`.
 
 ### Step 0: Context, Governance & Source Discovery
-1. Read `AGENTS.md`, `CLAUDE.md` (if in Claude), `agent/HANDOFF.md` (top entry only), and `docs/DECISIONS_AND_RISKS.md` if relevant.
+1. Read `AGENTS.md`, `CLAUDE.md` (if in Claude), the newest handoff notes, and `docs/DECISIONS_AND_RISKS.md` if relevant.
+   - **Local handoff files (`AGENTS.md` §8):** Claude writes `Claudehandoff.md` and reads `Geminihandoff.md`; Gemini writes `Geminihandoff.md` and reads `Claudehandoff.md`. Both are in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`). Read the other agent's `## Tasks` and newest handoff entries before each task and again before merging. Do not take a task or issue it marks `[~]`, and tell the user if its work touches your files. Write only your own file: update it when you mark work `[~]` and at every checkpoint. If the files do not exist (cloud session, CI, fresh clone), do not create them: follow `AGENTS.md` §8 rule 6.
 2. Inspect `package.json` for exact verification commands (`typecheck`, `lint`, `test`, `build`, `test:e2e`).
 3. Discover active issues:
    - GitHub Issues: `gh issue list --state open --limit 100 --json number,title,body,labels,milestone,assignees`
    - Local Tracker: `docs/audits/ISSUE_TRACKER.md`. Link matching issues so both stay synced.
 
 ### 1. Branch & Interrupted-Work Recovery
-1. Run `git status -sb`. If on `main` (clean), create/checkout `fix/issue-remediation` (or pull if it exists on `origin`). If already on `fix/*`, run `git pull --no-rebase`.
-2. Finish, verify, and checkpoint any GitHub issue labeled `in-progress`, local tracker item marked `[~]`, or uncommitted `git diff` first.
+1. Work in your own worktree, never in the main checkout (`AGENTS.md` §8). Run `git worktree list` and reuse yours if it holds unfinished work. Otherwise run `git fetch origin`, `git worktree add -b fix/<topic> .worktrees/<agent>-<topic> origin/main` and `npm ci`. A cloud session already has its own copy: if it is on `main`, create a `fix/<topic>` branch. If the branch tracks a remote branch, run `git pull --no-rebase`.
+2. Resume only your own interrupted work: what your local file marks `[~]` (where there is no file, what is on your own branch). Leave the other agent's work alone unless the user says it has stopped and asks you to take over. Your own work includes `in-progress` issues, tracker items and uncommitted changes in your worktree; finish and checkpoint it first.
 
 ### 2. Triage, Prioritization & Atomic Clustering
 1. **Exclusions:** Skip issues labeled `blocked`, `needs-signoff`, `wontfix`, `question`, `v2.0`, or `backlog`. Respect frozen `src/types/**` boundaries.
@@ -174,18 +177,18 @@ Lead stays on Standard (`Sonnet` / `Neon`, `Medium` effort) for triage, verifica
 
 ### 4. Mandatory Per-Cluster Checkpoint Loop
 For each cluster in order:
-1. **Mark In Progress (Dual Sync):** Add `in-progress` label on GitHub (`gh label create "in-progress" --color "fbca04" --force` if needed; `gh issue edit <num> --add-label "in-progress"`) and mark `[~]` in `docs/audits/ISSUE_TRACKER.md`.
+1. **Mark In Progress (Dual Sync):** Add `in-progress` label on GitHub (`gh label create "in-progress" --color "fbca04" --force` if needed; `gh issue edit <num> --add-label "in-progress"`), mark `[~]` in `docs/audits/ISSUE_TRACKER.md`, and add the issue number to `## Tasks` in your local file.
 2. **Implement via Routed Subagent:** Enforce the **Anti-Gaming Rule** and `[CALIBRATED ESTIMATE]` tagging.
 3. **Verify (Lead Runs Directly):** Run full verification suite (`typecheck`, `lint`, `test`, `build`, E2E). Max 3 attempts (escalating to `Opus`/`Carbon` at `High` effort by attempt 3).
 4. **Commit, Sync & Push:**
    - Commit code/tests (`fix(<scope>): resolve #<num> — <short summary>`) and capture `git rev-parse --short HEAD`.
    - GitHub Issues: `gh issue edit <num> --remove-label "in-progress"` and `gh issue close <num>` (no comment: report in the chat only)
-   - Local Tracker & Handoff: Mark `[x]` with `Resolved in \`<sha>\``, prepend concise `agent/HANDOFF.md` entry (max 5 kept), commit tracker updates, and `git push -u origin HEAD`.
+   - Local Tracker & Handoff: Mark `[x]` with `Resolved in \`<sha>\``, add notes to `CHANGELOG.md` per `AGENTS.md` rules 8 and 10, prepend a concise entry under `## Handoff` in your local file (keep every entry), commit tracker updates, and `git push -u origin HEAD`.
 5. **Continue Automatically** until all eligible issues are closed or quota is exhausted.
 
 ### 5. Failure & Hard-Stop Guardrails
-- **Sign-Off Block:** Revert edits for that issue, swap `in-progress` for `blocked`, record why in the chat + `agent/HANDOFF.md`, and continue with unblocked clusters.
-- **3-Strike Rollback:** Undo only the edits you made for this cluster (`git restore -- <files you changed>`, and delete new files you created). Never run `git checkout -- .`, `git restore .` or `git clean`. If a file already had uncommitted changes before you started, leave it and ask the user. Then clear `in-progress` / reset `[~]` → `[ ]`, record the failure trace in the chat + `agent/HANDOFF.md`, skip if non-blocking, and continue.
+- **Sign-Off Block:** Revert edits for that issue, swap `in-progress` for `blocked`, record why in the chat + your local file, and continue with unblocked clusters.
+- **3-Strike Rollback:** Undo only the edits you made for this cluster (`git restore -- <files you changed>`, and delete new files you created). Never run `git checkout -- .`, `git restore .` or `git clean`. If a file already had uncommitted changes before you started, leave it and ask the user. Then clear `in-progress` / reset `[~]` → `[ ]`, record the failure trace in the chat + your local file, skip if non-blocking, and continue.
 - **Hard Stop ONLY If:** A critical `P0` blocker fails after 3 attempts and blocks remaining work, or all eligible issues are closed.
 ```
 
@@ -194,6 +197,8 @@ For each cluster in order:
 
 ```markdown
 Act as a Principal Systems Engineer and Technical Auditor. Conduct a **comprehensive, adversarial, read-only audit** of this repository against its specifications.
+
+**Local handoff files (`AGENTS.md` §8):** read the other agent's file (`Claudehandoff.md` or `Geminihandoff.md`) in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`) so that work it marks `[~]` is reported as in progress, not as a defect. The audit writes nothing. If the file does not exist, say so and carry on.
 
 **Hard Constraints:**
 - **Read-Only:** Do **NOT** edit source files, tests, docs, or Git history.
@@ -216,17 +221,19 @@ Act as a Principal Systems Engineer and Technical Auditor. Conduct a **comprehen
 
 ### Prompt E — Assigned Batch Dispatch (Stop-and-Wait Mode)
 ```markdown
-Read `AGENTS.md`, `agent/TASKS.md`, and the top entry of `agent/HANDOFF.md` first (do not re-read full spec sections outside your assigned scope).
+Read `AGENTS.md`, your task list, and the newest handoff notes first (do not re-read full spec sections outside your assigned scope).
+
+**Local handoff files (`AGENTS.md` §8):** Claude writes `Claudehandoff.md` and reads `Geminihandoff.md`; Gemini writes `Geminihandoff.md` and reads `Claudehandoff.md`. Both are in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`). Read the other agent's `## Tasks` and newest handoff entries before each task and again before merging. Do not take a task or issue it marks `[~]`, and tell the user if its work touches your files. Write only your own file: update it when you mark work `[~]` and at every checkpoint. If the files do not exist (cloud session, CI, fresh clone), do not create them: follow `AGENTS.md` §8 rule 6.
 
 **Your Assigned Batch:** `<Task IDs, e.g., M7-01>`
-**Branch:** `<branch name>` (create from `main` if it doesn't exist)
-**Allowed File Scope:** `<directory fence>, agent/TASKS.md, agent/HANDOFF.md`
+**Branch:** `<branch name>` (work in `.worktrees/<agent>-<topic>`: `git worktree add -b <branch name> .worktrees/<agent>-<topic> origin/main`, then `npm ci`. A cloud session uses its own copy.)
+**Allowed File Scope:** `<directory fence>` plus your local file
 **Effort Level:** `Medium` *(default unless overridden here)*
 
 Execute ONLY the assigned Task IDs in order:
-1. Mark their rows `[~]` in `agent/TASKS.md` while working and delete each row once it is done (`AGENTS.md` §5).
+1. Mark their rows `[~]` in your local file while working and delete each row once it is done (`AGENTS.md` §5).
 2. Implement cleanly against `docs/plan/` and `src/types/**`.
 3. Run each task's exact verification command until green.
-4. Complete the full Checkpoint & Handoff Contract in `AGENTS.md` (commit, update `agent/TASKS.md`, prepend `agent/HANDOFF.md`, push).
+4. Complete the full Checkpoint & Handoff Contract in `AGENTS.md` (commit, update your task list and `CHANGELOG.md`, prepend a handoff note, push).
 5. **STOP immediately after completing the last assigned Task ID and wait for my further instructions.**
 ```

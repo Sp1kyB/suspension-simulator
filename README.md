@@ -96,7 +96,7 @@ What is verified today, and what is not:
 - **Gates 1 to 3:** signed off by the owner on 2027-01-01.
 - **CI:** a GitHub Actions workflow exists (`.github/workflows/ci.yml`) but it is currently disabled, so pull requests get no automatic checks. Run the checks above locally.
 
-Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Bugs are tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues) and other remaining work in [agent/TASKS.md](./agent/TASKS.md).
+Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md) §2. Bugs are tracked in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues) and other remaining work is kept in a local task list ([AGENTS.md](./AGENTS.md) §8).
 
 ---
 

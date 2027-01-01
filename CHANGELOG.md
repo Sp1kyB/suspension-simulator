@@ -10,6 +10,12 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
+### Documentation
+
+- The task list and handoff notes left Git (`agent/TASKS.md`, `agent/HANDOFF.md` removed). They now live only in `Claudehandoff.md` and `Geminihandoff.md`, so branches no longer clash on them. Cloud sessions put their handoff note in the pull request description.
+- The Auto-Queue, Issue Solver, Change Request, Audit and Assigned Batch prompts, commands and skills now name `Claudehandoff.md` and `Geminihandoff.md` and use per-agent worktrees. An agent resumes only its own interrupted work unless the user asks it to take over.
+- Brought the agent folder up to date: gate statuses and sign-offs in `AGENT-DEVELOPMENT.md` and missing changelog steps in the `WORKFLOW.md` prompts.
+
 ### Planned
 
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPMENT-PLAN.md#5-post-mvp-extensions) (archived):
