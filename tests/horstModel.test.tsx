@@ -11,10 +11,13 @@ import { getHorstLinkLut } from '../src/physics/kinematics/horstLinkSolver';
 import { FullBikeEnduroRig, type FullBikeRigHandle } from '../src/scene';
 import {
   HORST_DIM,
+  HORST_PEDAL,
   HORST_SADDLE_DROP_M,
+  HorstPedals,
   lowerHorstSaddle,
   setChainMatrix,
 } from '../src/scene/rigs/HorstBike';
+import { PEDALS, RiderFigure } from '../src/scene/rigs/RiderFigure';
 import { SADDLE_ALONG_M } from '../src/scene/rigs/FullBikeEnduroRig';
 import { selectCadModels, useSimConfigStore } from '../src/store/useSimConfigStore';
 
@@ -94,6 +97,9 @@ describe('Horst bike switch', () => {
       });
       let meshes = 0;
       scene.getObjectByName('procedural-bike')!.traverse((o) => { meshes += (o as THREE.Mesh).isMesh ? 1 : 0; });
+      // Pedals come with the loaded frame only
+      expect(scene.getObjectByName('horst-pedals')).toBeUndefined();
+      expect(scene.getObjectByName('rider-pedal-front')!.visible).toBe(true);
       await act(async () => root.unmount());
       return meshes;
     };
@@ -130,5 +136,63 @@ describe('saddle height (T-04)', () => {
     expect(SADDLE_ALONG_M).toBeLessThanOrEqual(0.59);
     // Still clear of the seat collar at 0.44
     expect(SADDLE_ALONG_M).toBeGreaterThan(0.5);
+  });
+});
+
+describe('Horst bike pedals', () => {
+  it('sit on the crank holes clear of the cranks, and replace the rider plates only while mounted', async () => {
+    (globalThis as any).IS_REACT_ACT_ENVIRONMENT = true;
+    const canvas: any = { width: 1, height: 1, style: {}, addEventListener() {}, removeEventListener() {} };
+    const gl: any = {
+      render() {}, setSize() {}, setPixelRatio() {}, dispose() {}, forceContextLoss() {},
+      renderLists: { dispose() {} }, shadowMap: {},
+      xr: { addEventListener() {}, removeEventListener() {} }, domElement: canvas,
+    };
+    const root: ReconcilerRoot<HTMLCanvasElement> = createRoot(canvas as HTMLCanvasElement);
+    await root.configure({ gl, frameloop: 'never', size: { width: 1, height: 1, top: 0, left: 0 } });
+    let scene!: THREE.Scene;
+    const render = (pedals: boolean, riderX_m: number) =>
+      act(async () => {
+        scene = root
+          .render(
+            <group>
+              <RiderFigure barCenter={HORST_DIM.gripCentre} riderX_m={riderX_m} />
+              <group>{pedals ? <HorstPedals /> : null}</group>
+            </group>,
+          )
+          .getState().scene;
+      });
+    const platesVisible = () =>
+      PEDALS.map((p) => scene.getObjectByName(`rider-pedal-${p.name}`)!.visible);
+
+    await render(true, 0);
+    scene.updateMatrixWorld(true);
+    for (const pedal of PEDALS) {
+      const group = scene.getObjectByName(`horst-pedal-${pedal.name}`)!;
+      const side = Math.sign(pedal.z);
+      const bounds = (name: string) => new THREE.Box3().setFromObject(group.getObjectByName(name)!);
+      const spindle = bounds('spindle');
+      const axis = spindle.getCenter(new THREE.Vector3());
+      expect(axis.x).toBeCloseTo(pedal.x, 6);
+      expect(axis.y).toBeCloseTo(pedal.y, 6);
+      // From the crank's outer face outwards
+      expect(Math.min(side * spindle.min.z, side * spindle.max.z)).toBeCloseTo(HORST_PEDAL.crankFaceZ, 6);
+      for (const name of ['body', 'pins']) {
+        const box = bounds(name);
+        expect(Math.min(side * box.min.z, side * box.max.z)).toBeGreaterThan(HORST_PEDAL.crankFaceZ);
+      }
+      // The rider's foot is over the platform
+      expect(bounds('body').containsPoint(new THREE.Vector3(pedal.x, pedal.y, pedal.z))).toBe(true);
+    }
+    expect(platesVisible()).toEqual([false, false]);
+
+    // A new rider figure (the wheel setup moves its centre) gets its plates hidden too
+    await render(true, 0.01);
+    expect(platesVisible()).toEqual([false, false]);
+
+    await render(false, 0.01);
+    expect(scene.getObjectByName('horst-pedals')).toBeUndefined();
+    expect(platesVisible()).toEqual([true, true]);
+    await act(async () => root.unmount());
   });
 });

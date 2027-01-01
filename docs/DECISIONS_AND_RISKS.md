@@ -133,3 +133,5 @@ Tasks in [implementation_plan.md §5.2](./plan/implementation_plan.md#52-milesto
 ## Horst bike visual model (M7-06)
 
 `[CALIBRATED ESTIMATE]`, appearance only, never read by the physics: the frame tube shapes in `scripts/horst-cad/frame.py`, shaped to clear the tyre, shock, chainring and brake over the full 65 mm stroke of the 29er, and the brake caliper positions. The pivots, head angle and axle positions are the simulator's own. Wheels, drivetrain, brakes, bars and saddle come from a downloaded Specialized Enduro CAD assembly that is not in the repository. With the mullet setup the front axle is drawn 8 mm behind the simulated one, so one frame fits both setups.
+
+The pedals (`T-25`) are built in the app (`HorstPedals`), not in the model. Their size (`100 × 100 × 16 mm`) and position are `[CALIBRATED ESTIMATE]`, appearance only.

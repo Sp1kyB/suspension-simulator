@@ -40,6 +40,26 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPME
 
 ---
 
+## [2.2.5] — 2027-01-01
+
+**The Horst bike has pedals.** Physics and results do not change. Pull request: [#156](https://github.com/Sp1kyB/suspension-simulator/pull/156).
+
+### Added
+
+- The experimental Horst bike has a pair of flat pedals on its cranks, in place of the rider figure's stand-in plates (`T-25`). The other bikes are unchanged.
+
+### Checked
+
+- The Capra model's dials and coil preload collar were checked on screen for all three suspension units (`T-24`). All respond, so nothing changed.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `3955608` | `feat(T-25)` | add flat pedals to the Horst bike | 2 files changed, 174 insertions(+), 2 deletions(-) | No `src/types/**` changes. |
+
+---
+
 ## [2.2.4] — 2027-01-01
 
 **Grid no longer shimmers at speed.** Physics and results do not change.
