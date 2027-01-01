@@ -30,7 +30,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | PHY-09 | [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96) | `P3` | `[x]` | Fork bushing friction is probably several times too low under load | `223241d` |
 | GH-105 | [#105](https://github.com/Sp1kyB/suspension-simulator/issues/105) | `P3` | `[x]` | 12 s trail solve takes longer than the 100 ms target | moved to `T-16` |
 | GH-106 | [#106](https://github.com/Sp1kyB/suspension-simulator/issues/106) | `P3` | `[x]` | Check Full Bike frame rate on a real graphics card | moved to `T-15` |
-| GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[ ]` | Browser tests time out on slow CI runners; Live Dyno still fails on some runs after `adee1da` |  |
+| GH-135 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) | `P2` | `[x]` | Browser tests time out on slow CI runners; fixed in `7095461` (PR #149) |  |
 | GH-136 | [#136](https://github.com/Sp1kyB/suspension-simulator/issues/136) | `P3` | `[x]` | Capra model: no brake hose reaches the front caliper and the caliper overlaps the left fork leg | `2b54da5` |
 | GH-126 | [#126](https://github.com/Sp1kyB/suspension-simulator/issues/126) | `P3` | `[x]` | Fine-tune the 3D bike model | dropped by the owner (`T-20`) |
 | GH-128 | [#128](https://github.com/Sp1kyB/suspension-simulator/issues/128) | `P3` | `[x]` | Lower the saddle on the bike model | moved to `T-04` |
@@ -756,13 +756,15 @@ Cross lines `0.25 m` apart alias against the display rate: at `7.5 m/s` on 60 Hz
 
 ### GH-135: Browser tests time out on slow CI runners (Live Dyno, Live Drop)
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) · Resolved in `adee1da` (building on `75af837`)
+**Priority / Status / Target:** `P2` / `[x]` / [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) · Resolved in `7095461` (PR #149)
 
 **Applies to:** `main`
 
 On slow GitHub runners the software-rendered browser tests exceeded their limits (`Live Dyno`, `Realistic models playback`, and `Horst bike` second switch-on in CI run `53013062025`). Resolved in `adee1da` without loosening any assertions or frame-budget limits: reduced `DYNO_BUDGET_FRAMES` `120 -> 90` and added `REALISTIC_BUDGET_FRAMES = 90` (waiting for `fox-fork.glb` and `float-x2.glb` before `settleCommits`), added `aria-selected` + `settleCommits` + `waitForFrames` before `expectChartsDrawn` on Live Dyno model switches and before Capra/Horst `pixelDifference` polls, and relaxed poll intervals to avoid starving SwiftShader. All 13/13 Playwright browser tests pass locally in `1.4m`.
 
 **Reopened 2026-12-31:** on slow runners the Live Dyno test still fails: "Spring Force vs Stroke Chart: dynamic curve extent, on the dyno with Float X2" (PR #143 and the first run of PR #144). Not reproduced locally with a throttled CPU.
+
+**Fixed 2027-01-01 (`7095461`, PR #149):** the cause was in the app, not the tests. The worker ticks at 60 Hz and every tick redrew the charts; past a certain slowness the queue never drained and the page stopped answering. Reproduced on a GitHub runner limited to two cores (Live Dyno 5 of 5 failed) and locally at 20x CPU throttling. The page now publishes only the newest tick each frame (`src/telemetry/frameCoalescer.ts`, regression test `tests/frameCoalescer.test.ts`). On the same two-core setup all 6 live-test runs passed. No test limit changed.
 
 ### GH-136: Capra model brake hose and caliper
 

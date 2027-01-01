@@ -8,6 +8,7 @@ import { useCallback, useEffect, useRef } from 'react';
 import { SimViewportCanvas } from './scene/SimViewportCanvas';
 import { buildBikeSetup, isSameBikeSetup, usesFullBikeModel } from './store/bikeSetup';
 import { buildComparisonContext, useSimConfigStore } from './store/useSimConfigStore';
+import { createFrameCoalescer } from './telemetry/frameCoalescer';
 import { playbackController } from './telemetry/playbackController';
 import type {
   BikeSetupTuning,
@@ -16,7 +17,11 @@ import type {
   TrailRunConfig,
 } from './types/contracts';
 import { DashboardLayout } from './ui/DashboardLayout';
-import { getPhysicsWorkerClient } from './worker/workerClient';
+import {
+  type BikeLiveTickResponse,
+  type LiveTickResponse,
+  getPhysicsWorkerClient,
+} from './worker/workerClient';
 
 /** The full-bike drop has one session: it takes a new shock, wheels or rider without restarting. */
 const BIKE_DROP_KEY = 'liveDrop|bike';
@@ -106,7 +111,10 @@ export default function App() {
     });
 
     // Zero-Commit Rule: NEVER invoke React or Zustand setState inside 60 Hz onLiveTick.
-    const unsubLiveTick = client.onLiveTick((msg) => {
+    // The worker ticks at 60 Hz whether or not the page keeps up. Publishing only the newest tick
+    // once per frame stops a slow machine from queueing chart redraws until it stops responding
+    // (#135). No sample is lost: workerClient has already added every batch to the trace.
+    const liveTicks = createFrameCoalescer<LiveTickResponse>((msg) => {
       const state = useSimConfigStore.getState();
       // A tick already on its way when the model changed must not replace the full bike
       if (state.simulationMode === 'trailRun' || liveSetupRef.current) {
@@ -119,13 +127,15 @@ export default function App() {
         tuning: state.tuning,
       });
     });
+    const unsubLiveTick = client.onLiveTick(liveTicks.push);
 
-    const unsubBikeLiveTick = client.onBikeLiveTick((msg) => {
+    const bikeTicks = createFrameCoalescer<BikeLiveTickResponse>((msg) => {
       const setup = liveSetupRef.current;
       if (setup) {
         playbackController.ingestBikeLiveTick({ ends: msg.ends, chassis: msg.chassis, setup });
       }
     });
+    const unsubBikeLiveTick = client.onBikeLiveTick(bikeTicks.push);
 
     const unsubError = client.onError((msg) => {
       const state = useSimConfigStore.getState();
@@ -139,6 +149,8 @@ export default function App() {
       unsubRunComplete();
       unsubBikeRunComplete();
       unsubLiveTick();
+      liveTicks.cancel();
+      bikeTicks.cancel();
       unsubBikeLiveTick();
       unsubError();
       activeLiveKeyRef.current = null;

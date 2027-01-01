@@ -40,6 +40,20 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPME
 
 ---
 
+## [2.2.6] — 2027-01-01
+
+### Fixed
+
+- Live Dyno and Live Drop no longer stop responding on slow machines ([#135](https://github.com/Sp1kyB/suspension-simulator/issues/135)). The solver sends a reading 60 times a second and each one redrew the charts, so a machine that could not keep up queued them without limit. The page now draws only the newest reading, once per frame; no sample is lost from the trace. This is what timed out the browser tests on slow GitHub runners. Pull request: [#149](https://github.com/Sp1kyB/suspension-simulator/pull/149).
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `7095461` | `fix(live)` | publish only the newest live tick each frame (#135) | 3 files changed | No `src/types/**` changes; no test limit changed. |
+
+---
+
 ## [2.2.5] — 2027-01-01
 
 **The Horst bike has pedals.** Physics and results do not change. Pull request: [#156](https://github.com/Sp1kyB/suspension-simulator/pull/156).
@@ -1348,6 +1362,7 @@ Physics and results do not change.
 ---
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.0...main
+[2.2.6]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.6
 [2.2.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.4
 [2.2.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.3
 [2.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0
