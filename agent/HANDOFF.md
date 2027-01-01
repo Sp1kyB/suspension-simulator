@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2027-01-01] Agent: Claude (Sonnet 5.6, edits by a Sonnet subagent) | Branch: `claude/project-thread-0tnpok`
+- **Completed:** square ground mesh change request and `T-27` (`863063f`), version `2.2.3`, PR #147; merged `main` (PR #148) and resolved this file's conflict.
+- **Key files:** `src/scene/TerrainFloor.tsx`, `tests/terrainFloor.test.tsx`, release records.
+- **Verification:** typecheck, lint, 574/574 unit tests, build and 14/14 browser tests passed before the merge, which brought in documents only.
+- **Gotchas:** squares chosen over triangles; this session cannot create GitHub Releases; `v2.2.3` belongs on the merge of PR #147.
+- **Next:** owner squash merges PR #147.
+
 ## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-96ivnx`
 - **Completed:** recorded the owner's decisions; added `docs/plan/physics-overhaul.md`. Documents only, no tests run.
 - **Gotchas:** contract changes are signed off, physics code waits until the owner reads the plan. `#135` belongs to another thread. PR #147 takes `T-27` and ADR-P13.
@@ -26,11 +33,3 @@
 - **Verification:** full suite locally after the merge; CI on PR #143.
 - **Gotchas:** this session cannot create GitHub Releases; `v2.2.1` belongs on `dac8707`, `v2.2.2` on the merge of PR #143. Slow CI runners can still be slow to draw new models.
 - **Next:** `T-15` (`#106`, real graphics card), `T-20` (`#126`, needs the owner's list), `#91`, `#103`, `#114`.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `fix/physics-rebound-and-calibration`
-- **Completed:** released Gemini's `#135`, `#138`, `#104`, `#90`, `T-07`, `T-08` as `2.2.1` (owner request); merged `fix/issue-remediation` into this branch and resolved the records conflicts.
-- **Key files:** `CHANGELOG.md`, `docs/VERSIONING.md`, `package.json`, `docs/audits/ISSUE_TRACKER.md`.
-- **Verification:** typecheck, lint, unit tests, build and browser tests before the pull request; CI on it.
-- **Gotchas:** the 3D work (PR #143) takes `2.2.2`.
-- **Next:** merge `main` into `claude/project-thread-ar80np`; `#103`, `#91`, `#114` still open.
-
