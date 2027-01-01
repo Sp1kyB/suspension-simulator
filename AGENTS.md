@@ -27,8 +27,10 @@ Read in this exact precedence order (read only spec sections relevant to your ac
 8. **Mandatory Changelog (File + PR):** Every change must add clear changelog notes to `CHANGELOG.md` under `## [Unreleased]` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (or the target release section, including Commit-by-Commit Log rows and issue/PR links per `docs/VERSIONING.md`) **and** repeat those exact notes under the **Changelog** section of the Pull Request description.
 9. **Bugs vs. Tasks:** Bugs go to GitHub Issues and the tracker. Features, improvements, chores and research go in `agent/TASKS.md` only; do not open a GitHub Issue for them.
 
-   **Dual Bug Logging & Resolution:** Every newly discovered bug must be logged **both** as a GitHub Issue (`gh issue create`) **and** in `docs/audits/ISSUE_TRACKER.md` (linked by issue number). Every bug fix must update **both** (mark `[x]` with resolving SHA in `docs/audits/ISSUE_TRACKER.md` and close/comment on the GitHub Issue with the SHA).
+   **Dual Bug Logging & Resolution:** Every newly discovered bug must be logged **both** as a GitHub Issue (`gh issue create`) **and** in `docs/audits/ISSUE_TRACKER.md` (linked by issue number). Every bug fix must update **both** (mark `[x]` with resolving SHA in `docs/audits/ISSUE_TRACKER.md` and close the GitHub Issue **without posting a comment**: report in the chat only (owner decision, 2027-01-01; existing comments stay)).
 10. **Release Numbering & Tags (`docs/VERSIONING.md`):** `MAJOR.MINOR.PATCH`. `MAJOR` and `MINOR` change only for a big step the owner calls. Every finished app change bumps `PATCH` in its own pull request and gets a GitHub Release when it merges; documents and tests alone get no version. Experimental work is `2.2.0-alpha.N`. To release: bump `package.json` first (`npm version <X.Y.Z> --no-git-tag-version`), move the notes to `## [X.Y.Z]` in `CHANGELOG.md`, update the table in `docs/VERSIONING.md`, verify the full suite, and tag strictly as `vX.Y.Z` via GitHub Release on the merge commit (never let `package.json` and the release tag drift).
+
+11. **Squash merges:** pull requests into `main` are squash merged (owner decision, 2027-01-01). Branch commit SHAs do not reach `main`, so trackers and the changelog also name the pull request number.
 
 ---
 
@@ -68,7 +70,7 @@ Use equivalent model tiers across **Claude** and **Antigravity (Gemini)**. **Def
 3. **Commit Code/Tests:** Commit cleanly on the active branch using conventional commits (e.g., `feat(M7-01): ...` or `fix(<scope>): resolve #<num>`), then capture the short SHA (`git rev-parse --short HEAD`).
 4. **Update Changelog, Trackers & Mandatory Handoff:**
    - Update `CHANGELOG.md` under `## [Unreleased]` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (and include the same notes in the PR's **Changelog** section when opening/updating a PR).
-   - Delete finished rows from `agent/TASKS.md`. Mark fixed bugs `[x]` with the short commit SHA in `docs/audits/ISSUE_TRACKER.md` (and remove `in-progress` / close GitHub Issues with the SHA comment).
+   - Delete finished rows from `agent/TASKS.md`. Mark fixed bugs `[x]` with the short commit SHA in `docs/audits/ISSUE_TRACKER.md` (and remove `in-progress` / close GitHub Issues without a comment).
    - **Mandatory Handoff:** Prepend a concise entry to `agent/HANDOFF.md` (max 10 lines: agent/model/effort, branch, completed IDs, key files, test results, gotchas, next unblocked IDs; **retain only the latest 5 entries**).
    - Commit tracker/changelog/handoff updates (or include cleanly with the task commit) and push (`git push -u origin HEAD`).
 5. **Stop or Loop:**

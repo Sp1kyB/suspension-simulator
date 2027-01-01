@@ -45,12 +45,12 @@ For each cluster in priority order:
 4. **Commit, Dual-Sync, Changelog & Mandatory Handoff:**
    - Commit code/tests (`fix(<scope>): resolve #<num> — <short summary>`) and capture `git rev-parse --short HEAD`.
    - If any new bug is discovered during remediation, log it in **both** GitHub Issues (`gh issue create`) and `docs/audits/ISSUE_TRACKER.md`.
-   - **GitHub Issues:** `gh issue edit <num> --remove-label "in-progress"` and `gh issue close <num> --comment "Resolved in \`<sha>\` on \`<branch>\` (verified via typecheck, tests, and build)."`
+   - **GitHub Issues:** `gh issue edit <num> --remove-label "in-progress"` and `gh issue close <num>` (no comment: report in the chat only)
    - **Local Tracker, Changelog & Handoff:** Mark `[x]` with `Resolved in \`<sha>\`` in `docs/audits/ISSUE_TRACKER.md`, add notes under `## [Unreleased]` in `CHANGELOG.md` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (and repeat them in the PR's **Changelog** section), prepend a concise entry to `agent/HANDOFF.md` (max 5 entries kept), commit tracker/changelog/handoff updates, and `git push -u origin HEAD`.
 5. **Continue Automatically** until all eligible issues are closed or quota is exhausted.
 
 ## Step 5: Failure & Hard-Stop Guardrails
 
-- **Sign-Off Block:** Revert edits for that issue, swap `in-progress` for `blocked`, comment why on GitHub + `agent/HANDOFF.md`, and continue with unblocked clusters.
-- **3-Strike Rollback:** Undo only the edits you made for this cluster (`git restore -- <files you changed>`, and delete new files you created). Never run `git checkout -- .`, `git restore .` or `git clean`. If a file already had uncommitted changes before you started, leave it and ask the user. Then clear `in-progress` / reset `[~]` → `[ ]`, post failure trace on GitHub + `agent/HANDOFF.md`, skip if non-blocking, and continue.
+- **Sign-Off Block:** Revert edits for that issue, swap `in-progress` for `blocked`, record why in the chat + `agent/HANDOFF.md`, and continue with unblocked clusters.
+- **3-Strike Rollback:** Undo only the edits you made for this cluster (`git restore -- <files you changed>`, and delete new files you created). Never run `git checkout -- .`, `git restore .` or `git clean`. If a file already had uncommitted changes before you started, leave it and ask the user. Then clear `in-progress` / reset `[~]` → `[ ]`, record the failure trace in the chat + `agent/HANDOFF.md`, skip if non-blocking, and continue.
 - **Hard Stop ONLY If:** A critical `P0` blocker fails after 3 attempts and blocks remaining work, or all eligible issues are closed.
