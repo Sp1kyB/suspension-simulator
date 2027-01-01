@@ -42,7 +42,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPME
 
 ## [2.2.5] — 2027-01-01
 
-**The Horst bike has pedals.** Physics and results do not change.
+**The Horst bike has pedals.** Physics and results do not change. Pull request: [#156](https://github.com/Sp1kyB/suspension-simulator/pull/156).
 
 ### Added
 
