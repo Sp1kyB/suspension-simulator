@@ -28,7 +28,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
-| `7218301` | `test(T-21)` | add a range check on square-edge shaft speeds | 4 files changed | Tests and documents only; no `src/**` changes. |
+| `7218301` | `test(T-21)` | add a range check on square-edge shaft speeds (#154) | 4 files changed | Tests and documents only; no `src/**` changes. |
 
 ### Planned
 
