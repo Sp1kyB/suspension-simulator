@@ -67,6 +67,7 @@ Changing the selected component swaps the displayed results only. Rider mass, wh
 - **Extent:** at least `3 m` behind and `6 m` ahead of the bike, `8 m` wide, points every `20 mm` or closer. Built once per scenario and speed, then only moved in `useFrame`.
 - **Heights:** wheels, frame and floor use true elevation. The camera height follows terrain averaged over `±2 m`, which depends only on time, so scrubbing and playback look the same.
 - **Grid (change request, 2027-01-01, built in `2.2.3`):** the plain floor's mesh is `0.25 × 0.25 m` squares. The cross lines stay `0.25 m` apart and the longitudinal lines move from `0.5 m` to `0.25 m` apart (`33` lines across the `8 m` width), with both edges and the wheel track still on a line. Squares are measured in plan view (along $x$ and $z$), so on a slope a cell is slightly longer than it is wide. Lines still follow the profile, and the spacing matches the `0.25 m` datum grid in `FullBikeEnduroRig.tsx`. "Realistic ground" has no grid and does not change.
+- **Grid cell size (#152, `2.2.4`, ADR-P14):** the cells stay square, and their side now depends on rider speed: `0.25 m` up to `3.75 m/s`, `0.5 m` up to `7.5 m/s`, `1 m` above.
 - **Drop Test:** flat floor at zero. **Isolated view and Live Dyno:** no terrain.
 - **Known limit:** the floor shows the path the tyre follows, not the sharp rock edge. [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) replaced the fitted edge shape with the path of a rolling wheel.
 
