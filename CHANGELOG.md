@@ -51,7 +51,6 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPME
 ### Checked
 
 - The Capra model's dials and coil preload collar were checked on screen for all three suspension units (`T-24`). All respond, so nothing changed.
-- Licence check of the CAD sources (`T-25`): the converted models come from GrabCAD downloads, whose terms allow non-commercial, internal use and do not allow passing them on. The result is recorded in [DECISIONS_AND_RISKS.md](./docs/DECISIONS_AND_RISKS.md#cad-source-licences). No model files changed.
 
 ### Commit-by-Commit Log
 

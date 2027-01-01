@@ -135,18 +135,3 @@ Tasks in [implementation_plan.md §5.2](./plan/implementation_plan.md#52-milesto
 `[CALIBRATED ESTIMATE]`, appearance only, never read by the physics: the frame tube shapes in `scripts/horst-cad/frame.py`, shaped to clear the tyre, shock, chainring and brake over the full 65 mm stroke of the 29er, and the brake caliper positions. The pivots, head angle and axle positions are the simulator's own. Wheels, drivetrain, brakes, bars and saddle come from a downloaded Specialized Enduro CAD assembly that is not in the repository. With the mullet setup the front axle is drawn 8 mm behind the simulated one, so one frame fits both setups.
 
 The pedals (`T-25`) are built in the app (`HorstPedals`), not in the model. Their size (`100 × 100 × 16 mm`) and position are `[CALIBRATED ESTIMATE]`, appearance only.
-
-## CAD source licences
-
-Checked 2027-01-01 (`T-25`). Source archives are in `assets-raw/`, which is not in Git; their names are GrabCAD download names and none holds a licence file.
-
-| Model in `public/models/` | Source archive |
-| :--- | :--- |
-| `horst-bike.glb` (wheels, drivetrain, brakes, bars, saddle only) | `enduro-mountain-bike-1` |
-| `fox-fork.glb` | `fox-float-36-2015-kashima-1` |
-| `float-x2.glb` | `fox-float-x2-shock-absorber-1` |
-| `super-deluxe-coil.glb` | `rockshox-super-deluxe-coil-ultimate-1` |
-
-`capra-mx-m.glb` was modelled in this project from photos and has no downloaded CAD.
-
-[GrabCAD's terms](https://grabcad.com/terms) let other users use a download for their own non-commercial, internal purposes ([quoted here](https://grabcad.com/questions/is-there-any-possibility-of-adding-licensing-of-some-sort-to-the-files-what-is-in-place-to-keep-someone-from-downloading-everything-here-and-selling-it-as-a-library-or-similar)), and forbid passing another user's submission on, including by uploading it elsewhere. Publishing converted models in this public repository is therefore not covered without each author's permission, and none is recorded. The owner dropped the question of what to do about third-party CAD (`T-22`, 2027-01-01), so no file was changed. This is a reading of the terms, not legal advice.
