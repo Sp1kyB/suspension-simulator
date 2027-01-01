@@ -167,7 +167,7 @@ You are the **Remediation Lead** running in **Unsupervised Auto-Queue Mode** per
 
 ### 1. Branch & Interrupted-Work Recovery
 1. Work in your own worktree, never in the main checkout (`AGENTS.md` §8). Run `git worktree list` and reuse yours if it holds unfinished work. Otherwise run `git fetch origin`, `git worktree add -b fix/<topic> .worktrees/<agent>-<topic> origin/main` and `npm ci`. A cloud session already has its own copy: if it is on `main`, create a `fix/<topic>` branch. If the branch tracks a remote branch, run `git pull --no-rebase`.
-2. Resume only your own interrupted work: what your local file marks `[~]` (where there is no file, what is on your own branch). Leave the other agent's work alone unless the user says it has stopped and asks you to take over. That covers `in-progress` issues, tracker items and uncommitted changes in your worktree; finish and checkpoint them first.
+2. Resume only your own interrupted work: what your local file marks `[~]` (where there is no file, what is on your own branch). Leave the other agent's work alone unless the user says it has stopped and asks you to take over. Your own work includes `in-progress` issues, tracker items and uncommitted changes in your worktree; finish and checkpoint it first.
 
 ### 2. Triage, Prioritization & Atomic Clustering
 1. **Exclusions:** Skip issues labeled `blocked`, `needs-signoff`, `wontfix`, `question`, `v2.0`, or `backlog`. Respect frozen `src/types/**` boundaries.
@@ -181,7 +181,7 @@ Lead stays on Standard (`Sonnet` / `Neon`, `Medium` effort) for triage, verifica
 
 ### 4. Mandatory Per-Cluster Checkpoint Loop
 For each cluster in order:
-1. **Mark In Progress (Dual Sync):** Add `in-progress` label on GitHub (`gh label create "in-progress" --color "fbca04" --force` if needed; `gh issue edit <num> --add-label "in-progress"`) mark `[~]` in `docs/audits/ISSUE_TRACKER.md`, and add the issue number to `## Tasks` in your local file.
+1. **Mark In Progress (Dual Sync):** Add `in-progress` label on GitHub (`gh label create "in-progress" --color "fbca04" --force` if needed; `gh issue edit <num> --add-label "in-progress"`), mark `[~]` in `docs/audits/ISSUE_TRACKER.md`, and add the issue number to `## Tasks` in your local file.
 2. **Implement via Routed Subagent:** Enforce the **Anti-Gaming Rule** and `[CALIBRATED ESTIMATE]` tagging.
 3. **Verify (Lead Runs Directly):** Run full verification suite (`typecheck`, `lint`, `test`, `build`, E2E). Max 3 attempts (escalating to `Opus`/`Carbon` at `High` effort by attempt 3).
 4. **Commit, Sync & Push:**

@@ -23,7 +23,7 @@ Act as the **Remediation Lead** (Standard tier `Neon` / `Sonnet`, default effort
 ## Step 1: Branch & Interrupted-Work Recovery
 
 1. Work in your own worktree, never in the main checkout (`AGENTS.md` §8). Run `git worktree list` and reuse yours if it holds unfinished work. Otherwise run `git fetch origin`, `git worktree add -b fix/<topic> .worktrees/gemini-<topic> origin/main` and `npm ci`. A cloud session already has its own copy: if it is on `main`, create a `fix/<topic>` branch. If the branch tracks a remote branch, run `git pull --no-rebase`.
-2. Resume only your own interrupted work: what your local file marks `[~]` (where there is no file, what is on your own branch). Leave the other agent's work alone unless the user says it has stopped and asks you to take over. That covers `in-progress` issues, tracker items and uncommitted changes in your worktree; finish and checkpoint them first.
+2. Resume only your own interrupted work: what your local file marks `[~]` (where there is no file, what is on your own branch). Leave the other agent's work alone unless the user says it has stopped and asks you to take over. Your own work includes `in-progress` issues, tracker items and uncommitted changes in your worktree; finish and checkpoint it first.
 
 ## Step 2: Triage, Prioritization & Atomic Clustering
 
@@ -40,7 +40,7 @@ Use **one sequential worker/subagent at a time** (default effort `Medium`):
 ## Step 4: Mandatory Per-Cluster Checkpoint Loop
 
 For each cluster in priority order:
-1. **Mark In Progress (Dual Sync):** Add `in-progress` label on GitHub (`gh label create "in-progress" --color "fbca04" --force` if needed; `gh issue edit <num> --add-label "in-progress"`) mark `[~]` in `docs/audits/ISSUE_TRACKER.md`, and add the issue number to `## Tasks` in `Geminihandoff.md`.
+1. **Mark In Progress (Dual Sync):** Add `in-progress` label on GitHub (`gh label create "in-progress" --color "fbca04" --force` if needed; `gh issue edit <num> --add-label "in-progress"`), mark `[~]` in `docs/audits/ISSUE_TRACKER.md`, and add the issue number to `## Tasks` in `Geminihandoff.md`.
 2. **Implement:** Enforce the **Anti-Gaming Rule** (never weaken tolerances/mocks; add or tighten a regression test) and `[CALIBRATED ESTIMATE]` tagging.
 3. **Verify:** Run the full verification suite (`npm run typecheck`, `npm run lint`, `npm test`, `npm run build`, and E2E if UI/scene touched). Max **3 attempts** (escalate to `Carbon` / `Opus` at `High` effort by attempt 3).
 4. **Commit, Dual-Sync, Changelog & Mandatory Handoff:**
