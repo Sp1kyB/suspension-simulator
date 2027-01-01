@@ -217,10 +217,7 @@ test('Live Dyno: oscillates without commits and in budget, pauses, resumes and s
   app,
 }) => {
   // Samples ~220 frames (down from ~750); CI's software WebGL draws the dyno at 90-120 ms each
-  test.setTimeout(600_000);
-  const t0 = Date.now();
-  const mark = (m: string) => console.log(`T ${((Date.now() - t0) / 1000).toFixed(1)}s ${m}`);
-  mark('start');
+  test.setTimeout(180_000);
   await app.getByRole('button', { name: 'Live Dyno / Drop' }).click();
   await app.getByRole('button', { name: 'Dyno Shaker (1:1)' }).click();
   await expect(hudTyre(app)).toContainText('DYNO 1:1 ACTUATOR');
@@ -236,26 +233,18 @@ test('Live Dyno: oscillates without commits and in budget, pauses, resumes and s
     expect(range(strokes)).toBeLessThanOrEqual(30.1);
   });
 
-  mark('budget done');
   await app.getByRole('button', { name: 'Pause Shaker' }).click();
-  mark('paused');
   await settleCommits(app);
-  mark('settled');
   expect(new Set(await sampleText(hudStroke(app), 20)).size).toBe(1);
 
   await app.getByRole('button', { name: 'Run Shaker' }).click();
   for (const name of [...PLATFORMS.slice(1), PLATFORMS[0]]) {
     const tab = app.getByRole('tab', { name });
-    mark('still ' + name);
     await tab.click();
-    mark('clicked');
     await expect(tab).toHaveAttribute('aria-selected', 'true');
     await settleCommits(app);
-    mark('settled');
     await waitForFrames(app, 2);
-    mark('2 frames');
     await expectChartsDrawn(app, `on the dyno with ${name}`);
-    mark('charts drawn');
     expect(range((await sampleText(hudStroke(app), 25)).map(firstNumber))).toBeGreaterThan(5);
   }
 
