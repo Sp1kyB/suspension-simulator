@@ -168,6 +168,8 @@ function createEmptyTelemetryCursor(): TelemetrySampleCursor {
     hboForce_N: 0,
     tyreForce_N: 0,
     rockerAngle_rad: 0,
+    wheelOmega_radps: 0,
+    tyreSlipRatio: 0,
     bottomOutActive: false,
     airborne: false,
   };

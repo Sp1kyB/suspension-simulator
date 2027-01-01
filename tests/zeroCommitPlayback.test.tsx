@@ -12,7 +12,7 @@ import {
 } from '../src/physics/solvers/liveStepper';
 import { runFullBikeTrailSimulation } from '../src/physics/solvers/fullBikeSolver';
 import { FullBikeLiveStepper } from '../src/physics/solvers/liveStepper';
-import { runTrailSimulation } from '../src/physics/solvers/quarterBikeSolver';
+import { allocateTelemetrySlab, runTrailSimulation } from '../src/physics/solvers/quarterBikeSolver';
 import { useSimConfigStore } from '../src/store/useSimConfigStore';
 import { playbackController } from '../src/telemetry/playbackController';
 import type { TelemetrySampleCursor } from '../src/types/contracts';
@@ -146,6 +146,8 @@ function assertCursorFinite(c: Readonly<TelemetrySampleCursor>): void {
   expect(Number.isFinite(c.hboForce_N)).toBe(true);
   expect(Number.isFinite(c.tyreForce_N)).toBe(true);
   expect(Number.isFinite(c.rockerAngle_rad)).toBe(true);
+  expect(Number.isFinite(c.wheelOmega_radps)).toBe(true);
+  expect(Number.isFinite(c.tyreSlipRatio)).toBe(true);
 }
 
 // ============================================================================
@@ -496,5 +498,32 @@ describe('Verification Gate 2: Zero-Commit React <Profiler> & Tab-Switch dt_wall
     });
     expect(commitCount).toBe(0);
     assertCursorFinite(playbackController.getFrameView().current);
+  });
+
+  it('6. Playback preserves and interpolates wheelOmega_radps and tyreSlipRatio (1-sample and multi-sample slabs)', () => {
+    const tuning = getDefaultTuningForPlatform('fox38');
+    const { trail } = useSimConfigStore.getState();
+    const baseRun = runTrailSimulation(tuning, trail);
+
+    const oneSample = allocateTelemetrySlab(1, 500, 0);
+    oneSample.time_s[0] = 0;
+    oneSample.wheelOmega_radps[0] = 20;
+    oneSample.tyreSlipRatio[0] = 0.5;
+    playbackController.ingestTrailRun({ ...baseRun, slab: oneSample, tuning, trail });
+    playbackController.scrubTo(0);
+    expect(playbackController.getFrameView().current.wheelOmega_radps).toBeCloseTo(20, 5);
+    expect(playbackController.getFrameView().current.tyreSlipRatio).toBeCloseTo(0.5, 5);
+
+    const twoSamples = allocateTelemetrySlab(2, 500, 0.002);
+    twoSamples.time_s[0] = 0;
+    twoSamples.time_s[1] = 0.002;
+    twoSamples.wheelOmega_radps[0] = 20;
+    twoSamples.wheelOmega_radps[1] = 40;
+    twoSamples.tyreSlipRatio[0] = 0.2;
+    twoSamples.tyreSlipRatio[1] = 0.6;
+    playbackController.ingestTrailRun({ ...baseRun, slab: twoSamples, tuning, trail });
+    playbackController.scrubTo(0.001);
+    expect(playbackController.getFrameView().current.wheelOmega_radps).toBeCloseTo(30, 5);
+    expect(playbackController.getFrameView().current.tyreSlipRatio).toBeCloseTo(0.4, 5);
   });
 });

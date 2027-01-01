@@ -23,6 +23,12 @@ export interface HorstLinkPivots {
   readonly shockUpper: Point2D;
 }
 
+export interface SixBarExtraPivots {
+  readonly lowerLinkFront: Point2D;
+  readonly lowerLinkRear: Point2D;
+  readonly clevisPivot: Point2D;
+}
+
 export const TELEMETRY_CHANNEL_NAMES = [
   'time_s',
   'stroke_m',
@@ -38,6 +44,8 @@ export const TELEMETRY_CHANNEL_NAMES = [
   'hboForce_N',
   'tyreForce_N',
   'rockerAngle_rad',
+  'wheelOmega_radps',
+  'tyreSlipRatio',
 ] as const;
 
 export type TelemetryChannelName = (typeof TELEMETRY_CHANNEL_NAMES)[number];
@@ -67,6 +75,8 @@ export interface TelemetrySlab {
   readonly hboForce_N: Float32Array;
   readonly tyreForce_N: Float32Array;
   readonly rockerAngle_rad: Float32Array;
+  readonly wheelOmega_radps: Float32Array;
+  readonly tyreSlipRatio: Float32Array;
 }
 
 /**
@@ -87,6 +97,8 @@ export interface TelemetrySampleCursor {
   hboForce_N: number;
   tyreForce_N: number;
   rockerAngle_rad: number;
+  wheelOmega_radps: number;
+  tyreSlipRatio: number;
   bottomOutActive: boolean;
   airborne: boolean;
 }
@@ -193,6 +205,7 @@ export interface BikePoseSnapshot {
   rearStroke_m: number;
   rearRockerAngle_rad: number;
   rearPivots_mm?: HorstLinkPivots;
+  sixBarExtraPivots_mm?: SixBarExtraPivots;
   riderHeave_m: number;
   riderPitch_rad: number;
   frontShaftVel_mps: number;

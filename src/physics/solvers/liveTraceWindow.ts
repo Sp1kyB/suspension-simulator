@@ -114,6 +114,8 @@ export class LiveTraceWindow {
       hboForce_N: view(11),
       tyreForce_N: view(12),
       rockerAngle_rad: view(13),
+      wheelOmega_radps: view(14),
+      tyreSlipRatio: view(15),
     };
   }
 

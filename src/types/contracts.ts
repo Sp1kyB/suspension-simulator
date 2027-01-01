@@ -116,6 +116,12 @@ export type WorkerRequest =
       readonly type: 'STOP_LIVE';
     }
   | {
+      readonly type: 'PAUSE_LIVE';
+    }
+  | {
+      readonly type: 'RESUME_LIVE';
+    }
+  | {
       readonly type: 'PATCH_PARAMS';
       readonly tuning: SuspensionTuningParams;
       readonly dyno?: LiveDynoConfig;

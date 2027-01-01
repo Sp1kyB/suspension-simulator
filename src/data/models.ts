@@ -287,7 +287,6 @@ export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta
     defaultSpeed_mps: 7.5,
     minSpeed_mps: 2.0,
     maxSpeed_mps: 15.0,
-    contactPatch_m: 0.065,
   },
   squareEdgeHits: {
     id: 'squareEdgeHits',
@@ -298,7 +297,6 @@ export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta
     defaultSpeed_mps: 7.5,
     minSpeed_mps: 2.0,
     maxSpeed_mps: 15.0,
-    contactPatch_m: 0.065,
   },
   bigDrop: {
     id: 'bigDrop',
@@ -309,7 +307,6 @@ export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta
     defaultSpeed_mps: 7.5,
     minSpeed_mps: 2.0,
     maxSpeed_mps: 15.0,
-    contactPatch_m: 0.065,
   },
   bermsGOuts: {
     id: 'bermsGOuts',
@@ -320,7 +317,6 @@ export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta
     defaultSpeed_mps: 7.5,
     minSpeed_mps: 2.0,
     maxSpeed_mps: 15.0,
-    contactPatch_m: 0.065,
   },
   mixedEnduro: {
     id: 'mixedEnduro',
@@ -331,7 +327,6 @@ export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta
     defaultSpeed_mps: 7.5,
     minSpeed_mps: 2.0,
     maxSpeed_mps: 15.0,
-    contactPatch_m: 0.065,
   },
 };
 

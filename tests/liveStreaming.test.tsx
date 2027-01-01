@@ -86,9 +86,9 @@ describe('ISS-040 live streaming cost', () => {
     vi.advanceTimersByTime(1000);
     expect(messages.length).toBeGreaterThan(55);
     expect(shift).not.toHaveBeenCalled();
-    // 14 channels x 4 bytes x 500 Hz, plus at most one tick of slack
+    // TELEMETRY_CHANNEL_NAMES.length channels x 4 bytes x 500 Hz, plus at most one tick of slack
     const total = messages.reduce((sum, m) => sum + payloadBytes(m), 0);
-    expect(total).toBeLessThanOrEqual(14 * 4 * (500 + 25));
+    expect(total).toBeLessThanOrEqual(TELEMETRY_CHANNEL_NAMES.length * 4 * (500 + 25));
     expect(messages.filter((m) => m.curves)).toEqual([]);
 
     messages.length = 0;
