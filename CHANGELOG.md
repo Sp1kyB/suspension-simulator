@@ -16,6 +16,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Documentation
 
+- **Stage 1 repeatable telemetry comparison harness (`T-28`, `T-07`):** Added `scripts/telemetry-compare.mjs` (reporting per-course, `TRAIL-3`, and `ALL-5` percentiles with `--json` output) and `docs/audits/telemetry-datasets.md` recording S1 (`sghctoma/sst`, MIT) and author-permitted S2 (`colinpate/magnetic-suspension-telemetry`, fork-only) provenance. Logged the `v2.2.6` baseline row in `docs/plan/physics-overhaul.md`. No physics code or tests changed.
 - **Physics overhaul plan & docs/tag hygiene (`#169`, `T-31`):** Lifted the overhaul hold in `docs/plan/physics-overhaul.md` with `DEC-01`–`DEC-16` locked (all Option A) and added the 7-PR execution plan (Stage 2.5 structural/RK4 fixes ahead of calibration). Fixed stale/contradicted tables in `docs/DECISIONS_AND_RISKS.md`, `docs/plan/Plan.md`, `docs/plan/implementation_plan.md` (including signed `packingDriftPct`, `DEC-08`), `docs/PHYSICS-SYSTEM.md`, `docs/plan/full-bike-rider-terrain.md`, `docs/audits/ISSUE_TRACKER.md` (`Batches`), and `docs/VERSIONING.md` (resolved `main` SHAs; `git tag v2.2.4` left immutable on `76863d6`). Re-tagged stale `[VERIFIED]`/`VERIFIED_OEM` annotations in `src/physics/constants/oemSpecs.ts` and `src/physics/constants/frameGeometry.ts` to `CALIBRATED_ESTIMATE` (zero runtime behaviour change).
 - **Comprehensive physics, maths & data provenance audit (`v2.2.6`, read-only):** Added [docs/audits/physics-review-v2.2.6.md](./docs/audits/physics-review-v2.2.6.md) covering implemented equations, RK4 stability eigenvalues, OEM manual checks (FOX 38, Float X2, RockShox Super Deluxe Coil RC2T), literature benchmarking, prior-audit reconciliation, and a 16-item decision queue (`DEC-01`–`DEC-16`). No physics code, tests, or constants were modified.
 - **Archived superseded `v1.1.0` physics review:** Moved `docs/audits/physics-review-v1.1.0.md` to [docs/archive/physics-review-v1.1.0.md](./docs/archive/physics-review-v1.1.0.md) with a `SUPERSEDED` banner; updated links in `docs/audits/README.md`, `docs/archive/README.md`, and `docs/plan/full-bike-rider-terrain.md`.
@@ -33,6 +34,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `c2e6051` | `docs(overhaul)` | lock DEC-01..16 plan and resolve stale docs/tags (#169, T-31) (#171) | 11 files changed | PR-0 hygiene; zero runtime physics change. |
 | `7945695` | `docs(audit)` | add v2.2.6 physics audit and archive superseded v1.1.0 (#158-#169) (#170) | 7 files changed | Docs-only audit PR; no `src/**` or `tests/**` changes. |
 | `7218301` | `test(T-21)` | add a range check on square-edge shaft speeds (#154) | 4 files changed | Tests and documents only; no `src/**` changes. |
 
