@@ -14,6 +14,7 @@ Status: `[ ]` to do · `[~]` in progress · `[!]` waiting (see "Needs"). Priorit
 | ID | P | Task | Source | Verify gate | Model | Status |
 | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
 | `T-06` | P3 | Add an X-ray / cutaway view toggle. The rigs already take a `cutaway` prop that nothing sets. | [product requirements](../docs/plan/Plan.md) | Full suite | Sonnet | `[ ]` |
+| `T-27` | P2 | Make the ground mesh `0.25 × 0.25 m` squares instead of `0.25 × 0.5 m` rectangles (`src/scene/TerrainFloor.tsx`, `tests/terrainFloor.test.tsx`). Check frame time, as the floor draws more line segments. | Change request 2027-01-01, ADR-P13, [terrain floor spec](../docs/plan/full-bike-rider-terrain.md#6-terrain-floor) | Full suite | Sonnet | `[ ]` |
 | `T-07` | P3 | Firm up the ride data: ask the S2 author for permission to reuse it, and source a second enduro or downhill rear shock dataset (2026-12-31 search found no second public rear-shock CSV beyond `sghctoma/sst`, and Zenodo `15882317` returned no matching MTB record). Helps [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114). | [telemetry review](../docs/audits/telemetry-review-v2.1.1.md) fix plan, phase 1 | Second dataset found / S2 permission | Opus | `[!]` |
 
 ## Needs the owner's sign-off to change `src/types/**`

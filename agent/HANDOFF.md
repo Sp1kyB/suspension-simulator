@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-0tnpok`
+- **Completed:** change request for a square ground mesh (owner request). Documents only, no code.
+- **Key files:** `docs/plan/Plan.md`, `docs/plan/full-bike-rider-terrain.md` §6, `docs/DECISIONS_AND_RISKS.md` (ADR-P13), `agent/TASKS.md`, `CHANGELOG.md`.
+- **Verification:** documentation only.
+- **Gotchas:** squares were chosen over triangles (the owner allowed either). Local two-agent handoff files are not present in this cloud session.
+- **Next:** `T-27` is ready to build.
+
 ## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-72154q`
 - **Completed:** set up the two-agent local handoff files at the owner's request (`AGENTS.md` §8); created `Claudehandoff.md` and `Geminihandoff.md` in the main checkout with all 65 past entries from Git history.
 - **Key files:** `AGENTS.md`, `.gitignore`, `eslint.config.js`, `CHANGELOG.md`.
@@ -28,10 +35,3 @@
 - **Verification:** typecheck, lint, unit tests, build and browser tests before the pull request; CI on it.
 - **Gotchas:** the 3D work (PR #143) takes `2.2.2`.
 - **Next:** merge `main` into `claude/project-thread-ar80np`; `#103`, `#91`, `#114` still open.
-
-## [2026-12-31] Agent: Antigravity (Gemini Neon, Medium) | Branch: `fix/physics-rebound-and-calibration`
-- **Completed:** resolved `#138`/`T-03` (`6fe4164`, split LSR/HSR rebound envelopes, `0 ms` bigDrop top-out, full-integral GRIP2 pogo restored), `#104` (`6ce8d21`, coil HBO recalibrated `[1000..250000]`, saves `1.87 pts` on full-bike `2.0 m` drop), `#90` (`7f15b3e`, generic standard 4-bar Horst-link naming), `T-08` (tyre stiffness re-tagged `[CALIBRATED ESTIMATE]`), and `T-07` search log on `#114`. Parked `#103` as `needs-signoff` with `fz=2.0–8.0 Hz` sweep data.
-- **Key files:** `src/data/models.ts`, `src/physics/constants/{frameGeometry,oemSpecs}.ts`, `tests/physics/*`, `docs/DECISIONS_AND_RISKS.md`, `docs/PHYSICS-SYSTEM.md`, `docs/plan/implementation_plan.md`, `docs/audits/telemetry-review-v2.1.1.md`, `docs/audits/ISSUE_TRACKER.md`, `agent/TASKS.md`, `CHANGELOG.md`.
-- **Verification:** `typecheck`, `lint`, `553/553` unit tests, and `build` all green. **No version bump yet** — merge `main` right before taking the next `PATCH` version (`2.2.1` or `2.2.2`) to avoid colliding with Claude's 3D branch.
-- **Gotchas:** Did NOT touch any of Claude's files (`src/scene/**`, `scripts/**`, `src/store/**`, `src/ui/**`, `src/telemetry/**`, `src/types/**`, `e2e/**`). Raising `RIDER_NATURAL_FREQ_HZ` unloads fork and breaks rear `p95` / top-out, so `#103` waits on owner decision (`BIG_DROP_HEIGHT_M` vs close as-is). `#114` stays `blocked` (no second enduro/DH rear-shock CSV found).
-- **Next:** merge `fix/issue-remediation` (`#135`) and Claude's 3D PR, then bump version & open PR for `fix/physics-rebound-and-calibration`.

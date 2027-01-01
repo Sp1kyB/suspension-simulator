@@ -68,7 +68,7 @@ Design a deterministic, physically grounded suspension model decoupled from the 
    - **Full Bike Mode:** Simplified, articulated 3D full-suspension MTB showing the selected suspension mounted in context, accurately reflecting static sag, exact closed-loop 4-bar linkage movement (zero eyelet detachment), and chassis reaction. (Both ends and a simple rider figure move from the solver. On the Live Dyno and the `1:1` bench, the unselected end stays passive at static sag.)
 2. **Terrain & Obstacle Track (Input Signal + Basic Floor):**
    - Mathematical height-vs-distance profile (as a wheel of the fitted radius rolls over it) plus external G-load channel fed into the wheel contact patch.
-   - **Basic 3D floor (Milestone 6):** Full Bike view shows a plain floor whose shape is the same terrain profile as the Travel vs. Time graph, moving under the wheels in step with the playhead. It is one simple surface: no scenery, textures or trail modelling.
+   - **Basic 3D floor (Milestone 6):** Full Bike view shows a plain floor whose shape is the same terrain profile as the Travel vs. Time graph, moving under the wheels in step with the playhead. It is one simple surface: no scenery, textures or trail modelling. Its grid cells are squares, not rectangles (change request, 2027-01-01, `T-27`).
    - Selectable test scenarios: *Braking Bumps / Stutter Chatter* (packing & rebound), *Square-Edge Rock/Root Hits* (HSC), *Big Drop / Flat Landing* (bottom-out, HBO & tokens), *Berms / G-Outs* (mid-stroke support & LSC), and *Mixed Trail Run*.
    - Playback controls: play/pause, slow-motion (`0.1×–1.0×`), scrubbable timeline, and rider forward speed—plus mode switch to **Live Dyno / Drop Test**.
 3. **Suspension Selector & Context-Aware Tuning Controls:**
