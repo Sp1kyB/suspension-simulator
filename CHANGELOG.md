@@ -10,6 +10,10 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
+### Tests
+
+- Added a range check on the square-edge shaft speeds alongside the pinned values (`T-21`): every edge peak must stay within `2.5–5.5 m/s` (fork) and `1.1–2.7 m/s` (shock) `[CALIBRATED ESTIMATE]`, so re-pinning cannot silently accept a large change. Physics and results do not change.
+
 ### Documentation
 
 - Recorded two owner decisions (2027-01-01): the 3D bike model fine-tuning ([#126](https://github.com/Sp1kyB/suspension-simulator/issues/126), `T-20`) is dropped, and the physics overhaul waits.
