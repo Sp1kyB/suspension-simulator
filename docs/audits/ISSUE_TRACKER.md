@@ -8,6 +8,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 
 | ID | Issue | Priority | Status | Title | Commit |
 | :--- | :---: | :---: | :---: | :--- | :---: |
+| GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
 | GH-138 | [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) | `P1` | `[x]` | Rebound physics seem off, too much bounce | `6fe4164` |
@@ -746,6 +747,12 @@ Not a bug: moved to the local task list as `T-09`.
 Owner request: more terrain options, such as proper 3D bumps, rocks, more preset trail runs and jump lines.
 
 Today there are five presets (braking bumps, square-edge hits, big drop, berms and G-outs, mixed enduro), each a single height profile along the course. New presets need new `TrailScenarioId` values in the locked `src/types/**` contracts, which needs owner sign-off.
+
+### GH-152: Full Bike floor grid shimmers at speed
+
+**Priority / Status / Target:** `P2` / `[x]` / [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) · Resolved in `0a8b00f`
+
+Cross lines `0.25 m` apart alias against the display rate: at `7.5 m/s` on 60 Hz the floor moves half a cell per frame. A 30 fps recording moves one whole cell, so it does not show the fault. Fix: square cells sized by rider speed (ADR-P14). Regression test in `tests/terrainFloor.test.tsx`.
 
 ### GH-135: Browser tests time out on slow CI runners (Live Dyno, Live Drop)
 

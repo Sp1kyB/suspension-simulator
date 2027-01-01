@@ -28,6 +28,25 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPME
 
 ---
 
+## [2.2.4] — 2027-01-01
+
+**Grid no longer shimmers at speed.** Physics and results do not change.
+
+### Fixed
+
+- The Full Bike floor grid no longer appears doubled or jumping at speed. Cells stay square and now grow with rider speed: `0.25 m` up to `3.75 m/s`, `0.5 m` up to `7.5 m/s`, `1 m` above that, so a 60 Hz display never shows the floor moving more than a quarter of a cell per frame at normal playback ([#152](https://github.com/Sp1kyB/suspension-simulator/issues/152)).
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `0a8b00f` | `fix(scene)` | size grid cells by rider speed (#152) | 9 files changed, 78 insertions(+), 33 deletions(-) | No `src/types/**` changes. |
+| `b0a3fb3` | `docs(decisions)` | drop #126 and put the physics overhaul on hold (#151) | 3 files changed, 7 insertions(+), 4 deletions(-) | Documents only. |
+| `51a2fbc` | `docs(agents)` | move tasks and handoff local (#150) | 24 files changed, 169 insertions(+), 235 deletions(-) | Documents and agent files. |
+| `1de6c8b` | `merge` | PR #147 squash merge | 10 files changed, 49 insertions(+), 24 deletions(-) | This commit is `v2.2.3`. |
+
+---
+
 ## [2.2.3] — 2027-01-01
 
 **Square ground mesh.** Physics and results do not change.
@@ -1297,6 +1316,7 @@ Physics and results do not change.
 ---
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.0...main
+[2.2.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.4
 [2.2.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.3
 [2.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0
 [2.2.0-alpha.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.4
