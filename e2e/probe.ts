@@ -231,8 +231,9 @@ export async function expectChartsDrawn(page: Page, when: string): Promise<void>
     for (const [name, rgb] of Object.entries(curves)) {
       // A coil shock's gas force is constant, so its static curve lies exactly under the dynamic one
       if (isCoil && name === 'static') continue;
-      await expect
-        .poll(
+      try {
+        await expect
+          .poll(
           () =>
             canvas.evaluate((el, [r, g, b]) => {
               const { width, height } = el as HTMLCanvasElement;
@@ -265,6 +266,24 @@ export async function expectChartsDrawn(page: Page, when: string): Promise<void>
           },
         )
         .toBeGreaterThan(0.5);
+      } catch (err) {
+        const state = await canvas.evaluate((el) => {
+          const c = el as HTMLCanvasElement;
+          const copy = new OffscreenCanvas(c.width, c.height).getContext('2d')!;
+          copy.drawImage(c, 0, 0);
+          const { data } = copy.getImageData(0, 0, c.width, c.height);
+          const colours: Record<string, number> = {};
+          for (let i = 0; i < data.length; i += 4) {
+            if (data[i + 3]! <= 100) continue;
+            const key = `${data[i]},${data[i + 1]},${data[i + 2]}`;
+            colours[key] = (colours[key] ?? 0) + 1;
+          }
+          const top = Object.entries(colours).sort((a, b) => b[1] - a[1]).slice(0, 10);
+          return { size: `${c.width}x${c.height}`, top, png: c.toDataURL() };
+        });
+        console.log(`DIAG ${label}: ${state.size} ${JSON.stringify(state.top)}\nDIAG ${state.png}`);
+        throw err;
+      }
     }
   }
 }
