@@ -70,3 +70,4 @@ Each physics PR re-runs the Stage 1 comparison script and appends a before/after
 
 | Date | Stage | Constant or contract | Old | New | Comparison result | PR |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2027-01-01 | Stage 1 | Baseline harness (`scripts/telemetry-compare.mjs`, `docs/audits/telemetry-datasets.md`) | None | Repeatable per-course, `TRAIL-3`, `ALL-5` harness + S1/S2 provenance | `v2.2.6` X2+GX2: Fork `p95=38.2%/66.9%`, reb `560`; Shock comp `p99.9`: `TRAIL-3=1,277`, `ALL-5=2,034`, reb `242 mm/s` | [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172) |
