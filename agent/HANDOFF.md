@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-72154q`
+- **Completed:** set up the two-agent local handoff files at the owner's request (`AGENTS.md` §8); created `Claudehandoff.md` and `Geminihandoff.md` in the main checkout with all 65 past entries from Git history.
+- **Key files:** `AGENTS.md`, `.gitignore`, `eslint.config.js`, `CHANGELOG.md`.
+- **Verification:** `npm run lint` passed; documents and one ignore entry only.
+- **Gotchas:** the two files are ignored on this machine through `.git/info/exclude` until this branch is merged, but Gemini only sees the new rules after the merge.
+- **Next:** owner merges the branch.
+
 ## [2026-12-31] Agent: Claude (Haiku 5.5, led by Sonnet 5.6) | Branch: `claude/project-thread-sd56ee`
 - **Completed:** `T-26` archive. Moved the `v1.0.0` audit reports, triage, screenshots and `DEVELOPMENT-PLAN.md` to `docs/archive/` (with README). Kept live docs: `Plan.md`, `implementation_plan.md`, `full-bike-rider-terrain.md`, `hybrid-cad-rigs-and-linkage.md`, physics review + scripts, telemetry review.
 - **Key files:** `docs/archive/`, `docs/audits/README.md`, `docs/audits/ISSUE_TRACKER.md`, `README.md`, `docs/PHYSICS-SYSTEM.md`, `CHANGELOG.md`, `agent/TASKS.md`.
@@ -28,10 +35,3 @@
 - **Verification:** `typecheck`, `lint`, `553/553` unit tests, and `build` all green. **No version bump yet** — merge `main` right before taking the next `PATCH` version (`2.2.1` or `2.2.2`) to avoid colliding with Claude's 3D branch.
 - **Gotchas:** Did NOT touch any of Claude's files (`src/scene/**`, `scripts/**`, `src/store/**`, `src/ui/**`, `src/telemetry/**`, `src/types/**`, `e2e/**`). Raising `RIDER_NATURAL_FREQ_HZ` unloads fork and breaks rear `p95` / top-out, so `#103` waits on owner decision (`BIG_DROP_HEIGHT_M` vs close as-is). `#114` stays `blocked` (no second enduro/DH rear-shock CSV found).
 - **Next:** merge `fix/issue-remediation` (`#135`) and Claude's 3D PR, then bump version & open PR for `fix/physics-rebound-and-calibration`.
-
-## [2026-12-31] Agent: Antigravity (Gemini Neon, Medium) | Branch: `fix/issue-remediation`
-- **Completed:** resolved `#135` (`adee1da`, 13/13 browser tests in `1.4m`); completed diagnostic rebound sweep for `#138` and marked `needs-signoff` (no physics or test limits changed).
-- **Key files:** `e2e/smoke.spec.ts`, `e2e/probe.ts`, `docs/audits/ISSUE_TRACKER.md`, `CHANGELOG.md`.
-- **Verification:** `typecheck`, `lint`, `553/553` unit tests, `build`, and `13/13` Playwright tests passed (no version bump per `AGENTS.md` Rule 10; `e2e/` + docs only).
-- **Gotchas:** `#138` front Fox 38 has **0** zero-top-out digressive solutions inside `reboundShaftSpeed.test.ts` `[651, 730] mm/s` (best in-band: `lsr=1.20×, hsr=0.50×, knee=0.50×` still `194 ms` top-out on `bigDrop`); rear `floatX2` can reach `0 ms` top-out at `p95=242 mm/s`. CI must confirm `e2e` job green on the PR.
-- **Next:** owner decision on `#138` (relax front `p95` band vs accept compromise) and `#103`/`#91`; experimental 3D issues (`#124`, `#130`, `#136`) remain `in-progress`.
