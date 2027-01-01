@@ -10,13 +10,25 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ## [Unreleased]
 
+### Tests
+
+- Added a range check on the square-edge shaft speeds alongside the pinned values (`T-21`): every edge peak must stay within `2.5–5.5 m/s` (fork) and `1.1–2.7 m/s` (shock) `[CALIBRATED ESTIMATE]`, so re-pinning cannot silently accept a large change. Physics and results do not change.
+
 ### Documentation
+
+- Corrected the single-end square-edge shaft speeds in the implementation plan to match the tests (`2.7–5.3 m/s` fork, `1.3–2.5 m/s` shock).
 
 - Recorded two owner decisions (2027-01-01): the 3D bike model fine-tuning ([#126](https://github.com/Sp1kyB/suspension-simulator/issues/126), `T-20`) is dropped, and the physics overhaul waits.
 
 - The task list and handoff notes left Git (`agent/TASKS.md`, `agent/HANDOFF.md` removed). They now live only in `Claudehandoff.md` and `Geminihandoff.md`, so branches no longer clash on them. Cloud sessions put their handoff note in the pull request description.
 - The Auto-Queue, Issue Solver, Change Request, Audit and Assigned Batch prompts, commands and skills now name `Claudehandoff.md` and `Geminihandoff.md` and use per-agent worktrees. An agent resumes only its own interrupted work unless the user asks it to take over.
 - Brought the agent folder up to date: gate statuses and sign-offs in `AGENT-DEVELOPMENT.md` and missing changelog steps in the `WORKFLOW.md` prompts.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `7218301` | `test(T-21)` | add a range check on square-edge shaft speeds (#154) | 4 files changed | Tests and documents only; no `src/**` changes. |
 
 ### Planned
 

@@ -329,10 +329,23 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
     },
   };
 
+  /**
+   * [CALIBRATED ESTIMATE] Fixed [min, max] peak shaft speed [m/s] for every edge above. It bounds the
+   * model's own output so that re-pinning cannot silently accept a large change; it is not a
+   * real-ride target (see #114).
+   */
+  const EDGE_SPEED_BANDS_MPS: Record<string, readonly [number, number]> = {
+    gripX2: [2.5, 5.5],
+    grip2: [2.5, 5.5],
+    floatX2TwinTube: [1.1, 2.7],
+    rc2t: [1.1, 2.7],
+  };
+
   for (const variant of ALL_VARIANTS) {
     for (const wheelSetup of ['29er', 'mullet'] as const) {
       it(`${variant.join('/')} ${wheelSetup}: every square edge gives its pinned shaft speed`, () => {
         const expected_mps = [...EDGE_SPEEDS_MPS[variant[1]]![wheelSetup]];
+        const [min_mps, max_mps] = EDGE_SPEED_BANDS_MPS[variant[1]]!;
         for (const [scenarioId, edges_m] of [
           ['squareEdgeHits', [5.0, 9.5, 14.5]],
           ['mixedEnduro', [48.0, 53.25, 58.5]],
@@ -346,6 +359,8 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
             });
             const pinned_mps = expected_mps.shift()!;
             expect(Math.abs(peak_mps - pinned_mps), `${scenarioId} ${edge_m} m`).toBeLessThan(0.03);
+            expect(peak_mps, `${scenarioId} ${edge_m} m`).toBeGreaterThanOrEqual(min_mps);
+            expect(peak_mps, `${scenarioId} ${edge_m} m`).toBeLessThanOrEqual(max_mps);
           }
         }
       });
