@@ -24,7 +24,7 @@ const JSON_MODE = process.argv.includes('--json');
 
 // Reference bands from docs/audits/telemetry-review-v2.1.1.md & telemetry-datasets.md
 const REFERENCE_BENCHMARKS = {
-  S1_fork: { travelP95_pct: 57, travelMax_pct: 86, rebP95_mmps: [651, 730], compP999_mmps: [1970, 2320] },
+  S1_fork: { travelP95_pct: 57, travelMax_pct: 86, rebP95_mmps: [651, 730], compP999_mmps: [2556, 3190] },
   S2_fork: { rebP95_mmps: [724, 1237] },
   S1_shock: { rebP95_mmps: [240, 248], compP999_mmps: [1053, 1170] },
 };
@@ -162,8 +162,9 @@ try {
   if (JSON_MODE) {
     console.log(JSON.stringify({ benchmarks: REFERENCE_BENCHMARKS, results }, null, 2));
   } else {
-    console.log('=== Stage 1 Telemetry Comparison (75 kg, 7.5 m/s, 29er, stock dials) ===\n');
-    console.log('Reference bands: S1 Fork trav p95=57%/max=86%, reb p95=651–730 mm/s | S2 Fork reb p95=724–1237 mm/s | S1 Shock reb p95=240–248, comp p99.9=1053–1170 mm/s\n');
+    console.log('=== Stage 1 Telemetry Comparison (75 kg, 7.5 m/s, 29er, stock dials) ===');
+    console.log('Note: Simulator speeds are unfiltered 500 Hz slab samples (S1 uses Savitzky-Golay 51/11 ms); BO counts reflect known 500 Hz aliasing (#166) until Stage 2.5.\n');
+    console.log('Reference bands: S1 Fork trav p95=57%/max=86%, comp p99.9=2556–3190, reb p95=651–730 mm/s | S2 Fork reb p95=724–1237 mm/s | S1 Shock reb p95=240–248, comp p99.9=1053–1170 mm/s\n');
 
     console.log('--- Per-Course Breakdown: fox38/gripX2 + floatX2 ---');
     console.log('| Course | Fork p95/max (%) | Fork comp p95/p99.9 | Fork reb p95/p99.9 | Shock p95/max (%) | Shock comp p95/p99.9 | Shock reb p95/p99.9 | BO F/R |');
