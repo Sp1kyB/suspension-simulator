@@ -57,7 +57,7 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 #### Confirmed Technical & UX Constraints
 - **Target Platform:** Desktop-first engineering dashboard (`≥1280×800`; mobile/tablet layouts out of scope).
 - **3D Asset Strategy:** **Procedural Three.js geometry** (parametrically driven stroke, token stacks, and coil compression—zero `.glb`/CAD dependency).
-- **X-Ray / Cutaway View:** Deferred to **post-MVP polish** (procedural rigs are structured cutaway-ready internally, shader deferred).
+- **X-Ray / Cutaway View:** Post-MVP polish, added in `2.2.5`: a view toggle that makes the outer shells see-through (no section cut).
 - **Charting Engine:** **Canvas-based charting** (`uPlot` + lightweight 60 fps overlay `<canvas>`) to guarantee 60 fps live operating dots alongside WebGL with zero React/SVG DOM overhead.
 - **Units & Chart Axes:** Standard MTB mixed units (`mm` travel, `PSI` air pressure, `lbs/in` coil rate, `kg`/`lbs` rider weight toggle). Lock chart axes to fixed per-platform domains (with an out-of-range edge indicator rather than auto-scaling) so A/B tuning changes remain visually obvious.
 - **Wheel Setup Baseline (`[29er | Mullet]`):** Top Control Bar exposes a `[29er | Mullet]` segmented selector switching between **Full 29er (`29" F / 29" R`, default)** and **Dedicated Mullet / MX (`29" F / 27.5" R`)** chassis geometry, rear unsprung mass, and wheel roll-over radius. Switching triggers a Trail Run recompute (or live parameter update) while preserving pinned A/B ghost traces for direct wheel-setup comparisons.

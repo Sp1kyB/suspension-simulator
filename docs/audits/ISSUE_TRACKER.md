@@ -8,6 +8,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 
 | ID | Issue | Priority | Status | Title | Commit |
 | :--- | :---: | :---: | :---: | :--- | :---: |
+| GH-155 | [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) | `P3` | `[ ]` | 3D view controls overlap the rig coupling buttons at 1280 and 1440 px wide |  |
 | GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
@@ -780,6 +781,14 @@ Left over from #122: no brake hose reaches the front caliper, and the caliper sl
 
 Owner-approved Option A: retuned split LSR/HSR rebound envelopes across all 4 damper variants (`src/data/models.ts`) so `bigDrop` has `0 ms` post-landing top-out on all 4 pairs, full-integral GRIP2 pogo separation is restored, rear `p95` stays in `[240, 248] mm/s`, and front `p95` lands in `[550, 620] mm/s` (`tests/physics/reboundShaftSpeed.test.ts`). Float X2 open HSR set to `1030 N·s/m` to keep all 384 extreme `2.0 m` drop corners inside `-5.0 mm`. Updated ride-data comparison recorded in `docs/audits/telemetry-review-v2.1.1.md` (`T-03`).
 
+### GH-155: 3D view controls overlap the rig coupling buttons at 1280 and 1440 px wide
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155)
+
+**Applies to:** `main`
+
+In the Isolated view the row with the experimental model switches overlaps the In-Frame / 1:1 Bench buttons at 1280x800 and 1440x800, not at 1920x800. Found while checking `T-06`.
+
 ## Batches
 
 **Ownership since 2026-12-31:** Claude took the 3D scene work (`#124`, `#130`, `#136`, resolved in `2b54da5`) and Gemini took physics and browser tests (`#135`, `#138`, `#104`, `#90`, released in `2.2.1`). Still open: `#91`, `#103`, `#114`.
@@ -821,3 +830,4 @@ Related, not duplicates: #125 and #131 both need wheel rotational inertia; #103 
 | 2026-12-31 | Versions split into finer numbers (see [VERSIONING.md](../VERSIONING.md)) | Sonnet 5.6 | |
 | 2026-12-31 | Cut redundant frames in Playwright browser tests and parallelized CI (#135, `T-14`); benchmarked `T-16` on owner's machine | Neon (Medium) | `75af837` |
 | 2026-12-31 | Merged `main` into PR #141; reopened #135 (CI e2e still red on the PR and on `main`, 3 of 13 tests) | Haiku 5.5 (Medium) | |
+| 2027-01-01 | Logged #155 (view controls overlap), found while checking `T-06` | Sonnet 5.6 | |

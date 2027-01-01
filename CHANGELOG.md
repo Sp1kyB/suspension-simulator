@@ -35,8 +35,23 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPMENT-PLAN.md#5-post-mvp-extensions) (archived):
 
 - **Hybrid CAD `.glb` Rigs & Dual Linkage Toggle (`4-Bar` vs. `6-Bar`):** Now [Milestone 7](./docs/plan/hybrid-cad-rigs-and-linkage.md).
-- **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
+
+---
+
+## [2.2.5] — 2027-01-01
+
+**X-ray view of the fork and shocks.** Physics and results do not change.
+
+### Added
+
+- An **X-ray** button in the 3D view (off by default) makes the outer shells see-through: fork stanchions and lowers with the volume spacers and air shaft inside, the Float X2 air sleeve, and the coil damper body (`T-06`). It works in the Isolated and Full Bike views, with the drawn and CAD models, and applies to both fork and shock in Full Bike. The change is subtle on the coil shock.
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `780b3c6` | `feat(T-06)` | add an X-ray view toggle to the 3D view | 10 files changed | No `src/types/**` changes. |
 
 ---
 
@@ -1328,6 +1343,7 @@ Physics and results do not change.
 ---
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.0...main
+[2.2.5]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.5
 [2.2.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.4
 [2.2.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.3
 [2.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0
