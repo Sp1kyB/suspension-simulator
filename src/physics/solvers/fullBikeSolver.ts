@@ -21,7 +21,6 @@ import {
   type WheelSetupId,
 } from '../../types/contracts';
 import {
-  TOP_OUT_BACKSTOP_START_M,
   type ExtendedSuspensionShaftPort,
   type RiderBodyParams,
   computeRiderBodyParams,
@@ -54,26 +53,24 @@ import {
 import {
   type HorstLinkHermiteLut,
   type KinematicsAdapter,
-  type KinematicsScratch,
   createKinematicsAdapterForPlatform,
   createKinematicsScratch,
   getHorstLinkLut,
 } from '../kinematics';
-import { type ChassisAccelerationStats, computeRunKpis } from '../kpi/computeKpis';
+import {
+  type ChassisAccelerationStats,
+  RunExtremesTracker,
+  computeRunKpis,
+} from '../kpi/computeKpis';
 import {
   evaluateBrakingDecel_g,
+  evaluateExternalG,
   getScenarioHitWindows,
   sampleTerrainInto,
 } from '../tracks/scenarios';
 import {
   BASE_PHYSICS_DT_S,
   OUTPUT_SAMPLE_RATE_HZ,
-  STIFF_SHAFT_VEL_BAND_MPS,
-  STIFF_STROKE_HIGH_FRACTION,
-  STIFF_STROKE_LOW_FRACTION,
-  STIFF_SUBSTEPS,
-  STIFF_TYRE_BAND_M,
-  WALL_SUBSTEPS,
   allocateTelemetrySlab,
 } from './quarterBikeSolver';
 import {
@@ -81,6 +78,14 @@ import {
   solveStaticSag,
   solveUnloadedTopOutStroke,
 } from './staticSagSolver';
+import {
+  EIGENVALUE_STEP_LIMIT,
+  type EndMotion,
+  MAX_SUBSTEPS,
+  boundWheelDamping_Ns_m,
+  createEndMotion,
+  selectZoneTicks,
+} from './substepControl';
 
 const STATE_LENGTH = 12;
 const DOF_COUNT = 6;
@@ -88,8 +93,6 @@ const ACC_FRONT_IDX = 0;
 const ACC_REAR_IDX = 1;
 const ACC_FRAME_IDX = 2;
 const ACC_RIDER_IDX = 3;
-/** Front-fork shaft-speed core (~2x v_fric) where I_b = 0.9 kg*m^2 Stribeck slope requires 8 kHz substeps [m/s] [CALIBRATED ESTIMATE] */
-const STRIBECK_WALL_VEL_BAND_MPS = 0.006;
 
 /** Allocate a contiguous single-ArrayBuffer SoA ChassisSlab (7 Float32 channels). */
 export function allocateChassisSlab(
@@ -147,14 +150,11 @@ function clampMagnitude(value: number, limit: number): number {
 }
 
 /** Forces and motion of one suspension end at the last evaluated state. */
-interface EndEvaluation {
+interface EndEvaluation extends EndMotion {
   /** World elevation of the frame end [m] */
   sprungZ_m: number;
   /** Wheel compression relative to the frame [m] */
   deltaZw_m: number;
-  shaftAcc_mps2: number;
-  tyreDefl_m: number;
-  tyreDeflVel_mps: number;
   tyreForce_N: number;
   /** Horizontal ground force on the contact patch, + forward [N] */
   groundForce_N: number;
@@ -164,67 +164,13 @@ interface EndEvaluation {
 
 function createEndEvaluation(): EndEvaluation {
   return {
+    ...createEndMotion(),
     sprungZ_m: 0,
     deltaZw_m: 0,
-    shaftAcc_mps2: 0,
-    tyreDefl_m: 0,
-    tyreDeflVel_mps: 0,
     tyreForce_N: 0,
     groundForce_N: 0,
     wheelForce_N: 0,
   };
-}
-
-/**
- * Predictive substep selector for a single suspension end, identical to QuarterBikeSolver (§2.8).
- * Returns ticks of dt_s / WALL_SUBSTEPS (1, WALL_SUBSTEPS / STIFF_SUBSTEPS, or WALL_SUBSTEPS).
- */
-function selectEndSubstepTicks(
-  kin: KinematicsScratch,
-  end: EndEvaluation,
-  maxStroke_m: number,
-  dt_s: number,
-  useWallForStribeckCore: boolean,
-): number {
-  const s = kin.stroke_m;
-  const v = kin.shaftVel_mps;
-  const shaftAcc_mps2 = end.shaftAcc_mps2;
-  const tyreDefl_m = end.tyreDefl_m;
-  const velEnd_mps = v + shaftAcc_mps2 * dt_s;
-  const inReversalBand =
-    Math.max(v, velEnd_mps) > -STIFF_SHAFT_VEL_BAND_MPS &&
-    Math.min(v, velEnd_mps) < STIFF_SHAFT_VEL_BAND_MPS;
-
-  // Solid backstops, plus tight front-fork Stribeck core when separated frame inertia (I_b = 0.9 kg*m^2)
-  // raises the tanh(v_s / v_fric) eigenvalue above the 4 kHz RK4 stability bound:
-  const stiffDt_s = dt_s / STIFF_SUBSTEPS;
-  const stiffReach_m = v * stiffDt_s;
-  const stiffVelEnd_mps = v + shaftAcc_mps2 * stiffDt_s;
-  const inStribeckWallCore =
-    useWallForStribeckCore &&
-    Math.max(v, stiffVelEnd_mps) > -STRIBECK_WALL_VEL_BAND_MPS &&
-    Math.min(v, stiffVelEnd_mps) < STRIBECK_WALL_VEL_BAND_MPS;
-  if (
-    Math.max(s, s + stiffReach_m) > maxStroke_m ||
-    Math.min(s, s + stiffReach_m) < TOP_OUT_BACKSTOP_START_M ||
-    inStribeckWallCore
-  ) {
-    return 1;
-  }
-
-  // Bumpers, HBO, tyre contact transition, shaft reversal: would the next base step reach one?
-  const strokeEnd_m = s + v * dt_s;
-  const tyreEnd_m = tyreDefl_m + end.tyreDeflVel_mps * dt_s;
-  if (
-    Math.max(s, strokeEnd_m) > STIFF_STROKE_HIGH_FRACTION * maxStroke_m ||
-    Math.min(s, strokeEnd_m) < STIFF_STROKE_LOW_FRACTION * maxStroke_m ||
-    (Math.max(tyreDefl_m, tyreEnd_m) > -STIFF_TYRE_BAND_M &&
-      Math.min(tyreDefl_m, tyreEnd_m) < STIFF_TYRE_BAND_M) ||
-    inReversalBand
-  ) {
-    return WALL_SUBSTEPS / STIFF_SUBSTEPS;
-  }
-  return WALL_SUBSTEPS;
 }
 
 export interface FullBikeSolverOptions {
@@ -336,6 +282,8 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   private readonly rearTerrainScratch = { elevation_m: 0, velocity_mps: 0, externalG: 0 };
   private frontTerrainScratchTime_s = Number.NaN;
   private rearTerrainScratchTime_s = Number.NaN;
+  /** Cornering or braking load on the rear end now: it acts on the whole bike, so it has no delay [g] */
+  private rearExternalG = 0;
 
   private readonly frontEval = createEndEvaluation();
   private readonly rearEval = createEndEvaluation();
@@ -355,6 +303,17 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   private accPrevTime_s = 0;
   private accStartTime_s = 0;
   private accHasSample = false;
+  private readonly frontExtremes = new RunExtremesTracker();
+  private readonly rearExtremes = new RunExtremesTracker();
+
+  /** Extra inertia of front wheel motion relative to the frame [kg] (F-07) */
+  private frontRelativeInertia_kg = 0;
+  /** Inverse mass seen by a force between the front wheel and the frame, without that inertia [1/kg] */
+  private frontRelativeCompliance = 0;
+  // Relative wheel accelerations per unit wheel force, for the substep guard [1/kg]
+  private complianceFF = 0;
+  private complianceFR = 0;
+  private complianceRR = 0;
 
   constructor(setup: BikeSetupTuning, options: FullBikeSolverOptions = {}) {
     validateBikeSetup(setup);
@@ -391,6 +350,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.rearShaftPort = createSuspensionShaftPort(setup.rear, 'dynamic');
 
     this.updateChassisParameters(setup);
+    this.updateRelativeInertia();
 
     const frontSag = solveStaticSag(setup.front);
     const rearSag = solveStaticSag(setup.rear);
@@ -482,6 +442,8 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.accPrevTime_s = 0;
     this.accStartTime_s = 0;
     this.accHasSample = false;
+    this.frontExtremes.reset();
+    this.rearExtremes.reset();
   }
 
   /** Set the 12-element state vector explicitly and reset simulation clock & acceleration stats. */
@@ -590,6 +552,52 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     );
     this.frontShaftPort.patchTuning(setup.front);
     this.rearShaftPort.patchTuning(setup.rear);
+    this.updateRelativeInertia();
+  }
+
+  /** Inertia of the front wheel's fore-aft motion, and the compliances the substep guard needs. */
+  private updateRelativeInertia(): void {
+    const lF = this.frontFrameLever_m;
+    const lR = this.rearFrameLever_m;
+    const invM = 1 / this.frameMass_kg;
+    const invI = 1 / this.frameInertia_kgm2;
+    const front = invM + lF * lF * invI + 1 / this.frontUnsprungMass_kg;
+    const rear = invM + lR * lR * invI + 1 / this.rearUnsprungMass_kg;
+    const cross = invM + lF * lR * invI;
+    const inertia_kg = this.frontKinematics.relativeInertiaFactor * this.frontUnsprungMass_kg;
+    const shared = 1 / (1 + inertia_kg * front);
+
+    this.frontRelativeInertia_kg = inertia_kg;
+    this.frontRelativeCompliance = front;
+    this.complianceFF = front * shared;
+    this.complianceFR = cross * shared;
+    this.complianceRR = rear - inertia_kg * cross * cross * shared;
+  }
+
+  /** Upper bound of the fastest decay rate of the two coupled shafts over the next h_s [1/s] (#158). */
+  private boundEigenvalue(h_s: number): number {
+    const cF = boundWheelDamping_Ns_m(this.frontShaftPort, this.frontEval, h_s);
+    const cR = boundWheelDamping_Ns_m(this.rearShaftPort, this.rearEval, h_s);
+    const trace = this.complianceFF * cF + this.complianceRR * cR;
+    const det =
+      (this.complianceFF * this.complianceRR - this.complianceFR * this.complianceFR) * cF * cR;
+    return 0.5 * (trace + Math.sqrt(Math.max(0, trace * trace - 4 * det)));
+  }
+
+  /**
+   * Next substep in ticks of dt_s / MAX_SUBSTEPS from the stage-1 state; the stiffer end governs the
+   * whole bike, and the eigenvalue guard sees both ends through the frame they share.
+   */
+  private selectSubstepTicks(dt_s: number): number {
+    const tick_s = dt_s / MAX_SUBSTEPS;
+    let ticks = Math.min(
+      selectZoneTicks(this.frontEval, this.frontMaxStroke_m, dt_s),
+      selectZoneTicks(this.rearEval, this.rearMaxStroke_m, dt_s),
+    );
+    while (ticks > 1 && ticks * tick_s * this.boundEigenvalue(ticks * tick_s) > EIGENVALUE_STEP_LIMIT) {
+      ticks >>= 1;
+    }
+    return ticks;
   }
 
   /** Braking Bumps is the only course ridden on the brakes. */
@@ -667,6 +675,15 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   }
 
   private sampleRearTerrainAt(t_s: number): void {
+    this.rearExternalG =
+      this.terrainMode === 'trail' && this.trailConfig && !this.brakesAtContactPatches()
+        ? evaluateExternalG(
+            this.trailConfig.scenarioId,
+            Math.max(0, t_s),
+            this.trailConfig.riderSpeed_mps,
+            'rear',
+          )
+        : 0;
     const tau_s = this.getRearDelay_s();
     const delayedT = this.disableRearDelay ? Math.max(0, t_s) : Math.max(0, t_s - tau_s);
     if (delayedT === this.rearTerrainScratchTime_s) return;
@@ -680,12 +697,10 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
         this.wheelSetup,
         this.rearTerrainScratch,
       );
-      if (this.brakesAtContactPatches()) this.rearTerrainScratch.externalG = 0;
       return;
     }
     this.rearTerrainScratch.elevation_m = 0;
     this.rearTerrainScratch.velocity_mps = 0;
-    this.rearTerrainScratch.externalG = 0;
   }
 
   /**
@@ -712,16 +727,21 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const kinematics = this.frontKinematics;
     const kin = this.frontKinScratch;
     kinematics.solveFromWheelCompressionInto(deltaZw_m, deltaZwVel_mps, kin);
+    const normalLoad_N = kinematics.computeBushingNormalLoad(tyreForce_N, kin.stroke_m, groundForce_N);
     this.frontShaftPort.evaluateInto(
       kin.stroke_m,
       clampMagnitude(kin.shaftVel_mps, shaftSpeedLimit_mps),
-      kinematics.computeBushingNormalLoad(tyreForce_N, kin.stroke_m, groundForce_N),
+      normalLoad_N,
       this.frontForceScratch,
     );
 
     const out = this.frontEval;
     out.sprungZ_m = sprungZ_m;
     out.deltaZw_m = deltaZw_m;
+    out.stroke_m = kin.stroke_m;
+    out.shaftVel_mps = kin.shaftVel_mps;
+    out.motionRatio = kin.motionRatio;
+    out.normalLoad_N = normalLoad_N;
     out.tyreDefl_m = tyreDefl_m;
     out.tyreDeflVel_mps = tyreDeflVel_mps;
     out.tyreForce_N = tyreForce_N;
@@ -754,16 +774,21 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const kinematics = this.rearKinematics;
     const kin = this.rearKinScratch;
     kinematics.solveFromWheelCompressionInto(deltaZw_m, deltaZwVel_mps, kin);
+    const normalLoad_N = kinematics.computeBushingNormalLoad(tyreForce_N, kin.stroke_m);
     this.rearShaftPort.evaluateInto(
       kin.stroke_m,
       clampMagnitude(kin.shaftVel_mps, shaftSpeedLimit_mps),
-      kinematics.computeBushingNormalLoad(tyreForce_N, kin.stroke_m),
+      normalLoad_N,
       this.rearForceScratch,
     );
 
     const out = this.rearEval;
     out.sprungZ_m = sprungZ_m;
     out.deltaZw_m = deltaZw_m;
+    out.stroke_m = kin.stroke_m;
+    out.shaftVel_mps = kin.shaftVel_mps;
+    out.motionRatio = kin.motionRatio;
+    out.normalLoad_N = normalLoad_N;
     out.tyreDefl_m = tyreDefl_m;
     out.tyreDeflVel_mps = tyreDeflVel_mps;
     out.tyreForce_N = tyreForce_N;
@@ -805,12 +830,12 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const rear = this.rearEval;
     const fWheelF = front.wheelForce_N;
     const fWheelR = rear.wheelForce_N;
-    const aUf = (front.tyreForce_N - fWheelF) / this.frontUnsprungMass_kg - GRAVITY_MPS2;
+    let aUf = (front.tyreForce_N - fWheelF) / this.frontUnsprungMass_kg - GRAVITY_MPS2;
     const aUr = (rear.tyreForce_N - fWheelR) / this.rearUnsprungMass_kg - GRAVITY_MPS2;
 
     // External braking / cornering G-loads per end (plan §3)
     const fGf = this.frontSprungMass_kg * GRAVITY_MPS2 * this.frontTerrainScratch.externalG;
-    const fGr = this.rearSprungMass_kg * GRAVITY_MPS2 * this.rearTerrainScratch.externalG;
+    const fGr = this.rearSprungMass_kg * GRAVITY_MPS2 * this.rearExternalG;
     // Ground forces act a centre-of-mass height below the body's inertia (weight transfer)
     const mG =
       this.frontCgLever_m * fGf +
@@ -859,6 +884,15 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       alphaB = (lF * fWheelF + lR * fWheelR - mG) / this.frameInertia_kgm2;
     }
 
+    const inertia_kg = this.frontRelativeInertia_kg;
+    if (inertia_kg > 0) {
+      const inertial_N =
+        (inertia_kg * (aUf - (aB + lF * alphaB))) / (1 + inertia_kg * this.frontRelativeCompliance);
+      aUf -= inertial_N / this.frontUnsprungMass_kg;
+      aB += inertial_N / this.frameMass_kg;
+      alphaB += (lF * inertial_N) / this.frameInertia_kgm2;
+    }
+
     if (
       !Number.isFinite(aB) ||
       !Number.isFinite(alphaB) ||
@@ -882,10 +916,22 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
     front.shaftAcc_mps2 = (aUf - aSf) / this.frontKinScratch.motionRatio;
     rear.shaftAcc_mps2 = (aUr - aSr) / this.rearKinScratch.motionRatio;
+    front.tyreDeflAcc_mps2 = -aUf;
+    rear.tyreDeflAcc_mps2 = -aUr;
   }
 
-  /** Accumulate time-weighted acceleration statistics from stage-1 derivatives `k1` at `t_s`. */
-  private recordAccelerations(t_s: number): void {
+  /** Accumulate run statistics from the stage-1 evaluation in `k1` and both end evaluations at `t_s`. */
+  private recordStage1(t_s: number): void {
+    this.frontExtremes.record(
+      this.frontEval.stroke_m,
+      this.frontEval.tyreForce_N,
+      this.frontMaxStroke_m,
+    );
+    this.rearExtremes.record(
+      this.rearEval.stroke_m,
+      this.rearEval.tyreForce_N,
+      this.rearMaxStroke_m,
+    );
     const aB = this.k1[6]!;
     const alphaB = this.k1[7]!;
     const invG = 1 / GRAVITY_MPS2;
@@ -930,7 +976,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
   private readChannelAccelerationStats(channelIdx: number): ChassisAccelerationStats {
     this.evalDerivatives(this.state, this.currentTime_s, this.k1);
-    this.recordAccelerations(this.currentTime_s);
+    this.recordStage1(this.currentTime_s);
     const elapsed_s = this.currentTime_s - this.accStartTime_s;
     const peakAbsG = this.accPeakAbsG[channelIdx]!;
     return {
@@ -939,9 +985,13 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     };
   }
 
-  /** Full-rate time-weighted sprung acceleration stats at the front or rear axle station [g]. */
+  /** Full-rate sprung acceleration stats [g] and stroke and tyre-force extremes at one axle station. */
   public getEndAccelerationStats(end: SuspensionEnd): ChassisAccelerationStats {
-    return this.readChannelAccelerationStats(end === 'front' ? ACC_FRONT_IDX : ACC_REAR_IDX);
+    const isFront = end === 'front';
+    return {
+      ...this.readChannelAccelerationStats(isFront ? ACC_FRONT_IDX : ACC_REAR_IDX),
+      extremes: (isFront ? this.frontExtremes : this.rearExtremes).snapshot(),
+    };
   }
 
   /** Full-rate time-weighted vertical acceleration stats at the frame CG [g]. */
@@ -995,31 +1045,17 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.snapshotValid = false;
     if (this.disableAdaptiveSubstepping) {
       if (!stage1Ready) this.evalDerivatives(this.state, t_s, this.k1);
-      this.recordAccelerations(t_s);
+      this.recordStage1(t_s);
       this.finishRk4Substep(t_s, dt_s, t_s + dt_s);
     } else {
-      const tick_s = dt_s / WALL_SUBSTEPS;
+      const tick_s = dt_s / MAX_SUBSTEPS;
       let done = 0;
-      while (done < WALL_SUBSTEPS) {
+      while (done < MAX_SUBSTEPS) {
         const t = t_s + done * tick_s;
         if (!stage1Ready) this.evalDerivatives(this.state, t, this.k1);
         stage1Ready = false;
-        this.recordAccelerations(t);
-        const frontTicks = selectEndSubstepTicks(
-          this.frontKinScratch,
-          this.frontEval,
-          this.frontMaxStroke_m,
-          dt_s,
-          this.riderEnabled,
-        );
-        const rearTicks = selectEndSubstepTicks(
-          this.rearKinScratch,
-          this.rearEval,
-          this.rearMaxStroke_m,
-          dt_s,
-          false,
-        );
-        const ticks = Math.min(frontTicks, rearTicks, WALL_SUBSTEPS - done);
+        this.recordStage1(t);
+        const ticks = Math.min(this.selectSubstepTicks(dt_s), MAX_SUBSTEPS - done);
         done += ticks;
         this.finishRk4Substep(t, ticks * tick_s, t_s + done * tick_s);
       }
@@ -1195,7 +1231,8 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       0.5 * this.frameMass_kg * vB * vB +
       0.5 * this.frameInertia_kgm2 * omegaB * omegaB +
       0.5 * this.frontUnsprungMass_kg * vUf * vUf +
-      0.5 * this.rearUnsprungMass_kg * vUr * vUr;
+      0.5 * this.rearUnsprungMass_kg * vUr * vUr +
+      0.5 * this.frontRelativeInertia_kg * (vUf - vSf) * (vUf - vSf);
 
     let peGrav =
       this.frameMass_kg * GRAVITY_MPS2 * zB +
@@ -1323,7 +1360,8 @@ export function runFullBikeTrailSimulation(
     trailConfig.scenarioId,
     trailConfig.riderSpeed_mps,
   );
-  const rearDelay_s = solver.getRearDelay_s();
+  // The rear wheel meets each obstacle a wheelbase later, but a berm loads both ends at once (#161)
+  const rearDelay_s = trailConfig.scenarioId === 'bermsGOuts' ? 0 : solver.getRearDelay_s();
   const rearHitWindows =
     rearDelay_s > 0
       ? frontHitWindows.map(([w0, w1]) => [w0 + rearDelay_s, w1 + rearDelay_s] as const)

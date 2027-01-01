@@ -27,9 +27,13 @@ import {
 
 const MM_PER_M = 1e3;
 
-/** Axle to lower (near) bushing along the fork axis at full extension [m] [CALIBRATED ESTIMATE] */
-export const FORK_BUSHING_OVERHANG_M = 0.36;
-/** Spacing between the two stanchion bushings, held constant with stroke [m] [CALIBRATED ESTIMATE] */
+/**
+ * Axle to lower (near) bushing along the fork axis [m]. Both bushings sit in the lower casting, which
+ * moves with the axle on a right-side-up fork, so this does not change with stroke (#160).
+ * [CALIBRATED ESTIMATE]
+ */
+export const FORK_BUSHING_OVERHANG_M = 0.24;
+/** Spacing between the two bushings in the lower casting [m] [CALIBRATED ESTIMATE] */
 export const FORK_BUSHING_SPACING_M = 0.14;
 
 /** Caller-owned scalar kinematics state for allocation-free RK4 stages (no pivots). */
@@ -45,6 +49,12 @@ export interface KinematicsAdapter extends FrameKinematicsPort {
   readonly end: SuspensionEnd;
   readonly rigMode: MechanicalRigMode;
   readonly wheelSetup: WheelSetupId;
+  /**
+   * Extra inertia of wheel motion relative to the frame, as a share of the unsprung mass [-]. A fork
+   * carries its wheel back as it carries it up, so against a fixed frame the wheel moves as
+   * m_u * (1 + cot^2(HTA)) = m_u / sin^2(HTA) (F-07). 0 where the wheel moves straight up.
+   */
+  readonly relativeInertiaFactor: number;
   /**
    * Map vertical wheel-to-chassis compression [m] and compression rate [m/s] -> 1D shaft state.
    * For 4-bar rear linkage, `includePivots` (default `true`) attaches exact closed-loop 2D pivots [mm].
@@ -121,6 +131,7 @@ export function createDirectBenchKinematicsAdapter(
     end,
     rigMode: 'directBench',
     wheelSetup,
+    relativeInertiaFactor: 0,
     solveFromWheelCompression(deltaZw_m: number, deltaZwVel_mps: number): KinematicsEvalResult {
       const out = createKinematicsScratch();
       solveFromWheelCompressionInto(deltaZw_m, deltaZwVel_mps, out);
@@ -183,6 +194,7 @@ export function createForkKinematicsAdapter(
     end: 'front',
     rigMode: 'inFrame',
     wheelSetup,
+    relativeInertiaFactor: (cosHta * cosHta) / (sinHta * sinHta),
     hta_rad,
     sinHta,
     cosHta,
@@ -212,13 +224,12 @@ export function createForkKinematicsAdapter(
     projectWheelForceToShaft(wheelForce_N: number, motionRatio = sinHta): number {
       return wheelForce_N * motionRatio;
     },
-    computeBushingNormalLoad(tyreForce_N: number, stroke_m: number, groundForce_N = 0): number {
+    computeBushingNormalLoad(tyreForce_N: number, _stroke_m: number, groundForce_N = 0): number {
       // Load across the fork axis at the axle, and its moment about the lower bushing. The patch is
       // one wheel radius below the axle, so a ground force adds the couple X * R_w.
       const across_N = tyreForce_N * cosHta + groundForce_N * sinHta;
-      const overhang_m = FORK_BUSHING_OVERHANG_M - stroke_m;
       const upper_N =
-        (across_N * overhang_m + groundForce_N * wheelRadius_m) / FORK_BUSHING_SPACING_M;
+        (across_N * FORK_BUSHING_OVERHANG_M + groundForce_N * wheelRadius_m) / FORK_BUSHING_SPACING_M;
       return Math.abs(upper_N) + Math.abs(across_N + upper_N);
     },
   };
@@ -253,6 +264,7 @@ export function createRearHorstLinkKinematicsAdapter(
     end: 'rear',
     rigMode: 'inFrame',
     wheelSetup,
+    relativeInertiaFactor: 0,
     lut,
     solveFromWheelCompression(
       deltaZw_m: number,

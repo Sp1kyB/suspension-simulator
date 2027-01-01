@@ -70,5 +70,85 @@ Each physics PR re-runs the Stage 1 comparison script and appends a before/after
 
 | Date | Stage | Constant or contract | Old | New | Comparison result | PR |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2027-01-01 | Stage 2.5 | Ten structural, OEM and RK4 fixes (`#158`–`#167`, `F-07`, `T-12`); constants and pins in [Stage 2.5 Sign-Off](#stage-25-sign-off) | See the sign-off tables | See the sign-off tables | X2+GX2: Fork `p95/max` `38.2/66.9% → 38.5/67.6%`, reb `560 → 566`; Shock comp `p99.9`: `TRAIL-3` `1,277 → 1,279`, `ALL-5` `2,034 → 2,051`, reb `242 → 241 mm/s`; `0` bottom-outs | [#174](https://github.com/Sp1kyB/suspension-simulator/pull/174) |
 | 2027-01-01 | Stage 2 | Unified frozen contracts (`src/types/**`, `14 → 16` slab channels) + `tests/liveStreaming.test.tsx:91` 1 s payload budget | `14` channels (`29,400 B` cap), 17 unused branded types, dead `contactPatch_m` | `16` channels (`33,600 B` cap, owner-approved 2027-01-01), `turbulentCoeffsByPosition_Ns2_m2`, `ClimbSwitchMode`, `LinkageArchitectureId`, `PedallingConfig`, `PAUSE_LIVE`/`RESUME_LIVE` | Identical to Stage 1 baseline across all 4 damper pairs and 5 courses (zero behaviour change) | [#173](https://github.com/Sp1kyB/suspension-simulator/pull/173) |
 | 2027-01-01 | Stage 1 | Baseline harness (`scripts/telemetry-compare.mjs`, `docs/audits/telemetry-datasets.md`) | None | Repeatable per-course, `TRAIL-3`, `ALL-5` harness + S1/S2 provenance | `v2.2.6` X2+GX2: Fork `p95=38.2%/66.9%`, reb `560`; Shock comp `p99.9`: `TRAIL-3=1,277`, `ALL-5=2,034`, reb `242 mm/s` | [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172) |
+
+## Stage 2.5 Sign-Off
+
+Every figure that moved in PR-3 ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174)), old → new, awaiting the owner's approval. No tolerance changed. 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated.
+
+### Golden pins: peak travel, fork/shock (%), tolerance ±0.3
+
+| Course | 29er X2 | 29er coil | mullet X2 | mullet coil |
+| :--- | :--- | :--- | :--- | :--- |
+| Braking Bumps | `38.0/39.0 → 38.7/39.0` | `37.9/37.3 → 38.6/35.8` | `37.7/39.2 → 38.4/39.2` | `37.6/37.5 → 38.3/36.1` |
+| Square-Edge Hits | `38.1/53.5 → 39.8/53.4` | `37.8/53.3 → 39.4/51.7` | `37.8/53.4 → 39.5/53.3` | `37.5/53.2 → 39.2/51.6` |
+| Big Drop | `66.9/76.5 → 67.6/76.5` | `66.4/87.2 → 66.9/86.9` | `66.9/76.8 → 67.5/76.9` | `66.5/87.4 → 66.8/87.1` |
+| Berms / G-Outs | `46.3/65.0 → 46.5/62.1` | `46.3/76.5 → 46.6/69.3` | `46.2/64.9 → 46.4/61.9` | `46.3/76.2 → 46.5/69.0` |
+| Mixed Enduro | `66.4/75.7 → 67.2/75.8` | `65.6/86.9 → 66.2/86.5` | `66.3/76.0 → 67.0/76.1` | `65.7/87.0 → 66.1/86.7` |
+
+The lower shock peaks on berms go with the undelayed G-load (`#161`); the coil also sags less (`#162`).
+
+### Other pinned or limited test values
+
+| Test | Old | New |
+| :--- | :--- | :--- |
+| Coil static sag, 29er / mullet | `27.8 / 27.7%` | `26.3 / 26.2%` |
+| Fork bushing drag at rest | `40–50 N`, falling with stroke | `30–40 N`, constant (`35.0 N`) |
+| 115 kg settling time before the `0.1%` sag check | `8 s` | `12 s`: the unstretched friction creeps with a `~3 s` time constant; a `64 kHz` run does the same |
+| Coefficient pins (Table C) | as in the constants table | as in the constants table |
+| `half.mjs` reference model (Gate 4) | rear G-load delayed, vertical fork wheel mass | same two fixes as the app (`#161`, `F-07`), written separately in the script |
+
+Square-edge shaft speeds, tolerance ±0.03 m/s, edges in the order Square-Edge Hits 1–3, Mixed Enduro 1–3:
+
+| Damper | Old (m/s) | New (m/s) |
+| :--- | :--- | :--- |
+| GRIP X2 (both wheel setups) | `2.75, 3.86, 4.94, 2.73, 3.69, 4.58` | `2.76, 3.82, 4.90, 2.71, 3.65, 4.56` |
+| GRIP2 29er | `2.93, 4.10, 5.26, 2.90, 3.92, 4.86` | `2.91, 4.04, 5.19, 2.87, 3.87, 4.82` |
+| GRIP2 mullet | `2.93, 4.10, 5.26, 2.90, 3.91, 4.86` | `2.91, 4.04, 5.19, 2.87, 3.86, 4.82` |
+| Float X2, RC2T | unchanged pins | unchanged pins |
+
+### Constants
+
+| Constant | Old | New | Why |
+| :--- | :--- | :--- | :--- |
+| Coil shaft `damperShaftDiameter_mm` | `10.0` (`108 N`) | `12.7` (`175 N`) | `#162`, `DEC-14` |
+| HBO coefficients, Pos 1–5 | linear `1000, 12000, 40000, 100000, 250000` N·s/m | turbulent `2000, 80000, 400000, 1200000, 3500000` N·s²/m² | `#159`, `DEC-15` |
+| `FORK_BUSHING_OVERHANG_M` | `0.36 - s` | `0.24` | `#160` |
+| Float X2 LSC/LSR `maxClicksOut` | `16` | `18` | `#164`, `DEC-06` |
+| Float X2 HSR open | `1030` (`p = 5.27`) | `700` (`p = 1.65`) | `#163`, `DEC-05` |
+| `AIR_STROKE_CLAMP_FRACTION` | `0.992` | `1.05`, `1 cc` floor | `#165` |
+| Friction width | `v_fric (1 + µN/F_stiction)` | `v_fric = 3 mm/s` | `#158` |
+| Substeps | `8 kHz` cap, `STRIBECK_WALL_VEL_BAND_MPS` | `16 kHz` cap, `EIGENVALUE_STEP_LIMIT = 1.8` | `#158` |
+| **Re-trimmed:** `BACKSTOP_C_NS_M2` | `5.0e6` | `1.2e7` | keeps the dial corners inside the existing stroke limits |
+| **Re-trimmed:** GRIP2 base LSR | `704` | `735` | keeps the fork off top-out after Big Drop (`#138`) |
+| **Re-trimmed:** RC2T base LSR | `7000` | `7050` | keeps rear rebound p95 at or under `248 mm/s` |
+| **New:** climb platform | none | `600 N`, `0.03 m/s` | `T-12`; off by default |
+
+### Telemetry (`node scripts/telemetry-compare.mjs`, speeds in mm/s)
+
+| Course (GX2 + X2) | Fork p95/max % | Fork comp p95/p99.9 | Fork reb p95/p99.9 | Shock p95/max % | Shock comp p95/p99.9 | Shock reb p95/p99.9 | Bottom-outs F/R |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Braking Bumps | `30.8/38.0 → 31.3/38.7` | `947/1275 → 944/1279` | `607/750 → 606/821` | `33.9/39.0 → 34.0/39.0` | `407/508 → 410/509` | `250/330 → 241/331` | `0/0` |
+| Square-Edge Hits | `25.1/38.1 → 25.8/39.8` | `883/1543 → 921/1616` | `568/625 → 587/669` | `37.9/53.5 → 38.0/53.4` | `816/1312 → 817/1313` | `363/481 → 354/477` | `0/0` |
+| Big Drop | `29.0/66.9 → 30.1/67.6` | `1683/2172 → 1769/2153` | `879/935 → 895/947` | `34.2/76.5 → 33.9/76.5` | `860/2207 → 839/2238` | `158/257 → 158/273` | `0/0` |
+| Berms / G-Outs | `45.8/46.3 → 46.3/46.5` | `86/88 → 92/94` | `190/200 → 196/201` | `63.9/65.0 → 60.9/62.1` | `80/82 → 79/82` | `84/86 → 85/88` | `0/0` |
+| Mixed Enduro | `39.0/66.4 → 38.7/67.2` | `608/1941 → 691/1930` | `523/909 → 519/922` | `55.2/75.7 → 55.3/75.8` | `438/1951 → 439/1955` | `263/476 → 258/475` | `0/0` |
+
+| Setup | Window | Fork p95/max % | Fork reb p95 | Shock p95/max % | Shock comp p99.9 | Shock reb p95 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| GX2 + X2 | TRAIL-3 | `37.6/46.3 → 38.2/46.5` | `540 → 540` | `53.8/65.0 → 52.3/62.1` | `1277 → 1279` | `225 → 221` |
+| GX2 + X2 | ALL-5 | `38.2/66.9 → 38.5/67.6` | `560 → 566` | `54.3/76.5 → 53.6/76.5` | `2034 → 2051` | `242 → 241` |
+| GX2 + coil | TRAIL-3 | `37.5/46.3 → 38.2/46.6` | `541 → 534` | `57.7/76.5 → 53.6/69.3` | `1293 → 1310` | `228 → 226` |
+| GX2 + coil | ALL-5 | `38.2/66.5 → 38.4/66.9` | `554 → 561` | `58.4/87.0 → 56.0/86.9` | `2077 → 2083` | `246 → 247` |
+| G2 + X2 | TRAIL-3 | `38.0/46.4 → 38.6/46.6` | `574 → 560` | `53.8/65.0 → 52.2/62.1` | `1272 → 1278` | `222 → 221` |
+| G2 + X2 | ALL-5 | `38.4/68.3 → 38.6/68.9` | `588 → 580` | `54.3/76.6 → 53.6/76.7` | `2030 → 2050` | `243 → 241` |
+| G2 + coil | TRAIL-3 | `37.9/46.4 → 38.6/46.7` | `571 → 555` | `57.7/76.5 → 53.6/69.3` | `1279 → 1309` | `226 → 224` |
+| G2 + coil | ALL-5 | `38.4/67.7 → 38.6/68.2` | `581 → 576` | `58.3/87.1 → 56.0/87.0` | `2062 → 2065` | `247 → 247` |
+
+### Findings to Know
+
+- **Eigenvalue limit at the cap.** `|hλ| ≤ 1.8` holds at every step that is not already at `16 kHz`. At the cap it holds on no more than a best-effort basis: a fork reversing under `11–18 kN` of bushing load reaches `3.6` (75 kg) and `5.5` (115 kg) on a `2.0 m` flat landing. Those landings gain no energy and match a `128 kHz` run within `0.2%` of peak stroke.
+- **Berm pitch.** The audit put `±6.26°` of pitch on `bermsGOuts` down to the delayed G-load. Most of it is real: the rollers alone tilt the line between the wheels by `±5.3°`. With the delay gone the range is `-6.2°` to `+6.4°`. The fix is right, but it does not remove the pitch.
+- **Firm HBO on the single-end model.** Position 5 now stops a Square-Edge Hits run at `12–15 m/s` with `99–142 g` (`43–54 g` with the linear law). The full bike never reaches the zone there.

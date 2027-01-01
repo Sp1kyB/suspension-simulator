@@ -8,6 +8,7 @@ import { useSimConfigStore } from '../src/store/useSimConfigStore';
 import { playbackController } from '../src/telemetry/playbackController';
 import { KpiTelemetryStrip } from '../src/ui/KpiTelemetryStrip';
 import { TopControlBar } from '../src/ui/TopControlBar';
+import { TuningSidebar } from '../src/ui/TuningSidebar';
 import { TransportAndLiveBar } from '../src/ui/TransportAndLiveBar';
 import { installMinimalDomShim } from './helpers/minimalDomShim';
 
@@ -77,7 +78,20 @@ describe('Audit UI regressions', () => {
         props(input()).onChange({ target: { value }, nativeEvent: { inputType: 'insertText' } }),
       );
 
-    it('keeps the draft while typing and commits on blur or Enter', () => {
+    it('G-2.5c: shows the climb switch on the RC2T coil only and stores the chosen mode', () => {
+    store().setPlatform('floatX2');
+    render(<TuningSidebar />);
+    expect(byLabel('Climb Switch')).toBeUndefined();
+    act(() => store().setPlatform('superDeluxeCoil'));
+    const chips = () => findAll(byLabel('Climb Switch'), (el) => el.className.includes('chip-btn'));
+    const pressed = () => chips().map((c) => String(props(c)['aria-pressed']));
+    expect(pressed()).toEqual(['true', 'false']);
+    act(() => props(chips()[1]).onClick());
+    expect(store().tuning.climbSwitch).toBe('threshold');
+    expect(pressed()).toEqual(['false', 'true']);
+  });
+
+  it('keeps the draft while typing and commits on blur or Enter', () => {
       render(<TopControlBar />);
       type('9');
       expect(props(input()).value).toBe('9');
