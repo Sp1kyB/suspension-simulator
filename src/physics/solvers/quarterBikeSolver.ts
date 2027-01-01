@@ -342,7 +342,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
 
   /** Add the stage-1 evaluation in `k1`, at the current state and time t_s, to the run statistics. */
   private recordStage1(t_s: number): void {
-    this.extremes.record(this.evalMotion.stroke_m, this.evalTyreForce_N, this.maxStroke_m);
+    this.extremes.record(t_s, this.evalMotion.stroke_m, this.evalTyreForce_N, this.maxStroke_m);
     const accG = this.k1[1]! / GRAVITY_MPS2;
     const square = accG * accG;
     this.accPeakAbsG = Math.max(this.accPeakAbsG, Math.abs(accG));

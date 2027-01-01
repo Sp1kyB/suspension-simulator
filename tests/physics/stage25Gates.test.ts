@@ -21,12 +21,14 @@ import { computeRunKpis } from '../../src/physics/kpi/computeKpis';
 import {
   BASE_PHYSICS_DT_S,
   EIGENVALUE_STEP_LIMIT,
+  FullBikeLiveStepper,
   FullBikeSolver,
   LiveSimulationStepper,
   MAX_SUBSTEPS,
   QuarterBikeSolver,
   boundWheelDamping_Ns_m,
   createEndMotion,
+  type EndMotion,
   runFullBikeTrailSimulation,
   runTrailSimulation,
   selectZoneTicks,
@@ -42,6 +44,7 @@ import { isSameBikeSetup } from '../../src/store/bikeSetup';
 import type {
   BikeSetupTuning,
   HboPosition,
+  RunKpiSummary,
   SuspensionTuningParams,
   TrailScenarioId,
 } from '../../src/types/contracts';
@@ -84,6 +87,46 @@ function logGuard(solver: QuarterBikeSolver): GuardLog {
     const invMass = 1 / (1 / s.relativeCompliance + s.relativeInertia_kg);
     const hLambda =
       (((ticks * dt_s) / MAX_SUBSTEPS) * slope * invMass) / (m.motionRatio * m.motionRatio);
+    if (ticks > 1) log.free = Math.max(log.free, hLambda);
+    else log.capped = Math.max(log.capped, hLambda);
+    return ticks;
+  };
+  return log;
+}
+
+/** The same log for the full bike, whose two shafts share the frame: the larger root of the pair. */
+function logFullBikeGuard(solver: FullBikeSolver): GuardLog {
+  const s = solver as any;
+  const log: GuardLog = { free: 0, capped: 0 };
+  const select = s.selectSubstepTicks.bind(s) as (dt_s: number) => number;
+  s.selectSubstepTicks = (dt_s: number) => {
+    const ticks = select(dt_s);
+    const wheelDamping = (port: typeof s.frontShaftPort, m: EndMotion) => {
+      const force = (v: number) => port.evaluateShaftForces(m.stroke_m, v, m.normalLoad_N).total_N;
+      const dv = 1e-6;
+      const slope = (force(m.shaftVel_mps + dv) - force(m.shaftVel_mps - dv)) / (2 * dv);
+      return slope / (m.motionRatio * m.motionRatio);
+    };
+    const cF = wheelDamping(s.frontShaftPort, s.frontEval);
+    const cR = wheelDamping(s.rearShaftPort, s.rearEval);
+    // Mass matrix of the two wheel-to-frame motions: the inverse of the compliance without F-07, plus
+    // the fork's fore-aft inertia. The guard inverts the whole matrix in closed form instead
+    const invM = 1 / s.frameMass_kg;
+    const invI = 1 / s.frameInertia_kgm2;
+    const lF = s.frontFrameLever_m;
+    const lR = s.rearFrameLever_m;
+    const a = invM + lF * lF * invI + 1 / s.frontUnsprungMass_kg;
+    const b = invM + lF * lR * invI;
+    const d = invM + lR * lR * invI + 1 / s.rearUnsprungMass_kg;
+    const det = a * d - b * b;
+    const mFF = d / det + s.frontRelativeInertia_kg;
+    const mFR = -b / det;
+    const mRR = a / det;
+    // det(C - lambda M) = 0
+    const qa = mFF * mRR - mFR * mFR;
+    const qb = cF * mRR + cR * mFF;
+    const lambda = (qb + Math.sqrt(Math.max(0, qb * qb - 4 * qa * cF * cR))) / (2 * qa);
+    const hLambda = ((ticks * dt_s) / MAX_SUBSTEPS) * lambda;
     if (ticks > 1) log.free = Math.max(log.free, hLambda);
     else log.capped = Math.max(log.capped, hLambda);
     return ticks;
@@ -174,6 +217,32 @@ describe('G-2.5a — RK4 stays inside its stability limit (#158, #159)', () => {
     }, 30_000);
   }
 
+  for (const [label, rear] of [
+    ['floatX2', getDefaultTuningForPlatform('floatX2', 75)],
+    ['coil HBO Pos 5', coil(5)],
+  ] as const) {
+    it(`full bike with ${label}: |h*lambda| <= 1.8 on every course, and inside the RK4 limit at the 16 kHz cap`, () => {
+      const setup = bike(rear);
+      for (const scenarioId of COURSES) {
+        // Mixed Enduro lands its drop near 9.5 s
+        const steps = scenarioId === 'mixedEnduro' ? 11_000 : 4000;
+        const trailConfig = { scenarioId, riderSpeed_mps: 7.5 };
+        const solver = new FullBikeSolver(setup, { terrainMode: 'trail', trailConfig });
+        // Start on the course's own ground: the Big Drop deck is not at zero height
+        const start = sampleTerrain(scenarioId, 0, 7.5, 'front');
+        solver.initializeAtStaticEquilibrium(
+          solveStaticSag(setup.front),
+          solveStaticSag(setup.rear),
+          start.elevation_m,
+        );
+        const log = logFullBikeGuard(solver);
+        for (let i = 0; i < steps; i++) solver.stepRK4(i * BASE_PHYSICS_DT_S, BASE_PHYSICS_DT_S);
+        expect(log.free, scenarioId).toBeLessThanOrEqual(EIGENVALUE_STEP_LIMIT);
+        expect(log.capped, scenarioId).toBeLessThan(RK4_REAL_LIMIT);
+      }
+    }, 30_000);
+  }
+
   it('a 2.0 m flat landing is passive and converged, even where the cap leaves |h*lambda| above 1.8', () => {
     for (const tuning of [
       getDefaultTuningForPlatform('fox38', 75),
@@ -204,6 +273,27 @@ describe('G-2.5a — RK4 stays inside its stability limit (#158, #159)', () => {
       expect(Math.abs(run.peak_m / ref.peak_m - 1)).toBeLessThan(0.002);
     }
   });
+
+  it('a 2.0 m full-bike landing matches a run eight times finer, where the cap is exceeded most', () => {
+    for (const kg of [75, 115]) {
+      const setup = {
+        front: getDefaultTuningForPlatform('fox38', kg),
+        rear: getDefaultTuningForPlatform('superDeluxeCoil', kg),
+      };
+      const land = (dt_s: number) => {
+        const { solver } = new FullBikeLiveStepper(setup, { dropHeight_m: 2 }) as any;
+        for (let i = 0; i < Math.round(1.2 / dt_s); i++) solver.stepRK4(i * dt_s, dt_s);
+        return (['front', 'rear'] as const).map(
+          (end) => solver.getEndAccelerationStats(end).extremes.peakStroke_m as number,
+        );
+      };
+      const ref = land(BASE_PHYSICS_DT_S / 8); // up to 128 kHz
+      land(BASE_PHYSICS_DT_S).forEach((peak_m, i) => {
+        expect(peak_m).toBeGreaterThan(0.03);
+        expect(Math.abs(peak_m / ref[i]! - 1), `${kg} kg end ${i}`).toBeLessThan(0.002);
+      });
+    }
+  }, 30_000);
 
   it('full bike on coil HBO Pos 5 matches a 32 kHz run on every course', () => {
     for (const scenarioId of ['bigDrop', 'mixedEnduro'] as const) {
@@ -257,10 +347,11 @@ describe('G-2.5b — bottom-outs and peaks come from every integration step (#16
 
   it('peaks do not depend on the output rate, single end or full bike', () => {
     const trail = { scenarioId: 'squareEdgeHits', riderSpeed_mps: 12 } as const;
-    const pick = (k: { peakTravel_mm: number; peakTyreForce_N: number; bottomOutCount: number }) => [
+    const pick = (k: RunKpiSummary) => [
       k.peakTravel_mm,
       k.peakTyreForce_N,
       k.bottomOutCount,
+      k.airborneTime_s,
     ];
     const single = (sampleRate_Hz: number) =>
       pick(runTrailSimulation(coil(1), trail, { sampleRate_Hz }).kpis);

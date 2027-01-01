@@ -10,11 +10,12 @@ const BOTTOM_OUT_ARM_FRACTION = 0.90;
 const BOTTOM_OUT_TRIGGER_FRACTION = 0.98;
 const AIRBORNE_TYRE_FORCE_THRESHOLD_N = 1e-3;
 
-/** Stroke and tyre-force extremes accumulated over every integration step (#166). */
+/** Stroke and tyre-force extremes and airborne time accumulated over every integration step (#166). */
 export interface RunExtremes {
   readonly peakStroke_m: number;
   readonly peakTyreForce_N: number;
   readonly bottomOutCount: number;
+  readonly airborneTime_s: number;
 }
 
 /** Sprung-mass acceleration statistics accumulated over every integration step [g]. */
@@ -48,17 +49,24 @@ class BottomOutCounter {
 export class RunExtremesTracker {
   private peakStroke_m = -Infinity;
   private peakTyreForce_N = 0;
+  private airborneTime_s = 0;
+  /** Time of the last step if the tyre was off the ground then, NaN if it was not */
+  private airborneSince_s = Number.NaN;
   private readonly bottomOuts = new BottomOutCounter();
 
   public reset(): void {
     this.peakStroke_m = -Infinity;
     this.peakTyreForce_N = 0;
+    this.airborneTime_s = 0;
+    this.airborneSince_s = Number.NaN;
     this.bottomOuts.reset();
   }
 
-  public record(stroke_m: number, tyreForce_N: number, maxStroke_m: number): void {
+  public record(t_s: number, stroke_m: number, tyreForce_N: number, maxStroke_m: number): void {
     if (stroke_m > this.peakStroke_m) this.peakStroke_m = stroke_m;
     if (tyreForce_N > this.peakTyreForce_N) this.peakTyreForce_N = tyreForce_N;
+    if (!Number.isNaN(this.airborneSince_s)) this.airborneTime_s += t_s - this.airborneSince_s;
+    this.airborneSince_s = tyreForce_N <= AIRBORNE_TYRE_FORCE_THRESHOLD_N ? t_s : Number.NaN;
     this.bottomOuts.record(stroke_m, maxStroke_m);
   }
 
@@ -67,6 +75,7 @@ export class RunExtremesTracker {
       peakStroke_m: this.peakStroke_m,
       peakTyreForce_N: this.peakTyreForce_N,
       bottomOutCount: this.bottomOuts.count,
+      airborneTime_s: this.airborneTime_s,
     };
   }
 }
@@ -94,7 +103,7 @@ function isInHitWindows(
  *  - Peak tyre contact force (N) & total airborne time (s)
  *
  * Pass `accStats` from the solver for any simulated run: the slab is decimated and misses short
- * spikes of acceleration, stroke and tyre force, and with them whole bottom-outs (#166). Without it,
+ * spikes of acceleration, stroke and tyre force, short hops and whole bottom-outs (#166). Without it,
  * those KPIs fall back to the slab samples.
  */
 export function computeRunKpis(
@@ -189,6 +198,6 @@ export function computeRunKpis(
     peakChassisAccG: accStats?.peakAbsG ?? peakAbsAccG,
     rmsChassisAccG: accStats?.rmsG ?? Math.sqrt(sumSqAccG / n),
     peakTyreForce_N: extremes?.peakTyreForce_N ?? peakTyreForce_N,
-    airborneTime_s: airborneSamples * dt_s,
+    airborneTime_s: extremes?.airborneTime_s ?? airborneSamples * dt_s,
   };
 }

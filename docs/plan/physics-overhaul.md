@@ -149,6 +149,6 @@ Square-edge shaft speeds, tolerance ±0.03 m/s, edges in the order Square-Edge H
 
 ### Findings to Know
 
-- **Eigenvalue limit at the cap.** `|hλ| ≤ 1.8` holds at every step that is not already at `16 kHz`. At the cap it holds on no more than a best-effort basis: a fork reversing under `11–18 kN` of bushing load reaches `3.6` (75 kg) and `5.5` (115 kg) on a `2.0 m` flat landing. Those landings gain no energy and match a `128 kHz` run within `0.2%` of peak stroke.
+- **Eigenvalue limit at the cap.** `|hλ| ≤ 1.8` holds at every step that is not already at `16 kHz`. At the cap it holds on no more than a best-effort basis: a fork reversing under `11–18 kN` of bushing load reaches `3.6` (75 kg) and `5.5` (115 kg) on a `2.0 m` flat landing. Those landings gain no energy and match a `128 kHz` run within `0.2%` of peak stroke. The full bike reaches `3.6` and `5.1` on the same drop, with the same match; on the five courses at stock setup, 75 kg, it stays at or below `1.95`.
 - **Berm pitch.** The audit put `±6.26°` of pitch on `bermsGOuts` down to the delayed G-load. Most of it is real: the rollers alone tilt the line between the wheels by `±5.3°`. With the delay gone the range is `-6.2°` to `+6.4°`. The fix is right, but it does not remove the pitch.
 - **Firm HBO on the single-end model.** Position 5 now stops a Square-Edge Hits run at `12–15 m/s` with `99–142 g` (`43–54 g` with the linear law). The full bike never reaches the zone there.
