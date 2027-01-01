@@ -1,6 +1,13 @@
 # Agent Handoff Log
 <!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
 
+## [2027-01-01] Agent: Claude (Sonnet 5.6, edits by a Sonnet subagent) | Branch: `claude/project-thread-0tnpok`
+- **Completed:** `T-27` square ground mesh (`863063f`), version `2.2.3`, in PR #147.
+- **Key files:** `src/scene/TerrainFloor.tsx`, `tests/terrainFloor.test.tsx`, release records.
+- **Verification:** typecheck, lint, 574/574 unit tests, build and 14/14 browser tests pass locally.
+- **Gotchas:** this session cannot create GitHub Releases; `v2.2.3` belongs on the merge of PR #147.
+- **Next:** owner merges PR #147.
+
 ## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-0tnpok`
 - **Completed:** change request for a square ground mesh (owner request). Documents only, no code.
 - **Key files:** `docs/plan/Plan.md`, `docs/plan/full-bike-rider-terrain.md` §6, `docs/DECISIONS_AND_RISKS.md` (ADR-P13), `agent/TASKS.md`, `CHANGELOG.md`.
@@ -28,10 +35,3 @@
 - **Verification:** full suite locally after the merge; CI on PR #143.
 - **Gotchas:** this session cannot create GitHub Releases; `v2.2.1` belongs on `dac8707`, `v2.2.2` on the merge of PR #143. Slow CI runners can still be slow to draw new models.
 - **Next:** `T-15` (`#106`, real graphics card), `T-20` (`#126`, needs the owner's list), `#91`, `#103`, `#114`.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `fix/physics-rebound-and-calibration`
-- **Completed:** released Gemini's `#135`, `#138`, `#104`, `#90`, `T-07`, `T-08` as `2.2.1` (owner request); merged `fix/issue-remediation` into this branch and resolved the records conflicts.
-- **Key files:** `CHANGELOG.md`, `docs/VERSIONING.md`, `package.json`, `docs/audits/ISSUE_TRACKER.md`.
-- **Verification:** typecheck, lint, unit tests, build and browser tests before the pull request; CI on it.
-- **Gotchas:** the 3D work (PR #143) takes `2.2.2`.
-- **Next:** merge `main` into `claude/project-thread-ar80np`; `#103`, `#91`, `#114` still open.

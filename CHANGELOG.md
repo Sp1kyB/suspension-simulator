@@ -18,11 +18,29 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPME
 - **X-Ray / Cutaway Shader View:** Custom translucent/section shader toggle for the cutaway-ready internal air piston and `InstancedMesh` token stacks.
 - **RC2T Threshold Climb Lever (`T`):** Open/Threshold hydraulic climb switch state on the RockShox Super Deluxe Coil Ultimate RC2T.
 
+---
+
+## [2.2.3] — 2027-01-01
+
+**Square ground mesh.** Physics and results do not change.
+
+### Changed
+
+- The ground mesh in the Full Bike view is now `0.25 × 0.25 m` squares instead of `0.25 × 0.5 m` rectangles (`T-27`, ADR-P13, [#147](https://github.com/Sp1kyB/suspension-simulator/pull/147)).
+
 ### Documentation
 
-- Change request: the Full Bike ground mesh is to be `0.25 × 0.25 m` squares instead of rectangles (`T-27`, ADR-P13). Not built yet.
 - Two-agent handoff: Claude and Gemini now each keep a local, gitignored handoff file that the other reads before each task and before merging, and each works in its own git worktree (`AGENTS.md` section 8). ESLint ignores `.worktrees/`.
 - Archived finished and superseded records to `docs/archive/`: the raw `v1.0.0` audit reports (`Claude-issue-tracker.md`, `antigravity-v1.0.0-audit.md`), the `v1.0.0` triage and strategy, the audit screenshots (`v1.0.0-evidence/`), and the original development plan (`DEVELOPMENT-PLAN.md`). Links in the README, `docs/audits/`, `docs/PHYSICS-SYSTEM.md`, `agent/TASKS.md` and this file now point to the new locations (`T-26`). See [docs/archive/README.md](./docs/archive/README.md).
+
+### Commit-by-Commit Log
+
+| Short SHA | Type | Summary | Files Touched / Stats | Details |
+| :--- | :--- | :--- | :--- | :--- |
+| `863063f` | `feat(T-27)` | square ground mesh in Full Bike view | 2 files changed, 11 insertions(+), 6 deletions(-) | No `src/types/**` changes. |
+| `b23d2b0` | `docs(cr)` | square ground mesh change request | 6 files changed, 12 insertions(+), 8 deletions(-) | Documents only. |
+| `b897214` | `docs` | local two-agent handoff files and per-agent worktrees (#146) | 5 files changed, 36 insertions(+), 8 deletions(-) | Documents and ESLint ignore. |
+| `2182525` | `docs` | archive finished audits and plans (T-26, #145) | 20 files changed, 38 insertions(+), 14 deletions(-) | Documents only. |
 
 ---
 
@@ -1267,6 +1285,7 @@ Physics and results do not change.
 ---
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.0...main
+[2.2.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.3
 [2.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0
 [2.2.0-alpha.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.4
 [2.2.0-alpha.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0-alpha.3
