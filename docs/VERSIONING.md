@@ -72,6 +72,7 @@ Versions before `1.0.0`, and `-alpha` and `-beta` versions, are published as pre
 | `v2.2.2` | Grid floor, realistic ground, sag O-rings, lower saddle and Capra fixes | merge of the 3D scene pull request | New number. |
 | `v2.2.3` | Square ground mesh in the Full Bike view | merge of PR #147 | New number. |
 | `v2.2.4` | Grid cells grow with speed so the floor no longer shimmers | merge of the pull request for #152 | New number. |
+| `v2.2.5` | Pedals on the Horst bike | merge of PR #156 | New number. |
 | `v2.2.6` | X-ray view of the fork and shocks | merge of the `T-06` pull request | New number. |
 
 Two versions, `0.4.2` and `1.0.7`, contain only tests and documents. They keep a number because they close a milestone step and an audit wave in the history that was split. New changes of that kind get no number.

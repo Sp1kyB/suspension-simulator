@@ -6,9 +6,11 @@
  */
 
 import { useGLTF } from '@react-three/drei';
-import { type ReactNode, type Ref, Suspense } from 'react';
-import type * as THREE from 'three';
+import { type ReactNode, type Ref, Suspense, useLayoutEffect, useRef } from 'react';
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { canLoadBrowserGlb, DRACO_DECODER_PATH, RigErrorBoundary } from './CadSuspensionRigs';
+import { PEDALS } from './RiderFigure';
 
 const HORST_GLB = `${import.meta.env.BASE_URL}models/horst-bike.glb`;
 
@@ -96,6 +98,105 @@ export function lowerHorstSaddle(frame: THREE.Object3D): void {
   });
 }
 
+/** Flat pedal, in metres. `centreZ` is the middle of the platform, out from the bike's centre plane. */
+export const HORST_PEDAL = {
+  crankFaceZ: 0.0835,
+  centreZ: 0.135,
+  length: 0.1,
+  width: 0.1,
+  thickness: 0.016,
+} as const;
+
+/** Right-hand pedal with its spindle on the z axis. Built once and shared by both pedals. */
+function createPedalParts() {
+  const { crankFaceZ, centreZ, length, width, thickness } = HORST_PEDAL;
+  const rail = 0.012;
+  const box = (x: number, z: number, sx: number, sz: number, sy: number = thickness) =>
+    new THREE.BoxGeometry(sx, sy, sz).translate(x, 0, centreZ + z);
+  // Open frame: two side rails, two end rails and the spindle housing across the middle
+  const body = mergeGeometries([
+    box(0, -(width - rail) / 2, length, rail),
+    box(0, (width - rail) / 2, length, rail),
+    box(-(length - rail) / 2, 0, rail, width - 2 * rail),
+    box((length - rail) / 2, 0, rail, width - 2 * rail),
+    box(0, 0, 0.022, width - 2 * rail, 0.014),
+  ]);
+  const spindleLength = centreZ + width / 2 - 0.006 - crankFaceZ;
+  const spindle = new THREE.CylinderGeometry(0.0065, 0.0065, spindleLength, 12)
+    .rotateX(Math.PI / 2)
+    .translate(0, 0, crankFaceZ + spindleLength / 2);
+  const pin = 0.004;
+  const inset = rail / 2;
+  const pins = mergeGeometries(
+    [-1, 1].flatMap((up) =>
+      [-1, 1].flatMap((end) =>
+        [-1, -1 / 3, 1 / 3, 1].map((across) =>
+          new THREE.CylinderGeometry(0.0018, 0.0018, pin, 6).translate(
+            end * (length / 2 - inset),
+            (up * (thickness + pin)) / 2,
+            centreZ + across * (width / 2 - inset),
+          ),
+        ),
+      ),
+    ),
+  );
+  // Linear colours of the model's `black` and `silver` materials
+  const black = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0.02, 0.02, 0.02),
+    roughness: 0.38,
+    metalness: 0.6,
+  });
+  const silver = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(0.55, 0.56, 0.58),
+    roughness: 0.32,
+    metalness: 0.6,
+  });
+  return { body, spindle, pins, black, silver };
+}
+
+const PEDAL_PARTS = createPedalParts();
+
+/**
+ * The model's cranks have no pedals. These go on its crank holes, and the rider's placeholder
+ * plates (in the sibling figure) are hidden while they are mounted.
+ */
+export function HorstPedals() {
+  const ref = useRef<THREE.Group>(null);
+  // Runs on every commit: the rider figure, and so its plates, can be rebuilt under us
+  useLayoutEffect(() => {
+    let root: THREE.Object3D | null | undefined = ref.current?.parent;
+    while (root && !root.getObjectByName('rider-pedal-front')) {
+      root = root.parent;
+    }
+    const plates = PEDALS.flatMap((p) => root?.getObjectByName(`rider-pedal-${p.name}`) ?? []);
+    for (const plate of plates) {
+      plate.visible = false;
+    }
+    return () => {
+      for (const plate of plates) {
+        plate.visible = true;
+      }
+    };
+  });
+  return (
+    <group ref={ref} name="horst-pedals">
+      {PEDALS.map((pedal) => (
+        <group
+          key={pedal.name}
+          name={`horst-pedal-${pedal.name}`}
+          position={[pedal.x, pedal.y, 0]}
+          // The pedal is the same either side of its spindle, so the left one is turned round
+          rotation={[0, pedal.z < 0 ? Math.PI : 0, 0]}
+        >
+          <mesh name="body" geometry={PEDAL_PARTS.body} material={PEDAL_PARTS.black} dispose={null} />
+          <mesh name="spindle" geometry={PEDAL_PARTS.spindle} material={PEDAL_PARTS.silver} dispose={null} />
+          <mesh name="pins" geometry={PEDAL_PARTS.pins} material={PEDAL_PARTS.silver} dispose={null} />
+        </group>
+      ))}
+    </group>
+  );
+}
+
 function HorstPart({ name }: { readonly name: HorstPartName }) {
   // `nodes` keeps every part, even after one has been moved out of the loaded scene into a slot.
   // Each part is on screen at most once, so the cached object is used as it is.
@@ -105,6 +206,13 @@ function HorstPart({ name }: { readonly name: HorstPartName }) {
   }
   if (name === 'frame') {
     lowerHorstSaddle(part);
+    // Here, so that the pedals appear with the loaded frame and never with its stand-in
+    return (
+      <>
+        <primitive object={part} dispose={null} />
+        <HorstPedals />
+      </>
+    );
   }
   return <primitive object={part} dispose={null} />;
 }
