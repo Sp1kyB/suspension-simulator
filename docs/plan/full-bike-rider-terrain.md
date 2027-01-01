@@ -2,7 +2,7 @@
 
 > **Status:** built, `M6-01` to `M6-09`. Gate 4 results are in [§9](#9-verification-gate-4).
 > **Sources:** [physics review of `v1.0.13`](../audits/physics-review-v1.1.0.md), [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) and [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89).
-> **Companion Docs:** [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md) · [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md) · [TASKS.md](../../agent/TASKS.md)
+> **Companion Docs:** [Plan.md](./Plan.md) · [implementation_plan.md](./implementation_plan.md) · [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md)
 
 ## 1. Goal
 
@@ -88,7 +88,7 @@ Changing the selected component swaps the displayed results only. Rider mass, wh
 
 ## 8. Build order
 
-Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact files and commands are in [agent/TASKS.md](../../agent/TASKS.md).
+Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact files and commands are in the Git history of `agent/TASKS.md`.
 
 - **`M6-01` `[Carbon]` Contracts:** Add the §7 types.
 - **`M6-02` `[Carbon]` Full-bike solver, rider locked to the frame:** `FullBikeSolver` in `src/physics/solvers/fullBikeSolver.ts`, reusing the current substep tiers. The stiffer end sets the substep for the whole bike.

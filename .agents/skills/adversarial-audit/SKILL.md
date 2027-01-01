@@ -39,7 +39,7 @@ Require bounded, structured returns only: `Severity (P0–P3) | Domain | File:Li
 2. **Subagent 2 — Standard (`Neon` / `Sonnet`, `Medium` effort):**
    Audit **Architecture, Runtime Performance, UI & Data Visualizations** — verify type safety, frozen `src/types/**` boundaries, hot-loop allocations, Zero-Re-Render discipline, interactive controls, layout responsiveness, and chart accuracy.
 3. **Subagent 3 — Standard (`Neon` / `Sonnet`, `Medium` effort):**
-   Audit **Visual/3D Assets & Repo/Doc Hygiene** — verify Three.js/R3F geometry, rigging, disposal, and fallbacks; check file tree vs. blueprint, doc/SHA sync (`agent/TASKS.md`, `agent/HANDOFF.md`, `docs/audits/ISSUE_TRACKER.md`), and `package.json`/CI/security hygiene.
+   Audit **Visual/3D Assets & Repo/Doc Hygiene** — verify Three.js/R3F geometry, rigging, disposal, and fallbacks; check file tree vs. blueprint, doc/SHA sync (both local files, `docs/audits/ISSUE_TRACKER.md`), and `package.json`/CI/security hygiene.
 
 ## Step 3: Lead Synthesis & Deliverable
 

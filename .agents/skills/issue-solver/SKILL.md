@@ -13,8 +13,8 @@ Act as the **Remediation Lead** (Standard tier `Neon` / `Sonnet`, default effort
 
 ## Step 0: Context, Governance & Source Discovery
 
-1. Read `AGENTS.md`, the top entry of `agent/HANDOFF.md`, and `docs/DECISIONS_AND_RISKS.md` if relevant.
-   - **Local handoff files (`AGENTS.md` §8):** in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`), read `Claudehandoff.md` (`## Tasks` and the newest handoff entries) before each task and again before merging. Do not take a task or issue it marks `[~]`, and tell the user if its work touches your files. Write only `Geminihandoff.md`: update it when you mark work `[~]` and at every checkpoint. If the files do not exist (cloud session, CI, fresh clone), say so, carry on and do not create them.
+1. Read `AGENTS.md`, the newest handoff notes, and `docs/DECISIONS_AND_RISKS.md` if relevant.
+   - **Local handoff files (`AGENTS.md` §8):** in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`), read `Claudehandoff.md` (`## Tasks` and the newest handoff entries) before each task and again before merging. Do not take a task or issue it marks `[~]`, and tell the user if its work touches your files. Write only `Geminihandoff.md`: update it when you mark work `[~]` and at every checkpoint. If the files do not exist (cloud session, CI, fresh clone), do not create them: follow `AGENTS.md` §8 rule 6.
 2. Inspect `package.json` for exact verification commands (`typecheck`, `lint`, `test`, `build`, `test:e2e`).
 3. Discover active issues:
    - GitHub Issues: `gh issue list --state open --limit 100 --json number,title,body,labels,milestone,assignees`
@@ -47,11 +47,11 @@ For each cluster in priority order:
    - Commit code/tests (`fix(<scope>): resolve #<num> — <short summary>`) and capture `git rev-parse --short HEAD`.
    - If any new bug is discovered during remediation, log it in **both** GitHub Issues (`gh issue create`) and `docs/audits/ISSUE_TRACKER.md`.
    - **GitHub Issues:** `gh issue edit <num> --remove-label "in-progress"` and `gh issue close <num>` (no comment: report in the chat only)
-   - **Local Tracker, Changelog & Handoff:** Mark `[x]` with `Resolved in \`<sha>\`` in `docs/audits/ISSUE_TRACKER.md`, add notes under `## [Unreleased]` in `CHANGELOG.md` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (and repeat them in the PR's **Changelog** section), prepend a concise entry to `agent/HANDOFF.md` (max 5 entries kept), add the same entry to `Geminihandoff.md` (keep every entry), commit tracker/changelog/handoff updates, and `git push -u origin HEAD`.
+   - **Local Tracker, Changelog & Handoff:** Mark `[x]` with `Resolved in \`<sha>\`` in `docs/audits/ISSUE_TRACKER.md`, add notes under `## [Unreleased]` in `CHANGELOG.md` (for a finished app change, under its new version section instead, with the version bumped: `AGENTS.md` rule 10) (and repeat them in the PR's **Changelog** section), prepend a concise entry under `## Handoff` in `Geminihandoff.md` (keep every entry), commit tracker/changelog updates, and `git push -u origin HEAD`.
 5. **Continue Automatically** until all eligible issues are closed or quota is exhausted.
 
 ## Step 5: Failure & Hard-Stop Guardrails
 
-- **Sign-Off Block:** Revert edits for that issue, swap `in-progress` for `blocked`, record why in the chat + `agent/HANDOFF.md`, and continue with unblocked clusters.
-- **3-Strike Rollback:** Undo only the edits you made for this cluster (`git restore -- <files you changed>`, and delete new files you created). Never run `git checkout -- .`, `git restore .` or `git clean`. If a file already had uncommitted changes before you started, leave it and ask the user. Then clear `in-progress` / reset `[~]` → `[ ]`, record the failure trace in the chat + `agent/HANDOFF.md`, skip if non-blocking, and continue.
+- **Sign-Off Block:** Revert edits for that issue, swap `in-progress` for `blocked`, record why in the chat + `Geminihandoff.md`, and continue with unblocked clusters.
+- **3-Strike Rollback:** Undo only the edits you made for this cluster (`git restore -- <files you changed>`, and delete new files you created). Never run `git checkout -- .`, `git restore .` or `git clean`. If a file already had uncommitted changes before you started, leave it and ask the user. Then clear `in-progress` / reset `[~]` → `[ ]`, record the failure trace in the chat + `Geminihandoff.md`, skip if non-blocking, and continue.
 - **Hard Stop ONLY If:** A critical `P0` blocker fails after 3 attempts and blocks remaining work, or all eligible issues are closed.

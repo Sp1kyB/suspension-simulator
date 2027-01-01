@@ -26,8 +26,9 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPME
 
 ### Documentation
 
+- The task list and handoff notes left Git (`agent/TASKS.md`, `agent/HANDOFF.md` removed). They now live only in `Claudehandoff.md` and `Geminihandoff.md`, so branches no longer clash on them. Cloud sessions put their handoff note in the pull request description.
 - The Auto-Queue, Issue Solver, Change Request, Audit and Assigned Batch prompts, commands and skills now name `Claudehandoff.md` and `Geminihandoff.md` and use per-agent worktrees. An agent resumes only its own interrupted work unless the user asks it to take over.
-- Brought the agent folder up to date: gate statuses and sign-offs in `AGENT-DEVELOPMENT.md`, missing changelog steps in the `WORKFLOW.md` prompts, and `T-21` moved to Ready now.
+- Brought the agent folder up to date: gate statuses and sign-offs in `AGENT-DEVELOPMENT.md` and missing changelog steps in the `WORKFLOW.md` prompts.
 - Two-agent handoff: Claude and Gemini now each keep a local, gitignored handoff file that the other reads before each task and before merging, and each works in its own git worktree (`AGENTS.md` section 8). ESLint ignores `.worktrees/`.
 - Archived finished and superseded records to `docs/archive/`: the raw `v1.0.0` audit reports (`Claude-issue-tracker.md`, `antigravity-v1.0.0-audit.md`), the `v1.0.0` triage and strategy, the audit screenshots (`v1.0.0-evidence/`), and the original development plan (`DEVELOPMENT-PLAN.md`). Links in the README, `docs/audits/`, `docs/PHYSICS-SYSTEM.md`, `agent/TASKS.md` and this file now point to the new locations (`T-26`). See [docs/archive/README.md](./docs/archive/README.md).
 
