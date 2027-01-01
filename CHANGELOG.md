@@ -40,7 +40,7 @@ Post-MVP extensions, described in [DEVELOPMENT-PLAN.md](./docs/archive/DEVELOPME
 
 ---
 
-## [2.2.7] — 2027-01-01
+## [2.2.6] — 2027-01-01
 
 ### Fixed
 
@@ -1362,7 +1362,7 @@ Physics and results do not change.
 ---
 
 [Unreleased]: https://github.com/Sp1kyB/suspension-simulator/compare/v2.2.0...main
-[2.2.7]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.7
+[2.2.6]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.6
 [2.2.4]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.4
 [2.2.3]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.3
 [2.2.0]: https://github.com/Sp1kyB/suspension-simulator/releases/tag/v2.2.0
