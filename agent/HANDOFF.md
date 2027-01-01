@@ -1,5 +1,10 @@
 # Agent Handoff Log
-<!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log -->
+<!-- Keep ONLY the latest 5 entries (max 10 lines each); older history lives in git log. Also add each entry to your local Claudehandoff.md or Geminihandoff.md, which keeps them all (AGENTS.md section 8). -->
+
+## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-lm1w2h`
+- **Completed:** carried `AGENTS.md` §8 into every prompt, command and skill; refreshed the agent folder. Documents only, no tests run.
+- **Gotchas:** recovery steps now resume only your own `[~]` work; takeover needs the user's word. No local handoff files in this cloud session.
+- **Next:** owner merges the PR.
 
 ## [2027-01-01] Agent: Claude (Sonnet 5.6) | Branch: `claude/project-thread-96ivnx`
 - **Completed:** recorded the owner's decisions; added `docs/plan/physics-overhaul.md`. Documents only, no tests run.
@@ -26,11 +31,3 @@
 - **Verification:** full suite locally after the merge; CI on PR #143.
 - **Gotchas:** this session cannot create GitHub Releases; `v2.2.1` belongs on `dac8707`, `v2.2.2` on the merge of PR #143. Slow CI runners can still be slow to draw new models.
 - **Next:** `T-15` (`#106`, real graphics card), `T-20` (`#126`, needs the owner's list), `#91`, `#103`, `#114`.
-
-## [2026-12-31] Agent: Claude (Sonnet 5.6) | Branch: `fix/physics-rebound-and-calibration`
-- **Completed:** released Gemini's `#135`, `#138`, `#104`, `#90`, `T-07`, `T-08` as `2.2.1` (owner request); merged `fix/issue-remediation` into this branch and resolved the records conflicts.
-- **Key files:** `CHANGELOG.md`, `docs/VERSIONING.md`, `package.json`, `docs/audits/ISSUE_TRACKER.md`.
-- **Verification:** typecheck, lint, unit tests, build and browser tests before the pull request; CI on it.
-- **Gotchas:** the 3D work (PR #143) takes `2.2.2`.
-- **Next:** merge `main` into `claude/project-thread-ar80np`; `#103`, `#91`, `#114` still open.
-

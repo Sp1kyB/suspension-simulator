@@ -7,3 +7,4 @@ The authoritative shared operating rules live at repo root in [`AGENTS.md`](../A
 - Full Playbook & Prompts: [`./WORKFLOW.md`](./WORKFLOW.md)
 - Task Board: [`./TASKS.md`](./TASKS.md)
 - Handoff Log: [`./HANDOFF.md`](./HANDOFF.md)
+- Local two-agent files (`Claudehandoff.md`, `Geminihandoff.md`, gitignored): [`../AGENTS.md`](../AGENTS.md) §8

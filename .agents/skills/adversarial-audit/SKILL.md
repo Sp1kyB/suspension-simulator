@@ -21,6 +21,8 @@ Act as a Principal Systems Engineer and Technical Auditor conducting an independ
 
 ## Step 1: Lead Baseline
 
+**Local handoff files (`AGENTS.md` §8):** read `Claudehandoff.md` in the root of the main checkout (the parent of the folder printed by `git rev-parse --path-format=absolute --git-common-dir`) so that work Claude marks `[~]` is reported as in progress, not as a defect. The audit writes nothing. If the file does not exist, say so and carry on.
+
 Run read-only baseline checks and inspect any attached screenshots or runtime notes:
 - `git status -sb`
 - `git log --oneline -n 20`

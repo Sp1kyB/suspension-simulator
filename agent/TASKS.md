@@ -4,7 +4,7 @@ All remaining work that is **not a bug**: features, improvements, checks, resear
 
 **How to use it** (full rule: [AGENTS.md](../AGENTS.md) §5):
 1. Before building a feature, find its row here. If there is none, add one first.
-2. Mark it `[~]` with your branch name when you start.
+2. Check the other agent's local file ([AGENTS.md](../AGENTS.md) §8), then mark it `[~]` with your branch name here and in your own local file.
 3. When it is finished and verified, **delete the row** in the same pull request and record it in [CHANGELOG.md](../CHANGELOG.md).
 
 Status: `[ ]` to do · `[~]` in progress · `[!]` waiting (see "Needs"). Priority `P1` highest. `T-` numbers are never reused. "Full suite" means `npm run typecheck && npm run lint && npm test && npm run build && npm run test:e2e`.
@@ -15,6 +15,7 @@ Status: `[ ]` to do · `[~]` in progress · `[!]` waiting (see "Needs"). Priorit
 | :--- | :---: | :--- | :--- | :--- | :--- | :---: |
 | `T-06` | P3 | Add an X-ray / cutaway view toggle. The rigs already take a `cutaway` prop that nothing sets. | [product requirements](../docs/plan/Plan.md) | Full suite | Sonnet | `[ ]` |
 | `T-07` | P3 | Commit the telemetry author's permitted data source for the comparison (the owner states they have permission, 2027-01-01; S2 is fork only), and find a second enduro or downhill rear shock dataset. Part of the [physics overhaul](../docs/plan/physics-overhaul.md). Helps [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114). | [telemetry review](../docs/audits/telemetry-review-v2.1.1.md) fix plan, phase 1 | Second dataset found / S2 permission | Opus | `[ ]` |
+| `T-21` | P3 | Add a range check on square-edge shaft speeds alongside the pinned values (owner: keep one, 2027-01-01). | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) follow-up | Full suite | Sonnet | `[ ]` |
 
 ## Contract changes (`src/types/**`, signed off 2027-01-01)
 
@@ -35,7 +36,6 @@ Make the type changes in one pull request with no behaviour change. Details: [ph
 | :--- | :---: | :--- | :--- | :--- | :---: |
 | `T-14` | P2 | Keep the GitHub Actions checks on and fast. Parallel jobs and the Playwright cache are done (`75af837`); the e2e job is still red. | ISS-056 | [#135](https://github.com/Sp1kyB/suspension-simulator/issues/135) fixed (e2e green on CI and `main`), then the owner's go-ahead | `[!]` |
 | `T-17` | P3 | Get a dyno sheet for each damper and one logged descent with fork and shock sensors, to replace estimated damping, HBO, air volume, friction and rider values. Would unblock [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103), [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) and [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114). | [physics review](../docs/audits/physics-review-v1.1.0.md), [physics overhaul](../docs/plan/physics-overhaul.md) | Real measurements | `[!]` |
-| `T-21` | P3 | Add a range check on square-edge shaft speeds alongside the pinned values (owner: keep one). | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) follow-up | Decided 2027-01-01 | `[ ]` |
 
 ## Experimental bike models (behind switches, off by default)
 
