@@ -1,6 +1,6 @@
 # Claude Issue Tracker: MTB Suspension Simulator
 
-> **Historical.** This is the raw audit report. Its statuses are out of date, and its `ISS` numbers are its own: they do not match the audit IDs in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit) or [ISSUE_TRACKER.md](./ISSUE_TRACKER.md).
+> **Historical.** This is the raw audit report. Its statuses are out of date, and its `ISS` numbers are its own: they do not match the audit IDs in [GitHub Issues](https://github.com/Sp1kyB/suspension-simulator/issues?q=label%3Aaudit) or [ISSUE_TRACKER.md](../audits/ISSUE_TRACKER.md).
 
 Log of every finding from the read-only audit of `main` at `87cb54b` on 2026-12-30.
 Nothing in the repository was changed. Every issue starts as **Open**.

@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-108 issues: 4 open, 104 closed as of 2026-12-31. This tracker is for bugs; features and other work are in the [actions list](../../agent/TASKS.md), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](./Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](./antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](./v1.0.0-triage-and-strategy.md).
+108 issues: 4 open, 104 closed as of 2026-12-31. This tracker is for bugs; features and other work are in the [actions list](../../agent/TASKS.md), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering) and [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md).
 
 ## Master Summary Table
 

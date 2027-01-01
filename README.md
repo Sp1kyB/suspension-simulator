@@ -103,7 +103,7 @@ Gate definitions and pass criteria are in [docs/DECISIONS_AND_RISKS.md](./docs/D
 ## Documentation
 
 - [Physics System Reference](./docs/PHYSICS-SYSTEM.md) — Governing ODEs, RK4 stability, EVOL/coil/HBO laws, 4-bar kinematics, trail scenarios, KPIs, and OEM parameters.
-- [Development Plan & Architecture](./docs/plan/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 (`18/18` tasks complete), the M6 full-bike model (complete), the experimental M7 CAD models, and post-MVP extensions.
+- [Development Plan & Architecture (archived)](./docs/archive/DEVELOPMENT-PLAN.md) — Product goals, tech stack, zero-commit 60 fps architecture, M1–M5 (`18/18` tasks complete), the M6 full-bike model (complete), the experimental M7 CAD models, and post-MVP extensions.
 - [Agent-Assisted Development Guide](./agent/AGENT-DEVELOPMENT.md) — How programming with agents works in this repo, directory fences, handoff contract, and verification gates.
 - [Changelog](./CHANGELOG.md) — Release notes and version history.
 - [Versioning Policy](./docs/VERSIONING.md) — Semantic versioning rules and how releases are published.
