@@ -69,7 +69,7 @@ Design a deterministic, physically grounded suspension model decoupled from the 
 2. **Terrain & Obstacle Track (Input Signal + Basic Floor):**
    - Mathematical height-vs-distance profile (as a wheel of the fitted radius rolls over it) plus external G-load channel fed into the wheel contact patch.
    - **Basic 3D floor (Milestone 6):** Full Bike view shows a plain floor whose shape is the same terrain profile as the Travel vs. Time graph, moving under the wheels in step with the playhead. It is one simple surface: no scenery, textures or trail modelling. Its grid cells are squares, not rectangles (change request, 2027-01-01, built in `2.2.3`).
-   - Selectable test scenarios: *Braking Bumps / Stutter Chatter* (packing & rebound), *Square-Edge Rock/Root Hits* (HSC), *Big Drop / Flat Landing* (bottom-out, HBO & tokens), *Berms / G-Outs* (mid-stroke support & LSC), and *Mixed Trail Run*.
+   - Selectable test scenarios: *Braking Bumps / Stutter Chatter* (packing & rebound), *Square-Edge Rock/Root Hits* (HSC), *Big Drop / Flat Landing* (bottom-out, HBO & tokens), *Berms / G-Outs* (mid-stroke support & LSC), *Mixed Trail Run*, *Rock Garden* (HSC & recovery on uneven hits), *Sloped Drop* (landing on a down slope) and *Jump Line* (three tabletops).
    - Playback controls: play/pause, slow-motion (`0.1×–1.0×`), scrubbable timeline, and rider forward speed—plus mode switch to **Live Dyno / Drop Test**.
 3. **Suspension Selector & Context-Aware Tuning Controls:**
    - Switches between Fox 38 (with `GRIP2` / `GRIP X2` damper variant toggle), Fox Float X2, and RockShox Super Deluxe Coil Ultimate RC2T, dynamically updating 3D assets, physics constants, defaults, and active dials.

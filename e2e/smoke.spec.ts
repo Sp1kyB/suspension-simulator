@@ -438,3 +438,31 @@ test('Realistic ground: off by default, on changes only the floor, in budget, of
   await waitForFrames(app, 5);
   expect(await pixelDifference(app, textured, await captureScene(app))).toBeLessThan(0.01);
 });
+
+test('New courses: Rock Garden, Sloped Drop and Jump Line re-solve, draw their ground and play without commits', async ({
+  app,
+}) => {
+  const scenes: string[] = [];
+  for (const [id, speed, time] of [
+    ['rockGarden', '7.5', '250'],
+    ['slopedDrop', '7.5', '130'],
+    ['jumpLine', '7.5', '160'],
+  ] as const) {
+    await app.getByLabel('Trail Scenario').selectOption(id);
+    await expect(app.getByLabel('Speed', { exact: true })).toHaveValue(speed);
+    await waitForSolve(app);
+    await expect.poll(() => readDuration(app)).toBe(8);
+    await expectChartsDrawn(app, id);
+    await expectNoCommits(app, () => waitForFrames(app, 60));
+
+    await app.getByRole('button', { name: 'Pause' }).click();
+    await app.getByLabel('Timeline Scrubber').fill(time);
+    await settleCommits(app);
+    await waitForFrames(app, 5);
+    scenes.push(await captureScene(app));
+    await app.getByRole('button', { name: 'Play', exact: true }).click();
+  }
+  // Each course puts different ground under the bike
+  expect(await pixelDifference(app, scenes[0]!, scenes[1]!)).toBeGreaterThan(0.01);
+  expect(await pixelDifference(app, scenes[1]!, scenes[2]!)).toBeGreaterThan(0.01);
+});

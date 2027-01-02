@@ -8,7 +8,10 @@ export type TrailScenarioId =
   | 'squareEdgeHits'
   | 'bigDrop'
   | 'bermsGOuts'
-  | 'mixedEnduro';
+  | 'mixedEnduro'
+  | 'rockGarden'
+  | 'slopedDrop'
+  | 'jumpLine';
 
 export interface TrailScenarioMeta {
   readonly id: TrailScenarioId;

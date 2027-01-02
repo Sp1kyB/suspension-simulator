@@ -280,7 +280,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
 };
 
 // ============================================================================
-// 5 Deterministic Trail Scenarios (§2.3)
+// 8 Deterministic Trail Scenarios (§2.3)
 // ============================================================================
 
 export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta>> = {
@@ -333,6 +333,36 @@ export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta
     defaultSpeed_mps: 7.5,
     minSpeed_mps: 2.0,
     maxSpeed_mps: 15.0,
+  },
+  rockGarden: {
+    id: 'rockGarden',
+    name: 'Rock Garden',
+    shortLabel: 'Rock Garden',
+    description: '20 rounded rocks (40 to 95 mm high) at uneven spacing. Tests HSC and rebound recovery when no two hits match.',
+    duration_s: 8.0,
+    defaultSpeed_mps: 7.5,
+    minSpeed_mps: 2.0,
+    maxSpeed_mps: 15.0,
+  },
+  slopedDrop: {
+    id: 'slopedDrop',
+    name: 'Sloped Drop / Downhill Landing',
+    shortLabel: 'Sloped Drop',
+    description: '1.0 m step-down onto a 25% landing slope. Similar airtime to a drop to flat, with a softer landing. Compare with Big Drop.',
+    duration_s: 8.0,
+    defaultSpeed_mps: 7.5,
+    minSpeed_mps: 2.0,
+    maxSpeed_mps: 15.0,
+  },
+  jumpLine: {
+    id: 'jumpLine',
+    name: 'Jump Line / Tabletops',
+    shortLabel: 'Jump Line',
+    description: 'Three tabletop jumps (0.61, 0.68 and 0.75 m high) with curved kickers and down-slope landings. Tests LSC support, pop and landing control.',
+    duration_s: 8.0,
+    defaultSpeed_mps: 7.5,
+    minSpeed_mps: 2.0,
+    maxSpeed_mps: 9.0, // [CALIBRATED ESTIMATE] faster, the bike overshoots the landings and by 12 m/s pitches to 80 degrees
   },
 };
 

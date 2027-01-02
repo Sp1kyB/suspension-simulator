@@ -224,8 +224,8 @@ describe('G-2.5a — RK4 stays inside its stability limit (#158, #159)', () => {
     it(`full bike with ${label}: |h*lambda| <= 1.8 on every course, and inside the RK4 limit at the 16 kHz cap`, () => {
       const setup = bike(rear);
       for (const scenarioId of COURSES) {
-        // Mixed Enduro lands its drop near 9.5 s
-        const steps = scenarioId === 'mixedEnduro' ? 11_000 : 4000;
+        // Mixed Enduro lands its drop near 9.5 s, Jump Line its last jump near 6 s
+        const steps = scenarioId === 'mixedEnduro' ? 11_000 : scenarioId === 'jumpLine' ? 7000 : 4000;
         const trailConfig = { scenarioId, riderSpeed_mps: 7.5 };
         const solver = new FullBikeSolver(setup, { terrainMode: 'trail', trailConfig });
         // Start on the course's own ground: the Big Drop deck is not at zero height

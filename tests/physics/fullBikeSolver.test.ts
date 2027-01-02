@@ -37,6 +37,9 @@ const ALL_SCENARIOS: readonly TrailScenarioId[] = [
   'bigDrop',
   'bermsGOuts',
   'mixedEnduro',
+  'rockGarden',
+  'slopedDrop',
+  'jumpLine',
 ];
 
 function createBikeSetup(

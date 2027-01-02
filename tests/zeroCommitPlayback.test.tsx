@@ -456,6 +456,32 @@ describe('Verification Gate 2: Zero-Commit React <Profiler> & Tab-Switch dt_wall
     expect(playbackController.getFrameView().playheadTime_s).toBe(playheadBefore);
   });
 
+  it.each(['rockGarden', 'slopedDrop', 'jumpLine'] as const)(
+    '5a. Full-bike playback of %s produces 0 React commits (T-09)',
+    (scenarioId) => {
+      const setup = {
+        front: getDefaultTuningForPlatform('fox38'),
+        rear: getDefaultTuningForPlatform('floatX2'),
+      };
+      useSimConfigStore.getState().setTrailScenario(scenarioId);
+      const { trail } = useSimConfigStore.getState();
+      expect(trail.scenarioId).toBe(scenarioId);
+      playbackController.ingestBikeRun({ ...runFullBikeTrailSimulation(setup, trail), setup, trail });
+      playbackController.scrubTo(0);
+      let commitCount = 0;
+      mountDashboard(() => {
+        commitCount += 1;
+      });
+      commitCount = 0;
+      act(() => {
+        for (let frame = 0; frame < 450; frame++) playbackController.tick(1 / 60);
+      });
+      expect(commitCount).toBe(0);
+      expect(playbackController.getFrameView().playheadTime_s).toBeCloseTo(7.5, 2);
+      assertCursorFinite(playbackController.getFrameView().current);
+    },
+  );
+
   it('5. Full-bike playback and full-bike drop streaming produce 0 React commits', () => {
     const setup = {
       front: getDefaultTuningForPlatform('fox38'),

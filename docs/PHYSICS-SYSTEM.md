@@ -252,6 +252,9 @@ Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0,
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
 | **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses over `9.0–19.5 m` and `33.0–43.5 m` (`1.4 s` each at `7.5 m/s`) |
 | **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
+| **Rock Garden** | HSC & rebound recovery on uneven hits | 20 half-ellipse rocks, `40–95 mm` high, `0.45–0.95 m` apart, over `4.3–18 m` |
+| **Sloped Drop / Downhill Landing** | Landing on a slope, against Big Drop | `1.0 m` step onto a shelf, a `25%` slope over `7–10 m` and a `2 m` run-out; `2.0 m` in all |
+| **Jump Line / Tabletops** | LSC support, pop & landing control | Three tabletops, `0.61 / 0.68 / 0.75 m` high, with curved `3.4 m` kickers and easing down slopes; `9 m/s` at most |
 
 **KPI Definitions:**
 1. **Static Sag (`mm` & `%`):** Isothermal ($\gamma = 1.0$) equilibrium root $s_{\text{sag}}$; $\text{Sag}_{\%} = 100 \cdot s_{\text{sag}} / S_{\max}$.

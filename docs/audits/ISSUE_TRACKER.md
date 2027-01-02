@@ -38,7 +38,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | GH-130 | [#130](https://github.com/Sp1kyB/suspension-simulator/issues/130) | `P2` | `[x]` | 29er/mullet selector does not change the Capra model | `2b54da5` |
 | GH-131 | [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131) | `P3` | `[x]` | Add physics modelling for different wheelset sizes | moved to `T-11` |
 | GH-132 | [#132](https://github.com/Sp1kyB/suspension-simulator/issues/132) | `P2` | `[x]` | Draw the floor as a mesh grid so obstacles are easier to see | moved to `T-02` |
-| GH-134 | [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) | `P2` | `[x]` | Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines | moved to `T-09` |
+| GH-134 | [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134) | `P2` | `[x]` | Add more terrain: 3D bumps, rocks, more preset trail runs and jump lines | moved to `T-09`; built in PR #181 |
 | ISS-073 | [#82](https://github.com/Sp1kyB/suspension-simulator/issues/82) | `P3` | `[x]` | ISS-073: Branded SI unit types declared in `src/types/suspension.ts` but unused *(frozen contract)* | moved to `T-13` |
 | ISS-074 | [#83](https://github.com/Sp1kyB/suspension-simulator/issues/83) | `P3` | `[x]` | ISS-074: Rig, controller & telemetry assume single active end *(4-DOF prep; frozen contract)* | `33a987b` |
 | ISS-075 | [#84](https://github.com/Sp1kyB/suspension-simulator/issues/84) | `P3` | `[x]` | ISS-075: Duplicate M2–M3 commits in `git log` from merge `332bddf` & `2` stale archive links |  |
@@ -775,7 +775,7 @@ Owner request: a toggle for a realistic ground option, alongside the plain floor
 
 **Priority / Status / Target:** `P2` / `[x]` / [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134)
 
-Not a bug: moved to the local task list as `T-09`.
+Not a bug: moved to the local task list as `T-09`. Built in PR #181: Rock Garden, Sloped Drop and Jump Line.
 
 **Applies to:** `main`
 

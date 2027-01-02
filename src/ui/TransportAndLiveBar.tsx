@@ -17,6 +17,9 @@ const SCENARIO_LIST: readonly TrailScenarioId[] = [
   'squareEdgeHits',
   'bigDrop',
   'bermsGOuts',
+  'rockGarden',
+  'slopedDrop',
+  'jumpLine',
 ];
 
 const PLAYBACK_RATES: readonly number[] = [0.1, 0.25, 0.5, 1.0];
