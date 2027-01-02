@@ -145,3 +145,5 @@ The pedals (`T-25`) are built in the app (`HorstPedals`), not in the model. Thei
 The owner removed the simulated berm load: the two `1.35 g` pulses on Berms / G-Outs (now G-Outs, id `bermsGOuts` unchanged) and the `1.2 g` pulse on Mixed Enduro. This reverses a locked decision, including `DEC-09` / [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161), which fixed the pulses at set distances and applied them to both ends at once. The solver moves in one vertical plane and cannot ride a berm, so berms wait for `T-36` (true 3D dynamics, [physics-overhaul.md](./plan/physics-overhaul.md)).
 
 All ground height stays. The G-Outs packing windows stay at `9.0–19.5 m` and `33.0–43.5 m` `[CALIBRATED ESTIMATE]`, where the pulses were; the rear window now starts a wheelbase later, as on the other courses. The external G-load channel carries only the single-end model's braking.
+
+Test limits, owner-approved 2027-01-02 after this removal: the rear rebound `p95` floor in `reboundShaftSpeed.test.ts` is `238 mm/s` (was `240`; Float X2 reads `239.6–239.8`), and G-Outs travel above static sag must be over `4` points (was `20`; now `5.6–16.2`).

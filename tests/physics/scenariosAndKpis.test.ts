@@ -384,8 +384,9 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
       const { slab, kpis, staticSag } = run(variant, 'bermsGOuts');
       expect(Math.max(...slab.shaftVel_mps)).toBeLessThan(0.18);
       expect(kpis.airborneTime_s).toBe(0);
-      // Sustained mid-stroke support, not a bottom-out
-      expect(kpis.peakTravelPct - staticSag.staticSagPct).toBeGreaterThan(20);
+      // Sustained mid-stroke support, not a bottom-out. Lowered from 20 points with the owner's
+      // approval: without the berm cornering load only the rollers load the bike (2027-01-02)
+      expect(kpis.peakTravelPct - staticSag.staticSagPct).toBeGreaterThan(4);
       expect(kpis.peakTravelPct).toBeLessThan(85);
     });
 

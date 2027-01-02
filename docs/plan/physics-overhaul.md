@@ -310,23 +310,25 @@ No Mixed Enduro pin moves: the drop sets its peak, and the change is under `0.01
 | fox38/grip2 + superDeluxeCoil | ALL-5 | `38.6% / 68.2% → 29.2% / 68.2%` | `569 → 566` | `56% / 87% → 41.2% / 87%` | `2065` (unchanged) | `248` (unchanged) |
 | fox38/grip2 + superDeluxeCoil | ALL-8 | `36.2% / 68.2% → 30.9% / 68.2%` | `508` (unchanged) | `55.8% / 87% → 43% / 87%` | `2040 → 2041` | `260` (unchanged) |
 
+Owner-approved on 2027-01-02, after these figures: the rear rebound floor goes from `240` to `238 mm/s`, and G-Outs travel above sag from over `20` to over `4` points. The tables below give results against the old limits.
+
 ### Rebound p95 in `reboundShaftSpeed.test.ts` (mm/s, same five courses)
 
 | Setup | Fork (band 550–620) | Shock (band 240–248) | Result |
 | :--- | :--- | :--- | :--- |
-| gripX2 + floatX2 | `558.32 → 557.20` | `242.69 → 239.77` | **Fails**, limit unchanged (owner to decide) |
+| gripX2 + floatX2 | `558.32 → 557.20` | `242.69 → 239.77` | Failed the old limit |
 | gripX2 + superDeluxeCoil | `552.15 → 552.00` | `247.60 → 247.10` | Passes |
-| grip2 + floatX2 | `570.99 → 570.94` | `241.88 → 239.57` | **Fails**, limit unchanged (owner to decide) |
+| grip2 + floatX2 | `570.99 → 570.94` | `241.88 → 239.57` | Failed the old limit |
 | grip2 + superDeluxeCoil | `570.29 → 569.03` | `247.88 → 247.73` | Passes |
 
 ### G-Outs peak travel above static sag, single-end model (points, limit over 20)
 
 | Setup | Before → after | Result |
 | :--- | :--- | :--- |
-| Fox 38 GRIP2 | `27.9 → 5.8` | **Fails**, limit unchanged (owner to decide) |
-| Fox 38 GRIP X2 | `27.8 → 5.6` | **Fails**, limit unchanged (owner to decide) |
-| Float X2 | `34.6 → 16.2` | **Fails**, limit unchanged (owner to decide) |
-| Super Deluxe Coil | `47.6 → 16.2` | **Fails**, limit unchanged (owner to decide) |
+| Fox 38 GRIP2 | `27.9 → 5.8` | Failed the old limit |
+| Fox 38 GRIP X2 | `27.8 → 5.6` | Failed the old limit |
+| Float X2 | `34.6 → 16.2` | Failed the old limit |
+| Super Deluxe Coil | `47.6 → 16.2` | Failed the old limit |
 
 ### Low-speed compression on G-Outs: peak travel saved by closing the dial (points)
 

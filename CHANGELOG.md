@@ -45,6 +45,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
   - **Cornering load removed:** the two `1.35 g` pulses on Berms / G-Outs and the `1.2 g` pulse on Mixed Enduro are gone. Ground height is unchanged. This also supersedes the berm part of [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161) below.
   - **Course renamed:** Berms / G-Outs is now **G-Outs** (id `bermsGOuts` unchanged). It uses much less travel: on a 29er, peak fork/shock goes `46.5/62.1% → 26.2/45.7%` (Float X2) and `46.6/69.3% → 25.6/43.3%` (coil). Mixed Enduro peaks do not move, but its `p95` travel falls from `38.7/55.3%` to `28.4/41.5%`. The other six courses are unchanged.
   - **Visuals removed:** the banked ground, the leaning bike and rider, the berm camera and the chart's `BERM` marks from [#182](https://github.com/Sp1kyB/suspension-simulator/pull/182). The 3D view and chart are as they were before it.
+  - **Test limits reset (owner-approved):** rear rebound `p95` floor `240 → 238 mm/s`; G-Outs travel above sag over `20 → 4` points.
   - **Figures:** [physics-overhaul.md](./docs/plan/physics-overhaul.md#berm-removal-sign-off).
 - **Changing course keeps the rider speed inside the new course's range (`T-09`, [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181)).** Only Jump Line has a lower top speed, so nothing changes between the other courses.
 - **`scripts/telemetry-compare.mjs` also lists the new courses (`T-09`, [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181))** and an `ALL-8` pool. `TRAIL-3` and `ALL-5` are unchanged.
@@ -79,6 +80,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `(this)` | `test(T-34)` | reset the rebound floor and G-Outs travel floor (owner-approved) | 5 files | 733 unit tests pass. |
 | `3ed58f2` | `feat(T-34)` | remove berms: visuals and cornering load; course renamed G-Outs | 26 files | Six behaviour limits fail, left for the owner. |
 | `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |
 | `8f5f00f` | `feat(T-34)` | bank the ground and lean the bike and rider through berms | 9 files | Display only; replaces the side wall. |
