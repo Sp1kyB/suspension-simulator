@@ -189,7 +189,7 @@ describe('G-3b — Pedalling TrailRunConfig, anti-squat, climb switch & UI contr
       rear: { ...baseCoil.rear, climbSwitch: 'threshold' },
     };
 
-    // Smooth berm/roller course with 75 N*m crank torque at 85 rpm
+    // Smooth roller course with 75 N*m crank torque at 85 rpm
     const coast = runFullBikeTrailSimulation(baseCoil, {
       scenarioId: 'bermsGOuts',
       riderSpeed_mps: 6.0,

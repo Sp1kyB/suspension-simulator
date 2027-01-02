@@ -4,11 +4,10 @@
  * procedural Three.js rig handles without triggering React / Zustand updates.
  */
 
-import { useFrame, useThree } from '@react-three/fiber';
-import { type RefObject, useEffect, useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
+import type { RefObject } from 'react';
 import type * as THREE from 'three';
 import { playbackController } from '../../telemetry/playbackController';
-import { createBermCamera } from '../bermCamera';
 import type { FullBikeFraming } from '../cameraFraming';
 import type { FullBikeRigHandle } from '../rigs/FullBikeEnduroRig';
 import type { ProceduralRigHandle } from '../rigs/rigTypes';
@@ -36,13 +35,6 @@ export interface UseImperativeRigSyncOptions {
   readonly driveClock?: boolean;
 }
 
-/** What of the orbit controls the berm camera needs. */
-interface OrbitLike {
-  readonly target: THREE.Vector3;
-  addEventListener(type: 'start' | 'end', listener: () => void): void;
-  removeEventListener(type: 'start' | 'end', listener: () => void): void;
-}
-
 export function useImperativeRigSync({
   fullBikeRef,
   isolatedRigRef,
@@ -50,26 +42,6 @@ export function useImperativeRigSync({
   worldRef,
   driveClock = true,
 }: UseImperativeRigSyncOptions): void {
-  const camera = useThree((s) => s.camera);
-  const controls = useThree((s) => s.controls) as unknown as OrbitLike | null;
-  const bermCamera = useMemo(createBermCamera, []);
-
-  useEffect(() => {
-    if (!controls) return;
-    const grab = () => bermCamera.grab(camera);
-    const release = () => bermCamera.release();
-    controls.addEventListener('start', grab);
-    controls.addEventListener('end', release);
-    return () => {
-      controls.removeEventListener('start', grab);
-      controls.removeEventListener('end', release);
-      bermCamera.restore(camera);
-    };
-  }, [bermCamera, camera, controls]);
-
-  // Before the orbit controls update (priority -1), so they only ever see the user's own view
-  useFrame((state) => bermCamera.restore(state.camera), -2);
-
   useFrame((state, delta) => {
     if (driveClock) {
       playbackController.tick(delta);
@@ -87,10 +59,6 @@ export function useImperativeRigSync({
       const context = playbackController.getActiveTrailContext();
       terrainHeight_m = terrain.update(context, frame.playheadTime_s);
       fullBike.setGroundVisible(context === null);
-      const root = fullBike.getRoot();
-      if (root) {
-        terrain.leanOnBank(root, frame.playheadTime_s);
-      }
       if (worldRef?.current) {
         worldRef.current.position.y = -terrainHeight_m;
       }
@@ -106,14 +74,6 @@ export function useImperativeRigSync({
     if (state.camera.zoom !== zoom) {
       state.camera.zoom = zoom;
       state.camera.updateProjectionMatrix();
-    }
-
-    if (controls) {
-      bermCamera.apply(
-        state.camera as THREE.PerspectiveCamera,
-        controls.target,
-        fullBike && terrain ? terrain.bermCameraBlend(frame.playheadTime_s) : 0,
-      );
     }
 
     const isolated = isolatedRigRef.current;

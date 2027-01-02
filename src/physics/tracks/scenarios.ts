@@ -67,60 +67,28 @@ const BRAKING_BUMP_COUNT = 18;
 const BRAKING_END_M = BRAKING_START_M + BRAKING_BUMP_COUNT * BRAKING_WAVELENGTH_M; // 13.9 m
 const BRAKING_HEIGHT_M = 0.042;
 
-const BERMS_WAVELENGTH_M = 8.0;
-/** The two corners of the berm course [m]: 1.4 s each at 7.5 m/s, at any speed (#161) [CALIBRATED ESTIMATE] */
-const BERMS_CORNERS_M = [
+const G_OUTS_WAVELENGTH_M = 8.0;
+/** Stretches of the G-Outs over which packing is measured [m], the same at any speed (#161) [CALIBRATED ESTIMATE] */
+const G_OUTS_HIT_WINDOWS_M = [
   [9.0, 19.5],
   [33.0, 43.5],
 ] as const;
-export const BERMS_CORNER_G = 1.35;
 
 // Mixed Enduro course layout [m], equal to the §2.3 segment times at 7.5 m/s [CALIBRATED ESTIMATE]
 const MIXED_CHATTER_START_M = 7.5; // 1.0 s
 const MIXED_CHATTER_END_M = 26.25; // 3.5 s
-const MIXED_BERM_START_M = 30.0; // 4.0 s
-const MIXED_BERM_END_M = 43.5; // 5.8 s
+const MIXED_ROLLER_START_M = 30.0; // 4.0 s
+const MIXED_ROLLER_END_M = 43.5; // 5.8 s
 const MIXED_ROOTS_START_M = 47.25; // 6.3 s
 const MIXED_ROOTS_END_M = 63.75; // 8.5 s
 const MIXED_DROP_M = 67.5; // 9.0 s
 const MIXED_DROP_HEIGHT_M = 1.2;
-export const MIXED_BERM_CORNER_G = 1.2;
 
-/** Half-sine envelope over the Mixed Enduro berm, shared by its roller and its cornering load. */
-function mixedBermEnvelope(d_m: number): number {
-  if (d_m <= MIXED_BERM_START_M || d_m >= MIXED_BERM_END_M) return 0;
-  return Math.sin((Math.PI * (d_m - MIXED_BERM_START_M)) / (MIXED_BERM_END_M - MIXED_BERM_START_M));
-}
-
-const MIXED_BERM_SECTIONS_M = [[MIXED_BERM_START_M, MIXED_BERM_END_M]] as const;
-const NO_BERM_SECTIONS_M = [] as const;
-
-/** Stretches of a course [start_m, end_m] that carry a berm's cornering load, for display. */
-export function getBermSections_m(
-  scenarioId: TrailScenarioId,
-): readonly (readonly [number, number])[] {
-  if (scenarioId === 'bermsGOuts') return BERMS_CORNERS_M;
-  return scenarioId === 'mixedEnduro' ? MIXED_BERM_SECTIONS_M : NO_BERM_SECTIONS_M;
-}
-
-/**
- * Angle of the berm's bank, and so of the bike leaning on it, at distance d_m [rad]; 0 off the berms.
- * For display only. The peak is the lean at which a banked corner loads the bike by 1 + the corner's
- * peak g: the extra vertical load the solver applies. sin² eases it in and out with no step in the
- * angle or its rate.
- */
-export function getBermLean_rad(scenarioId: TrailScenarioId, d_m: number): number {
-  const sections = getBermSections_m(scenarioId);
-  for (let i = 0; i < sections.length; i++) {
-    const start_m = sections[i]![0];
-    const end_m = sections[i]![1];
-    if (d_m > start_m && d_m < end_m) {
-      const peakG = scenarioId === 'bermsGOuts' ? BERMS_CORNER_G : MIXED_BERM_CORNER_G;
-      const s = Math.sin((Math.PI * (d_m - start_m)) / (end_m - start_m));
-      return Math.acos(1 / (1 + peakG)) * s * s;
-    }
-  }
-  return 0;
+/** Height of the Mixed Enduro roller [m], a half sine 0.18 m high. */
+function mixedRollerHeight_m(d_m: number): number {
+  if (d_m <= MIXED_ROLLER_START_M || d_m >= MIXED_ROLLER_END_M) return 0;
+  const phase = (d_m - MIXED_ROLLER_START_M) / (MIXED_ROLLER_END_M - MIXED_ROLLER_START_M);
+  return 0.18 * Math.sin(Math.PI * phase);
 }
 
 const BIG_DROP_LIP_M = 5.0;
@@ -269,7 +237,7 @@ function obstacleHeight_m(scenarioId: TrailScenarioId, d_m: number): number {
     case 'bermsGOuts': {
       if (d_m <= 0) return 0;
       // Smooth long-wavelength rollers (H = 0.25 m, zero slope at d = 0)
-      return 0.125 * (1.0 - Math.cos((2.0 * Math.PI * d_m) / BERMS_WAVELENGTH_M));
+      return 0.125 * (1.0 - Math.cos((2.0 * Math.PI * d_m) / G_OUTS_WAVELENGTH_M));
     }
 
     case 'mixedEnduro': {
@@ -278,7 +246,7 @@ function obstacleHeight_m(scenarioId: TrailScenarioId, d_m: number): number {
         const env = smoothWindow(d_m, MIXED_CHATTER_START_M, MIXED_CHATTER_END_M, 0.9);
         z += 0.04 * env * Math.abs(Math.sin((Math.PI * (d_m - MIXED_CHATTER_START_M)) / 0.55));
       }
-      z += 0.18 * mixedBermEnvelope(d_m);
+      z += mixedRollerHeight_m(d_m);
       return (
         z +
         squareEdgeBump(d_m, MIXED_ROOT_HITS[0]!) +
@@ -327,7 +295,7 @@ export function evaluateBrakingDecel_g(scenarioId: TrailScenarioId, d_m: number)
 /**
  * Evaluate external vertical G-load channel g_ext(t) [dimensionless g]. It acts on the whole bike, so
  * both ends take it at the same instant, with no wheelbase delay (#161, DEC-09).
- * Its braking part serves the single-end model only, which has no pitch or frame geometry.
+ * It carries only the braking load of the single-end model, which has no pitch or frame geometry.
  */
 export function evaluateExternalG(
   scenarioId: TrailScenarioId,
@@ -335,36 +303,9 @@ export function evaluateExternalG(
   riderSpeed_mps: number,
   end: SuspensionEnd,
 ): number {
-  switch (scenarioId) {
-    case 'brakingBumps': {
-      const d_m = riderSpeed_mps * t_s;
-      const peakG = end === 'front' ? 0.25 : -0.15;
-      return peakG * brakingEnvelope(d_m);
-    }
-
-    case 'bermsGOuts': {
-      // Twin +1.35 g sustained cornering pulses, half-sine over each corner
-      const d_m = riderSpeed_mps * t_s;
-      for (const [start_m, end_m] of BERMS_CORNERS_M) {
-        if (d_m > start_m && d_m < end_m) {
-          return BERMS_CORNER_G * Math.sin((Math.PI * (d_m - start_m)) / (end_m - start_m));
-        }
-      }
-      return 0;
-    }
-
-    case 'mixedEnduro': {
-      // +1.2 g cornering pulse tied to the berm's position on the course
-      return MIXED_BERM_CORNER_G * mixedBermEnvelope(riderSpeed_mps * t_s);
-    }
-
-    case 'squareEdgeHits':
-    case 'bigDrop':
-    case 'rockGarden':
-    case 'slopedDrop':
-    case 'jumpLine':
-      return 0;
-  }
+  if (scenarioId !== 'brakingBumps') return 0;
+  const peakG = end === 'front' ? 0.25 : -0.15;
+  return peakG * brakingEnvelope(riderSpeed_mps * t_s);
 }
 
 /**
@@ -385,7 +326,7 @@ export function getScenarioHitWindows(
       return [[tDrop, tDrop + 2.5]];
     }
     case 'bermsGOuts':
-      return BERMS_CORNERS_M.map(([start_m, end_m]) => [start_m / v, end_m / v] as const);
+      return G_OUTS_HIT_WINDOWS_M.map(([start_m, end_m]) => [start_m / v, end_m / v] as const);
     case 'mixedEnduro':
       return [
         [MIXED_CHATTER_START_M / v, MIXED_CHATTER_END_M / v],
@@ -404,12 +345,12 @@ export function getScenarioHitWindows(
   }
 }
 
-/** Distance after the last obstacle [m]; the berm rollers repeat instead. */
+/** Distance after the last obstacle [m]; the G-Out rollers repeat instead. */
 const COURSE_LENGTH_M: Readonly<Record<TrailScenarioId, number>> = {
   brakingBumps: BRAKING_END_M + 1,
   squareEdgeHits: 17,
   bigDrop: 0,
-  bermsGOuts: 2 * BERMS_WAVELENGTH_M,
+  bermsGOuts: 2 * G_OUTS_WAVELENGTH_M,
   mixedEnduro: MIXED_DROP_M,
   rockGarden: ROCKS_END_M + 1,
   slopedDrop: LANDING_END_M + 1,
@@ -461,9 +402,9 @@ export function sampleTerrainInto(
   const radius_m = end === 'front' ? chassis.frontWheelRadius_m : chassis.rearWheelRadius_m;
   const d_m = riderSpeed_mps * t_s;
   let path_d_m = d_m;
-  if (scenarioId === 'bermsGOuts' && d_m > BERMS_WAVELENGTH_M) {
+  if (scenarioId === 'bermsGOuts' && d_m > G_OUTS_WAVELENGTH_M) {
     // Later rollers read the stored second one, whose neighbours are rollers on both sides
-    path_d_m = BERMS_WAVELENGTH_M + (d_m % BERMS_WAVELENGTH_M);
+    path_d_m = G_OUTS_WAVELENGTH_M + (d_m % G_OUTS_WAVELENGTH_M);
   }
   readAxlePathInto(getAxlePath(scenarioId, radius_m), path_d_m, riderSpeed_mps, out);
   out.elevation_m += deckElevation_m(scenarioId, d_m);

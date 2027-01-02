@@ -12,7 +12,6 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Added
 
-- **Berms you can see (`T-34`, unversioned until `v2.3.0`):** Berms / G-Outs and Mixed Enduro now show where their cornering load acts. The 3D ground banks under the wheels, bike and rider lean square to it (up to about `65°`, the angle that matches the cornering load), and the travel chart shades each berm, picks out the terrain line and labels it `BERM`. Physics and numbers are unchanged. In the full-bike view the camera eases behind the bike through each berm and then returns to your view; touching the view during a berm keeps yours. The bank shape and camera timing are `[CALIBRATED ESTIMATE]`s, appearance only.
 - **Three new trail courses (`T-09`, [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134), [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181), unversioned until `v2.3.0`):** pick them in the trail list. Pins and telemetry are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#pr-5-terrain-sign-off).
   - **Rock Garden:** 20 rounded rocks, `40–95 mm` high, at uneven spacing.
   - **Sloped Drop:** a `1.0 m` step-down onto a `25%` landing slope, to compare with Big Drop's flat landing.
@@ -42,6 +41,12 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Changed
 
+- **Berms removed (`T-34`, owner decision):** nothing in the simulator acts as a berm now. It moves into the `T-36` rework, because the physics is flat and the trail never turns.
+  - **Cornering load removed:** the two `1.35 g` pulses on Berms / G-Outs and the `1.2 g` pulse on Mixed Enduro are gone. Ground height is unchanged. This also supersedes the berm part of [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161) below.
+  - **Course renamed:** Berms / G-Outs is now **G-Outs** (id `bermsGOuts` unchanged). It uses much less travel: on a 29er, peak fork/shock goes `46.5/62.1% → 26.2/45.7%` (Float X2) and `46.6/69.3% → 25.6/43.3%` (coil). Mixed Enduro peaks do not move, but its `p95` travel falls from `38.7/55.3%` to `28.4/41.5%`. The other six courses are unchanged.
+  - **Visuals removed:** the banked ground, the leaning bike and rider, the berm camera and the chart's `BERM` marks from [#182](https://github.com/Sp1kyB/suspension-simulator/pull/182). The 3D view and chart are as they were before it.
+  - **Test limits reset (owner-approved):** rear rebound `p95` floor `240 → 238 mm/s`; G-Outs travel above sag over `20 → 4` points.
+  - **Figures:** [physics-overhaul.md](./docs/plan/physics-overhaul.md#berm-removal-sign-off).
 - **Changing course keeps the rider speed inside the new course's range (`T-09`, [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181)).** Only Jump Line has a lower top speed, so nothing changes between the other courses.
 - **`scripts/telemetry-compare.mjs` also lists the new courses (`T-09`, [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181))** and an `ALL-8` pool. `TRAIL-3` and `ALL-5` are unchanged.
 - **Stage 2 unified frozen contracts (`src/types/**`, `T-13`, `DEC-11`, [#173](https://github.com/Sp1kyB/suspension-simulator/pull/173), zero behaviour change):** Removed the 17 unused branded SI unit types (`T-13`/`#82`), removed dead `contactPatch_m` from `TrailScenarioMeta` and `TRAIL_SCENARIOS`, fixed `HboSpec` JSDoc and added optional `turbulentCoeffsByPosition_Ns2_m2` (`#159` prep, owner-approved), added `ClimbSwitchMode` (`T-12`), `LinkageArchitectureId` & `SixBarExtraPivots` (`M7-03`), `PedallingConfig` on `TrailRunConfig` (`#91`), `wheelOmega_radps` & `tyreSlipRatio` channels on `TelemetrySlab`/`TelemetrySampleCursor`/`PlaybackController` (`14 → 16` channels, `T-10`/`#125`), and `PAUSE_LIVE` / `RESUME_LIVE` on `WorkerRequest`. Deferred `'27.5'` (PR-4) and new `TrailScenarioId` literals (PR-5) to keep exhaustive `Record` maps sound. Updated `tests/liveStreaming.test.tsx:91` 1-second streaming payload cap from `29,400 B` to `33,600 B` (`+4,200 B` for 2 added Float32 channels, owner-approved) and added playback interpolation test for the new channels. Zero physics or UI behaviour changes; unversioned (`v2.3.0` will land with the completed physics overhaul).
@@ -75,6 +80,8 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `670f275` | `test(T-34)` | reset the rebound floor and G-Outs travel floor (owner-approved) | 5 files | 733 unit tests pass. |
+| `3ed58f2` | `feat(T-34)` | remove berms: visuals and cornering load; course renamed G-Outs | 26 files | Six behaviour limits fail, left for the owner. |
 | `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |
 | `8f5f00f` | `feat(T-34)` | bank the ground and lean the bike and rider through berms | 9 files | Display only; replaces the side wall. |
 | `57bf648` | `feat(T-34)` | show berms in the 3D ground and on the travel chart | 9 files | Display only; no physics or `src/types/**` changes. |

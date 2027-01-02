@@ -13,8 +13,9 @@ import type { SuspensionEnd, TrailScenarioId } from '../../src/types/contracts';
 
 // Front lower bound adjusted from 651 to 550 mm/s (owner-approved Option A, #138) so Fox 38
 // eliminates post-landing top-out on bigDrop without an overly sharp rebound knee.
-// Rear stays locked to the measured enduro band [240, 248] mm/s.
-const REBOUND_P95_BAND_MM_S = { front: [550, 620], rear: [240, 248] } as const;
+// Rear stays locked to the measured enduro band, its floor lowered from 240 to 238 mm/s with the
+// owner's approval when the berm cornering load was removed (2027-01-02).
+const REBOUND_P95_BAND_MM_S = { front: [550, 620], rear: [238, 248] } as const;
 const MIN_SPEED_MM_S = 20;
 /** The pool the bands were agreed on (#138). Courses added later (T-09) are not in it, so the check stays as it was. */
 const BAND_COURSES: readonly TrailScenarioId[] = [

@@ -105,7 +105,7 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 ## 9. Verification Gate 4
 
 1. *Matches the current solver where it should:* rider locked, rear delay off, the old fixed braking load and $I_b = M\,|a_f a_r|$ gives fork and shock stroke within `0.1%` of travel of `QuarterBikeSolver` on all five courses.
-2. *Matches the reference model:* with the rider on, peak travel within `1` point of [`half.mjs`](../audits/physics-review-scripts/half.mjs) on Braking Bumps, Square-Edge, Big Drop and Berms.
+2. *Matches the reference model:* with the rider on, peak travel within `1` point of [`half.mjs`](../audits/physics-review-scripts/half.mjs) on Braking Bumps, Square-Edge, Big Drop and G-Outs.
 3. *Sag:* both ends settle within `0.1%` of travel of `solveStaticSag`, rider on or locked.
 4. *Stability:* the Gate 1 limits hold at both ends. With the front and rear dials at opposite extremes, a `2.0 m` drop gives no `NaN`.
 5. *Convergence:* peak stroke and RMS g within `1%` of a uniform `16 kHz` run.
@@ -129,7 +129,7 @@ Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 
 | Braking Bumps | `38.7%` / `39.0%` | `38.6%` / `35.8%` | `~0.9` |
 | Square-Edge Hits | `39.8%` / `53.4%` | `39.4%` / `51.7%` | `~1.7` |
 | Big Drop | `67.6%` / `76.5%` | `66.9%` / `86.9%` | `~3.3` |
-| Berms / G-Outs | `46.5%` / `62.1%` | `46.6%` / `69.3%` | `~0.6` |
+| G-Outs (no berm load since 2027-01-02) | `26.2%` / `45.7%` | `25.6%` / `43.3%` | `~0.6` |
 | Mixed Enduro | `67.2%` / `75.8%` | `66.2%` / `86.5%` | `~3.3` |
 
 - **Hydraulic bottom-out (`#104`):** With the turbulent law of `#159`, Position 1 to 5 saves `1.7` points on a `2.0 m` full-bike drop (`1.9` with the linear law).

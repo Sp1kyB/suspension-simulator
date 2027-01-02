@@ -52,7 +52,7 @@ const PEAK_TRAVEL_PCT: Record<
       brakingBumps: [38.5, 38.6],
       squareEdgeHits: [39.8, 53.4],
       bigDrop: [67.6, 76.5],
-      bermsGOuts: [46.5, 62.1],
+      bermsGOuts: [26.2, 45.7],
       mixedEnduro: [67.2, 75.8],
       rockGarden: [31.1, 58.1],
       slopedDrop: [46.4, 64.0],
@@ -62,7 +62,7 @@ const PEAK_TRAVEL_PCT: Record<
       brakingBumps: [38.4, 35.5],
       squareEdgeHits: [39.4, 51.7],
       bigDrop: [66.9, 86.9],
-      bermsGOuts: [46.6, 69.3],
+      bermsGOuts: [25.6, 43.3],
       mixedEnduro: [66.2, 86.5],
       rockGarden: [30.9, 57.7],
       slopedDrop: [46.1, 68.1],
@@ -74,7 +74,7 @@ const PEAK_TRAVEL_PCT: Record<
       brakingBumps: [38.2, 38.9],
       squareEdgeHits: [39.5, 53.3],
       bigDrop: [67.5, 76.9],
-      bermsGOuts: [46.4, 61.9],
+      bermsGOuts: [26.1, 45.4],
       mixedEnduro: [67.0, 76.1],
       rockGarden: [30.8, 58.4],
       slopedDrop: [46.8, 64.4],
@@ -84,7 +84,7 @@ const PEAK_TRAVEL_PCT: Record<
       brakingBumps: [38.1, 35.8],
       squareEdgeHits: [39.2, 51.6],
       bigDrop: [66.8, 87.1],
-      bermsGOuts: [46.5, 69.0],
+      bermsGOuts: [25.6, 43.0],
       mixedEnduro: [66.1, 86.7],
       rockGarden: [30.5, 58.1],
       slopedDrop: [46.3, 68.6],
@@ -96,7 +96,7 @@ const PEAK_TRAVEL_PCT: Record<
       brakingBumps: [38.9, 38.7],
       squareEdgeHits: [40.2, 53.4],
       bigDrop: [68.0, 76.5],
-      bermsGOuts: [46.6, 61.9],
+      bermsGOuts: [26.2, 45.5],
       mixedEnduro: [67.5, 75.8],
       rockGarden: [32.6, 57.5],
       slopedDrop: [47.0, 64.0],
@@ -106,7 +106,7 @@ const PEAK_TRAVEL_PCT: Record<
       brakingBumps: [38.8, 35.5],
       squareEdgeHits: [39.8, 51.6],
       bigDrop: [67.2, 86.9],
-      bermsGOuts: [46.7, 69.0],
+      bermsGOuts: [25.7, 43.1],
       mixedEnduro: [66.5, 86.5],
       rockGarden: [32.5, 57.0],
       slopedDrop: [46.6, 68.0],
@@ -138,7 +138,7 @@ describe('Golden scenarios on the full bike, 75 kg rider, stock dials', () => {
           expect(ends.front.kpis.staticSagPct).toBeCloseTo(SAG_PCT[wheelSetup].fox38, 0);
           expect(ends.rear.kpis.staticSagPct).toBeCloseTo(SAG_PCT[wheelSetup][rear], 0);
           expect(ends.front.kpis.bottomOutCount + ends.rear.kpis.bottomOutCount).toBe(0);
-          // The legs soak up the axle spikes: 0.6 g on berms to 3.4 g on the Big Drop
+          // The legs soak up the axle spikes: 0.6 g on the G-Outs to 3.4 g on the Big Drop
           expect(riderKpis.peakRiderAccG).toBeGreaterThan(0.5);
           expect(riderKpis.peakRiderAccG).toBeLessThan(3.6);
         },
@@ -190,7 +190,7 @@ describe('The dials still do their job on the full bike', () => {
         expect(pack(0)).toBeGreaterThan(stockPack + 2);
         expect(pack(damper.lsr.maxClicksOut)).toBeLessThan(stockPack - 2);
 
-        // High-speed compression holds the bike up on square edges, low-speed on berms
+        // High-speed compression holds the bike up on square edges, low-speed on the G-Outs
         const peak = (patch: Partial<SuspensionTuningParams>, scenarioId: TrailScenarioId) =>
           kpis(patch, scenarioId).peakTravelPct;
         // Float X2: peak on the 115 mm edge only, with the owner's approval. The whole-run peak now
