@@ -91,6 +91,17 @@ function mixedBermEnvelope(d_m: number): number {
   return Math.sin((Math.PI * (d_m - MIXED_BERM_START_M)) / (MIXED_BERM_END_M - MIXED_BERM_START_M));
 }
 
+const MIXED_BERM_SECTIONS_M = [[MIXED_BERM_START_M, MIXED_BERM_END_M]] as const;
+const NO_BERM_SECTIONS_M = [] as const;
+
+/** Stretches of a course [start_m, end_m] that carry a berm's cornering load, for display. */
+export function getBermSections_m(
+  scenarioId: TrailScenarioId,
+): readonly (readonly [number, number])[] {
+  if (scenarioId === 'bermsGOuts') return BERMS_CORNERS_M;
+  return scenarioId === 'mixedEnduro' ? MIXED_BERM_SECTIONS_M : NO_BERM_SECTIONS_M;
+}
+
 const BIG_DROP_LIP_M = 5.0;
 const BIG_DROP_HEIGHT_M = 1.35;
 /** Length of the cosine face between a drop's lip and its landing [m]. */

@@ -6,6 +6,7 @@
 
 import React, { useEffect, useRef } from 'react';
 import uPlot from 'uplot';
+import { getBermSections_m } from '../physics/tracks/scenarios';
 import { useSimConfigStore } from '../store/useSimConfigStore';
 import { type DataChangeReason, playbackController } from '../telemetry/playbackController';
 import {
@@ -34,9 +35,68 @@ function buildEmptyData(): uPlot.AlignedData {
   return [[0, 8], [null, null], [null, null], [null, null]];
 }
 
+/**
+ * Mark the berms of the Trail Run on screen: a shaded band, the terrain line picked out, and a
+ * label. Distance becomes time at that run's own speed, not at the slider's.
+ */
+function drawBerms(u: uPlot, pxRatio: number) {
+  if (playbackController.getFrameView().mode !== 'trailRun') return;
+  const trail = playbackController.getLastTrailRun()?.trail;
+  if (!trail) return;
+  const sections = getBermSections_m(trail.scenarioId);
+  if (sections.length === 0) return;
+
+  const { ctx, bbox } = u;
+  const [time = [], terrain = []] = u.data ?? [];
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(bbox.left, bbox.top, bbox.width, bbox.height);
+  ctx.clip();
+  ctx.font = `600 ${Math.round(8.5 * pxRatio)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+  ctx.textAlign = 'center';
+  for (const [start_m, end_m] of sections) {
+    const from_s = start_m / trail.riderSpeed_mps;
+    const to_s = end_m / trail.riderSpeed_mps;
+    const x0 = u.valToPos(from_s, 'x', true);
+    const x1 = u.valToPos(to_s, 'x', true);
+    ctx.fillStyle = CHART_COLORS.bermFill;
+    ctx.fillRect(x0, bbox.top, x1 - x0, bbox.height);
+
+    ctx.strokeStyle = CHART_COLORS.berm;
+    ctx.lineWidth = 2.5 * pxRatio;
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < time.length; i++) {
+      const t = time[i]!;
+      if (t < from_s) continue;
+      if (t > to_s) break;
+      const x = u.valToPos(t, 'x', true);
+      const y = u.valToPos(terrain[i] ?? 0, 'y', true);
+      if (started) ctx.lineTo(x, y);
+      else ctx.moveTo(x, y);
+      started = true;
+    }
+    ctx.stroke();
+
+    // At the foot of the band: clear of the readout pill and the travel trace
+    const centre = (x0 + x1) / 2;
+    const bottom = bbox.top + bbox.height;
+    ctx.fillStyle = CHART_COLORS.badgeBg;
+    ctx.beginPath();
+    ctx.roundRect(centre - 14 * pxRatio, bottom - 14 * pxRatio, 28 * pxRatio, 12 * pxRatio, 6 * pxRatio);
+    ctx.fill();
+    ctx.fillStyle = CHART_COLORS.berm;
+    ctx.fillText('BERM', centre, bottom - 5 * pxRatio);
+  }
+  ctx.restore();
+}
+
 export const TravelTraceChart = React.memo(function TravelTraceChart() {
   const platformId = useSimConfigStore((s) => s.tuning.platformId);
   const pinnedBaselineLabel = useSimConfigStore((s) => s.pinnedBaselineLabel);
+  const hasBerms = useSimConfigStore(
+    (s) => s.simulationMode === 'trailRun' && getBermSections_m(s.trail.scenarioId).length > 0,
+  );
 
   const hostRef = useRef<HTMLDivElement | null>(null);
   const overlayRef = useRef<HTMLCanvasElement | null>(null);
@@ -128,6 +188,8 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
             const pxRatio = uPlot.pxRatio || 1;
             const left = u.bbox.left;
             const right = u.bbox.left + u.bbox.width;
+
+            drawBerms(u, pxRatio);
 
             // Bottom-out 98% threshold line
             const yBo = u.valToPos(98, 'y', true);
@@ -508,6 +570,11 @@ export const TravelTraceChart = React.memo(function TravelTraceChart() {
         <span className="chart-legend-item">
           <i style={{ background: CHART_COLORS.terrain }} /> Terrain (norm)
         </span>
+        {hasBerms && (
+          <span className="chart-legend-item">
+            <i style={{ background: CHART_COLORS.berm }} /> Berm
+          </span>
+        )}
         {pinnedBaselineLabel && (
           <span className="chart-legend-item chart-legend-item--ghost">
             <i style={{ background: CHART_COLORS.ghost }} /> Ghost A

@@ -16,6 +16,8 @@ export const CHART_COLORS = {
   travel: '#38bdf8',
   terrain: '#a78bfa',
   terrainFill: 'rgba(167, 139, 250, 0.12)',
+  berm: '#34d399',
+  bermFill: 'rgba(52, 211, 153, 0.10)',
   springStatic: '#60a5fa',
   springDynamic: '#34d399',
   damper: '#38bdf8',

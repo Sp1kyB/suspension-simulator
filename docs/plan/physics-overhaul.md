@@ -14,6 +14,7 @@
 | 2027-01-01 | Reframe `#114` (`DEC-04`): live probe proved `POOLED TRAIL-3` Float X2 `p99.9` compression is `1,277 mm/s` vs. S1 `1,053–1,170 mm/s`; `2,034 mm/s` tail is exclusively from flat-landing drops. Separate trail-only vs. flat-drop metrics in Stage 1 and address drop landing geometry rather than inflating rear HSC | Stages 1, 5 |
 | 2027-01-01 | Jointly fit rider impedance & course severity for `#103` (`DEC-02`), revisit `#112`/`#138` fork rebound top-out root cause (`DEC-03`), and benchmark `T-29` (1-state air thermal ODE), `T-30` (progressive tyre stiffness), `F-06` (horizontal step impact), and `F-08` (dynamic HTA/WB) against S1 + permitted S2 fork data | Stages 4–5 |
 | 2027-01-01 | Keep `packingDriftPct` signed (`DEC-08`); keep `T-16` dropped with informal `< 100 ms` warm target (`DEC-12`); run PR-0 docs/tag hygiene (`#169`) and leave `git tag v2.2.4` immutable (`DEC-13`) | PR-0 |
+| 2027-01-02 | Show berms as scenery and chart markings (`T-34`). Their cornering load stays as it is: ground height alone would need a dip about `2.6 m` deep to hold `1.35 g` (owner) | After PR-5 |
 
 ## Where Things Stand (`v2.2.6` Audit Baseline)
 

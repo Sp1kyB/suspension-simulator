@@ -12,6 +12,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Added
 
+- **Berms you can see (`T-34`, unversioned until `v2.3.0`):** Berms / G-Outs and Mixed Enduro now show where their cornering load acts. The 3D ground has a banked wall beside the trail, and the travel chart shades each berm, picks out the terrain line and labels it `BERM`. Physics and numbers are unchanged. The bank size (`0.7 m` high) is a `[CALIBRATED ESTIMATE]`, appearance only.
 - **Three new trail courses (`T-09`, [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134), [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181), unversioned until `v2.3.0`):** pick them in the trail list. Pins and telemetry are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#pr-5-terrain-sign-off).
   - **Rock Garden:** 20 rounded rocks, `40–95 mm` high, at uneven spacing.
   - **Sloped Drop:** a `1.0 m` step-down onto a `25%` landing slope, to compare with Big Drop's flat landing.

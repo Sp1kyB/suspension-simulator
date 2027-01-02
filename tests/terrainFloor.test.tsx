@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { getDefaultTuningForPlatform } from '../src/data/models';
 import { getFrameGeometry } from '../src/physics/constants/frameGeometry';
 import { runFullBikeTrailSimulation } from '../src/physics/solvers';
+import { evaluateExternalG, getBermSections_m } from '../src/physics/tracks/scenarios';
 import { createTerrainFloor, getFrontAxleX_m } from '../src/scene/TerrainFloor';
 import type { BikeSetupTuning, TrailScenarioId, WheelSetupId } from '../src/types/contracts';
 
@@ -179,5 +180,90 @@ describe('TerrainFloor', () => {
     expect(floor.surface.material).toBe(textured);
     floor.dispose();
     other.dispose();
+  });
+
+  it('T-34: berm sections are exactly the stretches that carry a cornering load', () => {
+    for (const scenarioId of SCENARIOS) {
+      const sections = getBermSections_m(scenarioId);
+      if (scenarioId !== 'bermsGOuts' && scenarioId !== 'mixedEnduro') {
+        expect(sections).toEqual([]);
+        continue;
+      }
+      expect(sections.length).toBe(scenarioId === 'bermsGOuts' ? 2 : 1);
+      // The rear end takes no braking share on these courses, so any g is the berm's
+      for (let d = 0.05; d < 90; d += 0.1) {
+        const inBerm = sections.some(([a, b]) => d > a && d < b);
+        expect(evaluateExternalG(scenarioId, d / 7.5, 7.5, 'rear') > 0).toBe(inBerm);
+      }
+    }
+  });
+
+  /** Vertices of the bank inside the current draw range. */
+  function drawnBank(floor: ReturnType<typeof createTerrainFloor>): THREE.Vector3[] {
+    const { index, drawRange } = floor.berm.geometry;
+    const pos = floor.berm.geometry.getAttribute('position');
+    floor.group.updateWorldMatrix(true, true);
+    const points: THREE.Vector3[] = [];
+    for (let n = drawRange.start; n < drawRange.start + drawRange.count; n++) {
+      points.push(
+        new THREE.Vector3()
+          .fromBufferAttribute(pos, index!.getX(n))
+          .applyMatrix4(floor.berm.matrixWorld),
+      );
+    }
+    return points;
+  }
+
+  it('T-34: banks the far side of each berm, rising and falling over it, scrolling with the ground', () => {
+    const floor = createTerrainFloor();
+    const bermContext = { trail: { scenarioId: 'bermsGOuts' as const, riderSpeed_mps: 7.5 }, wheelSetup: '29er' as const };
+    const frontX = getFrontAxleX_m('29er');
+    const [start, end] = getBermSections_m('bermsGOuts')[0]!;
+    const mid = (start + end) / 2;
+
+    floor.update(bermContext, mid / 7.5);
+    const bank = drawnBank(floor);
+    expect(bank.length).toBeGreaterThan(0);
+    // Wholly behind the trail as the default camera (+z) sees it, so it never hides the bike
+    expect(Math.max(...bank.map((p) => p.z))).toBeLessThanOrEqual(-0.45);
+    /** Crest height above the floor under the front wheel line, at course distance d. */
+    const riseAt = (d: number, time_s: number) => {
+      floor.update(bermContext, time_s);
+      const x = frontX + d - 7.5 * time_s;
+      const near = drawnBank(floor).filter((p) => Math.abs(p.x - x) < 0.07);
+      expect(near.length).toBeGreaterThan(0);
+      return Math.max(...near.map((p) => p.y)) - floorHeightAt(floor.surface, x);
+    };
+    expect(riseAt(mid, mid / 7.5)).toBeCloseTo(0.7, 1);
+    expect(riseAt(start + 0.125, (start + 2) / 7.5)).toBeLessThan(0.05);
+    expect(riseAt(end - 0.125, (end - 2) / 7.5)).toBeLessThan(0.05);
+    // The same point of the course, a metre further back a moment later
+    expect(riseAt(mid, (mid + 1) / 7.5)).toBeCloseTo(0.7, 1);
+
+    // Nothing drawn past the end of the floor, or when no berm is near
+    floor.update(bermContext, 0);
+    expect(drawnBank(floor).length).toBe(0);
+    floor.update(bermContext, 5 / 7.5);
+    const plain = floor.berm.material;
+    for (const p of drawnBank(floor)) expect(p.x - frontX).toBeLessThanOrEqual(9.2);
+
+    floor.setRealistic(true);
+    expect(floor.berm.material).toBe(floor.surface.material);
+    expect(floor.bermLines.visible).toBe(false);
+    floor.setRealistic(false);
+    expect(floor.berm.material).toBe(plain);
+    expect(floor.bermLines.visible).toBe(true);
+    floor.dispose();
+  });
+
+  it('T-34: draws no bank on a course without berms, also after one with them', () => {
+    const floor = createTerrainFloor();
+    const wheelSetup = '29er' as const;
+    floor.update({ trail: { scenarioId: 'mixedEnduro', riderSpeed_mps: 7.5 }, wheelSetup }, 4.5);
+    expect(drawnBank(floor).length).toBeGreaterThan(0);
+    floor.update({ trail: { scenarioId: 'rockGarden', riderSpeed_mps: 7.5 }, wheelSetup }, 1);
+    expect(floor.berm.geometry.getAttribute('position').count).toBe(0);
+    expect(floor.berm.geometry.drawRange.count).toBe(0);
+    floor.dispose();
   });
 });

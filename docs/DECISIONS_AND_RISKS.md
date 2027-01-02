@@ -139,3 +139,7 @@ Tasks in [implementation_plan.md §5.2](./plan/implementation_plan.md#52-milesto
 `[CALIBRATED ESTIMATE]`, appearance only, never read by the physics: the frame tube shapes in `scripts/horst-cad/frame.py`, shaped to clear the tyre, shock, chainring and brake over the full 65 mm stroke of the 29er, and the brake caliper positions. The pivots, head angle and axle positions are the simulator's own. Wheels, drivetrain, brakes, bars and saddle come from a downloaded Specialized Enduro CAD assembly that is not in the repository. With the mullet setup the front axle is drawn 8 mm behind the simulated one, so one frame fits both setups.
 
 The pedals (`T-25`) are built in the app (`HorstPedals`), not in the model. Their size (`100 × 100 × 16 mm`) and position are `[CALIBRATED ESTIMATE]`, appearance only.
+
+## Berm bank scenery (T-34)
+
+`[CALIBRATED ESTIMATE]`, appearance only, never read by the physics: the banked wall drawn over each berm section in `src/scene/TerrainFloor.tsx`. It is `0.7 m` high at mid-section (half a sine over the section), starts `0.5 m` beside the wheel line on the side away from the default camera, curves up to its crest `1.5 m` out and drops back to the ground `2.0 m` out. The section lengths are the physics' own (`getBermSections_m`). The wheels stay on the ground line and the cornering load is unchanged, so no numbers change.
