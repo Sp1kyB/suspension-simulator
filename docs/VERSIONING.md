@@ -12,6 +12,7 @@ Version numbers have the form `MAJOR.MINOR.PATCH`, with these rules (approved by
 - **Last number** (`PATCH`): every finished change to the app adds one, whether it is a fix, a small feature or a change in simulated behaviour. Its pull request bumps the version, and it gets a GitHub Release when the pull request merges.
 - **No version** for changes to documents or tests alone. Their notes wait under **Unreleased** and move into the next version.
 - **Experimental work** kept off `main` is released as pre-releases such as `2.3.0-alpha.N`, adding one to `N` for each finished change. The experimental models have been on `main`, switched off, since `2.2.0`.
+  - Exception (owner, 2027-01-02): the physics overhaul on `feat/physics-overhaul-2.3` gets no alpha tags and stays unversioned until `v2.3.0`.
 
 ## Version History
 

@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-126 issues: 4 open, 122 closed as of 2027-01-02. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
+127 issues: 5 open, 122 closed as of 2027-01-02. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
 
 ## Master Summary Table
 
@@ -24,6 +24,7 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | AUD-178 | [#178](https://github.com/Sp1kyB/suspension-simulator/issues/178) | `P3` | `[ ]` | Pedalling does not deliver full torque at every speed and cadence, as the docs claim |  |
 | GH-189 | [#189](https://github.com/Sp1kyB/suspension-simulator/issues/189) | `P3` | `[ ]` | Substep guard runs out of steps when spun wheels land on stationary ground |  |
 | GH-183 | [#183](https://github.com/Sp1kyB/suspension-simulator/issues/183) | `P3` | `[ ]` | 3D camera refit distance varies with the bike's pose |  |
+| GH-187 | [#187](https://github.com/Sp1kyB/suspension-simulator/issues/187) | `P3` | `[ ]` | Jump Line at 9 m/s: overshoots the first landing and the last touchdown pitches about 40 degrees nose-up |  |
 | GH-155 | [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) | `P3` | `[ ]` | 3D view controls overlap the rig coupling buttons at `1280` and `1440 px` wide |  |
 | GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
@@ -177,6 +178,15 @@ Open issues carry their full write-up. Closed issues link to theirs.
 - **Affected Files:** `src/scene/cameraFraming.ts`
 - **Problem & Details:** A refit (resize, course or mode change) can land about `12%` nearer or farther. A guess: wheel rotation inflates the bounding boxes used for fitting.
 - **High-Level Approach:** Fit on a pose-independent size.
+
+### GH-187: Jump Line at 9 m/s: overshoots the first landing and the last touchdown pitches about 40 degrees nose-up
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#187](https://github.com/Sp1kyB/suspension-simulator/issues/187)
+
+- **Sources / Evidence:** Found in PR #182. Measured 2027-01-02 with stock GRIP2 + Float X2, 75 kg, 29er.
+- **Affected Files:** Not yet traced.
+- **Problem & Details:** On the Jump Line course the first jump touches down at `15.0 m`, against a landing that ends at `14.4 m`. The largest nose-up frame pitch is `41.2 deg` at `44.6 m` on `feat/physics-overhaul-2.3` (`4aa82ec`), and `39.3 deg` at `44.7 m` after PR #184 (`180f556`). At `7.5 m/s` the largest pitch is `21.7 deg`.
+- **High-Level Approach:** Not decided. `T-35` rider technique may change the result, so re-measure after it lands.
 
 ### PHY-01: Unselected fork or shock is frozen at sag instead of simulated
 
@@ -850,6 +860,7 @@ All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`)
 | :---: | :--- | :--- | :--- |
 | 1 | **Stage 3 follow-ups** | `#178`, `#189` | Pedalling claim and spun-out hint; substep guard on a spun-wheel landing |
 | 2 | **UI** | `#155`, `#183` | Isolated view rig-coupling button overlap at `1280/1440 px` and 3D camera refit distance (both independent of physics) |
+| 3 | **Jump Line landing** | `#187` | Re-measure after `T-35` rider technique |
 
 ## Change Log
 
@@ -879,4 +890,5 @@ All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`)
 | 2027-01-02 | Logged `#177` and `#178` from the review of PR #176 (`124` total: `6` open, `118` closed) | Opus 5.6 | |
 | 2027-01-02 | Logged `#183`, found while building `T-34` (`125` total: `7` open, `118` closed) | Sonnet 5.6 | |
 | 2027-01-02 | Stage 4 (PR #184): fixed `F-06` and `F-08` of `#168`; `#103` and `#114` calibrated and closed with the owner's approval (`125` total: `4` open, `121` closed) | Opus 5.6 | `a34b038` |
-| 2027-01-02 | Fixed `#177` (wheel-spin step guard, original test limits restored); logged `#189` (`126` total: `4` open, `122` closed) | Opus 5.6 | `13a8ec9` |
+| 2027-01-02 | Logged `#187` (Jump Line landing), found in PR #182 (`126` total: `5` open, `121` closed) | Sonnet 5.6 lead, Haiku 5.5 edits | |
+| 2027-01-02 | Fixed `#177` (wheel-spin step guard, original test limits restored); logged `#189` (`127` total: `5` open, `122` closed) | Opus 5.6 | `13a8ec9` |
