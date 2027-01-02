@@ -2,31 +2,33 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-122 issues: 5 open, 117 closed as of 2027-01-01. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
+124 issues: 6 open, 118 closed as of 2027-01-02. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
 
 ## Master Summary Table
 
 | ID | Issue | Priority | Status | Title | Commit |
 | :--- | :---: | :---: | :---: | :--- | :---: |
-| AUD-158 | [#158](https://github.com/Sp1kyB/suspension-simulator/issues/158) | `P0` | `[x]` | Loaded front-fork Stribeck regularization escapes substepping (RK4 unstable) and erases stiction (`N-01`, `F-02`) | `7a89066` (PR #174) |
-| AUD-159 | [#159](https://github.com/Sp1kyB/suspension-simulator/issues/159) | `P0` | `[x]` | Super Deluxe Coil HBO Pos 5 is RK4-unstable at `8 kHz` and uses linear `v` instead of turbulent `v\|v\|` (`N-02`, `F-03`) | `7a89066` (PR #174) |
-| AUD-160 | [#160](https://github.com/Sp1kyB/suspension-simulator/issues/160) | `P1` | `[x]` | Fox 38 bushing overhang (`0.36 - stroke_m`) models an inverted USD fork instead of lower-casting bushings (`F-01`) | `7a89066` (PR #174) |
-| AUD-161 | [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161) | `P1` | `[x]` | Rear-delayed global `externalG` injects spurious `±6.26°` pitch swings on `bermsGOuts` (`F-05`) | `7a89066` (PR #174) |
-| AUD-162 | [#162](https://github.com/Sp1kyB/suspension-simulator/issues/162) | `P1` | `[x]` | Super Deluxe Coil damper shaft diameter is `10.0 mm` vs. OEM `12.7 mm` (`1/2"`), understating gas force `38%` | `7a89066` (PR #174) |
-| AUD-163 | [#163](https://github.com/Sp1kyB/suspension-simulator/issues/163) | `P1` | `[x]` | Float X2 HSR click curve has dead open half (`p = 5.267`, clicks `6–8` out flat at `1030 N·s/m`) (`F-10`) | `7a89066` (PR #174) |
-| AUD-164 | [#164](https://github.com/Sp1kyB/suspension-simulator/issues/164) | `P2` | `[x]` | Float X2 LSC/LSR click range (`16`) conflicts with RideFox 2021–2024 manuals (`16–18` clicks out) | `7a89066` (PR #174) |
-| AUD-165 | [#165](https://github.com/Sp1kyB/suspension-simulator/issues/165) | `P2` | `[x]` | Obsolete `AIR_STROKE_CLAMP_FRACTION` (`0.992`) creates a `1,559 N` bottom-out stiffness cliff on Float X2 (`F-09`) | `7a89066` (PR #174) |
-| AUD-166 | [#166](https://github.com/Sp1kyB/suspension-simulator/issues/166) | `P2` | `[x]` | `500 Hz` slab aliasing in `computeKpis.ts` misses sub-millisecond bottom-out pulses and peaks (`N-05`) | `7a89066` (PR #174) |
-| AUD-167 | [#167](https://github.com/Sp1kyB/suspension-simulator/issues/167) | `P2` | `[x]` | `LiveDyno` leaves `shaftVel_mps` nonzero when stroke is clamped at `[0.001, 0.995] * S_max` | `7a89066` (PR #174) |
-| AUD-168 | [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168) | `P2` | `[ ]` | 6-DOF fidelity gaps: missing horizontal step impact (`F-06`), `+24%` fork unsprung KE (`F-07`), fixed HTA (`F-08`). `F-07` fixed in Stage 2.5; `F-06` and `F-08` wait for Stages 4–5 | `7a89066` (PR #174, `F-07`) |
+| AUD-158 | [#158](https://github.com/Sp1kyB/suspension-simulator/issues/158) | `P0` | `[x]` | Loaded front-fork Stribeck regularization escapes substepping (RK4 unstable) and erases stiction (`N-01`, `F-02`) | `aaee9bf` (PR #174) |
+| AUD-159 | [#159](https://github.com/Sp1kyB/suspension-simulator/issues/159) | `P0` | `[x]` | Super Deluxe Coil HBO Pos 5 is RK4-unstable at `8 kHz` and uses linear `v` instead of turbulent `v\|v\|` (`N-02`, `F-03`) | `aaee9bf` (PR #174) |
+| AUD-160 | [#160](https://github.com/Sp1kyB/suspension-simulator/issues/160) | `P1` | `[x]` | Fox 38 bushing overhang (`0.36 - stroke_m`) models an inverted USD fork instead of lower-casting bushings (`F-01`) | `aaee9bf` (PR #174) |
+| AUD-161 | [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161) | `P1` | `[x]` | Rear-delayed global `externalG` injects spurious `±6.26°` pitch swings on `bermsGOuts` (`F-05`) | `aaee9bf` (PR #174) |
+| AUD-162 | [#162](https://github.com/Sp1kyB/suspension-simulator/issues/162) | `P1` | `[x]` | Super Deluxe Coil damper shaft diameter is `10.0 mm` vs. OEM `12.7 mm` (`1/2"`), understating gas force `38%` | `aaee9bf` (PR #174) |
+| AUD-163 | [#163](https://github.com/Sp1kyB/suspension-simulator/issues/163) | `P1` | `[x]` | Float X2 HSR click curve has dead open half (`p = 5.267`, clicks `6–8` out flat at `1030 N·s/m`) (`F-10`) | `aaee9bf` (PR #174) |
+| AUD-164 | [#164](https://github.com/Sp1kyB/suspension-simulator/issues/164) | `P2` | `[x]` | Float X2 LSC/LSR click range (`16`) conflicts with RideFox 2021–2024 manuals (`16–18` clicks out) | `aaee9bf` (PR #174) |
+| AUD-165 | [#165](https://github.com/Sp1kyB/suspension-simulator/issues/165) | `P2` | `[x]` | Obsolete `AIR_STROKE_CLAMP_FRACTION` (`0.992`) creates a `1,559 N` bottom-out stiffness cliff on Float X2 (`F-09`) | `aaee9bf` (PR #174) |
+| AUD-166 | [#166](https://github.com/Sp1kyB/suspension-simulator/issues/166) | `P2` | `[x]` | `500 Hz` slab aliasing in `computeKpis.ts` misses sub-millisecond bottom-out pulses and peaks (`N-05`) | `aaee9bf` (PR #174) |
+| AUD-167 | [#167](https://github.com/Sp1kyB/suspension-simulator/issues/167) | `P2` | `[x]` | `LiveDyno` leaves `shaftVel_mps` nonzero when stroke is clamped at `[0.001, 0.995] * S_max` | `aaee9bf` (PR #174) |
+| AUD-168 | [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168) | `P2` | `[ ]` | 6-DOF fidelity gaps: missing horizontal step impact (`F-06`), `+24%` fork unsprung KE (`F-07`), fixed HTA (`F-08`). `F-07` fixed in Stage 2.5; `F-06` and `F-08` wait for Stages 4–5 | `aaee9bf` (PR #174, `F-07`) |
 | AUD-169 | [#169](https://github.com/Sp1kyB/suspension-simulator/issues/169) | `P3` | `[x]` | Stale `[VERIFIED]`/`VERIFIED_OEM` tags and contradicted spec/decision tables across docs and constants | PR-0 |
+| AUD-177 | [#177](https://github.com/Sp1kyB/suspension-simulator/issues/177) | `P2` | `[ ]` | Stage 3 test limits were loosened and hide wheel-speed jitter on a stationary bike |  |
+| AUD-178 | [#178](https://github.com/Sp1kyB/suspension-simulator/issues/178) | `P3` | `[ ]` | Pedalling does not deliver full torque at every speed and cadence, as the docs claim |  |
 | GH-155 | [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) | `P3` | `[ ]` | 3D view controls overlap the rig coupling buttons at `1280` and `1440 px` wide |  |
 | GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
 | PHY-01 | [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) | `P0` | `[x]` | Unselected fork or shock is frozen at sag instead of simulated | `de1f9ef` |
 | PHY-02 | [#89](https://github.com/Sp1kyB/suspension-simulator/issues/89) | `P0` | `[x]` | Rider is a rigid part of the frame, so impacts use too much travel | `fade3e5` |
 | GH-138 | [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138) | `P1` | `[x]` | Rebound physics seem off, too much bounce | `6fe4164` |
 | PHY-03 | [#90](https://github.com/Sp1kyB/suspension-simulator/issues/90) | `P1` | `[x]` | Rear leverage curve does not match the bikes it is named after | `7f15b3e` |
-| PHY-04 | [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91) | `P2` | `[ ]` | Pedalling and braking forces never reach the suspension |  |
+| PHY-04 | [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91) | `P2` | `[x]` | Pedalling and braking forces never reach the suspension | `90f44e9` (PR #176) |
 | PHY-05 | [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92) | `P2` | `[x]` | Square-edge terrain input is about half as abrupt as a real step | `2b1f4f4` |
 | GH-103 | [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103) | `P1` | `[ ]` | Nothing bottoms out on stock settings with the full-bike model |  |
 | GH-104 | [#104](https://github.com/Sp1kyB/suspension-simulator/issues/104) | `P3` | `[x]` | Coil hydraulic bottom-out dial has almost no effect on the full bike | `6ce8d21` |
@@ -135,6 +137,26 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 
 Open issues carry their full write-up. Closed issues link to theirs.
 
+### AUD-177: Stage 3 test limits were loosened and hide wheel-speed jitter on a stationary bike
+
+**Priority / Status / Target:** `P2` / `[ ]` / [#177](https://github.com/Sp1kyB/suspension-simulator/issues/177)
+
+- **Sources / Evidence:** Review of PR #176 at `2951908`. With the old limit restored, the energy check fails at `2.5e-9 J`.
+- **Affected Files:** `tests/physics/stage3ForcesAndWheels.test.tsx`, `src/physics/solvers/fullBikeSolver.ts`, `docs/plan/physics-overhaul.md`
+- **Problem & Details:** `af488fe` raised the wheel kinetic energy limit from `1e-9` to `1e-7 J` and the finest-substep `|hλ|` limit from `1.8` to `3.6`, while the plan says no tolerance changed. The wheel-spin step guard switches off below `1e-6 rad/s`, so on a stationary bike with loaded tyres `|hλ|` reaches `12.4`.
+- **Effect:** Wheel speed jitters at about `2e-6 rad/s` instead of settling to zero. No effect on app results is expected, because Live Drop keeps the wheels at exactly zero.
+- **High-Level Approach:** Skip the guard only when wheel speed is exactly zero, restore both limits, and check that a spun wheel settles to zero.
+
+### AUD-178: Pedalling does not deliver full torque at every speed and cadence, as the docs claim
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#178](https://github.com/Sp1kyB/suspension-simulator/issues/178)
+
+- **Sources / Evidence:** Review of PR #176 at `2951908`, flat ground, `75 kg`, `29er`.
+- **Affected Files:** `docs/DECISIONS_AND_RISKS.md`, `src/physics/solvers/fullBikeSolver.ts`, pedal sliders in the sidebar
+- **Problem & Details:** `DECISIONS_AND_RISKS.md` says full torque is delivered across trail speeds and cadences. The default (`7.5 m/s`, `80 rpm`) delivers `100%`, but `7.5 m/s` at `60 rpm` delivers `0%` and `10 m/s` at `100 rpm` delivers `61–92%`.
+- **Effect:** The `0%` cases are realistic (out of gears), but the slider gives no hint. In the partial cases, tyre slip uses up the `1.0 rad/s` margin in the gear choice.
+- **High-Level Approach:** Correct the claim, show a hint when the bike is spun out, and consider allowing for tyre slip when choosing the cog.
+
 ### PHY-01: Unselected fork or shock is frozen at sag instead of simulated
 
 **Priority / Status / Target:** `P0` / `[x]` / [#88](https://github.com/Sp1kyB/suspension-simulator/issues/88) · Resolved in `de1f9ef`
@@ -183,7 +205,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 ### PHY-04: Pedalling and braking forces never reach the suspension
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)
+**Priority / Status / Target:** `P2` / `[x]` / [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91) · Resolved in `90f44e9` (PR [#176](https://github.com/Sp1kyB/suspension-simulator/pull/176), Stage 3: rider horizontal braking inertia `F-04` + pedalling `TrailRunConfig` / UI controls; contact-patch braking landed in `16c6d01`)
 
 - **Sources / Evidence:** Physics review. Values below are estimates from the app's own pivot geometry.
 - **Affected Files:** `src/physics/solvers/**`, `src/physics/tracks/scenarios.ts`, `src/physics/kinematics/horstLinkSolver.ts`
@@ -797,12 +819,12 @@ Owner-approved Option A: retuned split LSR/HSR rebound envelopes across all 4 da
 
 ## Batches (Active Overhaul Plan, 2027-01-01)
 
-All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`) are closed; `#82`, `#105`, `#125`–`#128`, `#131`–`#134` moved to the local task lists (`T-01`–`T-20`). Stage 2.5 (`#158`–`#167`, `F-07` of `#168`) is fixed in PR #174. Active open bug batches follow [physics-overhaul.md](../plan/physics-overhaul.md) (`DEC-01`–`DEC-16` approved 2027-01-01):
+All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`) are closed; `#82`, `#105`, `#125`–`#128`, `#131`–`#134` moved to the local task lists (`T-01`–`T-20`). Stage 2.5 (`#158`–`#167`, `F-07` of `#168`) is fixed in PR #174, and Stage 3 (`#91`) is fixed in PR #176. Active open bug batches follow [physics-overhaul.md](../plan/physics-overhaul.md) (`DEC-01`–`DEC-16` approved 2027-01-01):
 
 | Order | Stage | Open Issues | Focus |
 | :---: | :--- | :--- | :--- |
-| 1 | **Stage 3** | `#91` | Horizontal braking inertia on sprung rider (`F-04`) + wired pedalling course (`src/types/**` signed off) |
-| 2 | **Stages 4–5** | `#103`, `#114`, `#168` (`F-06`/`F-08`) | Empirical calibration vs. S1 + permitted S2 fork data after `T-09` new terrain |
+| 1 | **Stages 4–5** | `#103`, `#114`, `#168` (`F-06`/`F-08`) | Empirical calibration vs. S1 + permitted S2 fork data after `T-09` new terrain |
+| 2 | **Stage 3 follow-ups** | `#177`, `#178` | Wheel-spin step guard and test limits; pedalling claim and spun-out hint |
 | 3 | **UI** | `#155` | Isolated view rig-coupling button overlap at `1280/1440 px` (independent of physics) |
 
 ## Change Log
@@ -828,4 +850,6 @@ All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`)
 | 2026-12-31 | Merged `main` into PR #141; reopened #135 (CI e2e still red on the PR and on `main`, 3 of 13 tests) | Haiku 5.5 (Medium) | |
 | 2027-01-01 | `v2.2.6` physics, maths & data provenance audit ([physics-review-v2.2.6.md](./physics-review-v2.2.6.md)); archived superseded `v1.1.0` review; logged `#158`–`#169`, added missing `#155`, updated `#91`/`#103`/`#114` and header counts (`122` total: `16` open, `106` closed). **Code untouched.** | Helium (Medium) | `7945695` |
 | 2027-01-01 | PR-0 docs & tag hygiene (`#169`, `T-31`): updated `physics-overhaul.md` (`DEC-01`–`DEC-16` locked, hold lifted, Stage 2.5 added), cleaned `DECISIONS_AND_RISKS.md` / `Plan.md` / `implementation_plan.md` / `PHYSICS-SYSTEM.md` / `full-bike-rider-terrain.md` / `VERSIONING.md` / `oemSpecs.ts` & `frameGeometry.ts` tags, rebuilt `Batches` table (`122` total: `15` open, `107` closed). | Neon (Medium) | |
-| 2027-01-01 | Stage 2.5 (PR #174): fixed `#158`–`#167` and `F-07` of `#168`; `#168` stays open for `F-06`/`F-08` (`122` total: `5` open, `117` closed) | Opus (Medium) | `7a89066` |
+| 2027-01-01 | Stage 2.5 (PR #174): fixed `#158`–`#167` and `F-07` of `#168`; `#168` stays open for `F-06`/`F-08` (`122` total: `5` open, `117` closed) | Opus (Medium) | `aaee9bf` |
+| 2027-01-02 | Stage 3 (PR #176): fixed `#91` (`F-04` rider braking inertia + pedalling controls), `T-10` wheel spin & slip, `T-11` `27.5"` wheelset (`122` total: `4` open, `118` closed) | Carbon (High) / Neon (Medium) | `90f44e9` |
+| 2027-01-02 | Logged `#177` and `#178` from the review of PR #176 (`124` total: `6` open, `118` closed) | Opus 5.6 | |

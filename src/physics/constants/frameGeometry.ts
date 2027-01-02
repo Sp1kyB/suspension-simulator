@@ -195,6 +195,33 @@ const FRAME_GEOMETRY_MULLET_PRIMARY: HorstLinkPrimaryGeometry = {
   axleOffsetTag: 'CALIBRATED_ESTIMATE',
 };
 
+const FRAME_GEOMETRY_275_PRIMARY: HorstLinkPrimaryGeometry = {
+  wheelSetup: '27.5',
+  // Generic standard 4-bar Horst-link enduro design (2.80 -> 2.22:1, 161.5 mm travel, 230x65 shock) (T-11 / #131)
+  referenceFrame: 'Standard 4-Bar Horst-Link Enduro (27.5", Size L)',
+  hta_deg: SHARED_HTA_DEG,
+  hta_rad: SHARED_HTA_RAD,
+  forkMotionRatio: Math.sin(SHARED_HTA_RAD),
+  shockEyeToEye0_mm: SHARED_SHOCK_E2E0_MM,
+  shockMaxStroke_mm: SHARED_SHOCK_STROKE_MM,
+  shockEyeToEyeMin_mm: SHARED_SHOCK_E2E0_MM - SHARED_SHOCK_STROKE_MM, // 165.0 mm
+  pBB: SHARED_P_BB,
+  pMain: SHARED_P_MAIN,
+  pRockerFrame: SHARED_P_RF,
+  pShockLower: SHARED_P_SL,
+  pHorst0: SHARED_P_HORST0,
+  pAxle0: { x: -435.0, y: 9.0 }, // [CALIBRATED ESTIMATE] 435 mm CS, preserves 344 mm BB height w/ 353 mm 27.5" wheels
+  pRockerSeatstay0: SHARED_P_RSS0,
+  pShockUpper0: SHARED_P_SU0,
+  rearWheelRadius_mm: 353.0, // [CALIBRATED ESTIMATE] 27.5" rear wheel (~19 mm smaller than 29")
+  frontWheelRadius_mm: 353.0, // [CALIBRATED ESTIMATE] 27.5" front wheel (~19 mm smaller than 29")
+  wheelbase_mm: 1255.0, // [CALIBRATED ESTIMATE] Size L 27.5" enduro wheelbase w/ shorter 27.5" fork A2C
+  bbHeight_mm: 344.0,
+  rockerAngleMin_rad: -1.02,
+  rockerAngleMax_rad: 0.0,
+  axleOffsetTag: 'CALIBRATED_ESTIMATE',
+};
+
 export const FRAME_GEOMETRIES: Readonly<Record<WheelSetupId, FrameGeometrySpec>> = {
   '29er': {
     ...FRAME_GEOMETRY_29ER_PRIMARY,
@@ -203,6 +230,10 @@ export const FRAME_GEOMETRIES: Readonly<Record<WheelSetupId, FrameGeometrySpec>>
   mullet: {
     ...FRAME_GEOMETRY_MULLET_PRIMARY,
     derived: deriveHorstLinkLengths(FRAME_GEOMETRY_MULLET_PRIMARY),
+  },
+  '27.5': {
+    ...FRAME_GEOMETRY_275_PRIMARY,
+    derived: deriveHorstLinkLengths(FRAME_GEOMETRY_275_PRIMARY),
   },
 };
 

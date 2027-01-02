@@ -26,7 +26,7 @@ import type {
 
 type RearId = 'floatX2' | 'superDeluxeCoil';
 const REARS: readonly RearId[] = ['floatX2', 'superDeluxeCoil'];
-const WHEELS: readonly WheelSetupId[] = ['29er', 'mullet'];
+const WHEELS: readonly WheelSetupId[] = ['29er', 'mullet', '27.5'];
 
 const stock = (rear: RearId, wheelSetup: WheelSetupId = '29er'): BikeSetupTuning => ({
   front: { ...getDefaultTuningForPlatform('fox38'), wheelSetup },
@@ -41,7 +41,7 @@ const ride = (setup: BikeSetupTuning, scenarioId: TrailScenarioId) =>
 
 /**
  * Peak travel [%], fork / shock, on stock dials with a 75 kg rider at 7.5 m/s.
- * Moved by Stage 2.5; every old and new figure is in docs/plan/physics-overhaul.md.
+ * Moved by Stage 2.5 and Stage 3; every old and new figure is in docs/plan/physics-overhaul.md.
  */
 const PEAK_TRAVEL_PCT: Record<
   WheelSetupId,
@@ -49,14 +49,14 @@ const PEAK_TRAVEL_PCT: Record<
 > = {
   '29er': {
     floatX2: {
-      brakingBumps: [38.7, 39.0],
+      brakingBumps: [38.5, 38.6],
       squareEdgeHits: [39.8, 53.4],
       bigDrop: [67.6, 76.5],
       bermsGOuts: [46.5, 62.1],
       mixedEnduro: [67.2, 75.8],
     },
     superDeluxeCoil: {
-      brakingBumps: [38.6, 35.8],
+      brakingBumps: [38.4, 35.5],
       squareEdgeHits: [39.4, 51.7],
       bigDrop: [66.9, 86.9],
       bermsGOuts: [46.6, 69.3],
@@ -65,25 +65,45 @@ const PEAK_TRAVEL_PCT: Record<
   },
   mullet: {
     floatX2: {
-      brakingBumps: [38.4, 39.2],
+      brakingBumps: [38.2, 38.9],
       squareEdgeHits: [39.5, 53.3],
       bigDrop: [67.5, 76.9],
       bermsGOuts: [46.4, 61.9],
       mixedEnduro: [67.0, 76.1],
     },
     superDeluxeCoil: {
-      brakingBumps: [38.3, 36.1],
+      brakingBumps: [38.1, 35.8],
       squareEdgeHits: [39.2, 51.6],
       bigDrop: [66.8, 87.1],
       bermsGOuts: [46.5, 69.0],
       mixedEnduro: [66.1, 86.7],
     },
   },
+  '27.5': {
+    floatX2: {
+      brakingBumps: [38.9, 38.7],
+      squareEdgeHits: [40.2, 53.4],
+      bigDrop: [68.0, 76.5],
+      bermsGOuts: [46.6, 61.9],
+      mixedEnduro: [67.5, 75.8],
+    },
+    superDeluxeCoil: {
+      brakingBumps: [38.8, 35.5],
+      squareEdgeHits: [39.8, 51.6],
+      bigDrop: [67.2, 86.9],
+      bermsGOuts: [46.7, 69.0],
+      mixedEnduro: [66.5, 86.5],
+    },
+  },
 };
-const SAG_PCT = {
+const SAG_PCT: Record<
+  WheelSetupId,
+  { readonly fox38: number; readonly floatX2: number; readonly superDeluxeCoil: number }
+> = {
   '29er': { fox38: 20.0, floatX2: 29.6, superDeluxeCoil: 26.3 },
   mullet: { fox38: 20.0, floatX2: 29.5, superDeluxeCoil: 26.2 },
-} as const;
+  '27.5': { fox38: 20.0, floatX2: 29.4, superDeluxeCoil: 26.1 },
+};
 const TOLERANCE_PTS = 0.3;
 
 describe('Golden scenarios on the full bike, 75 kg rider, stock dials', () => {

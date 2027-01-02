@@ -111,6 +111,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
   public unsprungMass_kg: number;
   public kTyre_N_m: number;
   public cTyre_Ns_m: number;
+  public wheelRadius_m: number;
   public wheelSetup: SuspensionTuningParams['wheelSetup'];
 
   private readonly state = new Float64Array(4); // [z_s, v_s, z_u, v_u]
@@ -161,6 +162,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       model.end === 'front' ? chassis.tyreStiffnessFront_N_m : chassis.tyreStiffnessRear_N_m;
     this.cTyre_Ns_m =
       model.end === 'front' ? chassis.tyreDampingFront_Ns_m : chassis.tyreDampingRear_Ns_m;
+    this.wheelRadius_m =
+      model.end === 'front' ? chassis.frontWheelRadius_m : chassis.rearWheelRadius_m;
 
     this.kinematics = createKinematicsAdapterForPlatform(
       tuning.platformId,
@@ -226,6 +229,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       model.end === 'front' ? chassis.tyreStiffnessFront_N_m : chassis.tyreStiffnessRear_N_m;
     this.cTyre_Ns_m =
       model.end === 'front' ? chassis.tyreDampingFront_Ns_m : chassis.tyreDampingRear_Ns_m;
+    this.wheelRadius_m =
+      model.end === 'front' ? chassis.frontWheelRadius_m : chassis.rearWheelRadius_m;
     this.kinematics = createKinematicsAdapterForPlatform(
       tuning.platformId,
       tuning.rigMode,
@@ -492,6 +497,11 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     out.hboForce_N = this.forceScratch.hbo_N;
     out.tyreForce_N = fTyre;
     out.rockerAngle_rad = kin.rockerAngle_rad;
+    out.wheelOmega_radps =
+      this.terrainMode === 'trail' && this.trailConfig
+        ? this.trailConfig.riderSpeed_mps / this.wheelRadius_m
+        : 0;
+    out.tyreSlipRatio = 0;
     out.bottomOutActive = kin.stroke_m >= 0.98 * this.maxStroke_m;
     out.airborne = fTyre <= 1e-3;
   }
@@ -539,6 +549,11 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     slab.hboForce_N[idx] = this.forceScratch.hbo_N;
     slab.tyreForce_N[idx] = fTyre;
     slab.rockerAngle_rad[idx] = kin.rockerAngle_rad;
+    slab.wheelOmega_radps[idx] =
+      this.terrainMode === 'trail' && this.trailConfig
+        ? this.trailConfig.riderSpeed_mps / this.wheelRadius_m
+        : 0;
+    slab.tyreSlipRatio[idx] = 0;
   }
 
   /**
