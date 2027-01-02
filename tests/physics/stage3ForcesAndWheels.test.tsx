@@ -13,7 +13,6 @@ import { FRAME_GEOMETRIES, getFrameGeometry } from '../../src/physics/constants/
 import {
   BRAKING_DECEL_G,
   CHAINRING_TEETH,
-  COMBINED_CG_HEIGHT_M,
   GRAVITY_MPS2,
   REAR_COG_TEETH,
   RIDER_TORSO_CG_HEIGHT_ABOVE_CONTACTS_M,
@@ -41,6 +40,7 @@ import type {
   TelemetrySampleCursor,
   WheelSetupId,
 } from '../../src/types/contracts';
+import { brakedFrontGain } from '../helpers/brakedFront';
 import { KpiTelemetryStrip } from '../../src/ui/KpiTelemetryStrip';
 import { TopControlBar } from '../../src/ui/TopControlBar';
 import { TransportAndLiveBar } from '../../src/ui/TransportAndLiveBar';
@@ -132,7 +132,7 @@ describe('G-3a — Rider horizontal braking inertia loads the bars (F-04 / #91)'
     expect(meanLeg_N).toBeLessThan(rp.fLeg0_N - 25);
   });
 
-  it('conserves exact front/rear tyre weight transfer X * H_cg / L_wb under steady flat-ground braking', () => {
+  it('conserves exact front/rear tyre weight transfer over the dived wheelbase under steady flat-ground braking', () => {
     vi.spyOn(scenarios, 'sampleTerrainInto').mockImplementation((_id, _t, _v, _end, _w, out) => {
       out.elevation_m = 0;
       out.velocity_mps = 0;
@@ -155,6 +155,7 @@ describe('G-3a — Rider horizontal braking inertia loads the bars (F-04 / #91)'
       return {
         front,
         rear,
+        pitch_rad: solver.getState()[1]!,
         fArm_N: (solver as any).riderForceScratch.fArm_N as number,
         fArm0_N: solver.riderBodyParams!.fArm0_N,
         rp: solver.riderBodyParams!,
@@ -166,7 +167,12 @@ describe('G-3a — Rider horizontal braking inertia loads the bars (F-04 / #91)'
     const chassis = WHEEL_SETUP_CHASSIS_PROFILES['29er'];
     const totalMass_kg = 75 + 3.5 + chassis.bikeMass_kg;
     const brakeForce_N = BRAKING_DECEL_G * totalMass_kg * GRAVITY_MPS2;
-    const expectedTransfer_N = (brakeForce_N * COMBINED_CG_HEIGHT_M) / chassis.wheelbase_m;
+    const expectedTransfer_N = brakedFrontGain(
+      rest.front,
+      braked.front,
+      braked.pitch_rad,
+      brakeForce_N,
+    ).gain_N;
 
     expect(Math.abs(braked.front.tyreForce_N - rest.front.tyreForce_N - expectedTransfer_N)).toBeLessThan(1.5);
     expect(Math.abs(rest.rear.tyreForce_N - braked.rear.tyreForce_N - expectedTransfer_N)).toBeLessThan(1.5);

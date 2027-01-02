@@ -67,7 +67,7 @@ export const RIDER_REF_MASS_KG = 74.0;
 export const RIDER_NATURAL_FREQ_HZ = 2.75;
 
 /** Standing rider vertical damping ratio [-] [CALIBRATED ESTIMATE] */
-export const RIDER_DAMPING_RATIO = 0.35;
+export const RIDER_DAMPING_RATIO = 0.37;
 
 /** Leg share of total rider vertical stiffness and damping [-] [CALIBRATED ESTIMATE] */
 export const RIDER_LEG_SHARE = 0.85;

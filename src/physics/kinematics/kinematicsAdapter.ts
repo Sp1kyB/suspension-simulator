@@ -90,10 +90,55 @@ export interface KinematicsAdapter extends FrameKinematicsPort {
   projectWheelForceToShaft(wheelForce_N: number, motionRatio: number): number;
   /**
    * Summed normal reaction N_bush [N] of both stanchion bushings at stroke s, from the vertical tyre
-   * load [N] and the horizontal ground force at the contact patch (+ forward) [N].
+   * load [N] and the horizontal ground force at the contact patch (+ forward) [N]. `axleForce_N` is a
+   * horizontal force through the axle (+ forward), and `pitch_rad` steepens the fork as the nose drops.
    * Non-zero only for In-Frame Fork (§2.6C).
    */
-  computeBushingNormalLoad(tyreForce_N: number, stroke_m: number, groundForce_N?: number): number;
+  computeBushingNormalLoad(
+    tyreForce_N: number,
+    stroke_m: number,
+    groundForce_N?: number,
+    axleForce_N?: number,
+    pitch_rad?: number,
+  ): number;
+}
+
+const DEG_TO_RAD = Math.PI / 180;
+/**
+ * Pitch up to which the fork leans exactly with the frame [rad], and the band over which the lean then
+ * eases to a stop [CALIBRATED ESTIMATE]. At 64 deg nose-up the fork lies flat and a vertical wheel
+ * coordinate no longer says how far it is compressed. Both limits lie outside every pitch reached with
+ * the wheels loaded: 22 deg nose-up and 36 deg nose-down over all courses, 45-120 kg and 7.5-15 m/s.
+ */
+export const FORK_LEAN_EXACT_NOSE_UP_RAD = 25 * DEG_TO_RAD;
+export const FORK_LEAN_EXACT_NOSE_DOWN_RAD = 45 * DEG_TO_RAD;
+export const FORK_LEAN_EASE_RAD = 10 * DEG_TO_RAD;
+
+/** Lean of the fork with the frame [rad] at a pitch (+ nose-up). Equal to the pitch while riding. */
+export function computeForkLean_rad(pitch_rad: number): number {
+  const limit_rad = pitch_rad > 0 ? FORK_LEAN_EXACT_NOSE_UP_RAD : -FORK_LEAN_EXACT_NOSE_DOWN_RAD;
+  const over_rad = pitch_rad - limit_rad;
+  return over_rad * limit_rad <= 0
+    ? pitch_rad
+    : limit_rad + FORK_LEAN_EASE_RAD * Math.tanh(over_rad / FORK_LEAN_EASE_RAD);
+}
+
+/** Change of that lean per unit of pitch [-], from the lean itself. */
+function computeForkLeanRate(lean_rad: number): number {
+  const limit_rad = lean_rad > 0 ? FORK_LEAN_EXACT_NOSE_UP_RAD : FORK_LEAN_EXACT_NOSE_DOWN_RAD;
+  const eased = Math.max(0, (Math.abs(lean_rad) - limit_rad) / FORK_LEAN_EASE_RAD);
+  return 1 - eased * eased;
+}
+
+export interface PitchedForkScratch extends KinematicsScratch {
+  /** Change of the frame's lever to the front axle from static sag [m] (- as the fork dives) */
+  leverShift_m: number;
+  /** Forward travel of the front axle per metre of vertical wheel compression [-] */
+  axleSlope: number;
+}
+
+export function createPitchedForkScratch(): PitchedForkScratch {
+  return { ...createKinematicsScratch(), leverShift_m: 0, axleSlope: 0 };
 }
 
 export interface ForkKinematicsAdapter extends KinematicsAdapter {
@@ -102,6 +147,30 @@ export interface ForkKinematicsAdapter extends KinematicsAdapter {
   readonly cosHta: number;
   /** Forward horizontal front-axle roll deltaX_u = s * cos(HTA) [m] (§2.2). */
   solveAxleForwardRollFromStroke(stroke_m: number): number;
+  /**
+   * Fork state with the frame pitched by `pitch_rad` (+ nose-up) from static sag (F-08). The fork leans
+   * at H = hta - lean, and sliding it carries the axle back by s * cos(H). `deltaZw_m` is the vertical
+   * compression measured with the front lever of static sag, where the fork's setback is
+   * `sagSetback_m`, so
+   *   s * sin(H) + sagSetback * lean = deltaZw.
+   * `lean` is the pitch, see `computeForkLean_rad`.
+   * `leverShift_m` and `axleSlope` are derivatives of that one constraint, so the forces built on them
+   * do no net work of their own.
+   */
+  solvePitchedInto(
+    deltaZw_m: number,
+    deltaZwVel_mps: number,
+    pitch_rad: number,
+    pitchRate_radps: number,
+    sagSetback_m: number,
+    out: PitchedForkScratch,
+  ): void;
+}
+
+export function isForkKinematicsAdapter(
+  adapter: KinematicsAdapter,
+): adapter is ForkKinematicsAdapter {
+  return adapter.end === 'front' && adapter.rigMode === 'inFrame';
 }
 
 export interface RearHorstLinkKinematicsAdapter extends KinematicsAdapter {
@@ -224,10 +293,41 @@ export function createForkKinematicsAdapter(
     projectWheelForceToShaft(wheelForce_N: number, motionRatio = sinHta): number {
       return wheelForce_N * motionRatio;
     },
-    computeBushingNormalLoad(tyreForce_N: number, _stroke_m: number, groundForce_N = 0): number {
+    solvePitchedInto(
+      deltaZw_m: number,
+      deltaZwVel_mps: number,
+      pitch_rad: number,
+      pitchRate_radps: number,
+      sagSetback_m: number,
+      out: PitchedForkScratch,
+    ): void {
+      const lean_rad = computeForkLean_rad(pitch_rad);
+      const angle_rad = hta_rad - lean_rad;
+      const sin = Math.sin(angle_rad);
+      const cos = Math.cos(angle_rad);
+      const stroke_m = (deltaZw_m - sagSetback_m * lean_rad) / sin;
+      const leverShift_m = computeForkLeanRate(lean_rad) * (sagSetback_m - stroke_m * cos);
+      out.stroke_m = stroke_m;
+      out.shaftVel_mps = (deltaZwVel_mps - leverShift_m * pitchRate_radps) / sin;
+      out.motionRatio = sin;
+      out.rockerAngle_rad = 0.0;
+      out.leverShift_m = leverShift_m;
+      out.axleSlope = -cos / sin;
+    },
+    computeBushingNormalLoad(
+      tyreForce_N: number,
+      _stroke_m: number,
+      groundForce_N = 0,
+      axleForce_N = 0,
+      pitch_rad = 0,
+    ): number {
+      const angle_rad = hta_rad - computeForkLean_rad(pitch_rad);
+      const sin = Math.sin(angle_rad);
+      const cos = Math.cos(angle_rad);
       // Load across the fork axis at the axle, and its moment about the lower bushing. The patch is
-      // one wheel radius below the axle, so a ground force adds the couple X * R_w.
-      const across_N = tyreForce_N * cosHta + groundForce_N * sinHta;
+      // one wheel radius below the axle, so a ground force adds the couple X * R_w. A bump's push
+      // points at the axle and adds none.
+      const across_N = tyreForce_N * cos + (groundForce_N + axleForce_N) * sin;
       const upper_N =
         (across_N * FORK_BUSHING_OVERHANG_M + groundForce_N * wheelRadius_m) / FORK_BUSHING_SPACING_M;
       return Math.abs(upper_N) + Math.abs(across_N + upper_N);

@@ -202,6 +202,10 @@ $$F_{\text{tyre}}(\delta_t, \dot{\delta}_t) = \begin{cases} 0 & \text{if } \delt
 
 This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ stands in for braking in the single-end model. The full bike brakes at the contact patches instead (below). A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
 
+### Step Impact & Leaning Fork (Full Bike)
+
+**Step impact and leaning fork (full bike, `F-06` and `F-08`, [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168)):** on ground of slope $m$ the tyre is squeezed along the path's normal. Its vertical part is $F_{\text{tyre}}$ and it pushes the axle with $-m F_{\text{tyre}}$ (+ forward), which adds $-m F_{\text{tyre}}\,x'_{\text{axle}}$ of suspension compression. In frame, the fork's angle is $H = \theta_{\text{HTA}} - \theta_b$, so $\theta_{\text{HTA}}$ in the fork's motion ratio, bushing load and $\sigma$ becomes $H$, and diving shortens the wheelbase. The lean eases to a stop beyond `25°` nose-up and `45°` nose-down `[CALIBRATED ESTIMATE]`, which only happens in the air. The single-end model has neither.
+
 ### Braking & Chain Forces at the Contact Patches (Full Bike)
 
 Each tyre can also push along the ground with a force $X_i$ (+ forward), limited by grip and so zero in the air. With $\sigma_i = \mathrm{d}x_{\text{patch},i} / \mathrm{d}\Delta z_{w,i}$, how far the contact patch moves forward per metre of wheel compression, virtual work gives a compression force $X_i \sigma_i$ beside the spring's, and the pitch moment is the whole weight transfer, counted once:
