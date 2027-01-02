@@ -39,6 +39,7 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
   const setSimulationMode = useSimConfigStore((s) => s.setSimulationMode);
   const setTrailScenario = useSimConfigStore((s) => s.setTrailScenario);
   const setRiderSpeed = useSimConfigStore((s) => s.setRiderSpeed);
+  const setTrailPedalling = useSimConfigStore((s) => s.setTrailPedalling);
   const setLiveDropHeight = useSimConfigStore((s) => s.setLiveDropHeight);
   const setLiveDynoConfig = useSimConfigStore((s) => s.setLiveDynoConfig);
   const setLiveDynoRunning = useSimConfigStore((s) => s.setLiveDynoRunning);
@@ -138,6 +139,44 @@ export const TransportAndLiveBar = React.memo(function TransportAndLiveBar({
               {trail.riderSpeed_mps.toFixed(1)} m/s
             </span>
           </div>
+
+          <div className="inline-slider-group">
+            <span className="inline-slider-group__label">Pedal</span>
+            <input
+              type="range"
+              className="control-slider"
+              aria-label="Pedal Torque"
+              min={0}
+              max={160}
+              step={5}
+              value={trail.pedalling?.meanCrankTorque_Nm ?? 0}
+              onChange={(e) => setTrailPedalling({ meanCrankTorque_Nm: Number(e.target.value) })}
+            />
+            <span className="inline-slider-group__val">
+              {(trail.pedalling?.meanCrankTorque_Nm ?? 0) > 0
+                ? `${Math.round(trail.pedalling!.meanCrankTorque_Nm)} N·m`
+                : 'Coast'}
+            </span>
+          </div>
+
+          {(trail.pedalling?.meanCrankTorque_Nm ?? 0) > 0 && (
+            <div className="inline-slider-group">
+              <span className="inline-slider-group__label">Cadence</span>
+              <input
+                type="range"
+                className="control-slider"
+                aria-label="Pedal Cadence"
+                min={40}
+                max={120}
+                step={5}
+                value={trail.pedalling?.cadence_rpm ?? 80}
+                onChange={(e) => setTrailPedalling({ cadence_rpm: Number(e.target.value) })}
+              />
+              <span className="inline-slider-group__val">
+                {Math.round(trail.pedalling?.cadence_rpm ?? 80)} rpm
+              </span>
+            </div>
+          )}
 
           {isComputing && <span className="control-row__hint">Solving…</span>}
         </div>

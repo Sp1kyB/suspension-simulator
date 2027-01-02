@@ -367,7 +367,9 @@ describe('Gate 4 #3 — Static Sag Settling on Flat Ground (< 0.1% of travel)', 
 
           // 2. Settles back to solveStaticSag after an airborne drop / pitch+heave disturbance
           solver.initializeForDrop(0.6, 0);
-          const settleSteps = 8000; // 8.0 s on flat ground
+          // 12 s: unstretched friction (#158) lets a 115 kg fork creep the last millimetre with a ~3 s
+          // time constant. A 64 kHz run creeps the same, so this is the model and not step error.
+          const settleSteps = 12_000;
           for (let step = 0; step < settleSteps; step++) {
             solver.stepRK4(step * BASE_PHYSICS_DT_S, BASE_PHYSICS_DT_S);
           }
@@ -385,7 +387,7 @@ describe('Gate 4 #3 — Static Sag Settling on Flat Ground (< 0.1% of travel)', 
 });
 
 describe('Rear Terrain Delay & Pitch Coupling (tau = L_wb / v)', () => {
-  it('delays rear terrain and G-load by L_wb / v (clamped at 0 for t < tau) on 29er and mullet', () => {
+  it('delays rear terrain, but not the whole-bike G-load (#161), by L_wb / v (clamped at 0 for t < tau) on 29er and mullet', () => {
     for (const wheelSetup of CORNER_WHEEL_SETUPS) {
       const setup = createBikeSetup('floatX2', 75, wheelSetup);
       const speed_mps = 7.5;

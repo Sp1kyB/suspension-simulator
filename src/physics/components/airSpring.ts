@@ -20,7 +20,8 @@ import {
  */
 export const DIMPLE_BLEND_HALF_WIDTH_M = 0.0005;
 
-const MIN_VOLUME_M3 = 1e-12;
+/** Smallest chamber volume the gas law sees [m^3] = 1 cc, far below any real one (#165) [CALIBRATED ESTIMATE] */
+const MIN_VOLUME_M3 = 1e-6;
 const BLEND_ENERGY_INTERVALS = 16;
 /** Cells of the tabulated sealed gas force: ~40 um each, so cubic interpolation errs by < 1e-11. */
 const GAS_TABLE_CELLS = 4096;
@@ -106,7 +107,7 @@ export function createAirSpringModel(
   const aNeg_m2 = spec.negArea_mm2 * M2_PER_MM2;
   const aEff_m2 = aPos_m2 - aNeg_m2;
   const sEq_m = spec.dimpleEqStroke_mm * M_PER_MM;
-  // Clamping gas-law stroke below maxStroke_m prevents a zero-volume singularity
+  // The gas law runs on past full stroke, where the end stops act, so its stiffness never cuts out (#165)
   const maxGasStroke_m = AIR_STROKE_CLAMP_FRACTION * maxStroke_m;
   const atmForce_N = ATMOSPHERIC_PRESSURE_PA * aEff_m2;
   // One-sided: at s_eq both branches agree and the sealed one is stiffer above it, so blending only

@@ -1,5 +1,5 @@
 /**
- * 1000/4000/8000 Hz Predictive Substepped RK4 & 2-DOF Quarter-Bike Dynamics Solver (M2-06)
+ * 1 to 16 kHz Predictive Substepped RK4 & 2-DOF Quarter-Bike Dynamics Solver (M2-06)
  * Pure TypeScript module — zero DOM, React, or Three.js imports.
  * Source of Truth: implementation_plan.md §0.2, §2.2, §2.8, §3.2, §3.3
  */
@@ -22,7 +22,6 @@ import {
   createSuspensionShaftPort,
   evaluateTyreForce,
   evaluateTyrePotentialEnergy,
-  TOP_OUT_BACKSTOP_START_M,
 } from '../components';
 import {
   GRAVITY_MPS2,
@@ -38,23 +37,22 @@ import {
   createKinematicsAdapterForPlatform,
   createKinematicsScratch,
 } from '../kinematics';
-import { type ChassisAccelerationStats, computeRunKpis } from '../kpi/computeKpis';
+import {
+  type ChassisAccelerationStats,
+  RunExtremesTracker,
+  computeRunKpis,
+} from '../kpi/computeKpis';
 import { getScenarioHitWindows, sampleTerrainInto } from '../tracks/scenarios';
 import { computeStaticCurves, solveStaticSag } from './staticSagSolver';
+import {
+  EIGENVALUE_STEP_LIMIT,
+  MAX_SUBSTEPS,
+  boundWheelDamping_Ns_m,
+  createEndMotion,
+  selectZoneTicks,
+} from './substepControl';
 
 export const BASE_PHYSICS_DT_S = 0.001; // 1000 Hz
-/** Substeps per base step near bumpers, HBO, tyre contact and shaft reversal [CALIBRATED ESTIMATE] */
-export const STIFF_SUBSTEPS = 4;
-/** Substeps per base step when a solid backstop is within reach [CALIBRATED ESTIMATE] */
-export const WALL_SUBSTEPS = 8;
-/** Tyre deflection half-band treated as contact transition [CALIBRATED ESTIMATE] */
-export const STIFF_TYRE_BAND_M = 0.004;
-/** Shaft speed half-band treated as friction reversal [CALIBRATED ESTIMATE] */
-export const STIFF_SHAFT_VEL_BAND_MPS = 0.015;
-/** Stroke fraction below which the top-out zone is substepped [CALIBRATED ESTIMATE] */
-export const STIFF_STROKE_LOW_FRACTION = 0.04;
-/** Stroke fraction above which the HBO and bumper zones are substepped [CALIBRATED ESTIMATE] */
-export const STIFF_STROKE_HIGH_FRACTION = 0.78;
 export const OUTPUT_SAMPLE_RATE_HZ = 500;
 
 /** Allocate a contiguous single-ArrayBuffer SoA TelemetrySlab (16 Float32 channels). */
@@ -113,6 +111,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
   public unsprungMass_kg: number;
   public kTyre_N_m: number;
   public cTyre_Ns_m: number;
+  public wheelRadius_m: number;
   public wheelSetup: SuspensionTuningParams['wheelSetup'];
 
   private readonly state = new Float64Array(4); // [z_s, v_s, z_u, v_u]
@@ -135,9 +134,17 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
   private accPrevTime_s = 0;
   private accStartTime_s = 0;
   private accHasSample = false;
-  // Shaft/tyre kinematics of the latest derivative evaluation (stage 1 feeds substep selection)
-  // [stroke_m, shaftVel_mps, shaftAcc_mps2, tyreDefl_m, tyreDeflVel_mps]
-  private readonly evalScratch = new Float64Array(5);
+  private readonly extremes = new RunExtremesTracker();
+  // Shaft/tyre motion of the latest derivative evaluation (stage 1 feeds substep selection)
+  private readonly evalMotion = createEndMotion();
+  private evalTyreForce_N = 0;
+  // Accelerations from the latest solveAccelerations call
+  private sprungAcc_mps2 = 0;
+  private unsprungAcc_mps2 = 0;
+  /** 1 / m_s + 1 / m_u [1/kg] */
+  private relativeCompliance = 0;
+  /** Extra inertia of wheel motion relative to the frame [kg] (F-07) */
+  private relativeInertia_kg = 0;
   private disableAdaptiveSubstepping: boolean;
   private terrainMode: 'trail' | 'flatZero';
   private trailConfig: TrailRunConfig | null;
@@ -155,6 +162,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       model.end === 'front' ? chassis.tyreStiffnessFront_N_m : chassis.tyreStiffnessRear_N_m;
     this.cTyre_Ns_m =
       model.end === 'front' ? chassis.tyreDampingFront_Ns_m : chassis.tyreDampingRear_Ns_m;
+    this.wheelRadius_m =
+      model.end === 'front' ? chassis.frontWheelRadius_m : chassis.rearWheelRadius_m;
 
     this.kinematics = createKinematicsAdapterForPlatform(
       tuning.platformId,
@@ -162,6 +171,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       tuning.wheelSetup,
     );
     this.shaftPort = createSuspensionShaftPort(tuning, 'dynamic');
+    this.updateRelativeInertia();
 
     this.disableAdaptiveSubstepping = options.disableAdaptiveSubstepping ?? false;
     this.terrainMode = options.terrainMode ?? (options.trailConfig ? 'trail' : 'flatZero');
@@ -187,6 +197,7 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.accPeakAbsG = 0;
     this.accSquareIntegral = 0;
     this.accHasSample = false;
+    this.extremes.reset();
   }
 
   /** Initialize resting at isothermal static sag on a given starting terrain elevation [m]. */
@@ -218,12 +229,37 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       model.end === 'front' ? chassis.tyreStiffnessFront_N_m : chassis.tyreStiffnessRear_N_m;
     this.cTyre_Ns_m =
       model.end === 'front' ? chassis.tyreDampingFront_Ns_m : chassis.tyreDampingRear_Ns_m;
+    this.wheelRadius_m =
+      model.end === 'front' ? chassis.frontWheelRadius_m : chassis.rearWheelRadius_m;
     this.kinematics = createKinematicsAdapterForPlatform(
       tuning.platformId,
       tuning.rigMode,
       tuning.wheelSetup,
     );
     this.shaftPort.patchTuning(tuning);
+    this.updateRelativeInertia();
+  }
+
+  private updateRelativeInertia(): void {
+    this.relativeCompliance = 1 / this.sprungMass_kg + 1 / this.unsprungMass_kg;
+    this.relativeInertia_kg = this.kinematics.relativeInertiaFactor * this.unsprungMass_kg;
+  }
+
+  /**
+   * Sprung and unsprung accelerations under the given forces. The wheel's fore-aft motion along a raked
+   * fork adds an inertia that resists relative acceleration only, so the whole bike still falls at g.
+   */
+  private solveAccelerations(fTyre_N: number, fWheelSusp_N: number, gExt: number): void {
+    let aS = fWheelSusp_N / this.sprungMass_kg - GRAVITY_MPS2 * (1 + gExt);
+    let aU = (fTyre_N - fWheelSusp_N) / this.unsprungMass_kg - GRAVITY_MPS2;
+    const inertia_kg = this.relativeInertia_kg;
+    if (inertia_kg > 0) {
+      const inertial_N = (inertia_kg * (aU - aS)) / (1 + inertia_kg * this.relativeCompliance);
+      aS += inertial_N / this.sprungMass_kg;
+      aU -= inertial_N / this.unsprungMass_kg;
+    }
+    this.sprungAcc_mps2 = aS;
+    this.unsprungAcc_mps2 = aU;
   }
 
   private sampleTerrainAt(t_s: number): void {
@@ -284,8 +320,9 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       kin.motionRatio,
     );
 
-    const aS = fWheelSusp / this.sprungMass_kg - GRAVITY_MPS2 * (1 + gExt);
-    const aU = (fTyre - fWheelSusp) / this.unsprungMass_kg - GRAVITY_MPS2;
+    this.solveAccelerations(fTyre, fWheelSusp, gExt);
+    const aS = this.sprungAcc_mps2;
+    const aU = this.unsprungAcc_mps2;
 
     if (!Number.isFinite(aS) || !Number.isFinite(aU)) {
       throw new Error(`Non-finite acceleration in QuarterBikeSolver at t=${t_s.toFixed(6)}s`);
@@ -296,15 +333,21 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     out[2] = vU;
     out[3] = aU;
 
-    this.evalScratch[0] = kin.stroke_m;
-    this.evalScratch[1] = kin.shaftVel_mps;
-    this.evalScratch[2] = (aU - aS) / kin.motionRatio;
-    this.evalScratch[3] = deltaT;
-    this.evalScratch[4] = deltaTDot;
+    const motion = this.evalMotion;
+    motion.stroke_m = kin.stroke_m;
+    motion.shaftVel_mps = kin.shaftVel_mps;
+    motion.shaftAcc_mps2 = (aU - aS) / kin.motionRatio;
+    motion.tyreDefl_m = deltaT;
+    motion.tyreDeflVel_mps = deltaTDot;
+    motion.tyreDeflAcc_mps2 = -aU;
+    motion.normalLoad_N = normalLoad_N;
+    motion.motionRatio = kin.motionRatio;
+    this.evalTyreForce_N = fTyre;
   }
 
-  /** Add the sprung acceleration in `k1`, evaluated at the current state and time t_s. */
-  private recordAcceleration(t_s: number): void {
+  /** Add the stage-1 evaluation in `k1`, at the current state and time t_s, to the run statistics. */
+  private recordStage1(t_s: number): void {
+    this.extremes.record(t_s, this.evalMotion.stroke_m, this.evalTyreForce_N, this.maxStroke_m);
     const accG = this.k1[1]! / GRAVITY_MPS2;
     const square = accG * accG;
     this.accPeakAbsG = Math.max(this.accPeakAbsG, Math.abs(accG));
@@ -318,14 +361,15 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     this.accPrevTime_s = t_s;
   }
 
-  /** Peak and RMS chassis acceleration over every substep since the last setState (§2.8). */
+  /** Peak and RMS chassis acceleration, and stroke and tyre-force extremes, over every substep since the last setState (§2.8). */
   public getAccelerationStats(): ChassisAccelerationStats {
     this.evalDerivatives(this.state, this.currentTime_s, this.k1);
-    this.recordAcceleration(this.currentTime_s);
+    this.recordStage1(this.currentTime_s);
     const elapsed_s = this.currentTime_s - this.accStartTime_s;
     return {
       peakAbsG: this.accPeakAbsG,
       rmsG: elapsed_s > 0 ? Math.sqrt(this.accSquareIntegral / elapsed_s) : this.accPeakAbsG,
+      extremes: this.extremes.snapshot(),
     };
   }
 
@@ -357,58 +401,36 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     }
   }
 
-  /**
-   * Choose the next substep length in ticks of dt_s / WALL_SUBSTEPS from the stage-1 state, looking
-   * ahead along the current shaft and tyre velocities so that a fast stroke is refined before it
-   * reaches a stiff zone rather than after it is already inside.
-   */
+  /** Next substep in ticks of dt_s / MAX_SUBSTEPS, from the stage-1 state (see substepControl). */
   private selectSubstepTicks(dt_s: number): number {
-    const s = this.evalScratch[0]!;
-    const v = this.evalScratch[1]!;
-    const shaftAcc_mps2 = this.evalScratch[2]!;
-    const tyreDefl_m = this.evalScratch[3]!;
-    const sMax = this.maxStroke_m;
-
-    // Solid backstops: would the next stiff-tier substep reach one?
-    const stiffReach_m = (v * dt_s) / STIFF_SUBSTEPS;
-    if (
-      Math.max(s, s + stiffReach_m) > sMax ||
-      Math.min(s, s + stiffReach_m) < TOP_OUT_BACKSTOP_START_M
-    ) {
-      return 1;
+    const motion = this.evalMotion;
+    const tick_s = dt_s / MAX_SUBSTEPS;
+    // Inverse mass seen by a force between wheel and frame
+    const compliance = this.relativeCompliance / (1 + this.relativeInertia_kg * this.relativeCompliance);
+    let ticks = selectZoneTicks(motion, this.maxStroke_m, dt_s);
+    while (ticks > 1) {
+      const h_s = ticks * tick_s;
+      const lambda = boundWheelDamping_Ns_m(this.shaftPort, motion, h_s) * compliance;
+      if (h_s * lambda <= EIGENVALUE_STEP_LIMIT) break;
+      ticks >>= 1;
     }
-
-    // Bumpers, HBO, tyre contact transition, shaft reversal: would the next base step reach one?
-    const strokeEnd_m = s + v * dt_s;
-    const tyreEnd_m = tyreDefl_m + this.evalScratch[4]! * dt_s;
-    const velEnd_mps = v + shaftAcc_mps2 * dt_s;
-    if (
-      Math.max(s, strokeEnd_m) > STIFF_STROKE_HIGH_FRACTION * sMax ||
-      Math.min(s, strokeEnd_m) < STIFF_STROKE_LOW_FRACTION * sMax ||
-      (Math.max(tyreDefl_m, tyreEnd_m) > -STIFF_TYRE_BAND_M &&
-        Math.min(tyreDefl_m, tyreEnd_m) < STIFF_TYRE_BAND_M) ||
-      (Math.max(v, velEnd_mps) > -STIFF_SHAFT_VEL_BAND_MPS &&
-        Math.min(v, velEnd_mps) < STIFF_SHAFT_VEL_BAND_MPS)
-    ) {
-      return WALL_SUBSTEPS / STIFF_SUBSTEPS;
-    }
-    return WALL_SUBSTEPS;
+    return ticks;
   }
 
   /** Advance state by dt_s using RK4 with predictive substepping, re-checked every substep (§2.8). */
   public stepRK4(t_s: number, dt_s: number): void {
     if (this.disableAdaptiveSubstepping) {
       this.evalDerivatives(this.state, t_s, this.k1);
-      this.recordAcceleration(t_s);
+      this.recordStage1(t_s);
       this.finishRk4Substep(t_s, dt_s, t_s + dt_s);
     } else {
-      const tick_s = dt_s / WALL_SUBSTEPS;
+      const tick_s = dt_s / MAX_SUBSTEPS;
       let done = 0;
-      while (done < WALL_SUBSTEPS) {
+      while (done < MAX_SUBSTEPS) {
         const t = t_s + done * tick_s;
         this.evalDerivatives(this.state, t, this.k1);
-        this.recordAcceleration(t);
-        const ticks = Math.min(this.selectSubstepTicks(dt_s), WALL_SUBSTEPS - done);
+        this.recordStage1(t);
+        const ticks = Math.min(this.selectSubstepTicks(dt_s), MAX_SUBSTEPS - done);
         done += ticks;
         this.finishRk4Substep(t, ticks * tick_s, t_s + done * tick_s);
       }
@@ -457,7 +479,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       this.forceScratch.total_N,
       kin.motionRatio,
     );
-    const aS = fWheelSusp / this.sprungMass_kg - GRAVITY_MPS2 * (1 + gExt);
+    this.solveAccelerations(fTyre, fWheelSusp, gExt);
+    const aS = this.sprungAcc_mps2;
     this.assertFiniteSample(aS, deltaT, vR - vU);
 
     out.time_s = this.currentTime_s;
@@ -474,6 +497,11 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     out.hboForce_N = this.forceScratch.hbo_N;
     out.tyreForce_N = fTyre;
     out.rockerAngle_rad = kin.rockerAngle_rad;
+    out.wheelOmega_radps =
+      this.terrainMode === 'trail' && this.trailConfig
+        ? this.trailConfig.riderSpeed_mps / this.wheelRadius_m
+        : 0;
+    out.tyreSlipRatio = 0;
     out.bottomOutActive = kin.stroke_m >= 0.98 * this.maxStroke_m;
     out.airborne = fTyre <= 1e-3;
   }
@@ -503,7 +531,8 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
       this.forceScratch.total_N,
       kin.motionRatio,
     );
-    const aS = fWheelSusp / this.sprungMass_kg - GRAVITY_MPS2 * (1 + gExt);
+    this.solveAccelerations(fTyre, fWheelSusp, gExt);
+    const aS = this.sprungAcc_mps2;
     this.assertFiniteSample(aS, deltaT, vR - vU);
 
     slab.time_s[idx] = this.currentTime_s;
@@ -520,6 +549,11 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
     slab.hboForce_N[idx] = this.forceScratch.hbo_N;
     slab.tyreForce_N[idx] = fTyre;
     slab.rockerAngle_rad[idx] = kin.rockerAngle_rad;
+    slab.wheelOmega_radps[idx] =
+      this.terrainMode === 'trail' && this.trailConfig
+        ? this.trailConfig.riderSpeed_mps / this.wheelRadius_m
+        : 0;
+    slab.tyreSlipRatio[idx] = 0;
   }
 
   /**
@@ -534,7 +568,11 @@ export class QuarterBikeSolver implements ChassisDynamicsSolver {
 
     const kin = this.kinScratch;
     this.kinematics.solveFromWheelCompressionInto(zU - zS, vU - vS, kin);
-    const ke = 0.5 * this.sprungMass_kg * vS * vS + 0.5 * this.unsprungMass_kg * vU * vU;
+    const vRel = vU - vS;
+    const ke =
+      0.5 * this.sprungMass_kg * vS * vS +
+      0.5 * this.unsprungMass_kg * vU * vU +
+      0.5 * this.relativeInertia_kg * vRel * vRel;
     const peGrav =
       this.sprungMass_kg * GRAVITY_MPS2 * zS + this.unsprungMass_kg * GRAVITY_MPS2 * zU;
     const peSusp = this.shaftPort.evaluatePotentialEnergy(kin.stroke_m, 'dynamic');

@@ -11,7 +11,7 @@ export type SpringType = 'air' | 'coil';
 export type SimulationMode = 'trailRun' | 'liveDrop' | 'liveDyno';
 export type ViewportMode = 'fullBike' | 'isolated';
 export type MechanicalRigMode = 'inFrame' | 'directBench';
-export type WheelSetupId = '29er' | 'mullet';
+export type WheelSetupId = '29er' | 'mullet' | '27.5';
 export type HboPosition = 1 | 2 | 3 | 4 | 5;
 export type ClimbSwitchMode = 'open' | 'threshold';
 export type LinkageArchitectureId = 'horst4Bar' | 'enduro6Bar';
@@ -188,7 +188,7 @@ export interface SuspensionTuningParams {
   readonly linkageId?: LinkageArchitectureId;
   /** Mechanical linkage coupling context (decoupled from 3D viewport mode) */
   readonly rigMode: MechanicalRigMode;
-  /** Wheel-setup geometry baseline (default '29er' = 29"/29", 'mullet' = 29"/27.5" MX) */
+  /** Wheel-setup geometry baseline (default '29er' = 29"/29", 'mullet' = 29"/27.5" MX, '27.5' = 27.5"/27.5") */
   readonly wheelSetup: WheelSetupId;
 }
 

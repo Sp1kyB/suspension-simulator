@@ -145,19 +145,21 @@ export function solveCapraPose(
 
 /**
  * How the model stands on the ground with each wheel setup. It is modelled as a mullet; on a 29er
- * the rear rim and tyre grow to the front's size and the bike tips nose-down to keep both tyres on
- * the ground.
+ * the rear rim and tyre grow to the front's size, while on 27.5" the front shrinks to the rear's
+ * size, and the bike pitches to keep both tyres on the ground.
  */
 export function getCapraStance(wheelSetup: WheelSetupId) {
-  const { front, rear: modelled } = CAPRA_TYRE_RADIUS_MM;
-  const rear = wheelSetup === 'mullet' ? modelled : front;
+  const { front: modelledFront, rear: modelledRear } = CAPRA_TYRE_RADIUS_MM;
+  const front = wheelSetup === '27.5' ? modelledRear : modelledFront;
+  const rear = wheelSetup === '29er' ? modelledFront : modelledRear;
   const { axle0, frontAxle0 } = CAPRA_PIVOTS;
   const bbFront = front - frontAxle0[1];
   const pitch_rad = (bbFront - (rear - axle0[1])) / (frontAxle0[0] - axle0[0]);
   return {
     bbHeight_mm: bbFront - frontAxle0[0] * pitch_rad,
     pitch_rad,
-    rearRimScale: rear / modelled,
+    frontRimScale: front / modelledFront,
+    rearRimScale: rear / modelledRear,
   };
 }
 
