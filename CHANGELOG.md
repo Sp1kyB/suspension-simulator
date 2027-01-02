@@ -79,6 +79,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `3ed58f2` | `feat(T-34)` | remove berms: visuals and cornering load; course renamed G-Outs | 26 files | Six behaviour limits fail, left for the owner. |
 | `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |
 | `8f5f00f` | `feat(T-34)` | bank the ground and lean the bike and rider through berms | 9 files | Display only; replaces the side wall. |
 | `57bf648` | `feat(T-34)` | show berms in the 3D ground and on the travel chart | 9 files | Display only; no physics or `src/types/**` changes. |
