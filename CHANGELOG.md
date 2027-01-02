@@ -25,6 +25,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Fixed
 
+- **Spun wheels on a stationary bike now settle to zero ([#177](https://github.com/Sp1kyB/suspension-simulator/issues/177), [#190](https://github.com/Sp1kyB/suspension-simulator/pull/190), unversioned until `v2.3.0`):** the solver stopped shortening its step just before a wheel stopped, so wheel speed jittered at about `2e-6 rad/s`. The two test limits loosened in Stage 3 are back to `1e-9 J` and `|hλ| = 1.8`. No simulated result or pinned figure changes.
 - **Stage 4: bumps and head angle act as on a real bike ([#168](https://github.com/Sp1kyB/suspension-simulator/issues/168), [#184](https://github.com/Sp1kyB/suspension-simulator/pull/184), unversioned until `v2.3.0`).** Old and new figures are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#stage-4-sign-off).
   - **Step impact (`F-06`):** a bump now pushes the wheel back as well as up. The fork works harder on sharp hits: Square-Edge Hits uses `56.7%` of its travel (was `39.8%`).
   - **Moving head angle and wheelbase (`F-08`):** the fork leans with the frame, and diving shortens the wheelbase.
@@ -89,6 +90,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `13a8ec9` | `fix(physics)` | keep the wheel-spin step guard on until wheel speed is exactly zero (#177) | 2 files changed | No `src/types/**` changes; two test limits tightened back. |
 | `dd0a048` | `docs` | log #187, add missing commit rows, record the no-alpha waiver (#188) | 3 files changed, 22 insertions(+), 2 deletions(-) | Documents only. |
 | `3ef04ed` | `merge` | bring the berm removal (#185) into Stage 4 and redo its figures ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184)) | 8 files changed by hand | Only the six G-Outs pins moved. 743 unit tests pass. |
 | `a34b038` | `feat(physics)` | Stage 4 step impact, moving head angle and rider damping (#168, #103, #114) ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184)) | 13 files changed, 577 insertions(+), 95 deletions(-) | Unversioned until `v2.3.0`; no `src/types/**` changes. |

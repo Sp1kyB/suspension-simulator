@@ -705,12 +705,13 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     let lambda = 0.5 * (trace + Math.sqrt(Math.max(0, trace * trace - 4 * det)));
 
     if (this.wheelSpinEnabled) {
+      // The slip decay rate does not fade with omega, so only a wheel at exactly zero may skip it (#177)
       const hasGroundSpeed = Math.abs(this.groundSpeed_mps) > 1e-6;
       const frontActive =
-        hasGroundSpeed || Math.abs(this.state[IDX_OMEGA_F]!) > 1e-6 || this.brakeDemand_N > 0;
+        hasGroundSpeed || this.state[IDX_OMEGA_F] !== 0 || this.brakeDemand_N > 0;
       const rearActive =
         hasGroundSpeed ||
-        Math.abs(this.state[IDX_OMEGA_R]!) > 1e-6 ||
+        this.state[IDX_OMEGA_R] !== 0 ||
         this.brakeDemand_N > 0 ||
         this.pedalling !== null;
       if (frontActive || rearActive) {
