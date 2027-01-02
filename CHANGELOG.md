@@ -60,6 +60,8 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Documentation
 
+- **Records brought in line with the agent rules:** added the missing commit rows for [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172), [#173](https://github.com/Sp1kyB/suspension-simulator/pull/173), [#174](https://github.com/Sp1kyB/suspension-simulator/pull/174) and [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181), and logged [#187](https://github.com/Sp1kyB/suspension-simulator/issues/187) (Jump Line landing).
+- **No alpha tags for the physics overhaul (owner decision, 2027-01-02):** work on `feat/physics-overhaul-2.3` is not tagged `2.3.0-alpha.N`; it stays unversioned until `v2.3.0`.
 - **Future work package `T-36`, true 3D bike dynamics:** written into [physics-overhaul.md](./docs/plan/physics-overhaul.md#future-work-packages), not scheduled. Logged [#183](https://github.com/Sp1kyB/suspension-simulator/issues/183) (camera refit distance).
 - **Logged two Stage 3 review findings:** loosened test limits that hide wheel-speed jitter on a stationary bike ([#177](https://github.com/Sp1kyB/suspension-simulator/issues/177)), and the overstated pedalling torque claim ([#178](https://github.com/Sp1kyB/suspension-simulator/issues/178)). Documents only.
 - **Stage 1 repeatable telemetry comparison harness (`T-28`, `T-07`, [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172)):** Added `scripts/telemetry-compare.mjs` (reporting per-course, `TRAIL-3`, and `ALL-5` percentiles with `--json` output against S1 `2,556–3,190 mm/s` fork comp `p99.9` and `1,053–1,170 mm/s` shock comp `p99.9` bands) and `docs/audits/telemetry-datasets.md` recording S1 (`sghctoma/sst`, MIT) and author-permitted S2 (`colinpate/magnetic-suspension-telemetry`, fork-only) provenance. Logged the `v2.2.6` baseline row in `docs/plan/physics-overhaul.md`. No physics code or tests changed.
@@ -85,7 +87,13 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 | `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |
 | `8f5f00f` | `feat(T-34)` | bank the ground and lean the bike and rider through berms | 9 files | Display only; replaces the side wall. |
 | `57bf648` | `feat(T-34)` | show berms in the 3D ground and on the travel chart | 9 files | Display only; no physics or `src/types/**` changes. |
+| `bdf5daf` | `feat(terrain)` | add Rock Garden, Sloped Drop and Jump Line courses (T-09, #134) (#181) | 26 files changed, 657 insertions(+), 24 deletions(-) | Only `TrailScenarioId` changed in `src/types/**` (owner-approved). |
 | `90f44e9` | `feat(physics)` | Stage 3 braking inertia, pedalling, wheel spin & 27.5" wheels (#91, T-10, T-11) ([#176](https://github.com/Sp1kyB/suspension-simulator/pull/176)) | 25 files changed, 1324 insertions(+), 90 deletions(-) | Unversioned until `v2.3.0`; only `'27.5'` added to `WheelSetupId` in `src/types/suspension.ts`. |
+| `17557bc` | `fix(physics)` | address PR #174 review: CI test timeout, full-bike guard tests, full-rate airborne time (#166, #174) | 9 files changed, 116 insertions(+), 12 deletions(-) | No `src/types/**` changes. |
+| `80eb998` | `docs(audit)` | mark #158-#167 fixed by Stage 2.5 (#174) | 1 file changed, 17 insertions(+), 17 deletions(-) | Documents only. |
+| `aaee9bf` | `feat(physics)` | Stage 2.5 RK4 stability, structure and OEM fixes (#158-#167, F-07, T-12) (#174) | 39 files changed, 1331 insertions(+), 353 deletions(-) | Pins owner-approved 2027-01-02. |
+| `8c81ea7` | `refactor(types)` | PR-2 Stage 2 unified frozen contracts (T-13, DEC-11) (#173) | 17 files changed, 106 insertions(+), 43 deletions(-) | Zero behaviour change; `src/types/**` changes owner-approved. |
+| `4d55739` | `feat(overhaul)` | PR-1 Stage 1 repeatable telemetry comparison harness (T-28, T-07) (#172) | 4 files changed, 221 insertions(+) | No physics change. |
 | `c2e6051` | `docs(overhaul)` | lock DEC-01..16 plan and resolve stale docs/tags (#169, T-31) (#171) | 11 files changed | PR-0 hygiene; zero runtime physics change. |
 | `7945695` | `docs(audit)` | add v2.2.6 physics audit and archive superseded v1.1.0 (#158-#169) (#170) | 7 files changed | Docs-only audit PR; no `src/**` or `tests/**` changes. |
 | `7218301` | `test(T-21)` | add a range check on square-edge shaft speeds (#154) | 4 files changed | Tests and documents only; no `src/**` changes. |
