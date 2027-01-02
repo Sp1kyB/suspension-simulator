@@ -86,6 +86,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `3ef04ed` | `merge` | bring the berm removal (#185) into Stage 4 and redo its figures ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184)) | 8 files changed by hand | Only the six G-Outs pins moved. 743 unit tests pass. |
 | `a34b038` | `feat(physics)` | Stage 4 step impact, moving head angle and rider damping (#168, #103, #114) ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184)) | 13 files changed, 577 insertions(+), 95 deletions(-) | Unversioned until `v2.3.0`; no `src/types/**` changes. |
 | `670f275` | `test(T-34)` | reset the rebound floor and G-Outs travel floor (owner-approved) | 5 files | 733 unit tests pass. |
 | `3ed58f2` | `feat(T-34)` | remove berms: visuals and cornering load; course renamed G-Outs | 26 files | Six behaviour limits fail, left for the owner. |

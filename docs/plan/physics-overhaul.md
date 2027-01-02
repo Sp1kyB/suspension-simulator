@@ -346,7 +346,7 @@ Owner-approved on 2027-01-02, after these figures: the rear rebound floor goes f
 
 ## Stage 4 Sign-Off
 
-Figures that moved in PR-6 ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184): `F-06`, `F-08`, `T-29`, `T-30`, `#103`, `#114`), old → new, **for the owner's approval**. Old is the 2.3 branch after the [berm removal](#berm-removal-sign-off) (`4aa82ec`). 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated. No tolerance changed.
+Figures that moved in PR-6 ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184): `F-06`, `F-08`, `T-29`, `T-30`, `#103`, `#114`), old → new, **approved by the owner on 2027-01-02**, with closing `#103` and `#114`. Old is the 2.3 branch after the [berm removal](#berm-removal-sign-off) (`4aa82ec`). 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated. No tolerance changed.
 
 ### What changed
 
@@ -357,7 +357,7 @@ Figures that moved in PR-6 ([#184](https://github.com/Sp1kyB/suspension-simulato
 | `RIDER_DAMPING_RATIO` | `0.35` | `0.37` | Keeps rear rebound p95 inside `238–248 mm/s` with both changes on. GRIP2 + Float X2 gives `233.7` at `0.35`, `235.9` at `0.36` and `239.3` at `0.37` |
 | Fork lean limits | none | exact to `25°` nose-up and `45°` nose-down, then eased over `10°` | The solver failed at `64°` nose-up in the air, where the fork lies flat. The bike only gets there off the ground |
 
-### Test limits for approval
+### Test limits (approved)
 
 | Test | Old | New |
 | :--- | :--- | :--- |
