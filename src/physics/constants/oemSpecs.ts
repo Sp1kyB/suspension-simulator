@@ -113,8 +113,23 @@ export const REAR_COG_TEETH = 21;
 /** Bicycle chain pitch, 1/2 inch [mm] */
 export const CHAIN_PITCH_MM = 12.7;
 
+/** Rotational inertia of one 29" trail/enduro wheel + tyre + rotor/cassette about its axle [kg*m^2] (T-10 / #125) [CALIBRATED ESTIMATE] */
+export const WHEEL_INERTIA_29_KGM2 = 0.145;
+
+/** Rotational inertia of one 27.5" trail/enduro wheel + tyre + rotor/cassette about its axle [kg*m^2] (T-10 / T-11) [CALIBRATED ESTIMATE] */
+export const WHEEL_INERTIA_275_KGM2 = 0.125;
+
+/** Normalised longitudinal tyre slip stiffness C_kappa / F_z (initial traction slope per unit load) [1] (T-10 / #125) [CALIBRATED ESTIMATE] */
+export const TYRE_LONGITUDINAL_STIFFNESS_FACTOR = 12.0;
+
+/** Low-speed regularisation floor for longitudinal slip denominator max(|v|, |omega*R|, v_reg) [m/s] (T-10 / #125) [CALIBRATED ESTIMATE] */
+export const WHEEL_SLIP_REG_SPEED_MPS = 0.5;
+
+/** Effective lever height of the rider's sprung CG above the sloping pedal-to-bar bracing line for horizontal braking inertia (F-04 / #91) [m] [CALIBRATED ESTIMATE] */
+export const RIDER_TORSO_CG_HEIGHT_ABOVE_CONTACTS_M = 0.20;
+
 // ============================================================================
-// Dual Wheel-Setup Chassis Profiles — Table A (§2.9, ADR-P7)
+// Wheel-Setup Chassis Profiles — Table A (§2.9, ADR-P7, T-11 / #131)
 // ============================================================================
 
 export interface WheelSetupChassisProfile {
@@ -129,6 +144,8 @@ export interface WheelSetupChassisProfile {
   readonly bbHeight_m: number;
   readonly frontWheelRadius_m: number;
   readonly rearWheelRadius_m: number;
+  readonly wheelInertiaFront_kgm2: number;
+  readonly wheelInertiaRear_kgm2: number;
   readonly bikeMass_kg: number;
   readonly unsprungMassFront_kg: number;
   readonly unsprungMassRear_kg: number;
@@ -154,6 +171,8 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     bbHeight_m: 0.344, // 0.372 - 0.028 = 0.344 m
     frontWheelRadius_m: 0.372, // [VERIFIED] 29" trail/enduro tyre outer radius
     rearWheelRadius_m: 0.372, // [VERIFIED]
+    wheelInertiaFront_kgm2: WHEEL_INERTIA_29_KGM2, // [CALIBRATED ESTIMATE] (T-10)
+    wheelInertiaRear_kgm2: WHEEL_INERTIA_29_KGM2, // [CALIBRATED ESTIMATE] (T-10)
     bikeMass_kg: GLOBAL_CHASSIS_SPEC.bikeMass_kg, // 15.5 kg [VERIFIED]
     unsprungMassFront_kg: GLOBAL_CHASSIS_SPEC.unsprungMassFront_kg, // 3.85 kg [VERIFIED]
     unsprungMassRear_kg: GLOBAL_CHASSIS_SPEC.unsprungMassRear_kg, // 5.35 kg [VERIFIED]
@@ -177,9 +196,36 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     bbHeight_m: 0.344, // 0.353 - 0.009 = 0.344 m
     frontWheelRadius_m: 0.372, // [VERIFIED] 29" front
     rearWheelRadius_m: 0.353, // [CALIBRATED ESTIMATE] 27.5" rear (~19 mm smaller)
+    wheelInertiaFront_kgm2: WHEEL_INERTIA_29_KGM2, // [CALIBRATED ESTIMATE] (T-10)
+    wheelInertiaRear_kgm2: WHEEL_INERTIA_275_KGM2, // [CALIBRATED ESTIMATE] (T-10 / T-11)
     bikeMass_kg: 15.35, // [CALIBRATED ESTIMATE] -0.15 kg rear wheel/tyre delta
     unsprungMassFront_kg: 3.85, // [VERIFIED]
     unsprungMassRear_kg: 5.20, // [CALIBRATED ESTIMATE] -0.15 kg 27.5" wheel/tyre
+    weightSplitFront: 0.39, // [CALIBRATED ESTIMATE]
+    weightSplitRear: 0.61, // [CALIBRATED ESTIMATE]
+    tyreStiffnessFront_N_m: 85_000, // [CALIBRATED ESTIMATE] (T-08)
+    tyreStiffnessRear_N_m: 95_000, // [CALIBRATED ESTIMATE] (T-08)
+    tyreDampingFront_Ns_m: 165, // [CALIBRATED ESTIMATE]
+    tyreDampingRear_Ns_m: 195, // [CALIBRATED ESTIMATE]
+    verification: 'CALIBRATED_ESTIMATE',
+  },
+  '27.5': {
+    id: '27.5',
+    label: '27.5" (27.5" / 27.5")',
+    referenceFrame: 'Standard 4-Bar Horst-Link Enduro (27.5", Size L)',
+    hta_deg: 63.9, // [CALIBRATED ESTIMATE] standard Size L enduro HTA
+    hta_rad: 63.9 * DEG_TO_RAD,
+    wheelbase_m: 1.255, // [CALIBRATED ESTIMATE] Size L 27.5" enduro wheelbase w/ shorter 27.5" fork A2C (T-11)
+    chainstay_m: 0.435, // [CALIBRATED ESTIMATE] 435 mm CS preserving 344 mm BB height with 27.5" rear wheel
+    bbDrop_m: 0.009, // [CALIBRATED ESTIMATE] axles +9 mm vs BB to preserve 344 mm BB height
+    bbHeight_m: 0.344, // 0.353 - 0.009 = 0.344 m
+    frontWheelRadius_m: 0.353, // [CALIBRATED ESTIMATE] 27.5" front (~19 mm smaller)
+    rearWheelRadius_m: 0.353, // [CALIBRATED ESTIMATE] 27.5" rear (~19 mm smaller)
+    wheelInertiaFront_kgm2: WHEEL_INERTIA_275_KGM2, // [CALIBRATED ESTIMATE] (T-10 / T-11)
+    wheelInertiaRear_kgm2: WHEEL_INERTIA_275_KGM2, // [CALIBRATED ESTIMATE] (T-10 / T-11)
+    bikeMass_kg: 15.20, // [CALIBRATED ESTIMATE] -0.30 kg front + rear 27.5" wheel/tyre delta (T-11)
+    unsprungMassFront_kg: 3.70, // [CALIBRATED ESTIMATE] -0.15 kg 27.5" front wheel/tyre (T-11)
+    unsprungMassRear_kg: 5.20, // [CALIBRATED ESTIMATE] -0.15 kg 27.5" rear wheel/tyre
     weightSplitFront: 0.39, // [CALIBRATED ESTIMATE]
     weightSplitRear: 0.61, // [CALIBRATED ESTIMATE]
     tyreStiffnessFront_N_m: 85_000, // [CALIBRATED ESTIMATE] (T-08)

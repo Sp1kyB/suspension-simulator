@@ -31,7 +31,7 @@ const CLOSURE_TOLERANCE_MM = 1e-6;
 
 describe('Gate 3b — Closed-Form 4-Bar Horst-Link Kinematics & 512-Node Hermite LUT (M2-02)', () => {
   it('pre-tabulates 512-node Cubic-Hermite LUTs for every configured WheelSetupId profile', () => {
-    expect(WHEEL_SETUPS).toEqual(['29er', 'mullet']);
+    expect(WHEEL_SETUPS).toEqual(['29er', 'mullet', '27.5']);
     for (const setup of WHEEL_SETUPS) {
       const lut = getHorstLinkLut(setup);
       expect(lut).toBe(HORST_LINK_LUTS[setup]);

@@ -137,13 +137,33 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
 
   const stance = useMemo(() => getCapraStance(wheelSetup), [wheelSetup]);
   useLayoutEffect(() => {
-    // Scaled about the rear axle, across the wheel plane only, so the tyre keeps its width
-    const rim = scene.getObjectByName('rearRim');
-    if (rim) {
+    // Scaled about each axle across the wheel plane only, so the tyres keep their width
+    const rearRim = scene.getObjectByName('rearRim');
+    if (rearRim) {
       const [x, y] = CAPRA_PIVOTS.axle0;
       const s = stance.rearRimScale;
-      rim.scale.set(s, s, 1);
-      rim.position.set((1 - s) * x * MM_TO_M, (1 - s) * y * MM_TO_M, 0);
+      rearRim.scale.set(s, s, 1);
+      rearRim.position.set((1 - s) * x * MM_TO_M, (1 - s) * y * MM_TO_M, 0);
+    }
+    const frontWheel = scene.getObjectByName('frontWheel');
+    if (frontWheel) {
+      const [x, y] = CAPRA_PIVOTS.frontAxle0;
+      const s = stance.frontRimScale;
+      for (const child of frontWheel.children) {
+        if (child.name === 'hub') {
+          continue;
+        }
+        if (child.userData.baseX === undefined) {
+          child.userData.baseX = child.position.x;
+          child.userData.baseY = child.position.y;
+        }
+        child.scale.set(s, s, 1);
+        child.position.set(
+          (child.userData.baseX as number) * s + (1 - s) * x * MM_TO_M,
+          (child.userData.baseY as number) * s + (1 - s) * y * MM_TO_M,
+          child.position.z,
+        );
+      }
     }
   }, [scene, stance]);
 

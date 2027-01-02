@@ -48,6 +48,12 @@ function listMismatches(a: ComparisonContext, b: ComparisonContext): string[] {
   if (a.scenarioId !== b.scenarioId) out.push('scenario');
   if (a.riderSpeed_mps !== b.riderSpeed_mps) out.push('speed');
   if (a.rigMode !== b.rigMode) out.push('rig mode');
+  if (
+    (a.pedallingTorque_Nm ?? 0) !== (b.pedallingTorque_Nm ?? 0) ||
+    (a.pedallingCadence_rpm ?? 0) !== (b.pedallingCadence_rpm ?? 0)
+  ) {
+    out.push('pedalling');
+  }
   return out;
 }
 

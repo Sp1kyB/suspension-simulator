@@ -34,7 +34,7 @@ import type {
   WheelSetupId,
 } from '../../src/types/contracts';
 
-const WHEELS: readonly WheelSetupId[] = ['29er', 'mullet'];
+const WHEELS: readonly WheelSetupId[] = ['29er', 'mullet', '27.5'];
 const DT_S = 0.001;
 const HTA_RAD = FRAME_GEOMETRIES['29er'].hta_rad;
 const BRAKED = { scenarioId: 'brakingBumps', riderSpeed_mps: 7.5 } as const;

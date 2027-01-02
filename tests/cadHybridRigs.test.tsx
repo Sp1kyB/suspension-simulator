@@ -272,8 +272,8 @@ describe('Gate 5.2 — Hybrid CAD rigs fall back cleanly with 0 React commits', 
     await act(async () => root.unmount());
   });
 
-  it('preserves FullBikeEnduroRig group names for both 29er and mullet fallback modes', async () => {
-    for (const wheelSetup of ['29er', 'mullet'] as const) {
+  it('preserves FullBikeEnduroRig group names for 29er, mullet and 27.5 fallback modes', async () => {
+    for (const wheelSetup of ['29er', 'mullet', '27.5'] as const) {
       const root = await createHeadlessRoot();
       const rigRef = createRef<FullBikeRigHandle>();
       const tuning = { ...getDefaultTuningForPlatform('fox38'), wheelSetup };
@@ -290,9 +290,11 @@ describe('Gate 5.2 — Hybrid CAD rigs fall back cleanly with 0 React commits', 
       expect(scene.getObjectByName('seatstay-link')).toBeDefined();
       expect(scene.getObjectByName('rocker-link')).toBeDefined();
       expect(scene.getObjectByName('rear-shock-mount')).toBeDefined();
-      expect(scene.getObjectByName('front-wheel-29')).toBeDefined();
       expect(
-        scene.getObjectByName(wheelSetup === 'mullet' ? 'rear-wheel-27-5' : 'rear-wheel-29'),
+        scene.getObjectByName(wheelSetup === '27.5' ? 'front-wheel-27-5' : 'front-wheel-29'),
+      ).toBeDefined();
+      expect(
+        scene.getObjectByName(wheelSetup === '29er' ? 'rear-wheel-29' : 'rear-wheel-27-5'),
       ).toBeDefined();
 
       await act(async () => root.unmount());

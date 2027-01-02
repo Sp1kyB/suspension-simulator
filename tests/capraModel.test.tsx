@@ -228,7 +228,7 @@ describe('Capra CAD fork and shock', () => {
   async function mount(
     platformId: 'fox38' | 'floatX2' | 'superDeluxeCoil',
     capra = true,
-    wheelSetup: '29er' | 'mullet' = 'mullet',
+    wheelSetup: '29er' | 'mullet' | '27.5' = 'mullet',
   ) {
     useSimConfigStore.getState().setCapraModel(capra);
     const canvas: any = { width: 1, height: 1, style: {}, addEventListener() {}, removeEventListener() {} };
@@ -293,7 +293,8 @@ describe('Capra CAD fork and shock', () => {
   it.each([
     ['29er', 376],
     ['mullet', 358],
-  ] as const)('fits the %s rear wheel and keeps both tyres on the ground (#130)', async (setup, radius) => {
+    ['27.5', 358],
+  ] as const)('fits the %s wheelset and keeps both tyres on the ground (#130, T-11)', async (setup, radius) => {
     const bike = await mount('floatX2', true, setup);
     bike.drive(0, 0, 0);
     const rear = bike.at('capra-bike', 'rear-contact');
@@ -304,7 +305,7 @@ describe('Capra CAD fork and shock', () => {
     await bike.unmount();
   });
 
-  it.each(['29er', 'mullet'] as const)(
+  it.each(['29er', 'mullet', '27.5'] as const)(
     'keeps the rider\'s feet on the Capra pedals, %s (#124)',
     async (setup) => {
       const bike = await mount('floatX2', true, setup);

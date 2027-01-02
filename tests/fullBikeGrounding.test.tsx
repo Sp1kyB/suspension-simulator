@@ -57,9 +57,10 @@ async function mountRig(tuning: SuspensionTuningParams) {
     gaps(controller: PlaybackController): [number, number] {
       rig.current!.applyPose(controller.getFrameView());
       scene.updateMatrixWorld(true);
-      const rearName = tuning.wheelSetup === 'mullet' ? 'rear-wheel-27-5' : 'rear-wheel-29';
+      const frontName = tuning.wheelSetup === '27.5' ? 'front-wheel-27-5' : 'front-wheel-29';
+      const rearName = tuning.wheelSetup === '29er' ? 'rear-wheel-29' : 'rear-wheel-27-5';
       return [
-        gap('front-wheel-29', geom.frontWheelRadius_mm),
+        gap(frontName, geom.frontWheelRadius_mm),
         gap(rearName, geom.rearWheelRadius_mm),
       ];
     },
@@ -69,7 +70,7 @@ async function mountRig(tuning: SuspensionTuningParams) {
 
 describe('ISS-019 — both Full Bike tyres sit on the ground plane', () => {
   for (const platformId of ['fox38', 'floatX2', 'superDeluxeCoil'] as const) {
-    for (const wheelSetup of ['29er', 'mullet'] as const) {
+    for (const wheelSetup of ['29er', 'mullet', '27.5'] as const) {
       const tuning = { ...getDefaultTuningForPlatform(platformId), wheelSetup };
 
       it(`${platformId} ${wheelSetup}: flush at static sag`, async () => {
