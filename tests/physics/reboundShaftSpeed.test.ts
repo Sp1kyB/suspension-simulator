@@ -11,10 +11,9 @@ import { getDefaultTuningForPlatform } from '../../src/physics/constants/oemSpec
 import { runFullBikeTrailSimulation } from '../../src/physics/solvers';
 import type { SuspensionEnd, TrailScenarioId } from '../../src/types/contracts';
 
-// Front lower bound adjusted from 651 to 550 mm/s (owner-approved Option A, #138) so Fox 38
-// eliminates post-landing top-out on bigDrop without an overly sharp rebound knee.
-// Rear stays locked to the measured enduro band [240, 248] mm/s.
-const REBOUND_P95_BAND_MM_S = { front: [550, 620], rear: [240, 248] } as const;
+// Both ends use the measured S1 bands. The fork was held to [550, 620] from #138 until Stage 4, when
+// bumps began to push the wheel back along the fork's slope (F-06) and its speeds rose to S1's.
+const REBOUND_P95_BAND_MM_S = { front: [651, 730], rear: [240, 248] } as const;
 const MIN_SPEED_MM_S = 20;
 /** The pool the bands were agreed on (#138). Courses added later (T-09) are not in it, so the check stays as it was. */
 const BAND_COURSES: readonly TrailScenarioId[] = [

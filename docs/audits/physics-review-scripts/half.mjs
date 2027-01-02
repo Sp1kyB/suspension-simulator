@@ -20,12 +20,25 @@ export function run({front,rear,scenario,v=7.5,DI=null,rider=null,dur,h=1/8000,l
  const off={F:z0+F.sag.eqSprungZ_m,R:z0+R.sag.eqSprungZ_m};
  let Fh0=0,Fl0=0; if(rider){Fh0=mr*g*(xr)/(rider.xh);Fl0=mr*g-Fh0;}
  const o={};
+ // F-08: fork length used up when the wheel rises dz in the frame and the frame pitches th. Forces on the frame follow by virtual work.
+ const H0=F.kin.hta_rad,a0=F.sag.staticSag_m*Math.cos(H0),S=(dz,th)=>(dz-a0*th)/Math.sin(H0-th),e=1e-6;
+ // F-06: how far the rear axle moves forward per metre of travel, by differences of the exact pivots
+ const axX=u=>P.solveHorstLinkFromWheelTravelExact(u*1e3).pivots_mm.axle.x/1e3,axS=Array.from({length:170},(_,i)=>(axX((i+1)/1e3)-axX(i/1e3))*1e3);
+ const axleSlope=u=>{const k=Math.min(Math.max(u*1e3-0.5,0),168.999),i=Math.floor(k);return axS[i]+(k-i)*(axS[i+1]-axS[i])};
  function der(t,y,d){samp(t,'front',tf);samp(lag?t-tau:t,'rear',tr);tr.externalG=P.evaluateExternalG(scenario,Math.max(0,t),v,'rear'); // whole-bike load: no wheelbase delay (#161)
   for(let i=0;i<n;i++)d[i]=y[n+i];
-  const end=(E,ter,lx,zu,vu,offE)=>{const zs=offE+y[0]+lx*y[1],vs=y[6]+lx*y[7];const ft=P.evaluateTyreForce(ter.elevation_m-zu,ter.velocity_mps-vu,E.kt,E.ct);E.kin.solveFromWheelCompressionInto(zu-zs,vu-vs,E.scr);E.port.evaluateInto(E.scr.stroke_m,E.scr.shaftVel_mps,E.kin.computeBushingNormalLoad(ft,E.scr.stroke_m),E.fs);E.fw=E.fs.total_N/E.scr.motionRatio;E.ft=ft;E.s=E.scr.stroke_m;E.v=E.scr.shaftVel_mps;return (ft-E.fw)/E.mu-g};
+  const end=(E,ter,lx,zu,vu,offE)=>{const zs=offE+y[0]+lx*y[1],vs=y[6]+lx*y[7];
+   // F-06: the tyre is squeezed square to the ground, so on the way up it also pushes the axle back
+   const a=Math.atan(ter.velocity_mps/v),ca=Math.cos(a),ft=ca*P.evaluateTyreForce((ter.elevation_m-zu)*ca,(ter.velocity_mps-vu)*ca,E.kt,E.ct),push=-ft*Math.tan(a);
+   const dz=zu-zs,dv=vu-vs,th=y[1];E.ft=ft;
+   if(E===F){const sz=(S(dz+e,th)-S(dz-e,th))/(2*e),st=(S(dz,th+e)-S(dz,th-e))/(2*e),H=H0-th;E.s=S(dz,th);E.v=sz*dv+st*y[7];
+    const across=ft*Math.cos(H)+push*Math.sin(H),up=across*0.24/0.14;E.port.evaluateInto(E.s,E.v,Math.abs(up)+Math.abs(up+across),E.fs);
+    E.fw=E.fs.total_N*sz+push/Math.tan(H);E.q=E.fw*st/sz;}
+   else{E.kin.solveFromWheelCompressionInto(dz,dv,E.scr);E.s=E.scr.stroke_m;E.v=E.scr.shaftVel_mps;E.port.evaluateInto(E.s,E.v,0,E.fs);E.fw=E.fs.total_N/E.scr.motionRatio-push*axleSlope(dz);}
+   return (ft-E.fw)/E.mu-g};
   d[8]=end(F,tf,lF,y[2],y[8],off.F);d[9]=end(R,tr,lR,y[3],y[9],off.R);
   const gF=F.ms*g*tf.externalG,gR=R.ms*g*tr.externalG; // same external load input as the app, per end
-  let Fz=F.fw+R.fw-mf*g,Mz=F.fw*lF+R.fw*lR;
+  let Fz=F.fw+R.fw-mf*g,Mz=F.fw*lF-F.q+R.fw*lR;
   if(!rider){Fz-=gF+gR;Mz-=gF*lF+gR*lR;}
   else{const leg=Math.max(-Infinity,Fl0-kl*((y[4]+rleg*y[5])-(y[0]+lleg*y[1]))-cl*((y[10]+rleg*y[11])-(y[6]+lleg*y[7])));const L1=Math.max(0,leg);
    const arm=Fh0-ka*((y[4]+rarm*y[5])-(y[0]+larm*y[1]))-ca*((y[10]+rarm*y[11])-(y[6]+larm*y[7]));
@@ -45,6 +58,6 @@ export function run({front,rear,scenario,v=7.5,DI=null,rider=null,dur,h=1/8000,l
   for(let j=0;j<12;j++)yt[j]=y[j]+h/2*k1[j];der(t+h/2,yt,k2);for(let j=0;j<12;j++)yt[j]=y[j]+h/2*k2[j];der(t+h/2,yt,k3);for(let j=0;j<12;j++)yt[j]=y[j]+h*k3[j];der(t+h,yt,k4);
   for(let j=0;j<12;j++)y[j]+=h/6*(k1[j]+2*k2[j]+2*k3[j]+k4[j]);}
  return {...out,pk,F,R};}
-export const riderNom=(fz=2.75,zeta=0.35,If=0.9,Ir=8)=>{const m=74;const k=m*(2*Math.PI*fz)**2;return{m,xf:0.15,If,Ir,xh:0.5,kl:k*0.85,cl:2*zeta*Math.sqrt(k*m)*0.85,ka:k*0.15,ca:2*zeta*Math.sqrt(k*m)*0.15}};
+export const riderNom=(fz=2.75,zeta=0.37,If=0.9,Ir=8)=>{const m=74;const k=m*(2*Math.PI*fz)**2;return{m,xf:0.15,If,Ir,xh:0.5,kl:k*0.85,cl:2*zeta*Math.sqrt(k*m)*0.85,ka:k*0.15,ca:2*zeta*Math.sqrt(k*m)*0.15}};
 export const max=a=>a.reduce((p,x)=>Math.max(p,x),-1e9),min=a=>a.reduce((p,x)=>Math.min(p,x),1e9);
 export {P};

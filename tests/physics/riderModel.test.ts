@@ -192,7 +192,7 @@ describe('RiderBody Component & FullBikeSolver Integration (M6-03)', () => {
     expect(RIDER_SPRUNG_MASS_FRACTION).toBe(0.943);
     expect(RIDER_REF_MASS_KG).toBe(74.0);
     expect(RIDER_NATURAL_FREQ_HZ).toBe(2.75);
-    expect(RIDER_DAMPING_RATIO).toBe(0.35);
+    expect(RIDER_DAMPING_RATIO).toBe(0.37);
     expect(RIDER_LEG_SHARE).toBe(0.85);
     expect(RIDER_ARM_SHARE).toBe(0.15);
     expect(RIDER_LEG_SHARE + RIDER_ARM_SHARE).toBeCloseTo(1.0, 12);

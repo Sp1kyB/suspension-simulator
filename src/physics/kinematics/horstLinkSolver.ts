@@ -539,6 +539,7 @@ export class HorstLinkHermiteLut {
   private readonly zwToTheta_slope: Float64Array;
   private readonly zwToBrakePatchSlope: Float64Array;
   private readonly zwToDrivePatchSlope: Float64Array;
+  private readonly zwToAxleSlope: Float64Array;
 
   // Uniform stroke grid [sMin_mm .. sMax_mm]
   public readonly sMin_mm: number;
@@ -586,6 +587,7 @@ export class HorstLinkHermiteLut {
     this.zwToTheta_slope = new Float64Array(n);
     this.zwToBrakePatchSlope = new Float64Array(n);
     this.zwToDrivePatchSlope = new Float64Array(n);
+    this.zwToAxleSlope = new Float64Array(n);
 
     for (let i = 0; i < n; i++) {
       const targetZw = i === n - 1 ? this.zwMax_mm : this.zwMin_mm + i * this.zwStep_mm;
@@ -603,6 +605,7 @@ export class HorstLinkHermiteLut {
 
       this.zwToBrakePatchSlope[i] = computeBrakePatchSlope(st, this.geometry);
       this.zwToDrivePatchSlope[i] = computeDrivePatchSlope(st, this.geometry);
+      this.zwToAxleSlope[i] = st.axleSlopeX;
     }
 
     // 2. Tabulate 512 uniform stroke nodes for exact O(1) inverse lookup
@@ -713,6 +716,11 @@ export class HorstLinkHermiteLut {
   /** `computeDrivePatchSlope` at wheel compression deltaZw [mm], held at the ends of the table. */
   public evaluateDrivePatchSlope(deltaZw_mm: number): number {
     return this.interpolatePatchSlope(this.zwToDrivePatchSlope, deltaZw_mm);
+  }
+
+  /** Forward travel of the rear axle per mm of wheel compression [-], held at the ends of the table (F-06). */
+  public evaluateAxleSlope(deltaZw_mm: number): number {
+    return this.interpolatePatchSlope(this.zwToAxleSlope, deltaZw_mm);
   }
 
   /** Linear: nodes are 0.35 mm apart and the slopes are nearly straight. */
