@@ -21,6 +21,7 @@ $$\mathbf{q} = [\,z_b,\ \theta_b,\ z_{u,f},\ z_{u,r},\ z_d,\ \phi_d\,]$$
 - **Axles (29er):** $x_r = -0.440\text{ m}$, $x_f = 0.826\text{ m}$. Mullet uses its own offsets from implementation_plan Table A.
 - **Total sprung mass and its centre are unchanged:** $M = m_{s,f} + m_{s,r}$ and $x_c = (m_{s,f} x_f + m_{s,r} x_r)/M$, so static sag at both ends stays exactly as it is now.
 - **Suspension input at each end:** $\Delta z_{w,i} = z_{u,i} - (z_b + a_i \theta_b)$, with $a_i = x_i - x_b$. Springs, dampers, tyres and linkage are reused without changes.
+- **Leaning fork (Stage 4, `F-08`):** the front stroke $s$ solves $s\sin H + d_0\theta_b = \Delta z_{w,f}$ with $H = \theta_{\text{HTA}} - \theta_b$ and $d_0 = s_{\text{sag}}\cos\theta_{\text{HTA}}$, and the front lever in the pitch equation becomes $a_f + d_0 - s\cos H$.
 - **Rear terrain delay:** the front wheel sees $z_r(v t)$ and the rear sees $z_r(v t - L_{\text{wb}})$, `0.17 s` later at `7.5 m/s`. The G-load channel acts on the whole bike, so both ends take it at the same instant ([#161](https://github.com/Sp1kyB/suspension-simulator/issues/161)).
 
 ## 3. Equations of motion
@@ -42,7 +43,7 @@ $\delta$ is how far the joint has stretched from its static length. Feet can onl
 | :--- | :--- | :--- |
 | Rider mass on legs and arms $m_d$ | `74 kg` | `0.943 × (m_rider + m_gear)`; the rest (feet, part of the lower legs) moves with the frame |
 | Vertical natural frequency | `2.75 Hz` | Fixed. [Standing-body tests](https://eprints.soton.ac.uk/164393/1/PhDthesis_ym_1999_unprotected1.pdf): 2–3 Hz with legs bent |
-| Damping ratio | `0.35` | Fixed |
+| Damping ratio | `0.37` | Fixed. `0.35` until Stage 4 |
 | Leg / arm share of stiffness and damping | `85% / 15%` | Fixed |
 | Pedal / hand position $x$ | `0 m` / `0.50 m` | From the bottom bracket |
 | Rider pitch inertia $I_d$ | `8 kg·m²` | Scales with $m_d$ |
@@ -104,7 +105,7 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 
 ## 9. Verification Gate 4
 
-1. *Matches the current solver where it should:* rider locked, rear delay off, the old fixed braking load and $I_b = M\,|a_f a_r|$ gives fork and shock stroke within `0.1%` of travel of `QuarterBikeSolver` on all five courses.
+1. *Matches the current solver where it should:* rider locked, rear delay off, the old fixed braking load, step impact and leaning fork off, and $I_b = M\,|a_f a_r|$ gives fork and shock stroke within `0.1%` of travel of `QuarterBikeSolver` on all five courses.
 2. *Matches the reference model:* with the rider on, peak travel within `1` point of [`half.mjs`](../audits/physics-review-scripts/half.mjs) on Braking Bumps, Square-Edge, Big Drop and Berms.
 3. *Sag:* both ends settle within `0.1%` of travel of `solveStaticSag`, rider on or locked.
 4. *Stability:* the Gate 1 limits hold at both ends. With the front and rear dials at opposite extremes, a `2.0 m` drop gives no `NaN`.
@@ -120,16 +121,19 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 
 A new rider speed or course keeps the playhead's time, so the bike moves to the place on the new run that it reaches at that time.
 
-### Golden scenarios (Stage 2.5)
+### Golden scenarios (Stage 4)
 
-Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er (`tests/physics/goldenFullBike.test.ts`). Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92), braking as of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91), bushing overhang as of [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96), rebound split as of [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138), and the Stage 2.5 fixes ([physics-overhaul.md](./physics-overhaul.md) lists old and new). Nothing bottoms out (`#103`).
+Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er (`tests/physics/goldenFullBike.test.ts`). Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92), braking as of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91), bushing overhang as of [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96), rebound split as of [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138), and the Stage 2.5 to 4 changes ([physics-overhaul.md](./physics-overhaul.md) lists old and new). Nothing bottoms out (`#103`).
 
 | Course | Fork + Float X2 | Fork + Super Deluxe Coil | Peak rider g |
 | :--- | :--- | :--- | :--- |
-| Braking Bumps | `38.7%` / `39.0%` | `38.6%` / `35.8%` | `~0.9` |
-| Square-Edge Hits | `39.8%` / `53.4%` | `39.4%` / `51.7%` | `~1.7` |
-| Big Drop | `67.6%` / `76.5%` | `66.9%` / `86.9%` | `~3.3` |
-| Berms / G-Outs | `46.5%` / `62.1%` | `46.6%` / `69.3%` | `~0.6` |
-| Mixed Enduro | `67.2%` / `75.8%` | `66.2%` / `86.5%` | `~3.3` |
+| Braking Bumps | `44.0%` / `39.0%` | `43.8%` / `35.8%` | `~0.9` |
+| Square-Edge Hits | `56.7%` / `55.7%` | `56.5%` / `55.8%` | `~1.6` |
+| Big Drop | `70.0%` / `75.5%` | `68.9%` / `86.5%` | `~3.3` |
+| Berms / G-Outs | `48.5%` / `62.3%` | `48.3%` / `69.8%` | `~0.6` |
+| Mixed Enduro | `69.0%` / `74.7%` | `67.7%` / `86.0%` | `~3.2` |
+| Rock Garden | `42.2%` / `56.1%` | `43.6%` / `55.6%` | `~1.8` |
+| Sloped Drop | `47.9%` / `65.3%` | `47.3%` / `70.5%` | `~1.7` |
+| Jump Line | `40.3%` / `71.2%` | `39.7%` / `82.8%` | `~2.0` |
 
 - **Hydraulic bottom-out (`#104`):** With the turbulent law of `#159`, Position 1 to 5 saves `1.7` points on a `2.0 m` full-bike drop (`1.9` with the linear law).
