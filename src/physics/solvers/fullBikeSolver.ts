@@ -59,11 +59,15 @@ import {
   getUnsprungMass_kg,
 } from '../constants/oemSpecs';
 import {
+  type ForkKinematicsAdapter,
   type HorstLinkHermiteLut,
   type KinematicsAdapter,
   createKinematicsAdapterForPlatform,
   createKinematicsScratch,
+  createPitchedForkScratch,
+  computeForkLean_rad,
   getHorstLinkLut,
+  isForkKinematicsAdapter,
 } from '../kinematics';
 import {
   type ChassisAccelerationStats,
@@ -213,6 +217,13 @@ export interface FullBikeSolverOptions {
   readonly pedalling?: PedallingInput;
   /** Enable wheel rotational inertia & longitudinal slip ODE states (defaults to true, T-10). */
   readonly wheelSpinEnabled?: boolean;
+  /**
+   * Press on the tyre square to the ground, so a bump also pushes the wheel back (defaults to true,
+   * F-06). False keeps the contact vertical, as the single-end model has it.
+   */
+  readonly stepImpactEnabled?: boolean;
+  /** Let pitch and fork dive change the head angle and wheelbase (defaults to true, F-08). */
+  readonly dynamicHeadAngleEnabled?: boolean;
   /** Forward ground speed [m/s] for wheel rotation when not running a trail scenario (defaults to 0). */
   readonly groundSpeed_mps?: number;
 }
@@ -281,12 +292,21 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   private readonly singleEndBrakingLoad: boolean;
   private readonly pedalling: PedallingInput | null;
   private readonly wheelSpinEnabled: boolean;
+  private readonly stepImpactEnabled: boolean;
+  private readonly dynamicHeadAngleEnabled: boolean;
   private groundSpeed_mps = 0;
   private driveCogTeeth = PEDAL_DRIVE_COG_TEETH;
 
   private totalMass_kg = 0;
   /** Forward travel of the front contact patch per metre of fork-side wheel compression [-] */
   private frontPatchSlope = 0;
+  /** The fork whose lean follows the frame's pitch; null on the 1:1 bench or when that is off (F-08) */
+  private pitchedFork: ForkKinematicsAdapter | null = null;
+  /** How far static sag sets the front axle back along the ground [m] (F-08) */
+  private frontSagSetback_m = 0;
+  /** Slope dz/dx of the path each wheel rolls along, at the sampled instant [-] (F-06) */
+  private frontGroundSlope = 0;
+  private rearGroundSlope = 0;
   /** Null on the 1:1 bench, which has no linkage */
   private rearLut: HorstLinkHermiteLut | null = null;
   /** Total braking force asked for at the instant of the front terrain sample [N] */
@@ -306,7 +326,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   private readonly frontForceScratch = createMutableShaftForceBreakdown();
   private readonly rearForceScratch = createMutableShaftForceBreakdown();
   private readonly riderForceScratch = createMutableRiderForces();
-  private readonly frontKinScratch = createKinematicsScratch();
+  private readonly frontKinScratch = createPitchedForkScratch();
   private readonly rearKinScratch = createKinematicsScratch();
 
   private readonly frontTerrainScratch = { elevation_m: 0, velocity_mps: 0, externalG: 0 };
@@ -369,6 +389,8 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
         ? rawPedalling
         : null;
     this.wheelSpinEnabled = options.wheelSpinEnabled ?? true;
+    this.stepImpactEnabled = options.stepImpactEnabled ?? true;
+    this.dynamicHeadAngleEnabled = options.dynamicHeadAngleEnabled ?? true;
 
     this.frontMaxStroke_m = SUSPENSION_MODELS[setup.front.platformId].maxStroke_m;
     this.rearMaxStroke_m = SUSPENSION_MODELS[setup.rear.platformId].maxStroke_m;
@@ -386,6 +408,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     this.rearShaftPort = createSuspensionShaftPort(setup.rear, 'dynamic');
 
     this.updateChassisParameters(setup);
+    this.selectPitchedFork();
     if (options.groundSpeed_mps !== undefined) {
       this.groundSpeed_mps = options.groundSpeed_mps;
     } else if (this.terrainMode === 'trail' && this.trailConfig) {
@@ -406,6 +429,22 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const frontSag = solveStaticSag(setup.front);
     const rearSag = solveStaticSag(setup.rear);
     this.initializeAtStaticEquilibrium(frontSag, rearSag, 0);
+  }
+
+  private selectPitchedFork(): void {
+    this.pitchedFork =
+      this.dynamicHeadAngleEnabled && isForkKinematicsAdapter(this.frontKinematics)
+        ? this.frontKinematics
+        : null;
+  }
+
+  /** Set the heights and fork setback of static sag, from which frame heave and pitch are measured. */
+  private setSagReference(front: StaticSagResult, rear: StaticSagResult, terrainZ_m: number): void {
+    this.offFront_m = terrainZ_m + front.eqSprungZ_m;
+    this.offRear_m = terrainZ_m + rear.eqSprungZ_m;
+    this.frontSagSetback_m = this.pitchedFork
+      ? this.pitchedFork.solveAxleForwardRollFromStroke(front.staticSag_m)
+      : 0;
   }
 
   private updateChassisParameters(setup: BikeSetupTuning): void {
@@ -541,8 +580,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     rearSag: StaticSagResult,
     initialTerrainZ_m = 0,
   ): void {
-    this.offFront_m = initialTerrainZ_m + frontSag.eqSprungZ_m;
-    this.offRear_m = initialTerrainZ_m + rearSag.eqSprungZ_m;
+    this.setSagReference(frontSag, rearSag, initialTerrainZ_m);
 
     this.state.fill(0);
     this.state[2] = initialTerrainZ_m + frontSag.eqUnsprungZ_m;
@@ -561,21 +599,31 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   public initializeForDrop(dropHeight_m: number, terrainZ_m = 0): void {
     const frontSag = solveStaticSag(this.frontTuning);
     const rearSag = solveStaticSag(this.rearTuning);
-    this.offFront_m = terrainZ_m + frontSag.eqSprungZ_m;
-    this.offRear_m = terrainZ_m + rearSag.eqSprungZ_m;
+    this.setSagReference(frontSag, rearSag, terrainZ_m);
 
-    const frontTopOutTravel_m = this.frontKinematics.solveWheelTravelFromStroke(
-      solveUnloadedTopOutStroke(this.frontTuning),
-    );
+    const frontTopOut_m = solveUnloadedTopOutStroke(this.frontTuning);
     const rearTopOutTravel_m = this.rearKinematics.solveWheelTravelFromStroke(
       solveUnloadedTopOutStroke(this.rearTuning),
     );
 
-    const zSf = dropHeight_m - frontTopOutTravel_m;
-    const zSr = dropHeight_m - rearTopOutTravel_m;
-    const dZf = zSf - this.offFront_m;
-    const dZr = zSr - this.offRear_m;
-    const thetaB = (dZf - dZr) / this.wheelbase_m;
+    const dZr = dropHeight_m - rearTopOutTravel_m - this.offRear_m;
+    let dZf =
+      dropHeight_m -
+      this.frontKinematics.solveWheelTravelFromStroke(frontTopOut_m) -
+      this.offFront_m;
+    let thetaB = (dZf - dZr) / this.wheelbase_m;
+    if (this.pitchedFork !== null) {
+      // The fork's lean sets how high the front hangs, which sets the lean. Each pass shrinks the error
+      // by about the setback over the wheelbase, under 0.1
+      for (let i = 0; i < 16; i++) {
+        const lean_rad = computeForkLean_rad(thetaB);
+        const travel_m =
+          frontTopOut_m * Math.sin(this.pitchedFork.hta_rad - lean_rad) +
+          this.frontSagSetback_m * lean_rad;
+        dZf = dropHeight_m - travel_m - this.offFront_m;
+        thetaB = (dZf - dZr) / this.wheelbase_m;
+      }
+    }
     const zB = dZf - this.frontFrameLever_m * thetaB;
 
     this.state.fill(0);
@@ -622,6 +670,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       setup.rear.rigMode,
       setup.rear.wheelSetup,
     );
+    this.selectPitchedFork();
     this.frontShaftPort.patchTuning(setup.front);
     this.rearShaftPort.patchTuning(setup.rear);
     this.updateRelativeInertia();
@@ -844,13 +893,44 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   }
 
   /** Force with which the rear linkage turns ground forces into suspension compression [N]. */
-  private rearLinkageCompression(brake_N: number, drive_N: number, deltaZw_m: number): number {
+  private rearLinkageCompression(
+    brake_N: number,
+    drive_N: number,
+    axlePush_N: number,
+    deltaZw_m: number,
+  ): number {
     if (this.rearLut === null) return 0;
     const deltaZw_mm = deltaZw_m / M_PER_MM;
     let force_N = 0;
     if (brake_N !== 0) force_N += brake_N * this.rearLut.evaluateBrakePatchSlope(deltaZw_mm);
     if (drive_N !== 0) force_N += drive_N * this.rearLut.evaluateDrivePatchSlope(deltaZw_mm);
+    if (axlePush_N !== 0) force_N += axlePush_N * this.rearLut.evaluateAxleSlope(deltaZw_mm);
     return force_N;
+  }
+
+  /**
+   * Slope of the path a wheel rolls along, from how fast it lifts the wheel. The path is that of a
+   * rigid circle, so the contact force is square to it and points at the axle (F-06). The 1:1 bench
+   * moves its posts straight up, and has none.
+   */
+  private groundSlope(pathVelocity_mps: number): number {
+    const speed_mps = this.trailConfig?.riderSpeed_mps ?? 0;
+    return this.stepImpactEnabled && this.rearLut !== null && speed_mps > 0
+      ? pathVelocity_mps / speed_mps
+      : 0;
+  }
+
+  /** Vertical tyre force [N] with the tyre squeezed along the normal of ground of slope `slope`. */
+  private tyreForceOnSlope(
+    defl_m: number,
+    deflVel_mps: number,
+    slope: number,
+    k_N_m: number,
+    c_Ns_m: number,
+  ): number {
+    if (slope === 0) return evaluateTyreForce(defl_m, deflVel_mps, k_N_m, c_Ns_m);
+    const cosTilt = 1 / Math.sqrt(1 + slope * slope);
+    return cosTilt * evaluateTyreForce(defl_m * cosTilt, deflVel_mps * cosTilt, k_N_m, c_Ns_m);
   }
 
   private sampleFrontTerrainAt(t_s: number): void {
@@ -866,6 +946,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
         this.wheelSetup,
         this.frontTerrainScratch,
       );
+      this.frontGroundSlope = this.groundSlope(this.frontTerrainScratch.velocity_mps);
       if (this.brakesAtContactPatches()) {
         this.frontTerrainScratch.externalG = 0;
         this.brakeDemand_N =
@@ -906,10 +987,35 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
         this.wheelSetup,
         this.rearTerrainScratch,
       );
+      this.rearGroundSlope = this.groundSlope(this.rearTerrainScratch.velocity_mps);
       return;
     }
     this.rearTerrainScratch.elevation_m = 0;
     this.rearTerrainScratch.velocity_mps = 0;
+  }
+
+  /** Fork stroke and speed, the axle's fore-aft slope and the front lever's change, in `frontKinScratch`. */
+  private solveFrontKinematics(
+    deltaZw_m: number,
+    deltaZwVel_mps: number,
+    pitch_rad: number,
+    pitchRate_radps: number,
+  ): void {
+    const kin = this.frontKinScratch;
+    if (this.pitchedFork !== null) {
+      this.pitchedFork.solvePitchedInto(
+        deltaZw_m,
+        deltaZwVel_mps,
+        pitch_rad,
+        pitchRate_radps,
+        this.frontSagSetback_m,
+        kin,
+      );
+      return;
+    }
+    this.frontKinematics.solveFromWheelCompressionInto(deltaZw_m, deltaZwVel_mps, kin);
+    kin.leverShift_m = 0;
+    kin.axleSlope = this.frontPatchSlope;
   }
 
   /**
@@ -925,9 +1031,11 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const deltaZwVel_mps = vU - (y[6]! + lever_m * y[7]!);
     const tyreDefl_m = this.frontTerrainScratch.elevation_m - zU;
     const tyreDeflVel_mps = this.frontTerrainScratch.velocity_mps - vU;
-    const tyreForce_N = evaluateTyreForce(
+    const slope = this.frontGroundSlope;
+    const tyreForce_N = this.tyreForceOnSlope(
       tyreDefl_m,
       tyreDeflVel_mps,
+      slope,
       this.frontKTyre_N_m,
       this.frontCTyre_Ns_m,
     );
@@ -959,8 +1067,16 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
 
     const kinematics = this.frontKinematics;
     const kin = this.frontKinScratch;
-    kinematics.solveFromWheelCompressionInto(deltaZw_m, deltaZwVel_mps, kin);
-    const normalLoad_N = kinematics.computeBushingNormalLoad(tyreForce_N, kin.stroke_m, groundForce_N);
+    // Horizontal push of the ground's tilt on the axle, + forward (F-06)
+    const axlePush_N = -slope * tyreForce_N;
+    this.solveFrontKinematics(deltaZw_m, deltaZwVel_mps, y[1]!, y[7]!);
+    const normalLoad_N = kinematics.computeBushingNormalLoad(
+      tyreForce_N,
+      kin.stroke_m,
+      groundForce_N,
+      axlePush_N,
+      this.pitchedFork === null ? 0 : y[1]!,
+    );
     this.frontShaftPort.evaluateInto(
       kin.stroke_m,
       clampMagnitude(kin.shaftVel_mps, shaftSpeedLimit_mps),
@@ -978,10 +1094,11 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     out.tyreDeflVel_mps = tyreDeflVel_mps;
     out.tyreForce_N = tyreForce_N;
     out.groundForce_N = groundForce_N;
-    // Net vertical force between wheel and frame: the shaft's, less the share the ground force takes
+    // Net vertical force between wheel and frame: the shaft's, less the share the horizontal forces take.
+    // The push has no pitch moment on the frame, see DECISIONS_AND_RISKS.md (F-06)
     out.wheelForce_N =
       kinematics.projectShaftForceToWheel(this.frontForceScratch.total_N, kin.motionRatio) -
-      groundForce_N * this.frontPatchSlope;
+      (groundForce_N + axlePush_N) * kin.axleSlope;
   }
 
   /** Rear counterpart of evalFrontEnd, with chain drive and the linkage's brake and drive reactions. */
@@ -994,9 +1111,11 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const deltaZwVel_mps = vU - (y[6]! + lever_m * y[7]!);
     const tyreDefl_m = this.rearTerrainScratch.elevation_m - zU;
     const tyreDeflVel_mps = this.rearTerrainScratch.velocity_mps - vU;
-    const tyreForce_N = evaluateTyreForce(
+    const slope = this.rearGroundSlope;
+    const tyreForce_N = this.tyreForceOnSlope(
       tyreDefl_m,
       tyreDeflVel_mps,
+      slope,
       this.rearKTyre_N_m,
       this.rearCTyre_Ns_m,
     );
@@ -1068,7 +1187,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     out.groundForce_N = brake_N + drive_N;
     out.wheelForce_N =
       kinematics.projectShaftForceToWheel(this.rearForceScratch.total_N, kin.motionRatio) -
-      this.rearLinkageCompression(brake_N, drive_N, deltaZw_m);
+      this.rearLinkageCompression(brake_N, drive_N, -slope * tyreForce_N, deltaZw_m);
   }
 
   /**
@@ -1102,6 +1221,8 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const front = this.frontEval;
     const rear = this.rearEval;
     const fWheelF = front.wheelForce_N;
+    // The front axle moves back towards the frame's centre as the fork dives (F-08)
+    const leverF_m = lF + this.frontKinScratch.leverShift_m;
     const fWheelR = rear.wheelForce_N;
     let aUf = (front.tyreForce_N - fWheelF) / this.frontUnsprungMass_kg - GRAVITY_MPS2;
     const aUr = (rear.tyreForce_N - fWheelR) / this.rearUnsprungMass_kg - GRAVITY_MPS2;
@@ -1167,7 +1288,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
           gTotal * (1 - riderShare)) /
         rp.mB_kg;
       alphaB =
-        (lF * fWheelF +
+        (leverF_m * fWheelF +
           lR * fWheelR -
           rp.aLeg_m * fLeg -
           rp.aArm_m * fArm -
@@ -1181,7 +1302,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       const mG = mExtG - totalGroundForce_N * COMBINED_CG_HEIGHT_M;
       aB =
         (fWheelF + fWheelR - this.frameMass_kg * GRAVITY_MPS2 - (fGf + fGr)) / this.frameMass_kg;
-      alphaB = (lF * fWheelF + lR * fWheelR - mG + mWheelSpinReaction_Nm) / this.frameInertia_kgm2;
+      alphaB = (leverF_m * fWheelF + lR * fWheelR - mG + mWheelSpinReaction_Nm) / this.frameInertia_kgm2;
     }
 
     const inertia_kg = this.frontRelativeInertia_kg;
@@ -1537,7 +1658,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const zSr = this.offRear_m + zB + this.rearFrameLever_m * thetaB;
     const vSr = vB + this.rearFrameLever_m * omegaB;
 
-    this.frontKinematics.solveFromWheelCompressionInto(zUf - zSf, vUf - vSf, this.frontKinScratch);
+    this.solveFrontKinematics(zUf - zSf, vUf - vSf, thetaB, omegaB);
     this.rearKinematics.solveFromWheelCompressionInto(zUr - zSr, vUr - vSr, this.rearKinScratch);
 
     let ke =
@@ -1603,6 +1724,10 @@ export interface RunFullBikeTrailSimulationOptions {
   readonly singleEndBrakingLoad?: boolean;
   /** Enable wheel rotational inertia & longitudinal slip ODE states (defaults to true, T-10). */
   readonly wheelSpinEnabled?: boolean;
+  /** Let a bump push the wheel back as well as up (defaults to true, F-06). */
+  readonly stepImpactEnabled?: boolean;
+  /** Let pitch and fork dive change the head angle and wheelbase (defaults to true, F-08). */
+  readonly dynamicHeadAngleEnabled?: boolean;
 }
 
 export interface FullBikeTrailSimulationResult {
@@ -1647,6 +1772,8 @@ export function runFullBikeTrailSimulation(
     disableRearDelay: options.disableRearDelay,
     singleEndBrakingLoad: options.singleEndBrakingLoad,
     wheelSpinEnabled: options.wheelSpinEnabled,
+    stepImpactEnabled: options.stepImpactEnabled,
+    dynamicHeadAngleEnabled: options.dynamicHeadAngleEnabled,
     disableAdaptiveSubstepping: options.disableAdaptiveSubstepping,
   });
 

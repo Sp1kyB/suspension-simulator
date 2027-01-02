@@ -91,6 +91,7 @@ Start with a plan that says what the extra motion would tell a rider about suspe
 
 | Date | Stage | Constant or contract | Old | New | Comparison result | PR |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2027-01-02 | Stage 4 | Step impact (`F-06`), moving head angle and wheelbase (`F-08`), rider damping ratio; `T-29` and `T-30` tried and not adopted; details in [Stage 4 Sign-Off](#stage-4-sign-off) | `0.35`; vertical contact, fixed fork | `0.37`; tilted contact, leaning fork | GX2 + X2 `ALL-5`: Fork `p95/max` `28.5/67.6% → 30.7/70.0%`, reb `557 → 678`; Shock reb `240 → 241 mm/s`; `TRAIL-3` Shock comp `p99.9` `1279 → 1219`; `0` bottom-outs | [#184](https://github.com/Sp1kyB/suspension-simulator/pull/184) |
 | 2027-01-02 | PR-5 | Terrain expansion (`T-09` / `#134`): `TrailScenarioId` gains `rockGarden`, `slopedDrop`, `jumpLine`; details in [PR-5 Terrain Sign-Off](#pr-5-terrain-sign-off) | 5 courses | 8 courses | Existing five byte-identical; `TRAIL-3` and `ALL-5` unchanged; `0` bottom-outs on the new three | [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181) |
 | 2027-01-02 | Stage 3 | Rider braking inertia (`F-04` / `#91`), pedalling controls (`#91`), wheel rotational inertia & longitudinal slip (`T-10` / `#125`), and `27.5"` wheelset (`T-11` / `#131`, `'27.5'` on `WheelSetupId`); details in [Stage 3 Sign-Off](#stage-3-sign-off) | See the sign-off tables | See the sign-off tables | `squareEdgeHits`, `bigDrop`, `bermsGOuts`, `mixedEnduro` bit-identical to Stage 2.5; `brakingBumps` (`GX2 + X2`): Fork `p95/max` `31.3/38.7% → 31.4/38.4%`, reb `606 → 586`; Shock `p95/max` `34.0/39.0% → 34.0/38.7%`, reb `241 → 244 mm/s`; `ALL-5` Fork reb `566 → 558`, Shock reb `241 → 243 mm/s`; `0` bottom-outs | [#176](https://github.com/Sp1kyB/suspension-simulator/pull/176) |
 | 2027-01-01 | Stage 2.5 | Ten structural, OEM and RK4 fixes (`#158`–`#167`, `F-07`, `T-12`); constants and pins in [Stage 2.5 Sign-Off](#stage-25-sign-off) | See the sign-off tables | See the sign-off tables | X2+GX2: Fork `p95/max` `38.2/66.9% → 38.5/67.6%`, reb `560 → 566`; Shock comp `p99.9`: `TRAIL-3` `1,277 → 1,279`, `ALL-5` `2,034 → 2,051`, reb `242 → 241 mm/s`; `0` bottom-outs | [#174](https://github.com/Sp1kyB/suspension-simulator/pull/174) |
@@ -238,7 +239,7 @@ New `27.5"` static sag pins: Fox 38 `20.0%`, Float X2 `29.4%`, Super Deluxe Coil
 
 ## PR-5 Terrain Sign-Off
 
-Figures added in PR-5 ([#181](https://github.com/Sp1kyB/suspension-simulator/pull/181), `T-09`), for the owner's approval. The five existing courses did not move: every telemetry channel and KPI of a full-bike run (GX2 + X2) and a single-end coil run is byte-identical to `0ef3d13` at `5`, `7.5` and `15 m/s` on all three wheel setups, and no existing pin or tolerance changed. 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated.
+Figures added in PR-5 ([#181](https://github.com/Sp1kyB/suspension-simulator/pull/181), `T-09`), merged by the owner on 2027-01-02. The five existing courses did not move: every telemetry channel and KPI of a full-bike run (GX2 + X2) and a single-end coil run is byte-identical to `0ef3d13` at `5`, `7.5` and `15 m/s` on all three wheel setups, and no existing pin or tolerance changed. 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated.
 
 ### New golden pins: peak travel, fork/shock (%), tolerance ±0.3
 
@@ -342,3 +343,99 @@ Owner-approved on 2027-01-02, after these figures: the rear rebound floor goes f
 | Full bike | Float X2 | `1.01 → 5.98` | over 0.5 |
 | Full bike | Fork beside coil | `1.85 → 2.32` | over 0.5 |
 | Full bike | Super Deluxe Coil | `1.52 → 2.76` | over 0.5 |
+
+## Stage 4 Sign-Off
+
+Figures that moved in PR-6 ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184): `F-06`, `F-08`, `T-29`, `T-30`, `#103`, `#114`), old → new, **approved by the owner on 2027-01-02**, with closing `#103` and `#114`. Old is the 2.3 branch after the [berm removal](#berm-removal-sign-off) (`4aa82ec`). 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated. No tolerance changed.
+
+### What changed
+
+| Change | Old | New | Why |
+| :--- | :--- | :--- | :--- |
+| Ground contact (`F-06`) | Tyre force always vertical | Square to the path the wheel rolls along, so a bump also pushes the wheel back | The path is that of a rigid circle, so its normal points at the axle. The push loads the fork along its slope |
+| Fork angle (`F-08`) | Fixed `63.9°` and wheelbase | The fork leans with the frame, and diving carries the axle back | One length constraint gives stroke, speed and lever, so it adds no energy |
+| `RIDER_DAMPING_RATIO` | `0.35` | `0.37` | Keeps rear rebound p95 inside `238–248 mm/s` with both changes on. GRIP2 + Float X2 gives `233.7` at `0.35`, `235.9` at `0.36` and `239.3` at `0.37` |
+| Fork lean limits | none | exact to `25°` nose-up and `45°` nose-down, then eased over `10°` | The solver failed at `64°` nose-up in the air, where the fork lies flat. The bike only gets there off the ground |
+
+### Test limits (approved)
+
+| Test | Old | New |
+| :--- | :--- | :--- |
+| Fork rebound p95 band (`reboundShaftSpeed.test.ts`) | `550–620 mm/s`, set for `#138` | `651–730 mm/s`, the measured S1 band it had before `#138`. Results: `671–704`. Owner-approved 2027-01-02 |
+| Rear rebound p95 band | `238–248 mm/s` | unchanged. Results: `239–245` |
+| Courses in the rebound check | the original five | unchanged, owner-approved 2027-01-02 |
+| Front load gain under braking (two tests) | `X·H/L` with a fixed wheelbase | the same balance over the wheelbase left after the fork dives. Same tolerances |
+| `QuarterBikeSolver` comparison (Gate 4) | all full-bike physics except contact-patch braking | `F-06` and `F-08` are switched off too, because one end alone has no pitch or push |
+| `half.mjs` (Gate 4) | vertical contact, fixed fork | both changes and `0.37`, written separately. Peaks agree within `0.03` points (limit `1.0`) |
+
+### Golden pins: peak travel, fork/shock (%), tolerance ±0.3
+
+| Course | 29er X2 | 29er coil | mullet X2 | mullet coil | 27.5" X2 | 27.5" coil |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Braking Bumps | `38.5/38.6 → 44.0/39.0` | `38.4/35.5 → 43.8/35.8` | `38.2/38.9 → 43.6/39.2` | `38.1/35.8 → 43.3/36.2` | `38.9/38.7 → 44.5/39.1` | `38.8/35.5 → 44.3/36.1` |
+| Square-Edge Hits | `39.8/53.4 → 56.7/55.7` | `39.4/51.7 → 56.5/55.8` | `39.5/53.3 → 56.4/56.3` | `39.2/51.6 → 56.2/56.6` | `40.2/53.4 → 57.2/56.3` | `39.8/51.6 → 57.1/56.5` |
+| Big Drop | `67.6/76.5 → 70.0/75.5` | `66.9/86.9 → 68.9/86.5` | `67.5/76.9 → 69.8/75.9` | `66.8/87.1 → 68.7/86.7` | `68.0/76.5 → 70.4/75.5` | `67.2/86.9 → 69.2/86.5` |
+| G-Outs | `26.2/45.7 → 27.4/45.6` | `25.6/43.3 → 26.8/43.2` | `26.1/45.4 → 27.4/45.4` | `25.6/43.0 → 26.7/42.9` | `26.2/45.5 → 27.5/45.4` | `25.7/43.1 → 26.8/43.0` |
+| Mixed Enduro | `67.2/75.8 → 69.0/74.7` | `66.2/86.5 → 67.7/86.0` | `67.0/76.1 → 68.8/75.0` | `66.1/86.7 → 67.4/86.2` | `67.5/75.8 → 69.3/74.7` | `66.5/86.5 → 68.0/86.0` |
+| Rock Garden | `31.1/58.1 → 42.2/56.1` | `30.9/57.7 → 43.6/55.6` | `30.8/58.4 → 41.7/56.8` | `30.5/58.1 → 43.1/56.5` | `32.6/57.5 → 44.6/56.1` | `32.5/57.0 → 45.5/55.6` |
+| Sloped Drop | `46.4/64.0 → 47.9/65.3` | `46.1/68.1 → 47.3/70.5` | `46.8/64.4 → 48.2/65.4` | `46.3/68.6 → 47.5/70.5` | `47.0/64.0 → 48.4/65.0` | `46.6/68.0 → 47.9/69.9` |
+| Jump Line | `39.2/71.5 → 40.3/71.2` | `37.2/83.6 → 39.7/82.8` | `39.6/70.9 → 40.8/70.7` | `37.7/82.5 → 39.8/81.7` | `39.5/71.3 → 41.1/70.9` | `38.0/83.3 → 40.2/82.3` |
+
+### Telemetry (`node scripts/telemetry-compare.mjs`, speeds in mm/s)
+
+| Course (GX2 + X2) | Fork p95/max % | Fork comp p95/p99.9 | Fork reb p95/p99.9 | Shock p95/max % | Shock comp p95/p99.9 | Shock reb p95/p99.9 | Bottom-outs F/R |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Braking Bumps | `31.4/38.4 → 36.2/44` | `935/1280 → 1253/1570` | `586/757 → 702/836` | `34/38.7 → 33.6/39` | `404/501 → 403/520` | `244/332 → 244/345` | `0/0` |
+| Square-Edge Hits | `25.8/39.8 → 25.6/56.7` | `921/1616 → 1842/3578` | `587/669 → 780/958` | `38/53.4 → 35.6/55.7` | `817/1313 → 788/1263` | `354/477 → 431/538` | `0/0` |
+| Big Drop | `30.1/67.6 → 31.4/70` | `1769/2153 → 1879/2336` | `895/947 → 906/943` | `33.9/76.5 → 33.8/75.5` | `839/2238 → 1124/2291` | `158/273 → 156/262` | `0/0` |
+| G-Outs | `26.2/26.2 → 27.4/27.4` | `92/93 → 100/101` | `71/84 → 79/89` | `44.9/45.7 → 44.9/45.6` | `77/82 → 78/83` | `49/52 → 48/50` | `0/0` |
+| Mixed Enduro | `28.4/67.2 → 30.5/69` | `823/1930 → 1222/3353` | `571/922 → 711/915` | `41.5/75.8 → 41.3/74.7` | `458/1955 → 450/2058` | `262/475 → 261/507` | `0/0` |
+| Rock Garden | `25.4/31.1 → 29.6/42.2` | `1047/1627 → 1525/2166` | `412/508 → 571/696` | `39.9/58 → 39.9/56.1` | `784/1238 → 747/1194` | `430/502 → 431/537` | `0/0` |
+| Sloped Drop | `25.3/46.4 → 26.1/47.9` | `1166/1261 → 1244/1625` | `293/313 → 290/307` | `44.6/64 → 45/65.3` | `545/1343 → 575/1288` | `92/122 → 92/115` | `0/0` |
+| Jump Line | `36.1/39.2 → 39/40.3` | `671/1055 → 717/1118` | `456/534 → 563/676` | `63/71.5 → 62.8/71.2` | `417/1154 → 407/1137` | `169/260 → 161/242` | `0/0` |
+
+| Setup | Window | Fork p95/max % | Fork reb p95 | Shock p95/max % | Shock comp p99.9 | Shock reb p95 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| GX2 + X2 | TRAIL-3 | `28.1/39.8 → 30.5/56.7` | `516 → 628` | `43.9/53.4 → 43.8/55.7` | `1279 → 1219` | `210 → 212` |
+| GX2 + X2 | ALL-5 | `28.5/67.6 → 30.7/70` | `557 → 678` | `43.5/76.5 → 43.3/75.5` | `2051 → 2136` | `240 → 241` |
+| GX2 + X2 | ALL-8 | `30.4/67.6 → 33.7/70` | `502 → 622` | `45/76.5 → 45/75.5` | `2027 → 2092` | `257 → 258` |
+| GX2 + coil | TRAIL-3 | `28.1/39.4 → 30.5/56.5` | `509 → 630` | `41.4/51.7 → 41.3/55.8` | `1310 → 1273` | `219 → 221` |
+| GX2 + coil | ALL-5 | `28.4/66.9 → 30.5/68.9` | `551 → 671` | `41.2/86.9 → 41/86.5` | `2083 → 2167` | `247 → 244` |
+| GX2 + coil | ALL-8 | `30.2/66.9 → 33.7/68.9` | `497 → 622` | `43/86.9 → 42.6/86.5` | `2037 → 2163` | `261` |
+| G2 + X2 | TRAIL-3 | `28.7/41.4 → 31.4/59.9` | `536 → 658` | `43.9/53.2 → 43.8/56.5` | `1278 → 1248` | `209 → 212` |
+| G2 + X2 | ALL-5 | `29.2/68.9 → 31.6/71.3` | `570 → 704` | `43.5/76.7 → 43.2/75.6` | `2050 → 2115` | `239` |
+| G2 + X2 | ALL-8 | `31.1/68.9 → 34.7/71.3` | `515 → 644` | `45/76.7 → 45/75.6` | `2033 → 2085` | `256 → 257` |
+| G2 + coil | TRAIL-3 | `28.8/41 → 31.4/59.7` | `533 → 657` | `41.5/51.4 → 41.3/56.7` | `1309 → 1305` | `219 → 220` |
+| G2 + coil | ALL-5 | `29.2/68.2 → 31.4/70.3` | `566 → 700` | `41.2/87 → 40.9/86.6` | `2065 → 2173` | `248 → 244` |
+| G2 + coil | ALL-8 | `30.9/68.2 → 34.5/70.3` | `508 → 643` | `43/87 → 42.6/86.6` | `2041 → 2160` | `260` |
+
+Against the ride data (`ALL-5`, GX2 + X2):
+
+| Measure | S1 | Old | New |
+| :--- | :--- | :--- | :--- |
+| Fork rebound p95 | `651–730` | `557` | `678` |
+| Shock rebound p95 | `240–248` | `240` | `241` |
+| Fork compression p99.9 | `2556–3190` | `2018` | `3384` (GRIP2 `3707`): now `6%` to `16%` over |
+| Shock compression p99.9, `TRAIL-3` | `1053–1170` | `1279` | `1219`: `4%` over |
+| Fork travel p95 | `57%` | `28.5%` | `30.7%`: **still short** |
+| Fork travel max | `86%` | `67.6%` | `70.0%` |
+
+### Tried and not adopted
+
+| Item | Result | Decision |
+| :--- | :--- | :--- |
+| Progressive tyre (`T-30`) | `TRAIL-3` shock compression p99.9 rises from about `1205` to `1347–1466 mm/s` and fork compression to as much as `3963 mm/s`, both further from S1 | Keep the linear tyre |
+| Air warming up and cooling (`T-29`) | Time constants of `0.5–5 s` move travel p95 by about `1.5` points or less. No measured time constant was found | Keep `γ = 1.3` |
+| Float X2 port-gap force (`T-29`) | Without it, Big Drop fork max goes from `70.3%` to `71.0%` and the least fork stroke afterwards from `1.3` to `7.2 mm`. Little else moves | Keep it |
+| Taller Big Drop | At `1.6 m` the fork extends to `0.8 mm` after landing, which breaks the `1 mm` check of `#138`. At `2.0 m` fork max is `77.9%` and p95 barely moves | Keep `1.35 m` (owner-approved 2027-01-02) |
+| Fore-aft recoil of frame and rider from a bump | A trial gave Square-Edge fork travel of `55.6%` against `56.1%` without it | Left out |
+
+The trials ran on prototypes before the rider damping was final, and before the berm removal, so their figures differ from the tables above.
+
+### Findings to Know
+
+- **Travel use (`#103`).** S1 never bottoms out either, so no bottom-outs on stock settings matches the ride data. Fork travel p95 is the remaining gap. Rider stiffness and damping hardly move it. Cornering load did, and it went with the berms (`38.6%` with it), so the gap waits for `T-36`. Counting only the stretches with obstacles gives `38%`.
+- **Rear compression (`#114`).** The trail courses are within `4%` of S1. The `ALL-5` figure (`2136 mm/s`) comes from flat landings, which S1 is not known to contain.
+- **Mullet and 27.5" rebound.** Shock rebound p95 is up to `255` and `253 mm/s`, over the `248` limit that is checked on the 29er only.
+- **Simplifications.** The backward push does not pitch the frame, forward speed stays constant, and the fork wheel's fore-aft inertia (`F-07`) keeps the static head angle.
+- **Solve time.** A warm 12 s run takes about `96 ms` in Node, against `89 ms` with both changes switched off.
