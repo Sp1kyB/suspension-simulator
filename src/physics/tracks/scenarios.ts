@@ -1,5 +1,5 @@
 /**
- * 5 Deterministic Trail Scenarios z_r(d) + External G-Load g_ext(t) (M2-05)
+ * 8 Deterministic Trail Scenarios z_r(d) + External G-Load g_ext(t) (M2-05)
  * Pure TypeScript module — zero DOM, React, or Three.js imports.
  * Source of Truth: implementation_plan.md §2.3 & §2.9 (Table A per-setup wheel radii)
  */
@@ -96,9 +96,102 @@ const BIG_DROP_HEIGHT_M = 1.35;
 /** Length of the cosine face between a drop's lip and its landing [m]. */
 const DROP_FACE_M = 0.1;
 
+// Sloped Drop course layout [m] [CALIBRATED ESTIMATE]. The deck steps down onto a shelf, which runs
+// into a straight landing slope that eases to flat. In all 2.0 m, the tallest Live Drop, so that
+// riding clean over the slope is no harder on the bike than a drop already covered.
+const SLOPED_DROP_LIP_M = 5.0;
+const SLOPED_DROP_HEIGHT_M = 1.0;
+const LANDING_START_M = 7.0;
+const LANDING_SLOPE = 0.25;
+const LANDING_STRAIGHT_M = 3.0;
+const LANDING_RUNOUT_M = 2.0;
+const LANDING_RUNOUT_START_M = LANDING_START_M + LANDING_STRAIGHT_M;
+const LANDING_END_M = LANDING_RUNOUT_START_M + LANDING_RUNOUT_M;
+
+/** Height of the Sloped Drop's shelf and landing slope above the run-out [m]. */
+function landingSlopeHeight_m(d_m: number): number {
+  if (d_m >= LANDING_END_M) return 0;
+  if (d_m >= LANDING_RUNOUT_START_M) {
+    return (LANDING_SLOPE * (LANDING_END_M - d_m) ** 2) / (2 * LANDING_RUNOUT_M);
+  }
+  return LANDING_SLOPE * (LANDING_RUNOUT_M / 2 + LANDING_RUNOUT_START_M - Math.max(d_m, LANDING_START_M));
+}
+
+/** Rocks of the Rock Garden: centre, height and half length [m] [CALIBRATED ESTIMATE]. */
+const ROCKS: readonly (readonly [centre_m: number, height_m: number, halfLength_m: number])[] = [
+  [4.5, 0.045, 0.16],
+  [5.05, 0.06, 0.2],
+  [5.75, 0.04, 0.12],
+  [6.35, 0.075, 0.24],
+  [7.2, 0.05, 0.15],
+  [7.65, 0.065, 0.18],
+  [8.5, 0.09, 0.28],
+  [9.35, 0.045, 0.14],
+  [9.85, 0.07, 0.2],
+  [10.7, 0.055, 0.17],
+  [11.2, 0.085, 0.26],
+  [12.15, 0.05, 0.14],
+  [12.6, 0.06, 0.18],
+  [13.45, 0.095, 0.3],
+  [14.4, 0.055, 0.16],
+  [14.95, 0.075, 0.22],
+  [15.85, 0.045, 0.13],
+  [16.3, 0.08, 0.25],
+  [17.25, 0.06, 0.17],
+  [17.8, 0.05, 0.15],
+];
+const ROCKS_START_M = 4.3;
+const ROCKS_END_M = 18.0;
+
+/** Half an ellipse per rock: steep at the foot, rounded on top. */
+function rockHeight_m(d_m: number): number {
+  let z_m = 0;
+  for (const [centre_m, height_m, halfLength_m] of ROCKS) {
+    const x = (d_m - centre_m) / halfLength_m;
+    if (x > -1 && x < 1) z_m = Math.max(z_m, height_m * Math.sqrt(1 - x * x));
+  }
+  return z_m;
+}
+
+interface Tabletop {
+  readonly start_m: number;
+  /** Length of the kicker, which curves up from flat to the slope of its lip [m]. */
+  readonly kicker_m: number;
+  readonly lipSlope: number;
+  readonly table_m: number;
+  /** Length of the landing, steepest at the edge of the table and easing to flat [m]. */
+  readonly landing_m: number;
+}
+
+// Each table is a little shorter than the flight off its lip at 7.5 m/s [CALIBRATED ESTIMATE]. That
+// flight is roughly half a rigid body's: the rider model does not pump, so the legs soak up the lift
+const TABLETOPS: readonly Tabletop[] = [
+  { start_m: 6.0, kicker_m: 3.4, lipSlope: 0.36, table_m: 1.2, landing_m: 3.8 },
+  { start_m: 20.0, kicker_m: 3.4, lipSlope: 0.4, table_m: 1.5, landing_m: 4.2 },
+  { start_m: 35.0, kicker_m: 3.4, lipSlope: 0.44, table_m: 1.8, landing_m: 4.6 },
+];
+const JUMP_LINE_END_M = 44.8;
+/** Flat behind each landing in which the suspension should recover: up to the next kicker at the first jump [m]. */
+const JUMP_RECOVERY_M = 5.6;
+
+function tabletopHeight_m(d_m: number, jump: Tabletop): number {
+  const height_m = 0.5 * jump.lipSlope * jump.kicker_m;
+  const x = d_m - jump.start_m;
+  if (x <= 0) return 0;
+  if (x < jump.kicker_m) return height_m * (x / jump.kicker_m) ** 2;
+  const past_m = x - jump.kicker_m - jump.table_m;
+  if (past_m <= 0) return height_m;
+  return past_m < jump.landing_m ? height_m * (1 - past_m / jump.landing_m) ** 2 : 0;
+}
+
+function getDropLip_m(scenarioId: TrailScenarioId): number {
+  if (scenarioId === 'mixedEnduro') return MIXED_DROP_M;
+  return scenarioId === 'slopedDrop' ? SLOPED_DROP_LIP_M : BIG_DROP_LIP_M;
+}
+
 /** Deck a course is built on [m]: flat up to the lip of its drop, if it has one, then 0. */
 function deckElevation_m(scenarioId: TrailScenarioId, d_m: number): number {
-  const lip_m = scenarioId === 'mixedEnduro' ? MIXED_DROP_M : BIG_DROP_LIP_M;
+  const lip_m = getDropLip_m(scenarioId);
   const height_m = getDeckHeight_m(scenarioId);
   if (d_m <= lip_m) return height_m;
   if (d_m >= lip_m + DROP_FACE_M) return 0;
@@ -107,7 +200,7 @@ function deckElevation_m(scenarioId: TrailScenarioId, d_m: number): number {
 
 /** Exact slope of deckElevation_m. */
 function deckSlope(scenarioId: TrailScenarioId, d_m: number): number {
-  const past_m = d_m - (scenarioId === 'mixedEnduro' ? MIXED_DROP_M : BIG_DROP_LIP_M);
+  const past_m = d_m - getDropLip_m(scenarioId);
   if (past_m <= 0 || past_m >= DROP_FACE_M) return 0;
   const k = Math.PI / DROP_FACE_M;
   return -0.5 * getDeckHeight_m(scenarioId) * k * Math.sin(k * past_m);
@@ -115,10 +208,11 @@ function deckSlope(scenarioId: TrailScenarioId, d_m: number): number {
 
 function getDeckHeight_m(scenarioId: TrailScenarioId): number {
   if (scenarioId === 'mixedEnduro') return MIXED_DROP_HEIGHT_M;
+  if (scenarioId === 'slopedDrop') return SLOPED_DROP_HEIGHT_M;
   return scenarioId === 'bigDrop' ? BIG_DROP_HEIGHT_M : 0;
 }
 
-/** Height of the bumps, rollers and edges above the deck [m]. */
+/** Height of the bumps, rollers, edges, rocks, jumps and landing slopes above the deck [m]. */
 function obstacleHeight_m(scenarioId: TrailScenarioId, d_m: number): number {
   switch (scenarioId) {
     case 'brakingBumps': {
@@ -159,6 +253,18 @@ function obstacleHeight_m(scenarioId: TrailScenarioId, d_m: number): number {
         squareEdgeBump(d_m, MIXED_ROOT_HITS[1]!) +
         squareEdgeBump(d_m, MIXED_ROOT_HITS[2]!)
       );
+    }
+
+    case 'rockGarden':
+      return rockHeight_m(d_m);
+
+    case 'slopedDrop':
+      return landingSlopeHeight_m(d_m);
+
+    case 'jumpLine': {
+      let z = 0;
+      for (const jump of TABLETOPS) z += tabletopHeight_m(d_m, jump);
+      return z;
     }
   }
 }
@@ -222,6 +328,9 @@ export function evaluateExternalG(
 
     case 'squareEdgeHits':
     case 'bigDrop':
+    case 'rockGarden':
+    case 'slopedDrop':
+    case 'jumpLine':
       return 0;
   }
 }
@@ -250,6 +359,16 @@ export function getScenarioHitWindows(
         [MIXED_CHATTER_START_M / v, MIXED_CHATTER_END_M / v],
         [MIXED_ROOTS_START_M / v, MIXED_ROOTS_END_M / v],
       ];
+    case 'rockGarden':
+      return [[ROCKS_START_M / v, ROCKS_END_M / v]];
+    case 'slopedDrop':
+      return [[SLOPED_DROP_LIP_M / v, SLOPED_DROP_LIP_M / v + 2.5]];
+    case 'jumpLine':
+      // The flat behind each landing. In the air the suspension tops out, which is not packing
+      return TABLETOPS.map(({ start_m, kicker_m, table_m, landing_m }) => {
+        const end_m = start_m + kicker_m + table_m + landing_m;
+        return [end_m / v, (end_m + JUMP_RECOVERY_M) / v] as const;
+      });
   }
 }
 
@@ -260,6 +379,9 @@ const COURSE_LENGTH_M: Readonly<Record<TrailScenarioId, number>> = {
   bigDrop: 0,
   bermsGOuts: 2 * BERMS_WAVELENGTH_M,
   mixedEnduro: MIXED_DROP_M,
+  rockGarden: ROCKS_END_M + 1,
+  slopedDrop: LANDING_END_M + 1,
+  jumpLine: JUMP_LINE_END_M + 1,
 };
 
 /** Axle paths built so far: one per wheel radius, so a list of two is quicker to search than a Map. */
@@ -269,6 +391,9 @@ const axlePaths: Record<TrailScenarioId, { readonly radius_m: number; readonly p
   bigDrop: [],
   bermsGOuts: [],
   mixedEnduro: [],
+  rockGarden: [],
+  slopedDrop: [],
+  jumpLine: [],
 };
 
 function getAxlePath(scenarioId: TrailScenarioId, radius_m: number): AxlePath {

@@ -12,6 +12,9 @@ const SCENARIOS: readonly TrailScenarioId[] = [
   'bigDrop',
   'bermsGOuts',
   'mixedEnduro',
+  'rockGarden',
+  'slopedDrop',
+  'jumpLine',
 ];
 const EDGES = [
   ['squareEdgeHits', 5.0, 0.055],

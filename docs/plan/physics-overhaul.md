@@ -70,6 +70,7 @@ Each physics PR re-runs the Stage 1 comparison script and appends a before/after
 
 | Date | Stage | Constant or contract | Old | New | Comparison result | PR |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 2027-01-02 | PR-5 | Terrain expansion (`T-09` / `#134`): `TrailScenarioId` gains `rockGarden`, `slopedDrop`, `jumpLine`; details in [PR-5 Terrain Sign-Off](#pr-5-terrain-sign-off) | 5 courses | 8 courses | Existing five byte-identical; `TRAIL-3` and `ALL-5` unchanged; `0` bottom-outs on the new three | [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181) |
 | 2027-01-02 | Stage 3 | Rider braking inertia (`F-04` / `#91`), pedalling controls (`#91`), wheel rotational inertia & longitudinal slip (`T-10` / `#125`), and `27.5"` wheelset (`T-11` / `#131`, `'27.5'` on `WheelSetupId`); details in [Stage 3 Sign-Off](#stage-3-sign-off) | See the sign-off tables | See the sign-off tables | `squareEdgeHits`, `bigDrop`, `bermsGOuts`, `mixedEnduro` bit-identical to Stage 2.5; `brakingBumps` (`GX2 + X2`): Fork `p95/max` `31.3/38.7% → 31.4/38.4%`, reb `606 → 586`; Shock `p95/max` `34.0/39.0% → 34.0/38.7%`, reb `241 → 244 mm/s`; `ALL-5` Fork reb `566 → 558`, Shock reb `241 → 243 mm/s`; `0` bottom-outs | [#176](https://github.com/Sp1kyB/suspension-simulator/pull/176) |
 | 2027-01-01 | Stage 2.5 | Ten structural, OEM and RK4 fixes (`#158`–`#167`, `F-07`, `T-12`); constants and pins in [Stage 2.5 Sign-Off](#stage-25-sign-off) | See the sign-off tables | See the sign-off tables | X2+GX2: Fork `p95/max` `38.2/66.9% → 38.5/67.6%`, reb `560 → 566`; Shock comp `p99.9`: `TRAIL-3` `1,277 → 1,279`, `ALL-5` `2,034 → 2,051`, reb `242 → 241 mm/s`; `0` bottom-outs | [#174](https://github.com/Sp1kyB/suspension-simulator/pull/174) |
 | 2027-01-01 | Stage 2 | Unified frozen contracts (`src/types/**`, `14 → 16` slab channels) + `tests/liveStreaming.test.tsx:91` 1 s payload budget | `14` channels (`29,400 B` cap), 17 unused branded types, dead `contactPatch_m` | `16` channels (`33,600 B` cap, owner-approved 2027-01-01), `turbulentCoeffsByPosition_Ns2_m2`, `ClimbSwitchMode`, `LinkageArchitectureId`, `PedallingConfig`, `PAUSE_LIVE`/`RESUME_LIVE` | Identical to Stage 1 baseline across all 4 damper pairs and 5 courses (zero behaviour change) | [#173](https://github.com/Sp1kyB/suspension-simulator/pull/173) |
@@ -213,3 +214,38 @@ New `27.5"` static sag pins: Fox 38 `20.0%`, Float X2 `29.4%`, Super Deluxe Coil
 
 - **Rider braking bar-load (`F-04`).** Standing on pedals (`y = 0`) and bracing against bars (`x = 0.50 m`, `y ≈ 0.73 m`), the rider's contact line slopes at `~55.6°`, giving a `0.20 m` effective CG lever above that line. Elastic `F_arm` on `brakingBumps` now loads the bars (`83.4 N` mean, `+7.2 N` min, `156.3 N` peak vs. `51.2 N` static) instead of unloading into tension (`46.3 N` mean, `-4.4 N` min in `v2.2.6`), while keeping all 4 damper pairs inside the locked rebound bands (`front p95: 552–571 mm/s` in `[550, 620]`, `rear p95: 242–248 mm/s` in `[240, 248]`). Note: `0.20 m` is bounded by the current `550 mm/s` rebound floor (`0.25 m` drops it to `547.8 mm/s`) and should be revisited in Stage 4–5 calibration (`PR-6`).
 - **Modulated trail braking vs. panic lock-up (`T-10`).** Wheels are airborne `~60%` of the time on washboard `brakingBumps`. Releasing caliper torque while airborne and modulating normal trail braking to `μ·F_z` (while applying full lock-up torque when brake demand `> 1.2 · μ · 0.5 · m_total · g`) produces realistic `-6%` to `-8%` slip on bumps, full `-100%` skid lock-up under panic braking (`1.5 g`), and keeps `|hλ| ≤ 1.8` / `< 2.785` across every course.
+
+## PR-5 Terrain Sign-Off
+
+Figures added in PR-5 ([#181](https://github.com/Sp1kyB/suspension-simulator/pull/181), `T-09`), for the owner's approval. The five existing courses did not move: every telemetry channel and KPI of a full-bike run (GX2 + X2) and a single-end coil run is byte-identical to `0ef3d13` at `5`, `7.5` and `15 m/s` on all three wheel setups, and no existing pin or tolerance changed. 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated.
+
+### New golden pins: peak travel, fork/shock (%), tolerance ±0.3
+
+| Course | 29er X2 | 29er coil | mullet X2 | mullet coil | 27.5" X2 | 27.5" coil |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Rock Garden | `31.1/58.1` | `30.9/57.7` | `30.8/58.4` | `30.5/58.1` | `32.6/57.5` | `32.5/57.0` |
+| Sloped Drop | `46.4/64.0` | `46.1/68.1` | `46.8/64.4` | `46.3/68.6` | `47.0/64.0` | `46.6/68.0` |
+| Jump Line | `39.2/71.5` | `37.2/83.6` | `39.6/70.9` | `37.7/82.5` | `39.5/71.3` | `38.0/83.3` |
+
+### Telemetry (`node scripts/telemetry-compare.mjs`, speeds in mm/s)
+
+| Course (GX2 + X2) | Fork p95/max % | Fork comp p95/p99.9 | Fork reb p95/p99.9 | Shock p95/max % | Shock comp p95/p99.9 | Shock reb p95/p99.9 | Bottom-outs F/R |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Rock Garden | `25.4/31.1` | `1047/1627` | `412/508` | `39.9/58` | `784/1238` | `430/502` | `0/0` |
+| Sloped Drop | `25.3/46.4` | `1166/1261` | `293/313` | `44.6/64` | `545/1343` | `92/122` | `0/0` |
+| Jump Line | `36.1/39.2` | `671/1055` | `456/534` | `63/71.5` | `417/1154` | `169/260` | `0/0` |
+
+`TRAIL-3` and `ALL-5` keep their meaning. The script also prints `ALL-8`, which adds the new courses:
+
+| Setup (ALL-5 → ALL-8) | Fork p95 % | Fork reb p95 | Shock p95 % | Shock comp p99.9 | Shock reb p95 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| GX2 + X2 | `38.5 → 36.1` | `558 → 503` | `53.6 → 53.7` | `2051 → 2026` | `243 → 259` |
+| GX2 + coil | `38.4 → 35.8` | `552 → 497` | `56 → 55.8` | `2083 → 2037` | `247 → 261` |
+| G2 + X2 | `38.6 → 36.8` | `571 → 516` | `53.6 → 53.7` | `2050 → 2032` | `242 → 258` |
+| G2 + coil | `38.6 → 36.2` | `569 → 508` | `56 → 55.8` | `2065 → 2040` | `248 → 260` |
+
+### Findings to Know
+
+- **Rebound bands are checked on the original five courses.** `reboundShaftSpeed.test.ts` used to pool whatever courses existed. With all eight, p95 rebound leaves the agreed bands at both ends (see the table: fork under `550`, shock over `248 mm/s`), because the mix of courses changed and not the damping. The test now names the five it was agreed on. Which pool to calibrate against is a decision for PR-6.
+- **Jumps are shorter than a rider would make them.** The rider model is passive, so the legs absorb much of the kicker and the bike noses down in the air. The tables are sized for that, and speed is capped at `9 m/s`.
+- **Terrain is one height profile.** Rocks span the full width of the trail, as every bump on the existing courses does.

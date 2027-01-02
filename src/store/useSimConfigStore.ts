@@ -499,10 +499,12 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
     if (state.trail.scenarioId === scenarioId) {
       return;
     }
+    const meta = TRAIL_SCENARIOS[scenarioId];
     set({
       trail: {
         ...state.trail,
         scenarioId,
+        riderSpeed_mps: clamp(state.trail.riderSpeed_mps, meta.minSpeed_mps, meta.maxSpeed_mps),
       },
     });
   },

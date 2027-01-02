@@ -155,6 +155,14 @@ It is built once per course and radius on a `1 mm` grid (`src/physics/tracks/axl
    - Fixed course in distance (layout `[CALIBRATED ESTIMATE]`; times are at the default `7.5 m/s`): High-Speed Chatter ($d \in [7.5, 26.25]\text{ m}$, `40 mm` / `0.55 m`, $1.0\text{–}3.5\text{ s}$) $\to$ `1.2 g` Berm with `180 mm` roller ($d \in [30, 43.5]\text{ m}$, $4.0\text{–}5.8\text{ s}$) $\to$ Square-Edge Root Garden ($d \in [47.25, 63.75]\text{ m}$, `55 / 80 / 105 mm` hits at $48.0, 53.25, 58.5\text{ m}$, $6.3\text{–}8.5\text{ s}$) $\to$ `1.2 m` Drop-to-Flat Recovery (lip at $d = 67.5\text{ m}$, `0.1 m` face, $9.0\text{–}12.0\text{ s}$).
    - The whole course before the lip sits on a flat deck at $z_r = 1.2\text{ m}$ (as in Big Drop), so there is no takeoff ramp or kicker. The berm load envelope follows distance; its `1.2 g` peak does not scale with speed.
    - The run is always `12.0 s`, so the lip is only reached at `5.7 m/s` or faster.
+6. **Rock Garden (Tests HSC & Rebound Recovery on Uneven Hits, `T-09`):**
+   - 20 rocks over $d \in [4.3, 18.0]\text{ m}$, each half an ellipse `40–95 mm` high and `0.24–0.60 m` long, `0.45–0.95 m` apart. $g_{\text{ext}}(t) = 0$.
+7. **Sloped Drop / Downhill Landing (Compare With Big Drop, `T-09`):**
+   - Deck at $z_r = 2.0\text{ m}$, a `1.0 m` step at $d = 5.0\text{ m}$ (`0.1 m` face, read directly) onto a shelf, a straight `25%` slope over $d \in [7, 10]\text{ m}$ and a `2 m` run-out that eases to flat. At `7.5 m/s` both wheels land on the slope. From about `10 m/s` they overshoot it. $g_{\text{ext}}(t) = 0$.
+8. **Jump Line / Tabletops (Tests LSC Support, Pop & Landing Control, `T-09`):**
+   - Three tabletops from $d = 6, 20, 35\text{ m}$. Each has a `3.4 m` kicker that curves up to a lip slope of `0.36 / 0.40 / 0.44` (`0.61 / 0.68 / 0.75 m` high), a `1.2 / 1.5 / 1.8 m` table and a `3.8 / 4.2 / 4.6 m` landing, steepest at the table and easing to flat. Both wheels clear every table at `7.5 m/s`. Rider speed is capped at `9 m/s`. $g_{\text{ext}}(t) = 0$.
+
+   Courses 6 to 8 last `8.0 s` and their layouts are `[CALIBRATED ESTIMATE]`.
 
 **Braking and chain forces (full bike, [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)):** a ground force $X_i$ (+ forward) at each contact patch adds $X_i\sigma_i$ of suspension compression, where $\sigma_i$ is the forward patch travel per metre of wheel compression, and one pitch moment $H\sum_i X_i$. $\sigma$ comes from the head angle at the fork, and from the 4-bar linkage at the rear (512-node tables in `horstLinkSolver.ts`, one for the seatstay-mounted brake and one for the chain). All constants are `[CALIBRATED ESTIMATE]`:
 
@@ -395,7 +403,7 @@ suspension-simulator/
 │   │   │   ├── horstLinkSolver.ts    # Closed-form circle-circle 4-bar solver + 512-node Hermite table
 │   │   │   └── kinematicsAdapter.ts  # Unified TransmissionPort (1:1 Bench, 63.9° Fork, 4-Bar Rear, future 4-DOF)
 │   │   ├── tracks/
-│   │   │   ├── scenarios.ts          # 5 deterministic trail z_r(d) + g_ext(t) generators
+│   │   │   ├── scenarios.ts          # 8 deterministic trail z_r(d) + g_ext(t) generators
 │   │   │   └── axlePath.ts           # Path of a rigid wheel rolling over the ground
 │   │   ├── solvers/
 │   │   │   ├── staticSagSolver.ts    # Isothermal (gamma=1.0) bracketed root finder

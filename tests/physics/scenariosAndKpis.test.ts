@@ -56,9 +56,12 @@ describe('M2-05: Trail Scenarios & Terrain Input', () => {
     'bigDrop',
     'bermsGOuts',
     'mixedEnduro',
+    'rockGarden',
+    'slopedDrop',
+    'jumpLine',
   ];
 
-  it('produces finite elevation, velocity, and external G across full duration for all 5 scenarios', () => {
+  it('produces finite elevation, velocity, and external G across full duration for all 8 scenarios', () => {
     for (const id of allScenarios) {
       const meta = TRAIL_SCENARIOS[id];
       for (let i = 0; i <= 400; i++) {

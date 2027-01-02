@@ -41,7 +41,7 @@ const ride = (setup: BikeSetupTuning, scenarioId: TrailScenarioId) =>
 
 /**
  * Peak travel [%], fork / shock, on stock dials with a 75 kg rider at 7.5 m/s.
- * Moved by Stage 2.5 and Stage 3; every old and new figure is in docs/plan/physics-overhaul.md.
+ * Moved by Stage 2.5 and Stage 3, with three courses added by T-09; every old and new figure is in docs/plan/physics-overhaul.md.
  */
 const PEAK_TRAVEL_PCT: Record<
   WheelSetupId,
@@ -54,6 +54,9 @@ const PEAK_TRAVEL_PCT: Record<
       bigDrop: [67.6, 76.5],
       bermsGOuts: [46.5, 62.1],
       mixedEnduro: [67.2, 75.8],
+      rockGarden: [31.1, 58.1],
+      slopedDrop: [46.4, 64.0],
+      jumpLine: [39.2, 71.5],
     },
     superDeluxeCoil: {
       brakingBumps: [38.4, 35.5],
@@ -61,6 +64,9 @@ const PEAK_TRAVEL_PCT: Record<
       bigDrop: [66.9, 86.9],
       bermsGOuts: [46.6, 69.3],
       mixedEnduro: [66.2, 86.5],
+      rockGarden: [30.9, 57.7],
+      slopedDrop: [46.1, 68.1],
+      jumpLine: [37.2, 83.6],
     },
   },
   mullet: {
@@ -70,6 +76,9 @@ const PEAK_TRAVEL_PCT: Record<
       bigDrop: [67.5, 76.9],
       bermsGOuts: [46.4, 61.9],
       mixedEnduro: [67.0, 76.1],
+      rockGarden: [30.8, 58.4],
+      slopedDrop: [46.8, 64.4],
+      jumpLine: [39.6, 70.9],
     },
     superDeluxeCoil: {
       brakingBumps: [38.1, 35.8],
@@ -77,6 +86,9 @@ const PEAK_TRAVEL_PCT: Record<
       bigDrop: [66.8, 87.1],
       bermsGOuts: [46.5, 69.0],
       mixedEnduro: [66.1, 86.7],
+      rockGarden: [30.5, 58.1],
+      slopedDrop: [46.3, 68.6],
+      jumpLine: [37.7, 82.5],
     },
   },
   '27.5': {
@@ -86,6 +98,9 @@ const PEAK_TRAVEL_PCT: Record<
       bigDrop: [68.0, 76.5],
       bermsGOuts: [46.6, 61.9],
       mixedEnduro: [67.5, 75.8],
+      rockGarden: [32.6, 57.5],
+      slopedDrop: [47.0, 64.0],
+      jumpLine: [39.5, 71.3],
     },
     superDeluxeCoil: {
       brakingBumps: [38.8, 35.5],
@@ -93,6 +108,9 @@ const PEAK_TRAVEL_PCT: Record<
       bigDrop: [67.2, 86.9],
       bermsGOuts: [46.7, 69.0],
       mixedEnduro: [66.5, 86.5],
+      rockGarden: [32.5, 57.0],
+      slopedDrop: [46.6, 68.0],
+      jumpLine: [38.0, 83.3],
     },
   },
 };

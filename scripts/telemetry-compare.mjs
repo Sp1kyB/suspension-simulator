@@ -3,7 +3,7 @@
  *
  * Runs the live FullBikeSolver across all 4 damper pairs (75 kg, 7.5 m/s, 29er)
  * and reports per-course, TRAIL-3 (brakingBumps + squareEdgeHits + bermsGOuts),
- * and ALL-5 pooled distributions against S1 (sghctoma/sst) and permitted S2
+ * ALL-5 and ALL-8 (ALL-5 plus the T-09 courses) pooled distributions against S1 (sghctoma/sst) and permitted S2
  * (colinpate/magnetic-suspension-telemetry, fork-only) ride-data benchmarks.
  *
  * Usage:
@@ -35,6 +35,8 @@ import { runFullBikeTrailSimulation } from ${JSON.stringify(path.join(REPO_ROOT,
 
 export function runAll() {
   const scenarios = ['brakingBumps', 'squareEdgeHits', 'bigDrop', 'bermsGOuts', 'mixedEnduro'];
+  // T-09 courses: ridden and listed, but kept out of ALL-5 so it stays comparable with older rows
+  const terrainExpansion = ['rockGarden', 'slopedDrop', 'jumpLine'];
   const trail3 = new Set(['brakingBumps', 'squareEdgeHits', 'bermsGOuts']);
   const pairs = [
     { label: 'fox38/gripX2 + floatX2', frontVariant: 'gripX2', rearId: 'floatX2' },
@@ -87,8 +89,12 @@ export function runAll() {
     const all = { fT: [], fC: [], fR: [], rT: [], rC: [], rR: [], fBo: 0, rBo: 0 };
     const t3 = { fT: [], fC: [], fR: [], rT: [], rC: [], rR: [], fBo: 0, rBo: 0 };
     const perCourse = {};
+    let all5;
 
-    for (const sc of scenarios) {
+    for (const sc of [...scenarios, ...terrainExpansion]) {
+      if (sc === terrainExpansion[0]) {
+        all5 = summarize(all.fT, all.fC, all.fR, all.rT, all.rC, all.rR, all.fBo, all.rBo);
+      }
       const res = runFullBikeTrailSimulation({ front, rear }, { scenarioId: sc, riderSpeed_mps: 7.5 });
       const fs = res.ends.front.slab;
       const rs = res.ends.rear.slab;
@@ -134,7 +140,8 @@ export function runAll() {
       label: pair.label,
       perCourse,
       trail3: summarize(t3.fT, t3.fC, t3.fR, t3.rT, t3.rC, t3.rR, t3.fBo, t3.rBo),
-      all5: summarize(all.fT, all.fC, all.fR, all.rT, all.rC, all.rR, all.fBo, all.rBo),
+      all5,
+      all8: summarize(all.fT, all.fC, all.fR, all.rT, all.rC, all.rR, all.fBo, all.rBo),
     });
   }
   return results;
@@ -176,13 +183,14 @@ try {
       );
     }
 
-    console.log('\n--- Pooled TRAIL-3 (brakingBumps + squareEdgeHits + bermsGOuts) vs ALL-5 ---');
+    console.log('\n--- Pooled TRAIL-3 (brakingBumps + squareEdgeHits + bermsGOuts) vs ALL-5 and ALL-8 ---');
     console.log('| Setup | Window | Fork p95/max (%) | Fork reb p95 | Shock p95/max (%) | Shock comp p99.9 | Shock reb p95 |');
     console.log('| :--- | :---: | :---: | :---: | :---: | :---: | :---: |');
     for (const r of results) {
       for (const [tag, m] of [
         ['TRAIL-3', r.trail3],
         ['ALL-5', r.all5],
+        ['ALL-8', r.all8],
       ]) {
         console.log(
           `| ${r.label} | ${tag} | ${m.forkTravelP95}% / ${m.forkTravelMax}% | ${m.forkRebP95} | ${m.shockTravelP95}% / ${m.shockTravelMax}% | ${m.shockCompP999} | ${m.shockRebP95} |`,

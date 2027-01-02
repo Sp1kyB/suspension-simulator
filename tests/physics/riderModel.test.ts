@@ -322,6 +322,9 @@ describe('Gate 4 #2 — Matches half.mjs Reference Model within 1.0 Point of Pea
     'bigDrop',
     'bermsGOuts',
     'mixedEnduro',
+    'rockGarden',
+    'slopedDrop',
+    'jumpLine',
   ];
 
   for (const rearPlatformId of ['floatX2', 'superDeluxeCoil'] as const) {
@@ -468,6 +471,9 @@ describe('Gate 4 #5 — Convergence vs Uniform 16 kHz Reference (< 1.0% on Peak 
     'bigDrop',
     'bermsGOuts',
     'mixedEnduro',
+    'rockGarden',
+    'slopedDrop',
+    'jumpLine',
   ];
 
   for (const scenarioId of ALL_SCENARIOS) {

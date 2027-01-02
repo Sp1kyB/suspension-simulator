@@ -7,10 +7,7 @@
  * same rear band.
  */
 import { describe, expect, it } from 'vitest';
-import {
-  TRAIL_SCENARIOS,
-  getDefaultTuningForPlatform,
-} from '../../src/physics/constants/oemSpecs';
+import { getDefaultTuningForPlatform } from '../../src/physics/constants/oemSpecs';
 import { runFullBikeTrailSimulation } from '../../src/physics/solvers';
 import type { SuspensionEnd, TrailScenarioId } from '../../src/types/contracts';
 
@@ -19,8 +16,16 @@ import type { SuspensionEnd, TrailScenarioId } from '../../src/types/contracts';
 // Rear stays locked to the measured enduro band [240, 248] mm/s.
 const REBOUND_P95_BAND_MM_S = { front: [550, 620], rear: [240, 248] } as const;
 const MIN_SPEED_MM_S = 20;
+/** The pool the bands were agreed on (#138). Courses added later (T-09) are not in it, so the check stays as it was. */
+const BAND_COURSES: readonly TrailScenarioId[] = [
+  'brakingBumps',
+  'squareEdgeHits',
+  'bigDrop',
+  'bermsGOuts',
+  'mixedEnduro',
+];
 
-/** p95 rebound shaft speed [mm/s], all five courses pooled, stock dials, 75 kg, 7.5 m/s. */
+/** p95 rebound shaft speed [mm/s], the five band courses pooled, stock dials, 75 kg, 7.5 m/s. */
 function reboundP95_mm_s(
   forkDamper: 'grip2' | 'gripX2',
   rearId: 'floatX2' | 'superDeluxeCoil',
@@ -30,7 +35,7 @@ function reboundP95_mm_s(
     rear: getDefaultTuningForPlatform(rearId, 75),
   };
   const speeds: Record<SuspensionEnd, number[]> = { front: [], rear: [] };
-  for (const scenarioId of Object.keys(TRAIL_SCENARIOS) as TrailScenarioId[]) {
+  for (const scenarioId of BAND_COURSES) {
     const { ends } = runFullBikeTrailSimulation(setup, { scenarioId, riderSpeed_mps: 7.5 });
     for (const end of ['front', 'rear'] as const) {
       for (const v_mps of ends[end].slab.shaftVel_mps) {

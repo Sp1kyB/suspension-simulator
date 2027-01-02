@@ -13,6 +13,9 @@ const SCENARIOS: TrailScenarioId[] = [
   'bigDrop',
   'bermsGOuts',
   'mixedEnduro',
+  'rockGarden',
+  'slopedDrop',
+  'jumpLine',
 ];
 
 /** Floor height at world x, read off the drawn vertices. */

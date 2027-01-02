@@ -112,6 +112,9 @@ describe('ISS-004 — bumper, not backstop, arrests default hits', () => {
         'bigDrop',
         'bermsGOuts',
         'mixedEnduro',
+        'rockGarden',
+        'slopedDrop',
+        'jumpLine',
       ];
       for (const scenarioId of scenarios) {
         const { kpis } = runTrailSimulation(tuning, { scenarioId, riderSpeed_mps: 7.5 });
