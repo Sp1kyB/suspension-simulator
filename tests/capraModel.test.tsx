@@ -228,7 +228,7 @@ describe('Capra CAD fork and shock', () => {
   async function mount(
     platformId: 'fox38' | 'floatX2' | 'superDeluxeCoil',
     capra = true,
-    wheelSetup: '29er' | 'mullet' | '27.5' = 'mullet',
+    wheelSetup: '29er' | 'mullet' = 'mullet',
   ) {
     useSimConfigStore.getState().setCapraModel(capra);
     const canvas: any = { width: 1, height: 1, style: {}, addEventListener() {}, removeEventListener() {} };
@@ -258,23 +258,13 @@ describe('Capra CAD fork and shock', () => {
         )
         .getState().scene;
     });
-    const drive = (
-      rearStroke_m: number,
-      frontStroke_m: number,
-      chassisPitch_rad = 0.1,
-      frontWheel_rad = 0,
-      rearWheel_rad = 0,
-    ) => {
+    const drive = (rearStroke_m: number, frontStroke_m: number, chassisPitch_rad = 0.1) => {
       const frame = playbackController.getFrameView();
       Object.assign(frame.bikePose, {
         rearStroke_m,
         frontStroke_m,
         chassisHeave_m: 0.2,
         chassisPitch_rad,
-      });
-      Object.assign(frame.wheelAngles, {
-        front_rad: frontWheel_rad,
-        rear_rad: rearWheel_rad,
       });
       ref.current!.applyPose(frame);
       scene.updateMatrixWorld(true);
@@ -303,8 +293,7 @@ describe('Capra CAD fork and shock', () => {
   it.each([
     ['29er', 376],
     ['mullet', 358],
-    ['27.5', 358],
-  ] as const)('fits the %s wheelset and keeps both tyres on the ground (#130, T-11)', async (setup, radius) => {
+  ] as const)('fits the %s rear wheel and keeps both tyres on the ground (#130)', async (setup, radius) => {
     const bike = await mount('floatX2', true, setup);
     bike.drive(0, 0, 0);
     const rear = bike.at('capra-bike', 'rear-contact');
@@ -315,23 +304,7 @@ describe('Capra CAD fork and shock', () => {
     await bike.unmount();
   });
 
-  it('spins Capra front and rear wheels about their axles without displacing either axle (T-10)', async () => {
-    const bike = await mount('floatX2', true, 'mullet');
-    bike.drive(0, 0, 0, 0, 0);
-    const frontHub0 = bike.at('capra-bike', 'hub');
-    const rearAxle0 = bike.at('capra-bike', 'rim-axle');
-
-    bike.drive(0, 0, 0, 1.25, 2.1);
-    const frontWheel = bike.scene.getObjectByName('capra-bike')!.getObjectByName('frontWheel')!;
-    const rearWheel = bike.scene.getObjectByName('capra-bike')!.getObjectByName('rearWheel')!;
-    expect(frontWheel.rotation.z).toBeCloseTo(-1.25, 6);
-    expect(rearWheel.rotation.z).toBeCloseTo(-2.1, 6);
-    expect(bike.at('capra-bike', 'hub').distanceTo(frontHub0)).toBeLessThan(1e-5);
-    expect(bike.at('capra-bike', 'rim-axle').distanceTo(rearAxle0)).toBeLessThan(1e-5);
-    await bike.unmount();
-  });
-
-  it.each(['29er', 'mullet', '27.5'] as const)(
+  it.each(['29er', 'mullet'] as const)(
     'keeps the rider\'s feet on the Capra pedals, %s (#124)',
     async (setup) => {
       const bike = await mount('floatX2', true, setup);

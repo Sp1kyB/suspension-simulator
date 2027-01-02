@@ -89,11 +89,6 @@ export interface TravelMarks {
   readonly current_m: number;
 }
 
-export interface WheelAngles {
-  readonly front_rad: number;
-  readonly rear_rad: number;
-}
-
 export interface PlaybackFrameView {
   readonly mode: SimulationMode;
   readonly playheadTime_s: number;
@@ -103,7 +98,6 @@ export interface PlaybackFrameView {
   readonly bikePose: Readonly<BikePoseSnapshot>;
   readonly liveTraceCount: number;
   readonly travelMarks: TravelMarks;
-  readonly wheelAngles: WheelAngles;
 }
 
 export type FrameListener = (frame: PlaybackFrameView) => void;
@@ -419,15 +413,11 @@ export class PlaybackController {
   private readonly markedSamples = { front: 0, rear: 0 };
   private liveMarkKey = '';
   private liveMarkTime_s = -Infinity;
-  private readonly wheelAngles = { front_rad: 0, rear_rad: 0 };
-  private frontWheelTheta_rad: Float32Array | null = null;
-  private rearWheelTheta_rad: Float32Array | null = null;
 
   private readonly lutScratch = createHorstLinkLutSample();
   private readonly rearPivots: Readonly<Record<WheelSetupId, MutableHorstLinkPivots>> = {
     '29er': createHorstLinkPivots('29er'),
     mullet: createHorstLinkPivots('mullet'),
-    '27.5': createHorstLinkPivots('27.5'),
   };
 
   private readonly frameView: {
@@ -439,7 +429,6 @@ export class PlaybackController {
     bikePose: Readonly<BikePoseSnapshot>;
     liveTraceCount: number;
     travelMarks: TravelMarks;
-    wheelAngles: WheelAngles;
   } = {
     mode: 'trailRun',
     playheadTime_s: 0,
@@ -449,7 +438,6 @@ export class PlaybackController {
     bikePose: this.bikePose,
     liveTraceCount: 0,
     travelMarks: this.travelMarks,
-    wheelAngles: this.wheelAngles,
   };
 
   private readonly frameListeners = new Set<FrameListener>();
@@ -604,29 +592,6 @@ export class PlaybackController {
     this.showRun(this.lastTrailRun);
   }
 
-  private buildWheelAngleTable(slab: TelemetrySlab): Float32Array {
-    const n = slab.sampleCount;
-    const out = new Float32Array(n);
-    for (let i = 1; i < n; i++) {
-      const dt = Math.max(0, slab.time_s[i]! - slab.time_s[i - 1]!);
-      out[i] = out[i - 1]! + 0.5 * (slab.wheelOmega_radps[i - 1]! + slab.wheelOmega_radps[i]!) * dt;
-    }
-    return out;
-  }
-
-  private sampleWheelAngleAtTime(slab: TelemetrySlab, table: Float32Array | null, time_s: number): number {
-    if (!table || table.length === 0 || slab.sampleCount === 0) return 0;
-    if (table.length === 1) return table[0] ?? 0;
-    const t0 = slab.time_s[0] ?? 0;
-    const maxIdx = Math.min(table.length, slab.sampleCount) - 1;
-    const tEnd = slab.time_s[maxIdx] ?? slab.duration_s;
-    const clampedT = time_s <= t0 ? t0 : time_s >= tEnd ? tEnd : time_s;
-    const fIdx = (clampedT - t0) * slab.sampleRate_Hz;
-    const i0 = Math.max(0, Math.min(maxIdx - 1, Math.floor(fIdx)));
-    const alpha = Math.max(0, Math.min(1, fIdx - i0));
-    return table[i0]! * (1 - alpha) + table[i0 + 1]! * alpha;
-  }
-
   private showRun(run: CompletedRun): void {
     const { front, rear } = run.ends;
     const single = front ?? rear;
@@ -638,15 +603,10 @@ export class PlaybackController {
       this.bikeEnds = { front: { ...front }, rear: { ...rear } };
       this.activeChassis = run.bike.chassis;
       this.activeTrailContext = run.bike.context;
-      this.frontWheelTheta_rad = this.buildWheelAngleTable(front.slab);
-      this.rearWheelTheta_rad = this.buildWheelAngleTable(rear.slab);
       this.updateRiderLever(front.tuning);
       this.showSelectedEnd();
     } else {
       this.leaveBike();
-      const isFront = SUSPENSION_MODELS[single.tuning.platformId].end === 'front';
-      this.frontWheelTheta_rad = isFront ? this.buildWheelAngleTable(single.slab) : null;
-      this.rearWheelTheta_rad = isFront ? null : this.buildWheelAngleTable(single.slab);
       this.activeSlab = single.slab;
       this.activeStaticSag = single.staticSag;
       this.activeTuning = single.tuning;
@@ -732,11 +692,6 @@ export class PlaybackController {
       `bike|${payload.setup.rear.platformId}`,
       payload.ends.front.packet.timestamp_s,
     );
-    const dtLive_s = Number.isFinite(since_s)
-      ? Math.max(0, payload.ends.front.packet.timestamp_s - since_s)
-      : 0;
-    this.wheelAngles.front_rad += payload.ends.front.packet.latest.wheelOmega_radps * dtLive_s;
-    this.wheelAngles.rear_rad += payload.ends.rear.packet.latest.wheelOmega_radps * dtLive_s;
     for (const end of ENDS) {
       this.markLiveTravel(end, payload.ends[end].packet, since_s);
       copyCursor(payload.ends[end].packet.latest, this.bikeSamples[end]);
@@ -760,14 +715,6 @@ export class PlaybackController {
     this.updatePassiveEndSagIfNeeded(payload.tuning);
     const { platformId } = payload.tuning;
     const since_s = this.continueLiveRun(platformId, payload.packet.timestamp_s);
-    const dtLive_s = Number.isFinite(since_s)
-      ? Math.max(0, payload.packet.timestamp_s - since_s)
-      : 0;
-    if (SUSPENSION_MODELS[platformId].end === 'front') {
-      this.wheelAngles.front_rad += payload.packet.latest.wheelOmega_radps * dtLive_s;
-    } else {
-      this.wheelAngles.rear_rad += payload.packet.latest.wheelOmega_radps * dtLive_s;
-    }
     this.markLiveTravel(SUSPENSION_MODELS[platformId].end, payload.packet, since_s);
     copyCursor(payload.packet.latest, this.currentSample);
     this.showLiveEnd(payload, payload.tuning);
@@ -970,8 +917,6 @@ export class PlaybackController {
     this.markedSamples.front = 0;
     this.markedSamples.rear = 0;
     this.liveMarkTime_s = -Infinity;
-    this.wheelAngles.front_rad = 0;
-    this.wheelAngles.rear_rad = 0;
   }
 
   private raiseTravelMark(end: SuspensionEnd, stroke_m: number): void {
@@ -1038,30 +983,10 @@ export class PlaybackController {
         sampleSlabAtTime(this.bikeEnds.front.slab, this.playheadTime_s, this.bikeSamples.front);
         sampleSlabAtTime(this.bikeEnds.rear.slab, this.playheadTime_s, this.bikeSamples.rear);
         sampleChassisAtTime(this.activeChassis, this.playheadTime_s, this.chassisSample);
-        this.wheelAngles.front_rad = this.sampleWheelAngleAtTime(
-          this.bikeEnds.front.slab,
-          this.frontWheelTheta_rad,
-          this.playheadTime_s,
-        );
-        this.wheelAngles.rear_rad = this.sampleWheelAngleAtTime(
-          this.bikeEnds.rear.slab,
-          this.rearWheelTheta_rad,
-          this.playheadTime_s,
-        );
       }
       copyCursor(this.bikeSamples[this.selectedEnd], this.currentSample);
     } else if (this.activeSlab && this.mode === 'trailRun') {
       sampleSlabAtTime(this.activeSlab, this.playheadTime_s, this.currentSample);
-      this.wheelAngles.front_rad = this.sampleWheelAngleAtTime(
-        this.activeSlab,
-        this.frontWheelTheta_rad,
-        this.playheadTime_s,
-      );
-      this.wheelAngles.rear_rad = this.sampleWheelAngleAtTime(
-        this.activeSlab,
-        this.rearWheelTheta_rad,
-        this.playheadTime_s,
-      );
     }
     const pinned = this.getPinnedBaseline();
     if (pinned) {

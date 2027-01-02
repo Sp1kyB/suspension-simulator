@@ -9,8 +9,7 @@
 import React from 'react';
 import { getDamperSpec } from '../physics/constants/oemSpecs';
 import { useSimConfigStore } from '../store/useSimConfigStore';
-import { hasClimbSwitch } from '../physics/components/damper';
-import type { ClickDialSpec, ClimbSwitchMode, HboPosition } from '../types/contracts';
+import type { ClickDialSpec, HboPosition } from '../types/contracts';
 
 function formatDetentText(dial: ClickDialSpec, clicksOut: number): string {
   if (dial.detentLabels) {
@@ -28,7 +27,6 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
 
   const { model, damper } = getDamperSpec(tuning.platformId, tuning.damperVariantId);
   const isFront = model.end === 'front';
-  const climbSwitch: ClimbSwitchMode = tuning.climbSwitch ?? 'open';
   const sagOutOfTarget =
     !isFront &&
     tuning.rigMode !== 'directBench' &&
@@ -269,30 +267,6 @@ export const TuningSidebar = React.memo(function TuningSidebar() {
         </div>
         {renderDial(damper.lsc, tuning.lscClicksOut, (v) => updateTuning({ lscClicksOut: v }))}
         {renderDial(damper.hsc, tuning.hscClicksOut, (v) => updateTuning({ hscClicksOut: v }))}
-        {hasClimbSwitch(damper) && (
-          <div className="control-row">
-            <div className="control-row__head">
-              <span className="control-row__label">Climb Switch</span>
-              <span className="control-row__value">
-                {climbSwitch === 'threshold' ? 'Threshold' : 'Open'}
-              </span>
-            </div>
-            <div className="chip-grid chip-grid--2" role="group" aria-label="Climb Switch">
-              {(['open', 'threshold'] as const).map((mode: ClimbSwitchMode) => (
-                <button
-                  key={mode}
-                  type="button"
-                  className={`chip-btn ${climbSwitch === mode ? 'chip-btn--active' : ''}`}
-                  aria-pressed={climbSwitch === mode}
-                  onClick={() => updateTuning({ climbSwitch: mode })}
-                >
-                  {mode === 'threshold' ? 'Threshold' : 'Open'}
-                </button>
-              ))}
-            </div>
-            <span className="control-row__hint">Threshold adds a firm platform for climbing</span>
-          </div>
-        )}
       </div>
 
       {/* Rebound Damping */}

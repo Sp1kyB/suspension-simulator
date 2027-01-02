@@ -88,8 +88,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         // [CALIBRATED ESTIMATE] split LSR/HSR rebound envelopes (#138, owner Option A):
         // restores low-speed control and eliminates bigDrop post-landing top-out while keeping
         // stock p95 rebound speed inside [550, 620] mm/s front / [240, 248] mm/s rear.
-        // Base LSR was 704 until the bushing drag fell (#160): re-trimmed to keep the fork off top-out.
-        lsrEnvelope: { open_Ns_m: 384, base_Ns_m: 735, closed_Ns_m: 1280, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
+        lsrEnvelope: { open_Ns_m: 384, base_Ns_m: 704, closed_Ns_m: 1280, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
         // [CALIBRATED ESTIMATE] knee range keeps the stock (5 clicks out) knee at 0.3125 m/s
         hsrEnvelope: { open_Ns_m: 168, base_Ns_m: 280, closed_Ns_m: 490, kneeOpen_mps: 0.21875, kneeClosed_mps: 0.46875 },
         kneeBlend_mps: 0.035,
@@ -163,10 +162,10 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       floatX2TwinTube: {
         variantId: 'floatX2TwinTube',
         displayName: 'Float X2 Twin-Tube RVS',
-        // 18 is the top of the 16-18 click range the v2.2.6 audit read in the RideFox manuals (#164, DEC-06)
-        lsc: { minClicksOut: 0, maxClicksOut: 18, defaultClicksOut: 12, label: 'LSC' },
+        // LSC and LSR ranges of 16 clicks are reported by reviews; Fox states no total (#87)
+        lsc: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 12, label: 'LSC' },
         hsc: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 5, label: 'HSC' },
-        lsr: { minClicksOut: 0, maxClicksOut: 18, defaultClicksOut: 9, label: 'LSR' },
+        lsr: { minClicksOut: 0, maxClicksOut: 16, defaultClicksOut: 9, label: 'LSR' },
         hsr: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 4, label: 'HSR' },
         hbo: null,
         // [CALIBRATED ESTIMATE] closed LSC = 10000 (critical damping) so closing it reduces berm dive
@@ -175,8 +174,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         // [CALIBRATED ESTIMATE] split LSR/HSR rebound with lower knee (#138):
         // keeps rear p95 in [240, 248] mm/s while eliminating bigDrop post-landing top-out.
         lsrEnvelope: { open_Ns_m: 3800, base_Ns_m: 6800, closed_Ns_m: 12_500, kneeOpen_mps: 0.075, kneeClosed_mps: 0.165 },
-        // [CALIBRATED ESTIMATE] open = 700 gives a smooth sweep, exponent p = 1.65 (#163, DEC-05)
-        hsrEnvelope: { open_Ns_m: 700, base_Ns_m: 1050, closed_Ns_m: 1800, kneeOpen_mps: 0.075, kneeClosed_mps: 0.165 },
+        hsrEnvelope: { open_Ns_m: 1030, base_Ns_m: 1050, closed_Ns_m: 1800, kneeOpen_mps: 0.075, kneeClosed_mps: 0.165 },
         kneeBlend_mps: 0.015,
         crossTalkKappa: 0.03, // [CALIBRATED ESTIMATE] Twin-Tube architecture
         verification: 'CALIBRATED_ESTIMATE',
@@ -216,7 +214,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
       defaultPreloadTurns: 2.0, // [VERIFIED OEM]
       pitch_mmPerTurn: 1.0, // [VERIFIED OEM]
       reservoirGasPressure_psi: 200, // [VERIFIED OEM] RockShox service manual
-      damperShaftDiameter_mm: 12.7, // 1/2 inch per the v2.2.6 audit's reading of the RockShox service manual; ~175 N gas force (#162, DEC-14)
+      damperShaftDiameter_mm: 10.0, // [CALIBRATED ESTIMATE] not published; gives ~108 N gas force (#94)
       verification: 'VERIFIED_OEM',
     },
     dampers: {
@@ -245,17 +243,13 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
           onsetFraction: 0.80,
           activeLength_m: 0.013,
           coeffsByPosition_Ns_m: [1000, 12000, 40000, 100000, 250000], // [CALIBRATED ESTIMATE] #104: meaningful Pos 1->5 separation on full bike & prevents 75 kg single-end Big Drop bottom-out
-          // [CALIBRATED ESTIMATE] #159, DEC-15: Pos 1 equals the linear law at 0.5 m/s. The rest is steeper,
-          // because a full-bike landing crosses the zone at 0.05-0.5 m/s, where v*|v| is weak (#104)
-          turbulentCoeffsByPosition_Ns2_m2: [2000, 80_000, 400_000, 1_200_000, 3_500_000],
           verification: 'CALIBRATED_ESTIMATE',
         },
         lscEnvelope: { open_Ns_m: 2200, base_Ns_m: 3400, closed_Ns_m: 5400, kneeOpen_mps: 0.09, kneeClosed_mps: 0.18 },
         hscEnvelope: { open_Ns_m: 800, base_Ns_m: 1250, closed_Ns_m: 2200, kneeOpen_mps: 0.09, kneeClosed_mps: 0.18 },
         // [CALIBRATED ESTIMATE] split LSR/HSR rebound with lower knee (#138):
         // keeps rear p95 in [240, 248] mm/s while eliminating bigDrop post-landing top-out.
-        // Base LSR was 7000 until the gas force rose (#162): re-trimmed to stay in that band.
-        lsrEnvelope: { open_Ns_m: 3600, base_Ns_m: 7050, closed_Ns_m: 13_000, kneeOpen_mps: 0.075, kneeClosed_mps: 0.135 },
+        lsrEnvelope: { open_Ns_m: 3600, base_Ns_m: 7000, closed_Ns_m: 13_000, kneeOpen_mps: 0.075, kneeClosed_mps: 0.135 },
         hsrEnvelope: { fixed_Ns_m: 1650, knee_mps: 0.105 },
         kneeBlend_mps: 0.015,
         crossTalkKappa: 0.03,

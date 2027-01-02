@@ -68,12 +68,6 @@ const BRAKING_END_M = BRAKING_START_M + BRAKING_BUMP_COUNT * BRAKING_WAVELENGTH_
 const BRAKING_HEIGHT_M = 0.042;
 
 const BERMS_WAVELENGTH_M = 8.0;
-/** The two corners of the berm course [m]: 1.4 s each at 7.5 m/s, at any speed (#161) [CALIBRATED ESTIMATE] */
-const BERMS_CORNERS_M = [
-  [9.0, 19.5],
-  [33.0, 43.5],
-] as const;
-const BERMS_CORNER_G = 1.35;
 
 // Mixed Enduro course layout [m], equal to the §2.3 segment times at 7.5 m/s [CALIBRATED ESTIMATE]
 const MIXED_CHATTER_START_M = 7.5; // 1.0 s
@@ -187,8 +181,7 @@ export function evaluateBrakingDecel_g(scenarioId: TrailScenarioId, d_m: number)
 }
 
 /**
- * Evaluate external vertical G-load channel g_ext(t) [dimensionless g]. It acts on the whole bike, so
- * both ends take it at the same instant, with no wheelbase delay (#161, DEC-09).
+ * Evaluate external vertical G-load channel g_ext(t) [dimensionless g].
  * Its braking part serves the single-end model only, which has no pitch or frame geometry.
  */
 export function evaluateExternalG(
@@ -205,14 +198,15 @@ export function evaluateExternalG(
     }
 
     case 'bermsGOuts': {
-      // Twin +1.35 g sustained cornering pulses, half-sine over each corner
-      const d_m = riderSpeed_mps * t_s;
-      for (const [start_m, end_m] of BERMS_CORNERS_M) {
-        if (d_m > start_m && d_m < end_m) {
-          return BERMS_CORNER_G * Math.sin((Math.PI * (d_m - start_m)) / (end_m - start_m));
-        }
+      // Twin +1.35 g sustained cornering pulses (duration 1.4 s each, half-sine bell envelope)
+      let g = 0;
+      if (t_s > 1.2 && t_s < 2.6) {
+        g += 1.35 * Math.sin((Math.PI * (t_s - 1.2)) / 1.4);
       }
-      return 0;
+      if (t_s > 4.4 && t_s < 5.8) {
+        g += 1.35 * Math.sin((Math.PI * (t_s - 4.4)) / 1.4);
+      }
+      return g;
     }
 
     case 'mixedEnduro': {
@@ -244,7 +238,10 @@ export function getScenarioHitWindows(
       return [[tDrop, tDrop + 2.5]];
     }
     case 'bermsGOuts':
-      return BERMS_CORNERS_M.map(([start_m, end_m]) => [start_m / v, end_m / v] as const);
+      return [
+        [1.2, 2.6],
+        [4.4, 5.8],
+      ];
     case 'mixedEnduro':
       return [
         [MIXED_CHATTER_START_M / v, MIXED_CHATTER_END_M / v],

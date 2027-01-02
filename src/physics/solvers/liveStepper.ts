@@ -250,9 +250,7 @@ export class LiveSimulationStepper {
 
     const rawStroke = s0 + amp * Math.sin(this.dynoPhase_rad);
     const stroke_m = clamp(rawStroke, 0.001 * maxStroke, 0.995 * maxStroke);
-    // A shaker held at the end of its range is not moving (#167)
-    const shaftVel_mps =
-      stroke_m === rawStroke ? omega * amp * Math.cos(this.dynoPhase_rad) : 0;
+    const shaftVel_mps = omega * amp * Math.cos(this.dynoPhase_rad);
 
     this.dynoShaftPort.evaluateInto(stroke_m, shaftVel_mps, 0, this.forceScratch);
 

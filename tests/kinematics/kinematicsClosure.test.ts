@@ -31,7 +31,7 @@ const CLOSURE_TOLERANCE_MM = 1e-6;
 
 describe('Gate 3b — Closed-Form 4-Bar Horst-Link Kinematics & 512-Node Hermite LUT (M2-02)', () => {
   it('pre-tabulates 512-node Cubic-Hermite LUTs for every configured WheelSetupId profile', () => {
-    expect(WHEEL_SETUPS).toEqual(['29er', 'mullet', '27.5']);
+    expect(WHEEL_SETUPS).toEqual(['29er', 'mullet']);
     for (const setup of WHEEL_SETUPS) {
       const lut = getHorstLinkLut(setup);
       expect(lut).toBe(HORST_LINK_LUTS[setup]);
@@ -243,15 +243,15 @@ describe('Kinematics Adapters — 1:1 Bench, 63.9° Fork Virtual-Work & 4-Bar Re
       10,
     );
 
-    // Cantilever on two bushings: N_bush = F_across * (1 + 2a/b), a = 0.24 at every stroke (#160), b = 0.14 (#96)
+    // Cantilever on two bushings: N_bush = F_across * (1 + 2a/b), a = 0.36 - s, b = 0.14 (#96)
     expect(fork.computeBushingNormalLoad(1500, 0.05)).toBeCloseTo(
-      1500 * expectedCos * (1 + (2 * 0.24) / 0.14),
+      1500 * expectedCos * (1 + (2 * 0.31) / 0.14),
       9,
     );
     expect(fork.computeBushingNormalLoad(0, 0.05)).toBe(0);
   });
 
-  it('fork bushing drag at rest is 30-40 N, constant with stroke and includes the brake force (#96, #160)', () => {
+  it('fork bushing drag at rest is 40-50 N, falls with stroke and includes the brake force (#96)', () => {
     const fork = createForkKinematicsAdapter('29er');
     const { endStops } = SUSPENSION_MODELS.fox38;
     const tuning = getDefaultTuningForPlatform('fox38', 75, 'gripX2');
@@ -259,18 +259,19 @@ describe('Kinematics Adapters — 1:1 Bench, 63.9° Fork Virtual-Work & 4-Bar Re
     const wheelLoad_N = computeSprungMass_kg('front', 75, '29er') * GRAVITY_MPS2 + 3.85 * GRAVITY_MPS2;
     const atRest_N =
       endStops.bushingMu * fork.computeBushingNormalLoad(wheelLoad_N, sag.staticSag_m);
-    expect(atRest_N).toBeGreaterThan(30);
-    expect(atRest_N).toBeLessThan(40);
+    expect(atRest_N).toBeGreaterThan(40);
+    expect(atRest_N).toBeLessThan(50);
 
-    // The bushings ride in the lowers of a right-side-up fork, a fixed distance above the axle
-    const atTopOut_N = fork.computeBushingNormalLoad(1000, 0);
+    let previous = Infinity;
     for (let s_m = 0; s_m <= 0.17; s_m += 0.01) {
-      expect(fork.computeBushingNormalLoad(1000, s_m)).toBe(atTopOut_N);
+      const load_N = fork.computeBushingNormalLoad(1000, s_m);
+      expect(load_N).toBeLessThan(previous);
+      previous = load_N;
     }
 
     // Braking at the patch: load across the fork plus the couple X * R_w about the lower bushing
     const across_N = 400 * fork.cosHta - 250 * fork.sinHta;
-    const upper_N = (across_N * 0.24 - 250 * 0.372) / 0.14;
+    const upper_N = (across_N * 0.31 - 250 * 0.372) / 0.14;
     expect(fork.computeBushingNormalLoad(400, 0.05, -250)).toBeCloseTo(
       Math.abs(upper_N) + Math.abs(across_N + upper_N),
       9,

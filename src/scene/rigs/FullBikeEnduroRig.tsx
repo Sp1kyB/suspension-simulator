@@ -435,7 +435,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
               (capra ? capraStance.pitch_rad : 0) + bikePose.chassisPitch_rad;
           }
 
-          capra?.applyPose(bikePose, frame.travelMarks, frame.wheelAngles);
+          capra?.applyPose(bikePose, frame.travelMarks);
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;
@@ -453,8 +453,6 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
               layout.frontAxle0Y + frontStroke * layout.sinHta,
               0,
             );
-            // +X is forward, +Y is up -> forward wheel rotation is clockwise about Z (-wheelAngles.front_rad)
-            frontWheelGroupRef.current.rotation.z = -(frame.wheelAngles?.front_rad ?? 0);
           }
 
           // 3. Exact 4-bar Horst-link rear pivots
@@ -509,7 +507,6 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
 
           if (rearWheelGroupRef.current) {
             rearWheelGroupRef.current.position.set(axleX, axleY, 0);
-            rearWheelGroupRef.current.rotation.z = -(frame.wheelAngles?.rear_rad ?? 0);
           }
           if (horstChainRef.current) {
             horstChainRef.current.matrixAutoUpdate = false;
@@ -698,16 +695,12 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
               />
             </group>
 
-            {/* Front Wheel (switches visibly between 29" 372 mm and 27.5" 353 mm) */}
+            {/* Front Wheel (29" — 372 mm radius) */}
             <group
               ref={frontWheelGroupRef}
               position={[layout.frontAxle0X, layout.frontAxle0Y, 0]}
             >
-              <HorstSlot
-                enabled={horstModel}
-                part="frontWheel"
-                scale={layout.frontWheelRadius_m / HORST_DIM.tyreRadius_m}
-              >
+              <HorstSlot enabled={horstModel} part="frontWheel">
                 <ProceduralWheel
                   outerRadius_m={layout.frontWheelRadius_m}
                   tyreMat={materials.tyre}
@@ -715,7 +708,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
                   spokeMat={materials.spoke}
                   hubMat={materials.anodizedBlack}
                   rotorMat={materials.rotor}
-                  name={wheelSetup === '27.5' ? 'front-wheel-27-5' : 'front-wheel-29'}
+                  name="front-wheel-29"
                 />
               </HorstSlot>
             </group>
@@ -778,10 +771,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
               ]}
               name="seatstay-link"
             >
-              <HorstSlot
-                enabled={horstModel}
-                part={wheelSetup === '29er' ? 'seatstay29er' : 'seatstayMullet'}
-              >
+              <HorstSlot enabled={horstModel} part={wheelSetup === 'mullet' ? 'seatstayMullet' : 'seatstay29er'}>
                 <FrameTube
                   start={[0, 0, -STAY_HALF_WIDTH_M]}
                   end={[layout.lSs_m, 0, -ROCKER_HALF_WIDTH_M]}
@@ -894,7 +884,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
                   spokeMat={materials.spoke}
                   hubMat={materials.anodizedBlack}
                   rotorMat={materials.rotor}
-                  name={wheelSetup === '29er' ? 'rear-wheel-29' : 'rear-wheel-27-5'}
+                  name={wheelSetup === 'mullet' ? 'rear-wheel-27-5' : 'rear-wheel-29'}
                 />
               </HorstSlot>
               <HorstSlot

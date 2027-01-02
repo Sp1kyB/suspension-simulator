@@ -20,9 +20,8 @@ const WHEEL_SETUPS: readonly {
   readonly label: string;
   readonly title: string;
 }[] = [
-  { id: '29er', label: '29er', title: 'Full 29er (29" F / 29" R)' },
-  { id: 'mullet', label: 'Mullet', title: 'MX Mullet (29" F / 27.5" R)' },
-  { id: '27.5', label: '27.5"', title: 'Full 27.5" (27.5" F / 27.5" R)' },
+  { id: '29er', label: '29er', title: 'Full 29er (29" F / 29" R — Enduro S4 / Megatower V2)' },
+  { id: 'mullet', label: 'Mullet', title: 'MX Mullet (29" F / 27.5" R — Nomad V6 High)' },
 ];
 
 export const TopControlBar = React.memo(function TopControlBar() {

@@ -47,8 +47,8 @@ export const ATMOSPHERIC_PRESSURE_PA = GLOBAL_CHASSIS_SPEC.atmosphericPressure_P
 /** Maximum shock/fork shaft speed clamp for RK4 numerical safety (§2.8) */
 export const MAX_SHAFT_SPEED_MPS = 25.0;
 
-/** Stroke fraction beyond which the gas law is held constant (§2.5A, #165): past every end stop [CALIBRATED ESTIMATE] */
-export const AIR_STROKE_CLAMP_FRACTION = 1.05;
+/** Gas-law stroke clamp fraction to avoid zero-volume singularity (§2.5A) */
+export const AIR_STROKE_CLAMP_FRACTION = 0.992;
 
 /** Softplus tyre contact transition width [m] = 0.25 mm (§2.4) */
 export const TYRE_CONTACT_EPS_M = 2.5e-4;
@@ -106,45 +106,15 @@ export const BRAKE_FRONT_SHARE = 0.65;
 /** Most a tyre can push along loose ground, as a fraction of its vertical load [-] [CALIBRATED ESTIMATE] */
 export const TYRE_GRIP_COEFFICIENT = 0.7;
 
-/** Chainring and rear cog teeth used for anti-squat geometry (#91) [CALIBRATED ESTIMATE] */
+/** Chainring and rear cog teeth used for anti-squat [CALIBRATED ESTIMATE] */
 export const CHAINRING_TEETH = 32;
 export const REAR_COG_TEETH = 21;
-
-/** Standard 12-speed MTB cassette cogs [teeth] with 10T standard top cog; used to match pedalling cadence to trail speed (#91) [CALIBRATED ESTIMATE] */
-export const CASSETTE_COG_TEETH: readonly number[] = [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 52];
-
-/** Standard trail/descent top cog teeth (owner-specified 10T) [CALIBRATED ESTIMATE] */
-export const PEDAL_DRIVE_COG_TEETH = 10;
-
-/** Smooth C^1 freehub engagement band below geared target wheel speed; strictly zero drive above 1.0x target [rad/s] [CALIBRATED ESTIMATE] */
-export const FREEHUB_ENGAGE_BAND_RADPS = 1.0;
-
-/** Default rolling speed as a fraction of geared target speed when pedalling is invoked standalone without a trail scenario [-] [CALIBRATED ESTIMATE] */
-export const STANDALONE_PEDAL_SPEED_RATIO = 0.80;
-
-/** Ratio of brake demand to static grip (mu * 0.5 * m_total * g) above which caliper modulation saturates into full skid lock-up [-] (T-10) [CALIBRATED ESTIMATE] */
-export const BRAKE_LOCKUP_DEMAND_FACTOR = 1.2;
 
 /** Bicycle chain pitch, 1/2 inch [mm] */
 export const CHAIN_PITCH_MM = 12.7;
 
-/** Rotational inertia of one 29" trail/enduro wheel + tyre + rotor/cassette about its axle [kg*m^2] (T-10 / #125) [CALIBRATED ESTIMATE] */
-export const WHEEL_INERTIA_29_KGM2 = 0.145;
-
-/** Rotational inertia of one 27.5" trail/enduro wheel + tyre + rotor/cassette about its axle [kg*m^2] (T-10 / T-11) [CALIBRATED ESTIMATE] */
-export const WHEEL_INERTIA_275_KGM2 = 0.125;
-
-/** Normalised longitudinal tyre slip stiffness C_kappa / F_z (initial traction slope per unit load) [1] (T-10 / #125) [CALIBRATED ESTIMATE] */
-export const TYRE_LONGITUDINAL_STIFFNESS_FACTOR = 12.0;
-
-/** Low-speed regularisation floor for longitudinal slip denominator max(|v|, |omega*R|, v_reg) [m/s] (T-10 / #125) [CALIBRATED ESTIMATE] */
-export const WHEEL_SLIP_REG_SPEED_MPS = 0.5;
-
-/** Effective lever height of the rider's sprung CG above the sloping pedal-to-bar bracing line for horizontal braking inertia (F-04 / #91) [m] [CALIBRATED ESTIMATE] */
-export const RIDER_TORSO_CG_HEIGHT_ABOVE_CONTACTS_M = 0.20;
-
 // ============================================================================
-// Wheel-Setup Chassis Profiles — Table A (§2.9, ADR-P7, T-11 / #131)
+// Dual Wheel-Setup Chassis Profiles — Table A (§2.9, ADR-P7)
 // ============================================================================
 
 export interface WheelSetupChassisProfile {
@@ -159,8 +129,6 @@ export interface WheelSetupChassisProfile {
   readonly bbHeight_m: number;
   readonly frontWheelRadius_m: number;
   readonly rearWheelRadius_m: number;
-  readonly wheelInertiaFront_kgm2: number;
-  readonly wheelInertiaRear_kgm2: number;
   readonly bikeMass_kg: number;
   readonly unsprungMassFront_kg: number;
   readonly unsprungMassRear_kg: number;
@@ -186,8 +154,6 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     bbHeight_m: 0.344, // 0.372 - 0.028 = 0.344 m
     frontWheelRadius_m: 0.372, // [VERIFIED] 29" trail/enduro tyre outer radius
     rearWheelRadius_m: 0.372, // [VERIFIED]
-    wheelInertiaFront_kgm2: WHEEL_INERTIA_29_KGM2, // [CALIBRATED ESTIMATE] (T-10)
-    wheelInertiaRear_kgm2: WHEEL_INERTIA_29_KGM2, // [CALIBRATED ESTIMATE] (T-10)
     bikeMass_kg: GLOBAL_CHASSIS_SPEC.bikeMass_kg, // 15.5 kg [VERIFIED]
     unsprungMassFront_kg: GLOBAL_CHASSIS_SPEC.unsprungMassFront_kg, // 3.85 kg [VERIFIED]
     unsprungMassRear_kg: GLOBAL_CHASSIS_SPEC.unsprungMassRear_kg, // 5.35 kg [VERIFIED]
@@ -211,36 +177,9 @@ export const WHEEL_SETUP_CHASSIS_PROFILES: Readonly<Record<WheelSetupId, WheelSe
     bbHeight_m: 0.344, // 0.353 - 0.009 = 0.344 m
     frontWheelRadius_m: 0.372, // [VERIFIED] 29" front
     rearWheelRadius_m: 0.353, // [CALIBRATED ESTIMATE] 27.5" rear (~19 mm smaller)
-    wheelInertiaFront_kgm2: WHEEL_INERTIA_29_KGM2, // [CALIBRATED ESTIMATE] (T-10)
-    wheelInertiaRear_kgm2: WHEEL_INERTIA_275_KGM2, // [CALIBRATED ESTIMATE] (T-10 / T-11)
     bikeMass_kg: 15.35, // [CALIBRATED ESTIMATE] -0.15 kg rear wheel/tyre delta
     unsprungMassFront_kg: 3.85, // [VERIFIED]
     unsprungMassRear_kg: 5.20, // [CALIBRATED ESTIMATE] -0.15 kg 27.5" wheel/tyre
-    weightSplitFront: 0.39, // [CALIBRATED ESTIMATE]
-    weightSplitRear: 0.61, // [CALIBRATED ESTIMATE]
-    tyreStiffnessFront_N_m: 85_000, // [CALIBRATED ESTIMATE] (T-08)
-    tyreStiffnessRear_N_m: 95_000, // [CALIBRATED ESTIMATE] (T-08)
-    tyreDampingFront_Ns_m: 165, // [CALIBRATED ESTIMATE]
-    tyreDampingRear_Ns_m: 195, // [CALIBRATED ESTIMATE]
-    verification: 'CALIBRATED_ESTIMATE',
-  },
-  '27.5': {
-    id: '27.5',
-    label: '27.5" (27.5" / 27.5")',
-    referenceFrame: 'Standard 4-Bar Horst-Link Enduro (27.5", Size L)',
-    hta_deg: 63.9, // [CALIBRATED ESTIMATE] standard Size L enduro HTA
-    hta_rad: 63.9 * DEG_TO_RAD,
-    wheelbase_m: 1.255, // [CALIBRATED ESTIMATE] Size L 27.5" enduro wheelbase w/ shorter 27.5" fork A2C (T-11)
-    chainstay_m: 0.435, // [CALIBRATED ESTIMATE] 435 mm CS preserving 344 mm BB height with 27.5" rear wheel
-    bbDrop_m: 0.009, // [CALIBRATED ESTIMATE] axles +9 mm vs BB to preserve 344 mm BB height
-    bbHeight_m: 0.344, // 0.353 - 0.009 = 0.344 m
-    frontWheelRadius_m: 0.353, // [CALIBRATED ESTIMATE] 27.5" front (~19 mm smaller)
-    rearWheelRadius_m: 0.353, // [CALIBRATED ESTIMATE] 27.5" rear (~19 mm smaller)
-    wheelInertiaFront_kgm2: WHEEL_INERTIA_275_KGM2, // [CALIBRATED ESTIMATE] (T-10 / T-11)
-    wheelInertiaRear_kgm2: WHEEL_INERTIA_275_KGM2, // [CALIBRATED ESTIMATE] (T-10 / T-11)
-    bikeMass_kg: 15.20, // [CALIBRATED ESTIMATE] -0.30 kg front + rear 27.5" wheel/tyre delta (T-11)
-    unsprungMassFront_kg: 3.70, // [CALIBRATED ESTIMATE] -0.15 kg 27.5" front wheel/tyre (T-11)
-    unsprungMassRear_kg: 5.20, // [CALIBRATED ESTIMATE] -0.15 kg 27.5" rear wheel/tyre
     weightSplitFront: 0.39, // [CALIBRATED ESTIMATE]
     weightSplitRear: 0.61, // [CALIBRATED ESTIMATE]
     tyreStiffnessFront_N_m: 85_000, // [CALIBRATED ESTIMATE] (T-08)
@@ -354,12 +293,6 @@ export function interpolateDamperChannel(
     envelope.kneeOpen_mps + (envelope.kneeClosed_mps - envelope.kneeOpen_mps) * a;
   return { coeff_Ns_m, knee_mps };
 }
-
-/** Blow-off force of the RC2T climb lever's Threshold platform at the shaft (T-12) [N] [CALIBRATED ESTIMATE] */
-export const CLIMB_PLATFORM_FORCE_N = 600;
-
-/** Shaft speed over which that platform builds up [m/s] [CALIBRATED ESTIMATE] */
-export const CLIMB_PLATFORM_REF_SPEED_MPS = 0.03;
 
 // ============================================================================
 // Rider-Weight Baseline Lookup Interpolators (Tables B & §2.9)

@@ -21,7 +21,7 @@ $$\mathbf{q} = [\,z_b,\ \theta_b,\ z_{u,f},\ z_{u,r},\ z_d,\ \phi_d\,]$$
 - **Axles (29er):** $x_r = -0.440\text{ m}$, $x_f = 0.826\text{ m}$. Mullet uses its own offsets from implementation_plan Table A.
 - **Total sprung mass and its centre are unchanged:** $M = m_{s,f} + m_{s,r}$ and $x_c = (m_{s,f} x_f + m_{s,r} x_r)/M$, so static sag at both ends stays exactly as it is now.
 - **Suspension input at each end:** $\Delta z_{w,i} = z_{u,i} - (z_b + a_i \theta_b)$, with $a_i = x_i - x_b$. Springs, dampers, tyres and linkage are reused without changes.
-- **Rear terrain delay:** the front wheel sees $z_r(v t)$ and the rear sees $z_r(v t - L_{\text{wb}})$, `0.17 s` later at `7.5 m/s`. The G-load channel acts on the whole bike, so both ends take it at the same instant ([#161](https://github.com/Sp1kyB/suspension-simulator/issues/161)).
+- **Rear terrain delay:** the front wheel sees $z_r(v t)$ and the rear sees $z_r(v t - L_{\text{wb}})$, `0.17 s` later at `7.5 m/s`. The rear G-load channel is delayed the same way.
 
 ## 3. Equations of motion
 
@@ -120,16 +120,16 @@ Tasks run in order, except that `M6-07` and `M6-08` can run side by side. Exact 
 
 A new rider speed or course keeps the playhead's time, so the bike moves to the place on the new run that it reaches at that time.
 
-### Golden scenarios (Stage 2.5)
+### Golden scenarios (`v2.2.6`, post-`#96`/`#104`/`#138`)
 
-Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er (`tests/physics/goldenFullBike.test.ts`). Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92), braking as of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91), bushing overhang as of [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96), rebound split as of [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138), and the Stage 2.5 fixes ([physics-overhaul.md](./physics-overhaul.md) lists old and new). Nothing bottoms out (`#103`).
+Peak travel, fork / shock, for a 75 kg rider on stock dials at `7.5 m/s` on the 29er (`tests/physics/goldenFullBike.test.ts`). Terrain input as of [#92](https://github.com/Sp1kyB/suspension-simulator/issues/92), braking as of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91), bushing overhang as of [#96](https://github.com/Sp1kyB/suspension-simulator/issues/96), rebound split as of [#138](https://github.com/Sp1kyB/suspension-simulator/issues/138). Nothing bottoms out (`#103`).
 
 | Course | Fork + Float X2 | Fork + Super Deluxe Coil | Peak rider g |
 | :--- | :--- | :--- | :--- |
-| Braking Bumps | `38.7%` / `39.0%` | `38.6%` / `35.8%` | `~0.9` |
-| Square-Edge Hits | `39.8%` / `53.4%` | `39.4%` / `51.7%` | `~1.7` |
-| Big Drop | `67.6%` / `76.5%` | `66.9%` / `86.9%` | `~3.3` |
-| Berms / G-Outs | `46.5%` / `62.1%` | `46.6%` / `69.3%` | `~0.6` |
-| Mixed Enduro | `67.2%` / `75.8%` | `66.2%` / `86.5%` | `~3.3` |
+| Braking Bumps | `38.0%` / `39.0%` | `37.9%` / `37.8%` | `~1.0` |
+| Square-Edge Hits | `38.1%` / `53.5%` | `37.9%` / `53.7%` | `~1.6` |
+| Big Drop | `66.9%` / `76.5%` | `66.4%` / `87.2%` | `~3.3` |
+| Berms / G-Outs | `46.3%` / `65.0%` | `46.4%` / `76.1%` | `~0.6` |
+| Mixed Enduro | `66.4%` / `75.7%` | `65.9%` / `86.9%` | `~3.2` |
 
-- **Hydraulic bottom-out (`#104`):** With the turbulent law of `#159`, Position 1 to 5 saves `1.7` points on a `2.0 m` full-bike drop (`1.9` with the linear law).
+- **Hydraulic bottom-out (`#104`):** After `6ce8d21` (`v2.2.1`), Position 1 to 5 saves `~1.9` points on a `2.0 m` full-bike drop (scheduled for turbulent `v|v|` replacement in `#159`).

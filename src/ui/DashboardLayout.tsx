@@ -124,7 +124,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                     type="button"
                     className={`segmented__btn ${capraModel ? 'segmented__btn--active' : ''}`}
                     aria-pressed={capraModel}
-                    title="Shows the Capra bike in the Full Bike view. The wheels follow the 29er / Mullet / 27.5&quot; setup. Changes the look only, not the results."
+                    title="Shows the Capra bike in the Full Bike view. The rear wheel follows the 29er / Mullet setup. Changes the look only, not the results."
                     onClick={() => setCapraModel(!capraModel)}
                   >
                     Capra model (experimental)
@@ -168,7 +168,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                 <span className="baseline-pill" style={{ pointerEvents: 'none' }}>
                   <span className="baseline-pill__text">
                     Rig: {rigMode === 'directBench' ? '1:1 Direct Bench' : 'In-Frame'} ·{' '}
-                    {wheelSetup === 'mullet' ? 'Mullet' : wheelSetup === '27.5' ? '27.5"' : '29er'}
+                    {wheelSetup === 'mullet' ? 'Mullet' : '29er'}
                   </span>
                 </span>
               )}
@@ -182,13 +182,7 @@ export function DashboardLayout({ viewportSlot, onTriggerDrop }: DashboardLayout
                   </div>
                   <div className="viewport-placeholder__sub">
                     Active platform: <strong>{platformId}</strong> · Wheel setup:{' '}
-                    <strong>
-                      {wheelSetup === 'mullet'
-                        ? '29" / 27.5" Mullet'
-                        : wheelSetup === '27.5'
-                          ? '27.5" / 27.5"'
-                          : '29" / 29"'}
-                    </strong>.
+                    <strong>{wheelSetup === 'mullet' ? '29" / 27.5" Mullet' : '29" / 29"'}</strong>.
                     No 3D viewport is mounted in this layout.
                   </div>
                 </div>

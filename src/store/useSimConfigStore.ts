@@ -29,7 +29,6 @@ import type {
   LiveDropConfig,
   LiveDynoConfig,
   MechanicalRigMode,
-  PedallingConfig,
   RiderKpiSummary,
   RunKpiSummary,
   SimulationMode,
@@ -51,22 +50,17 @@ export interface ComparisonContext {
   readonly scenarioId: TrailScenarioId;
   readonly riderSpeed_mps: number;
   readonly rigMode: MechanicalRigMode;
-  readonly pedallingTorque_Nm?: number;
-  readonly pedallingCadence_rpm?: number;
 }
 
 export function buildComparisonContext(
   tuning: SuspensionTuningParams,
   trail: TrailRunConfig,
 ): ComparisonContext {
-  const pedallingTorque_Nm = trail.pedalling?.meanCrankTorque_Nm ?? 0;
-  const pedallingCadence_rpm = pedallingTorque_Nm > 0 ? (trail.pedalling?.cadence_rpm ?? 80) : 0;
   return {
     platformId: tuning.platformId,
     scenarioId: trail.scenarioId,
     riderSpeed_mps: trail.riderSpeed_mps,
     rigMode: tuning.rigMode,
-    ...(pedallingTorque_Nm > 0 ? { pedallingTorque_Nm, pedallingCadence_rpm } : {}),
   };
 }
 
@@ -127,7 +121,6 @@ export interface SimConfigState {
   setWeightUnit: (unit: WeightUnit) => void;
   setTrailScenario: (scenarioId: TrailScenarioId) => void;
   setRiderSpeed: (riderSpeed_mps: number) => void;
-  setTrailPedalling: (patch: Partial<PedallingConfig> | null) => void;
   setLiveDropHeight: (dropHeight_m: number) => void;
   setLiveDynoConfig: (patch: Partial<LiveDynoConfig>) => void;
   setLiveDynoRunning: (running: boolean) => void;
@@ -151,8 +144,7 @@ function clamp(v: number, min: number, max: number): number {
 }
 
 function buildBaselineLabel(tuning: SuspensionTuningParams): string {
-  const wheelLabel =
-    tuning.wheelSetup === 'mullet' ? 'Mullet' : tuning.wheelSetup === '27.5' ? '27.5"' : '29er';
+  const wheelLabel = tuning.wheelSetup === 'mullet' ? 'Mullet' : '29er';
   if (tuning.platformId === 'fox38') {
     const damperLabel = tuning.damperVariantId === 'grip2' ? 'GRIP2' : 'GRIP X2';
     return `Fox 38 ${damperLabel} · ${wheelLabel} · ${Math.round(tuning.airPsi)} PSI · ${tuning.volumeTokens} tok`;
@@ -518,51 +510,6 @@ export const useSimConfigStore = create<SimConfigState>((set, get) => ({
       trail: {
         ...state.trail,
         riderSpeed_mps: clamped,
-      },
-    });
-  },
-
-  setTrailPedalling: (patch) => {
-    const state = get();
-    if (patch === null) {
-      if (!state.trail.pedalling) {
-        return;
-      }
-      const { pedalling: _omitted, ...rest } = state.trail;
-      void _omitted;
-      set({ trail: rest });
-      return;
-    }
-    const current = state.trail.pedalling;
-    const nextTorque = clamp(
-      patch.meanCrankTorque_Nm ?? current?.meanCrankTorque_Nm ?? 0,
-      0,
-      160,
-    );
-    const nextCadence = clamp(patch.cadence_rpm ?? current?.cadence_rpm ?? 80, 40, 120);
-    if (nextTorque <= 0) {
-      if (!current) {
-        return;
-      }
-      const { pedalling: _omitted, ...rest } = state.trail;
-      void _omitted;
-      set({ trail: rest });
-      return;
-    }
-    if (
-      current &&
-      current.meanCrankTorque_Nm === nextTorque &&
-      current.cadence_rpm === nextCadence
-    ) {
-      return;
-    }
-    set({
-      trail: {
-        ...state.trail,
-        pedalling: {
-          meanCrankTorque_Nm: nextTorque,
-          cadence_rpm: nextCadence,
-        },
       },
     });
   },

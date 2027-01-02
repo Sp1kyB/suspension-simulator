@@ -20,7 +20,7 @@ export function run({front,rear,scenario,v=7.5,DI=null,rider=null,dur,h=1/8000,l
  const off={F:z0+F.sag.eqSprungZ_m,R:z0+R.sag.eqSprungZ_m};
  let Fh0=0,Fl0=0; if(rider){Fh0=mr*g*(xr)/(rider.xh);Fl0=mr*g-Fh0;}
  const o={};
- function der(t,y,d){samp(t,'front',tf);samp(lag?t-tau:t,'rear',tr);tr.externalG=P.evaluateExternalG(scenario,Math.max(0,t),v,'rear'); // whole-bike load: no wheelbase delay (#161)
+ function der(t,y,d){samp(t,'front',tf);samp(lag?t-tau:t,'rear',tr);
   for(let i=0;i<n;i++)d[i]=y[n+i];
   const end=(E,ter,lx,zu,vu,offE)=>{const zs=offE+y[0]+lx*y[1],vs=y[6]+lx*y[7];const ft=P.evaluateTyreForce(ter.elevation_m-zu,ter.velocity_mps-vu,E.kt,E.ct);E.kin.solveFromWheelCompressionInto(zu-zs,vu-vs,E.scr);E.port.evaluateInto(E.scr.stroke_m,E.scr.shaftVel_mps,E.kin.computeBushingNormalLoad(ft,E.scr.stroke_m),E.fs);E.fw=E.fs.total_N/E.scr.motionRatio;E.ft=ft;E.s=E.scr.stroke_m;E.v=E.scr.shaftVel_mps;return (ft-E.fw)/E.mu-g};
   d[8]=end(F,tf,lF,y[2],y[8],off.F);d[9]=end(R,tr,lR,y[3],y[9],off.R);
@@ -32,10 +32,7 @@ export function run({front,rear,scenario,v=7.5,DI=null,rider=null,dur,h=1/8000,l
    const gT=gF+gR; const fr=mr/M; Fz-=L1+arm+gT*(1-fr);Mz-=L1*lleg+arm*larm; // braking/cornering load shared by mass
    if(gF||gR){const Mex=(gF*(xF-xc)+gR*(xR-xc));Mz-=Mex;}
    d[10]=(L1+arm-mr*g-gT*fr)/mr;d[11]=(L1*rleg+arm*rarm)/Ir;}
-  // The fork wheel rolls back 1/tan(HTA) per metre it rises in the frame (F-07): 3x3 mass matrix, Cramer's rule
-  const J=F.mu/Math.tan(F.kin.hta_rad)**2,A=[[mf+J,J*lF,-J],[J*lF,If+J*lF*lF,-J*lF],[-J,-J*lF,F.mu+J]],b=[Fz,Mz,d[8]*F.mu];
-  const det3=m=>m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1])-m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0])+m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
-  const D=det3(A),sol=c=>det3(A.map((row,i)=>row.map((x,j)=>j===c?b[i]:x)))/D;d[6]=sol(0);d[7]=sol(1);d[8]=sol(2);
+  d[6]=Fz/mf;d[7]=Mz/If;
  }
  const N=Math.round(dur/h),k1=new Float64Array(12),k2=new Float64Array(12),k3=new Float64Array(12),k4=new Float64Array(12),yt=new Float64Array(12);
  const every=Math.round(1/(rate*h));const out={t:[],sF:[],sR:[],vF:[],vR:[],aF:[],aR:[],ar:[],th:[],tyF:[],tyR:[]};

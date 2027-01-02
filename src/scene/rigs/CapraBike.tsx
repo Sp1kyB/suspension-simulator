@@ -55,11 +55,7 @@ export function preloadCapraModel(): void {
 }
 
 export interface CapraBikeHandle {
-  applyPose(
-    bikePose: PlaybackFrameView['bikePose'],
-    travelMarks?: PlaybackFrameView['travelMarks'],
-    wheelAngles?: PlaybackFrameView['wheelAngles'],
-  ): void;
+  applyPose(bikePose: PlaybackFrameView['bikePose'], travelMarks?: PlaybackFrameView['travelMarks']): void;
 }
 
 /** The stored settings a CAD fork or shock shows on its dials, spring and spacers. */
@@ -141,40 +137,20 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
 
   const stance = useMemo(() => getCapraStance(wheelSetup), [wheelSetup]);
   useLayoutEffect(() => {
-    // Scaled about each axle across the wheel plane only, so the tyres keep their width
-    const rearRim = scene.getObjectByName('rearRim');
-    if (rearRim) {
+    // Scaled about the rear axle, across the wheel plane only, so the tyre keeps its width
+    const rim = scene.getObjectByName('rearRim');
+    if (rim) {
       const [x, y] = CAPRA_PIVOTS.axle0;
       const s = stance.rearRimScale;
-      rearRim.scale.set(s, s, 1);
-      rearRim.position.set((1 - s) * x * MM_TO_M, (1 - s) * y * MM_TO_M, 0);
-    }
-    const frontWheel = scene.getObjectByName('frontWheel');
-    if (frontWheel) {
-      const [x, y] = CAPRA_PIVOTS.frontAxle0;
-      const s = stance.frontRimScale;
-      for (const child of frontWheel.children) {
-        if (child.name === 'hub') {
-          continue;
-        }
-        if (child.userData.baseX === undefined) {
-          child.userData.baseX = child.position.x;
-          child.userData.baseY = child.position.y;
-        }
-        child.scale.set(s, s, 1);
-        child.position.set(
-          (child.userData.baseX as number) * s + (1 - s) * x * MM_TO_M,
-          (child.userData.baseY as number) * s + (1 - s) * y * MM_TO_M,
-          child.position.z,
-        );
-      }
+      rim.scale.set(s, s, 1);
+      rim.position.set((1 - s) * x * MM_TO_M, (1 - s) * y * MM_TO_M, 0);
     }
   }, [scene, stance]);
 
   useImperativeHandle(
     ref,
     () => ({
-      applyPose(bikePose, travelMarks, wheelAngles) {
+      applyPose(bikePose, travelMarks) {
         if (rootRef.current) {
           rootRef.current.position.y = stance.bbHeight_mm * MM_TO_M + bikePose.chassisHeave_m;
           rootRef.current.rotation.z = stance.pitch_rad + bikePose.chassisPitch_rad;
@@ -202,40 +178,13 @@ const CapraModel = forwardRef<CapraBikeHandle, CapraBikeProps>(function CapraMod
           travelMarks &&
             clampNumber(travelMarks.rear_m, 0, CAPRA_MAX_STROKE_MM * MM_TO_M),
         );
-        const frontSpin_rad = -(wheelAngles?.front_rad ?? 0);
-        const rearSpin_rad = -(wheelAngles?.rear_rad ?? 0);
         for (let i = 0; i < parts.length; i += 1) {
           const part = parts[i]!;
           const node = part[1];
           if (node) {
-            const name = part[0];
-            const motion = pose[name];
-            if (name === 'frontWheel' && frontSpin_rad !== 0) {
-              const ax = CAPRA_PIVOTS.frontAxle0[0] * MM_TO_M;
-              const ay = CAPRA_PIVOTS.frontAxle0[1] * MM_TO_M;
-              const c = Math.cos(frontSpin_rad);
-              const s = Math.sin(frontSpin_rad);
-              node.position.set(
-                motion.x * MM_TO_M + ax * (1 - c) + ay * s,
-                motion.y * MM_TO_M - ax * s + ay * (1 - c),
-                0,
-              );
-              node.rotation.z = frontSpin_rad;
-            } else if (name === 'rearWheel' && rearSpin_rad !== 0) {
-              const ax = CAPRA_PIVOTS.axle0[0] * MM_TO_M;
-              const ay = CAPRA_PIVOTS.axle0[1] * MM_TO_M;
-              const c = Math.cos(rearSpin_rad);
-              const s = Math.sin(rearSpin_rad);
-              node.position.set(
-                motion.x * MM_TO_M + ax * (1 - c) + ay * s,
-                motion.y * MM_TO_M - ax * s + ay * (1 - c),
-                0,
-              );
-              node.rotation.z = rearSpin_rad;
-            } else {
-              node.position.set(motion.x * MM_TO_M, motion.y * MM_TO_M, 0);
-              node.rotation.z = motion.angle;
-            }
+            const motion = pose[part[0]];
+            node.position.set(motion.x * MM_TO_M, motion.y * MM_TO_M, 0);
+            node.rotation.z = motion.angle;
           }
         }
       },

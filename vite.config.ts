@@ -24,7 +24,5 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/**/*.test.{ts,tsx}'],
-    // Full-bike runs take up to 5 s on a CI runner, which is Vitest's default limit
-    testTimeout: 20_000,
   },
 });

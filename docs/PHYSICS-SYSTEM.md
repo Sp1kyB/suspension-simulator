@@ -64,7 +64,7 @@ export interface ChassisDynamicsSolver {
 1. **Trail Run Mode (Pre-Computed Deterministic Slab):**
    - Parameter edits dispatch an rAF-coalesced job to a dedicated ES-module Web Worker (`src/worker/physics.worker.ts`). One solve runs at a time; the newest waiting edit starts as soon as it returns, so drags update continuously.
    - Solves isothermal static equilibrium $(z_{s,\text{eq}}, z_{u,\text{eq}}, s_{\text{sag}})$ via bracketed root-finding (`< 0.05 ms`).
-   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000–16,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`14` channels; `224 KB` for `8 s` runs, `336 KB` for `12 s`; measured wall time `~20–50 ms`). A full-bike run returns one slab per end plus a `7`-channel chassis slab (`840 KB` for `12 s`) and takes about `0.1–0.2 s`.
+   - Integrates the full `8–12 s` scenario at `1,000 Hz` (with `4,000–8,000 Hz` adaptive substepping) and downsamples telemetry to `500 Hz` into a contiguous transferable Struct-of-Arrays `Float32Array` slab (`14` channels; `224 KB` for `8 s` runs, `336 KB` for `12 s`; measured wall time `~20–50 ms`). A full-bike run returns one slab per end plus a `7`-channel chassis slab (`840 KB` for `12 s`) and takes about `0.1–0.2 s`.
    - Enables instant timeline scrubbing, exact A/B ghost alignment, and upfront KPI readouts.
 
 2. **Live Dyno / Drop Test Mode (Real-Time Interactive Accumulator):**
@@ -111,7 +111,6 @@ At static equilibrium ($g_{\text{ext}} = 0$, zero velocity), $F_{\text{shaft}}(s
     - **`8,000 Hz`** if $s$ or $s + v_s\Delta t/4$ lies past a solid backstop ($s > S_{\max}$ or $s < -3\text{ mm}$);
     - **`4,000 Hz`** (`STIFF_SUBSTEPS = 4`) if the reachable interval touches $|\delta_t| < 0.004\text{ m}$ (`STIFF_TYRE_BAND_M`), $s < 0.04\,S_{\max}$ (`STIFF_STROKE_LOW_FRACTION`), $s > 0.78\,S_{\max}$ (`STIFF_STROKE_HIGH_FRACTION`) or $|v_s| < 0.015\text{ m/s}$ (`STIFF_SHAFT_VEL_BAND_MPS`);
     - **`1,000 Hz`** otherwise.
-    - Any of these is then halved, to `16,000 Hz` at most, until $|h\lambda| \le 1.8$ for the steepest damping or friction slope in reach ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)).
 - **Solid Backstops:** A $C^1$ quadratic contact outside `[-3 mm, S_max]` bounds extreme overloads only (see §2.5C of [implementation_plan.md](./plan/implementation_plan.md)). It holds `2.0 m` / `115 kg` drops inside `[-5 mm, S_max + 2 mm]`; stock `75 kg` hits at the default `7.5 m/s` are arrested by the MCU bumper.
 - **Safety Guards:** `Number.isFinite` checks on all 4 stage derivatives and velocity clamping to $|v_s| \le 25\text{ m/s}$.
 
@@ -127,7 +126,7 @@ $$F_{\text{shaft}}(s, v_s) = F_{\text{spring}}(s) + F_{\text{endstop}}(s, v_s) +
 Given gauge pressure $P_{\text{psi}}$, token count $N_{\text{tok}}$, positive piston area $A_{\text{pos}}$, negative annular area $A_{\text{neg}}$, differential area $A_{\text{eff}} = A_{\text{pos}} - A_{\text{neg}}$, base positive volume $V_{\text{pos,base}}$, initial negative volume $V_{\text{neg},0}$, and transfer-port dimple stroke $s_{\text{eq}}$:
 $$P_0 = P_{\text{psi}} \cdot 6894.75729 + P_{\text{atm}}, \qquad V_{\text{pos},0} = V_{\text{pos,base}} - N_{\text{tok}} V_{\text{tok}}, \qquad V_{\text{tot},0} = V_{\text{pos},0} + V_{\text{neg},0}$$
 
-Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 1.05\,S_{\max})$, with a `1 cc` floor on the chamber volume, to prevent zero-volume singularities without softening the last of the travel ([#165](https://github.com/Sp1kyB/suspension-simulator/issues/165)). Static sag is solved **isothermally** ($\gamma_{\text{static}} = 1.0$, matching real thermal equilibration when mounting the bike); dynamic cycling integrates **polytropically** ($\gamma_{\text{dyn}} = 1.30$):
+Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ to prevent zero-volume singularities. Static sag is solved **isothermally** ($\gamma_{\text{static}} = 1.0$, matching real thermal equilibration when mounting the bike); dynamic cycling integrates **polytropically** ($\gamma_{\text{dyn}} = 1.30$):
 
 - **Transfer-Port Equalization Zone ($0 \le s_g \le s_{\text{eq}}$):**
   $$P_{\text{pos}}(s_g) = P_{\text{neg}}(s_g) = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_g}\right)^{\!\gamma}$$
@@ -147,8 +146,8 @@ Stroke is clamped to $s_g = \text{clamp}(s,\, 0,\, 1.05\,S_{\max})$, with a `1 c
 With OEM rate $k_{\text{coil}}$ (`300–650 lbs/in` in `50 lb/in` steps) and preload turns $N_{\text{turns}} \in [2.0, 5.0]$ (`1.0 mm/turn` $\implies x_{\text{pre}} = N_{\text{turns}} \times 10^{-3}\text{ m}$):
 $$F_{\text{coil}}(s) = k_{\text{coil}} \cdot \max(0,\, s + x_{\text{pre}}) + F_{\text{gas}}$$
 
-The nitrogen in the damper reservoir pushes the shaft out with a constant force (`200 PSI` gauge `[VERIFIED OEM]`, `12.7 mm` shaft $d_{\text{shaft}}$, [#162](https://github.com/Sp1kyB/suspension-simulator/issues/162)):
-$$F_{\text{gas}} = P_{\text{res}} \cdot \tfrac{\pi}{4} d_{\text{shaft}}^2 \approx 175\text{ N}$$
+The nitrogen in the damper reservoir pushes the shaft out with a constant force (`200 PSI` gauge `[VERIFIED OEM]`, `10 mm` shaft $d_{\text{shaft}}$ `[CALIBRATED ESTIMATE]`):
+$$F_{\text{gas}} = P_{\text{res}} \cdot \tfrac{\pi}{4} d_{\text{shaft}}^2 \approx 108\text{ N}$$
 It acts on the shaft, not the coil, so it stays outside the $\max(0, \cdot)$ and still pushes at $s \le 0$. The small rise as the shaft enters the reservoir is left out, because the reservoir volume is not published.
 
 ### 6.3 Progressive MCU Top-Out & Bottom-Out Elastomers
@@ -181,16 +180,16 @@ Cross-talk $\kappa_{\text{ct}}$ captures real hydraulic architecture differences
 ### 7.2 RockShox RC2T 5-Position Hydraulic Bottom Out (HBO)
 
 Active exclusively on Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
-$$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO2}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s |v_s| & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO2}} \in \{2000,\, 80000,\, 400000,\, 1200000,\, 3500000\}\text{ N}\cdot\text{s}^2/\text{m}^2$ `[CALIBRATED ESTIMATE]` ([#159](https://github.com/Sp1kyB/suspension-simulator/issues/159)). Oil forced past the needle is turbulent, so the force follows $v|v|$ and not $v$.
+$$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
+where $p_{\text{HBO}} \in \{1..5\}$ selects $c_{\text{HBO}} \in \{1000,\, 12000,\, 40000,\, 100000,\, 250000\}\text{ N}\cdot\text{s/m}$ (`#104`; turbulent `v|v|` replacement tracked in `#159`).
 
 ### 7.3 Stribeck Seal Stiction & Fork PTFE Bushing Drag
 
 With $v_{\text{fric}} = 0.003\text{ m/s}$ and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
-$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{fric}}}\right)$$
-where $N_{\text{bush}} = 0$ for rear shocks and the 1:1 bench. For the Fox 38 in frame ($\mu_b = 0.05$) the load acts below both bushings, so they react it as a cantilever ([#96](https://github.com/Sp1kyB/suspension-simulator/issues/96)). With $X$ the horizontal ground force (+ forward), $R_w$ the front wheel radius, overhang $a = 0.24\text{ m}$ (axle to lower bushing, the same at every stroke because both bushings sit in the lowers of a right-side-up fork, [#160](https://github.com/Sp1kyB/suspension-simulator/issues/160)) and spacing $b = 0.14\text{ m}$, all `[CALIBRATED ESTIMATE]`:
-$$F_\perp = F_{\text{tyre}}\cos\theta_{\text{HTA}} + X\sin\theta_{\text{HTA}}, \qquad R_{\text{up}} = \frac{F_\perp\,a + X R_w}{b}, \qquad N_{\text{bush}} = |R_{\text{up}}| + |F_\perp + R_{\text{up}}|$$
-With $X = 0$ this is $|F_\perp|(1 + 2a/b)$: about `35 N` of drag at rest. The regularisation speed stays at $v_{\text{fric}}$ whatever the load ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)); the eigenvalue guard shortens the step for the steep slope this gives.
+$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{reg}}}\right), \qquad v_{\text{reg}} = v_{\text{fric}}\left(1 + \frac{\mu_b N_{\text{bush}}}{F_{\text{stiction}}}\right)$$
+where $N_{\text{bush}} = 0$ for rear shocks and the 1:1 bench. For the Fox 38 in frame ($\mu_b = 0.05$) the load acts below both bushings, so they react it as a cantilever ([#96](https://github.com/Sp1kyB/suspension-simulator/issues/96)). With $X$ the horizontal ground force (+ forward), $R_w$ the front wheel radius, overhang $a(s) = 0.36\text{ m} - s$ (axle to lower bushing) and spacing $b = 0.14\text{ m}$, all `[CALIBRATED ESTIMATE]`:
+$$F_\perp = F_{\text{tyre}}\cos\theta_{\text{HTA}} + X\sin\theta_{\text{HTA}}, \qquad R_{\text{up}} = \frac{F_\perp\,a(s) + X R_w}{b}, \qquad N_{\text{bush}} = |R_{\text{up}}| + |F_\perp + R_{\text{up}}|$$
+With $X = 0$ this is $|F_\perp|(1 + 2a/b)$: about `45 N` of drag at rest. $v_{\text{reg}}$ widens with the drag so that the slope at $v_s = 0$ stays no steeper than with seals alone, which the substep tiers require. The stroke dependence is an assumption: in a fork with both bushings fixed in the lowers, $a$ and $b$ would be constant.
 
 ---
 
@@ -250,13 +249,13 @@ Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0,
 | **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$; the wheel's path is `31 mm` high), braking at the contact patches (`0.3 g` asked for, §8); the single-end model uses $g_{\text{ext}}$ `+0.25 g` F / `-0.15 g` R |
 | **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 vertical steps (`0.055`, `0.085`, `0.115 m`) with a `0.8 m` ramp down; the wheel starts to climb $\sqrt{2 R_w h - h^2}$ before each (`0.195–0.269 m`) |
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
-| **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses over `9.0–19.5 m` and `33.0–43.5 m` (`1.4 s` each at `7.5 m/s`) |
+| **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses (`1.4 s` each) |
 | **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
 
 **KPI Definitions:**
 1. **Static Sag (`mm` & `%`):** Isothermal ($\gamma = 1.0$) equilibrium root $s_{\text{sag}}$; $\text{Sag}_{\%} = 100 \cdot s_{\text{sag}} / S_{\max}$.
 2. **Peak Travel Used (`%`):** $100 \cdot \max_t s(t) / S_{\max}$.
-3. **Bottom-Out Count:** Hysteresis-debounced excursions crossing $s(t) \ge 0.98\,S_{\max}$ (re-arms below $0.90\,S_{\max}$), counted at every integration substep, like peak travel and peak tyre force ([#166](https://github.com/Sp1kyB/suspension-simulator/issues/166)).
+3. **Bottom-Out Count:** Hysteresis-debounced excursions crossing $s(t) \ge 0.98\,S_{\max}$ (re-arms below $0.90\,S_{\max}$).
 4. **Packing Indicator (`%` stroke):** $I_{\text{pack}} = \frac{1}{|\mathcal{W}_{\text{hit}}|} \int_{\mathcal{W}_{\text{hit}}} \frac{s(t) - s_{\text{sag}}}{S_{\max}} \cdot 100\,\mathrm{d}t$.
 5. **Chassis Harshness (`Peak g` & `RMS g`):** $a_{\text{peak},g} = \max_t |\ddot{z}_s(t)|/g_0$ and $a_{\text{RMS},g} = \sqrt{\frac{1}{T}\int_0^T (\ddot{z}_s(t)/g_0)^2\,\mathrm{d}t}$, accumulated at every integration substep. A full-bike run shows the rider's g on the card instead, because the light frame sees short spikes of tens of g at the axles.
 
@@ -289,14 +288,14 @@ Full source citations and rationale for every empirical constant are maintained 
 | $A_{\text{pos}}$ / $A_{\text{neg}}$ (`mm²`) | `746.78 / 668.24` | `746.78 / 668.24` | `1297.17 / 845.00` | N/A | Fox 38 `[VERIFIED OEM]`; X2 $A_{\text{neg}}$ `[CALIBRATED ESTIMATE]` |
 | $V_{\text{pos,base}} / V_{\text{neg},0}$ / $s_{\text{eq}}$ | `195 / 40 cc` / `3.0 mm` | `195 / 40 cc` / `3.0 mm` | `113 / 42 cc` / `2.5 mm` | N/A | `[CALIBRATED ESTIMATE]` |
 | Dynamic Air Exponent $\gamma_{\text{dyn}}$ | `1.30` | `1.30` | `1.30` | N/A | `[CALIBRATED ESTIMATE]` |
-| Reservoir Gas Pressure / Shaft | N/A | N/A | N/A | `200 PSI` / `12.7 mm` (`175 N`) | RockShox service manual, as read in the `v2.2.6` audit |
+| Reservoir Gas Pressure / Shaft | N/A | N/A | N/A | `200 PSI` / `10 mm` (`108 N`) | Pressure `[VERIFIED OEM]`; shaft `[CALIBRATED ESTIMATE]` |
 | Static Sag @ 75 kg, stock (`29er`) | `20.0%` (`34.0 mm`) | `20.0%` (`34.0 mm`) | `29.6%` (`19.2 mm`) | `27.8%` (`18.1 mm`) | Computed |
 | Clicks HSC / LSC / HSR / LSR | `8 / 16 / 8 / 16` | `8 / 18 / 8 / 16` | `8 / 16 / 8 / 16` | `5-pos / 5-pos / Fixed / 20` | `[VERIFIED OEM]`; X2 `16` LSC/LSR reported by reviews, Fox states no total |
 | $c_{\text{LSC}}$ `[Open→Base→Closed]` | `220→400→780` | `180→440→920` | `1900→3100→10000` | `2200→3400→5400` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSC}}$ `[Open→Base→Closed]` | `140→230→420` | `125→285→540` | `850→1450→2800` | `800→1250→2200` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{LSR}}$ `[Open→Base→Closed]` | `384→704→1280` | `368→736→1320` | `3800→6800→12500` | `3600→7000→13000` | `[CALIBRATED ESTIMATE]` (N·s/m) |
 | $c_{\text{HSR}}$ `[Open→Base→Closed]` | `168→280→490` | `161→266→504` | `1030→1050→1800` | **Fixed:** `1650` | `[CALIBRATED ESTIMATE]` (N·s/m) |
-| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `2000..3500000` N·s²/m² | `[CALIBRATED ESTIMATE]` |
+| Cross-Talk $\kappa_{\text{ct}}$ / HBO | `0.18` / — | `0.05` / — | `0.03` / — | `0.03` / `1000..250000` | `[CALIBRATED ESTIMATE]` |
 | Seal Breakaway / Dynamic | `26 N / 16 N` | `26 N / 16 N` | `28 N / 18 N` | `16 N / 11 N` | `[CALIBRATED ESTIMATE]` |
 | Bottom-Out MCU ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$) | `156 mm`, `1e7`, `2e4` | `156 mm`, `1e7`, `2e4` | `56 mm`, `1.3e8`, `2e5` | `54 mm`, `1.3e8`, `2e5` | `[CALIBRATED ESTIMATE]` |
 | Top-Out MCU ($k_{\text{to}}, c_{\text{to}}$) | `6.25e7`, `5e4` | `6.25e7`, `5e4` | `1.5e8`, `1.2e5` | `1.5e8`, `1.2e5` | `[CALIBRATED ESTIMATE]` |

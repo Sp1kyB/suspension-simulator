@@ -25,12 +25,8 @@ export interface HboModel {
   readonly onsetStroke_m: number;
   readonly activeLength_m: number;
   readonly coeff_Ns_m: number;
-  /** Turbulent orifice coefficient [N*s^2/m^2], or null for a spec that only has the linear law. */
-  readonly turbulentCoeff_Ns2_m2: number | null;
   /** Zero-allocation hydraulic bottom-out force [N] (active only when s > S_HBO and v_s > 0). */
   evaluate(stroke_m: number, shaftVel_mps: number): number;
-  /** dF/dv [N*s/m], which rises with both stroke and speed. */
-  evaluateVelocitySlope(stroke_m: number, shaftVel_mps: number): number;
 }
 
 function clamp(v: number, min: number, max: number): number {
@@ -101,8 +97,6 @@ export function evaluateCoilSpringForce(
 /**
  * Create a precomputed, zero-allocation 5-position Hydraulic Bottom Out (HBO) model.
  * Active exclusively during compression (v_s > 0) in the final 20% of stroke (s > S_HBO).
- * The needle throttles oil through a small orifice, so the force follows u^2 * v * |v| (#159, DEC-15);
- * a spec without turbulent coefficients keeps the linear law u^2 * v.
  */
 export function createHboModel(
   hboSpec: HboSpec,
@@ -115,26 +109,13 @@ export function createHboModel(
   const posIdx = clamp(Math.round(hboPosition) - 1, 0, hboSpec.positions - 1) as 0 | 1 | 2 | 3 | 4;
   const resolvedPos = (posIdx + 1) as HboPosition;
   const coeff_Ns_m = hboSpec.coeffsByPosition_Ns_m[posIdx];
-  const turbulentCoeff_Ns2_m2 = hboSpec.turbulentCoeffsByPosition_Ns2_m2?.[posIdx] ?? null;
 
   function evaluate(stroke_m: number, shaftVel_mps: number): number {
     if (stroke_m <= onsetStroke_m || shaftVel_mps <= 0) {
       return 0;
     }
     const u = (stroke_m - onsetStroke_m) * invActiveLength;
-    return turbulentCoeff_Ns2_m2 === null
-      ? coeff_Ns_m * u * u * shaftVel_mps
-      : turbulentCoeff_Ns2_m2 * u * u * shaftVel_mps * shaftVel_mps;
-  }
-
-  function evaluateVelocitySlope(stroke_m: number, shaftVel_mps: number): number {
-    if (stroke_m <= onsetStroke_m || shaftVel_mps <= 0) {
-      return 0;
-    }
-    const u = (stroke_m - onsetStroke_m) * invActiveLength;
-    return turbulentCoeff_Ns2_m2 === null
-      ? coeff_Ns_m * u * u
-      : 2 * turbulentCoeff_Ns2_m2 * u * u * shaftVel_mps;
+    return coeff_Ns_m * u * u * shaftVel_mps;
   }
 
   return {
@@ -143,9 +124,7 @@ export function createHboModel(
     onsetStroke_m,
     activeLength_m,
     coeff_Ns_m,
-    turbulentCoeff_Ns2_m2,
     evaluate,
-    evaluateVelocitySlope,
   };
 }
 
@@ -168,9 +147,7 @@ export function evaluateHboForce(
     return 0;
   }
   const posIdx = clamp(Math.round(hboPosition) - 1, 0, hboSpec.positions - 1) as 0 | 1 | 2 | 3 | 4;
-  const turbulentCoeff_Ns2_m2 = hboSpec.turbulentCoeffsByPosition_Ns2_m2?.[posIdx];
+  const coeff_Ns_m = hboSpec.coeffsByPosition_Ns_m[posIdx];
   const u = (stroke_m - onsetStroke_m) / hboSpec.activeLength_m;
-  return turbulentCoeff_Ns2_m2 === undefined
-    ? hboSpec.coeffsByPosition_Ns_m[posIdx] * u * u * shaftVel_mps
-    : turbulentCoeff_Ns2_m2 * u * u * shaftVel_mps * shaftVel_mps;
+  return coeff_Ns_m * u * u * shaftVel_mps;
 }

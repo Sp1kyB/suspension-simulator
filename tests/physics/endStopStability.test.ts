@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import decisionsDoc from '../../docs/DECISIONS_AND_RISKS.md?raw';
 import planDoc from '../../docs/plan/implementation_plan.md?raw';
 import endStopSource from '../../src/physics/components/endStopsAndFriction.ts?raw';
-import solverSource from '../../src/physics/solvers/substepControl.ts?raw';
+import solverSource from '../../src/physics/solvers/quarterBikeSolver.ts?raw';
 import {
   evaluateEndStopForce,
   evaluateEndStopPotentialEnergy,
@@ -184,8 +184,6 @@ describe('ISS-054 — backstop and substep constants are bounded, tagged and log
       [endStopSource, 'TOP_OUT_BACKSTOP_START_M'],
       [solverSource, 'STIFF_SUBSTEPS'],
       [solverSource, 'WALL_SUBSTEPS'],
-      [solverSource, 'MAX_SUBSTEPS'],
-      [solverSource, 'EIGENVALUE_STEP_LIMIT'],
       [solverSource, 'STIFF_TYRE_BAND_M'],
       [solverSource, 'STIFF_SHAFT_VEL_BAND_MPS'],
       [solverSource, 'STIFF_STROKE_LOW_FRACTION'],

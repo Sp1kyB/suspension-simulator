@@ -27,8 +27,6 @@ import {
 } from './coilSpring';
 import { type DamperModel, createDamperModel } from './damper';
 import {
-  boundEndStopVelocitySlope,
-  boundFrictionSlope,
   evaluateEndStopForce,
   evaluateEndStopPotentialEnergy,
   evaluateFrictionForce,
@@ -59,17 +57,6 @@ export interface ExtendedSuspensionShaftPort extends SuspensionShaftPort {
     normalLoad_N: number,
     out: MutableShaftForceBreakdown,
   ): void;
-  /**
-   * Upper bound of the shaft's damping slope dF/dv [N*s/m] over a window of strokes and speeds, for
-   * choosing a stable substep (#158). Zero-allocation.
-   */
-  boundVelocitySlope(
-    strokeLo_m: number,
-    strokeHi_m: number,
-    velLo_mps: number,
-    velHi_mps: number,
-    normalLoad_N: number,
-  ): number;
   /** Static spring-only force [N] (with current port gammaMode or explicit override). */
   evaluateSpringOnly(stroke_m: number, gammaModeOverride?: AirGammaMode): number;
   /** Stored conservative elastic potential energy (spring + MCU end-stops) relative to s = 0 [J]. */
@@ -210,22 +197,6 @@ export function createSuspensionShaftPort(
     out.total_N = spring_N + endStop_N + damper_N + hbo_N + friction_N;
   }
 
-  function boundVelocitySlope(
-    strokeLo_m: number,
-    strokeHi_m: number,
-    velLo_mps: number,
-    velHi_mps: number,
-    normalLoad_N: number,
-  ): number {
-    const minSpeed_mps = velLo_mps > 0 ? velLo_mps : velHi_mps < 0 ? -velHi_mps : 0;
-    return (
-      damperModel.boundVelocitySlope(velLo_mps, velHi_mps) +
-      boundFrictionSlope(minSpeed_mps, normalLoad_N, endStops) +
-      boundEndStopVelocitySlope(strokeLo_m, strokeHi_m, endStops, model.maxStroke_m) +
-      (hboModel ? hboModel.evaluateVelocitySlope(strokeHi_m, velHi_mps) : 0)
-    );
-  }
-
   function evaluateShaftForces(
     stroke_m: number,
     shaftVel_mps: number,
@@ -281,7 +252,6 @@ export function createSuspensionShaftPort(
     },
     evaluateShaftForces,
     evaluateInto,
-    boundVelocitySlope,
     evaluateSpringOnly,
     evaluatePotentialEnergy,
     patchTuning,

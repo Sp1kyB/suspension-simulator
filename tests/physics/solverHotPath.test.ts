@@ -80,7 +80,7 @@ describe('ISS-015 / ISS-042 — solver hot path', () => {
         (endStops.sealDynamic_N +
           (endStops.sealBreakaway_N - endStops.sealDynamic_N) * Math.exp(-r * r) +
           endStops.bushingMu * 700) *
-        Math.tanh(v / endStops.vFric_mps);
+        Math.tanh(v / (endStops.vFric_mps * (1 + (endStops.bushingMu * 700) / endStops.sealBreakaway_N)));
       expect(Math.abs(evaluateFrictionForce(v, 700, endStops) - friction_N)).toBeLessThan(1e-10);
       expect(Math.abs(smoothRamp(v, 0.02) - 0.5 * (v + Math.hypot(v, 0.02)))).toBeLessThan(1e-14);
     }

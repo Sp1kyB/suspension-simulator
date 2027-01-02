@@ -20,7 +20,7 @@ Before locking the mathematical and software architecture, `Plan.md` was audited
 2. **Explicit RK4 Eigenvalue Stability Under Simultaneous Closed HBO + Max HSC + Unilateral Tyre Impact:**
    - *Trap:* On a `2.0 m` flat landing (`v_impact ≈ 6.26 m/s`) with `0 clicks` (fully closed) HSC + `Position 5` HBO acting against light unsprung mass ($m_u \approx 3.85\text{–}5.35\text{ kg}$), the viscous eigenvalue $|\lambda| \approx c_{\text{eff}} / m_u$ exceeds $3{,}000\text{ s}^{-1}$, violating standard `500 Hz` explicit RK4 stability ($|h\lambda| \le 2.785$). Furthermore, discontinuous Coulomb friction $\operatorname{sgn}(\dot{s})$ chatters across RK4 sub-stages (corrupting the *Chassis Acceleration $g$* KPI), and naive Kelvin–Voigt tyre damping ($k_t\delta_t + c_t\dot{\delta}_t$) creates downward adhesive suction during rapid rebound liftoff.
    - *Resolution:*
-     - Fixed base physics rate **$f_{\text{base}} = 1{,}000\text{ Hz}$ ($\Delta t = 1.0\text{ ms}$)** with automatic **$4\times$ local substepping ($4{,}000\text{ Hz}$, $\Delta t_{\text{sub}} = 0.25\text{ ms}$)** whenever entering tyre contact transitions, top-out ($s < 0.04\,S_{\max}$), or HBO/bottom-out ($s > 0.78\,S_{\max}$), and `8,000 Hz` when a solid backstop is within reach (predictive selection, §2.8). An eigenvalue guard halves the step further, to `16,000 Hz` at most, until $|h\lambda| \le 1.8$ ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)).
+     - Fixed base physics rate **$f_{\text{base}} = 1{,}000\text{ Hz}$ ($\Delta t = 1.0\text{ ms}$)** with automatic **$4\times$ local substepping ($4{,}000\text{ Hz}$, $\Delta t_{\text{sub}} = 0.25\text{ ms}$)** whenever entering tyre contact transitions, top-out ($s < 0.04\,S_{\max}$), or HBO/bottom-out ($s > 0.78\,S_{\max}$), and `8,000 Hz` when a solid backstop is within reach (predictive selection, §2.8).
      - Strict non-adhesive unilateral tyre contact $F_{\text{tyre}} = \max(0,\, k_t \delta_t + c_t \dot{\delta}_t)$ for $\delta_t > 0$ (with $C^1$ softplus contact onset), $\tanh(\dot{s}/v_{\text{fric}})$ friction regularisation, and `dt_wall <= 50 ms` frame clamping in Live Mode to survive browser tab-switching.
 
 3. **Slack Head-Tube Angle ($\theta_{\text{HTA}} = 63.9^\circ$) Virtual-Work Projection & Bushing Normal Drag:**
@@ -150,7 +150,7 @@ It is built once per course and radius on a `1 mm` grid (`src/physics/tracks/axl
 3. **Big Drop / Flat Landing (Tests Tokens, Bottom-Out Elastomer, HBO & Rebound Pogo):**
    - Elevated takeoff platform $z_r = 1.35\text{ m}$ for $d \in [0, 5.0]\text{ m}$ dropping sharply to $z_r = 0\text{ m}$ for $d > 5.1\text{ m}$ (producing true unilateral airborne top-out followed by a `1.35 m` flat impact at $v_z \approx -5.15\text{ m/s}$), $g_{\text{ext}}(t) = 0$.
 4. **Berms / G-Outs (Tests Mid-Stroke Air/Coil Support & LSC Platform):**
-   - Smooth long-wavelength rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) coupled with two sustained centrifugal cornering pulses in $g_{\text{ext}}(t)$ peaking at $+1.35\,g$ (half-sine over $d \in [9.0, 19.5]$ and $[33.0, 43.5]\text{ m}$, $1.4\text{ s}$ each at `7.5 m/s`, [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161)) that load suspension at low shaft velocity ($|v_s| < 0.18\text{ m/s}$).
+   - Smooth long-wavelength rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) coupled with two sustained centrifugal cornering pulses in $g_{\text{ext}}(t)$ peaking at $+1.35\,g$ (`duration` $1.4\text{ s}$ each, half-sine bell envelope) that load suspension at low shaft velocity ($|v_s| < 0.18\text{ m/s}$).
 5. **Mixed Enduro Trail Run (Full-Spectrum Benchmark, `12.0 s`):**
    - Fixed course in distance (layout `[CALIBRATED ESTIMATE]`; times are at the default `7.5 m/s`): High-Speed Chatter ($d \in [7.5, 26.25]\text{ m}$, `40 mm` / `0.55 m`, $1.0\text{–}3.5\text{ s}$) $\to$ `1.2 g` Berm with `180 mm` roller ($d \in [30, 43.5]\text{ m}$, $4.0\text{–}5.8\text{ s}$) $\to$ Square-Edge Root Garden ($d \in [47.25, 63.75]\text{ m}$, `55 / 80 / 105 mm` hits at $48.0, 53.25, 58.5\text{ m}$, $6.3\text{–}8.5\text{ s}$) $\to$ `1.2 m` Drop-to-Flat Recovery (lip at $d = 67.5\text{ m}$, `0.1 m` face, $9.0\text{–}12.0\text{ s}$).
    - The whole course before the lip sits on a flat deck at $z_r = 1.2\text{ m}$ (as in Big Drop), so there is no takeoff ramp or kicker. The berm load envelope follows distance; its `1.2 g` peak does not scale with speed.
@@ -189,7 +189,7 @@ Given user gauge pressure $P_{\text{psi}}$, token count $N_{\text{tok}}$, positi
 
 $$P_0 = P_{\text{psi}} \cdot 6894.75729 + P_{\text{atm}}, \qquad V_{\text{pos},0} = V_{\text{pos,base}} - N_{\text{tok}} V_{\text{tok}}, \qquad V_{\text{tot},0} = V_{\text{pos},0} + V_{\text{neg},0}$$
 
-Clamp gas-law evaluation stroke to $s_g = \text{clamp}(s,\, 0,\, 1.05\,S_{\max})$ with a `1 cc` floor on the chamber volume, so the gas keeps stiffening through full travel and the law stays finite beyond the solid backstop ([#165](https://github.com/Sp1kyB/suspension-simulator/issues/165)). With thermodynamic exponent $\gamma = \gamma_{\text{static}} = 1.0$ during initial static-sag equilibration and $\gamma = \gamma_{\text{dyn}} = 1.30$ during dynamic simulation:
+Clamp gas-law evaluation stroke to $s_g = \text{clamp}(s,\, 0,\, 0.992\,S_{\max})$ (preventing unphysical zero-volume singularity past mechanical metal-on-elastomer bottom-out). With thermodynamic exponent $\gamma = \gamma_{\text{static}} = 1.0$ during initial static-sag equilibration and $\gamma = \gamma_{\text{dyn}} = 1.30$ during dynamic simulation:
 
 - **Transfer-Port Equalization Zone ($0 \le s_g \le s_{\text{eq}}$):** Positive and negative chambers communicate freely across the sleeve dimple:
   $$P_{\text{pos}}(s_g) = P_{\text{neg}}(s_g) = P_0 \left(\frac{V_{\text{tot},0}}{V_{\text{tot},0} - A_{\text{eff}} s_g}\right)^{\!\gamma}$$
@@ -207,7 +207,7 @@ Given selected spring rate $k_{\text{coil}}$ (`300–650 lbs/in` in `50 lb/in` s
 $$F_{\text{coil}}(s) = k_{\text{coil}} \cdot \max(0,\, s + x_{\text{pre}}) + F_{\text{gas}}$$
 
 The nitrogen in the damper reservoir pushes the shaft out with a constant force (`200 PSI` gauge `[VERIFIED OEM]`, `10 mm` shaft $d_{\text{shaft}}$ `[CALIBRATED ESTIMATE]`):
-$$F_{\text{gas}} = P_{\text{res}} \cdot \tfrac{\pi}{4} d_{\text{shaft}}^2 \approx 175\text{ N}$$
+$$F_{\text{gas}} = P_{\text{res}} \cdot \tfrac{\pi}{4} d_{\text{shaft}}^2 \approx 108\text{ N}$$
 It acts on the shaft, not the coil, so it stays outside the $\max(0, \cdot)$ and still pushes at $s \le 0$. The small rise as the shaft enters the reservoir is left out, because the reservoir volume is not published.
 
 #### C. Progressive MCU Polyurethane Bottom-Out & Top-Out Elastomers (All Models)
@@ -218,7 +218,7 @@ $$F_{\text{endstop}}(s, v_s) = F_{\text{bo}}(s, v_s) + F_{\text{to}}(s, v_s)$$
 
 **Solid backstop (`[CALIBRATED ESTIMATE]`, extreme overloads only).** Beyond full bumper compression ($s > S_{\max}$) and beyond the top-out pad ($s < -3\text{ mm}$, `TOP_OUT_BACKSTOP_START_M`) a $C^1$ quadratic contact is added, with $d_h$ the penetration past the threshold and $v_{\text{in}} \ge 0$ the penetrating speed:
 $$F_{\text{backstop}} = k_h d_h^2 + c_h d_h v_{\text{in}}, \qquad k_h = 1.0\times 10^{10}\text{ N/m}^2, \quad c_h = 5.0\times 10^{6}\text{ N}\cdot\text{s/m}^2$$
-(`BACKSTOP_K_N_M2 = 1.0e10`, `BACKSTOP_C_NS_M2 = 1.2e7`).
+(`BACKSTOP_K_N_M2`, `BACKSTOP_C_NS_M2`).
 Its elastic force is at most `40 kN` at the `2 mm` envelope limit. At the default `7.5 m/s`, stock-tune `75 kg` runs are arrested by the MCU bumper alone; from about `12 m/s` Square-Edge hits can overload the bumper and touch the backstop.
 
 ### 2.6 Velocity-Sensitive Dual-Slope Damping, RC2T HBO & Friction
@@ -242,15 +242,15 @@ $$c_{\text{HSC,eff}}(\alpha_{\text{HSC}}, \alpha_{\text{LSC}}) = c_{\text{HSC}}(
 
 #### B. RockShox Super Deluxe RC2T 5-Position Hydraulic Bottom Out (HBO)
 Active **exclusively** on the Super Deluxe Coil RC2T during compression ($v_s > 0$) in the final `20%` of stroke ($s > S_{\text{HBO}} = 0.80\,S_{\max} = 0.052\text{ m}$, active needle cup depth $L_{\text{HBO}} = 0.013\text{ m}$):
-$$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO2}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s |v_s| & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
-where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks out`, `Position 5` = closed / `0 clicks out`) selects $c_{\text{HBO2}} \in \{2000,\, 80000,\, 400000,\, 1200000,\, 3500000\}\text{ N}\cdot\text{s}^2/\text{m}^2$ `[CALIBRATED ESTIMATE]` ([#159](https://github.com/Sp1kyB/suspension-simulator/issues/159)). Oil forced past the needle is turbulent, so the force follows $v|v|$ and not $v$.
+$$F_{\text{HBO}}(s, v_s) = \begin{cases} c_{\text{HBO}}(p_{\text{HBO}}) \left(\dfrac{s - S_{\text{HBO}}}{L_{\text{HBO}}}\right)^{\!2} v_s & \text{if } s > S_{\text{HBO}} \text{ and } v_s > 0 \\ 0 & \text{otherwise} \end{cases}$$
+where $p_{\text{HBO}} \in \{1, 2, 3, 4, 5\}$ (`Position 1` = open / `4 clicks out`, `Position 5` = closed / `0 clicks out`) selects $c_{\text{HBO}} \in \{1000,\, 12000,\, 40000,\, 100000,\, 250000\}\text{ N}\cdot\text{s/m}$ (`#104`; scheduled for turbulent `v|v|` replacement in `#159`).
 
 #### C. Regularised Stribeck Seal Stiction & Fork Bushing Friction
 With smooth velocity threshold $v_{\text{fric}} = 0.003\text{ m/s}$ (`3 mm/s`) and Stribeck decay speed $v_{\text{brk}} = 0.012\text{ m/s}$:
-$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{fric}}}\right)$$
-where $N_{\text{bush}} = 0$ for rear shocks and the 1:1 bench. For the Fox 38 in frame ($\mu_b = 0.05$) the load acts below both bushings, so they react it as a cantilever ([#96](https://github.com/Sp1kyB/suspension-simulator/issues/96)). With $X$ the horizontal ground force (+ forward), $R_w$ the front wheel radius, overhang $a = 0.24\text{ m}$ (axle to lower bushing, the same at every stroke because both bushings sit in the lowers of a right-side-up fork, [#160](https://github.com/Sp1kyB/suspension-simulator/issues/160)) and spacing $b = 0.14\text{ m}$, all `[CALIBRATED ESTIMATE]`:
-$$F_\perp = F_{\text{tyre}}\cos\theta_{\text{HTA}} + X\sin\theta_{\text{HTA}}, \qquad R_{\text{up}} = \frac{F_\perp\,a + X R_w}{b}, \qquad N_{\text{bush}} = |R_{\text{up}}| + |F_\perp + R_{\text{up}}|$$
-With $X = 0$ this is $|F_\perp|(1 + 2a/b)$: about `35 N` of drag at rest. The regularisation speed stays at $v_{\text{fric}}$ whatever the load ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)); the eigenvalue guard shortens the step for the steep slope this gives.
+$$F_{\text{fric}}(v_s, N_{\text{bush}}) = \Big[F_{\text{seal,dyn}} + (F_{\text{stiction}} - F_{\text{seal,dyn}}) e^{-(v_s / v_{\text{brk}})^2} + \mu_b N_{\text{bush}}\Big] \tanh\!\left(\frac{v_s}{v_{\text{reg}}}\right), \qquad v_{\text{reg}} = v_{\text{fric}}\left(1 + \frac{\mu_b N_{\text{bush}}}{F_{\text{stiction}}}\right)$$
+where $N_{\text{bush}} = 0$ for rear shocks and the 1:1 bench. For the Fox 38 in frame ($\mu_b = 0.05$) the load acts below both bushings, so they react it as a cantilever ([#96](https://github.com/Sp1kyB/suspension-simulator/issues/96)). With $X$ the horizontal ground force (+ forward), $R_w$ the front wheel radius, overhang $a(s) = 0.36\text{ m} - s$ (axle to lower bushing) and spacing $b = 0.14\text{ m}$, all `[CALIBRATED ESTIMATE]`:
+$$F_\perp = F_{\text{tyre}}\cos\theta_{\text{HTA}} + X\sin\theta_{\text{HTA}}, \qquad R_{\text{up}} = \frac{F_\perp\,a(s) + X R_w}{b}, \qquad N_{\text{bush}} = |R_{\text{up}}| + |F_\perp + R_{\text{up}}|$$
+With $X = 0$ this is $|F_\perp|(1 + 2a/b)$: about `45 N` of drag at rest. $v_{\text{reg}}$ widens with the drag so that the slope at $v_s = 0$ stays no steeper than with seals alone, which the substep tiers require. The stroke dependence is an assumption: in a fork with both bushings fixed in the lowers, $a$ and $b$ would be constant.
 
 ### 2.7 Exact Closed-Loop 4-Bar Horst-Link Kinematics Specification
 
@@ -289,12 +289,10 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 ### 2.8 Numerical Integration, Stabilisation & Diagnostic KPI Equations
 
 - **Adaptive Substepped RK4 Integrator:**
-  - Base step $\Delta t = 0.001\text{ s}$ (`1,000 Hz`), split into `MAX_SUBSTEPS = 16` ticks. Before **every substep** the stage-1 derivative is used to look ahead over the interval reachable at the current velocity ($s + v_s\Delta t + \tfrac12 \dot v_s\Delta t^2$, the same for $\delta_t$, and $v_s + \dot v_s\Delta t$), and the substep is the coarsest of (all thresholds `[CALIBRATED ESTIMATE]`):
-    - **`8,000 Hz`** (`WALL_SUBSTEPS = 8`) if $s$ or $s + v_s\Delta t/4$ lies past a solid backstop ($s > S_{\max}$ or $s < -3\text{ mm}$);
+  - Base step $\Delta t = 0.001\text{ s}$ (`1,000 Hz`), split into `WALL_SUBSTEPS = 8` ticks. Before **every substep** the stage-1 derivative is used to look ahead over the interval reachable at the current velocity ($s + v_s\Delta t$, $\delta_t + \dot\delta_t\Delta t$, $v_s + \dot v_s\Delta t$), and the substep is the coarsest of (all thresholds `[CALIBRATED ESTIMATE]`):
+    - **`8,000 Hz`** if $s$ or $s + v_s\Delta t/4$ lies past a solid backstop ($s > S_{\max}$ or $s < -3\text{ mm}$);
     - **`4,000 Hz`** (`STIFF_SUBSTEPS = 4`) if the reachable interval touches $|\delta_t| < 0.004\text{ m}$ (`STIFF_TYRE_BAND_M`), $s < 0.04\,S_{\max}$ (`STIFF_STROKE_LOW_FRACTION`), $s > 0.78\,S_{\max}$ (`STIFF_STROKE_HIGH_FRACTION`) or $|v_s| < 0.015\text{ m/s}$ (`STIFF_SHAFT_VEL_BAND_MPS`);
     - **`1,000 Hz`** otherwise.
-  - **Eigenvalue guard ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)):** the chosen step $h$ is then halved until $|h\lambda| \le 1.8$ (`EIGENVALUE_STEP_LIMIT`) or `16,000 Hz` is reached. $\lambda$ uses an upper bound of the damper, HBO, end-stop and friction slope over the stroke and speed range of that step, taken to the wheel by $1/MR^2$ and multiplied by the inverse mass between wheel and frame; the full bike uses the larger root of the coupled front and rear pair. At the cap a fork reversing under more than about `10 kN` of bushing load can still exceed `1.8`; `docs/DECISIONS_AND_RISKS.md` gives the figures.
-  - **Inclined fork (`F-07`, [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168)):** the wheel rolls fore-aft as the fork slides, so an inertia $J = m_{u,f}/\tan^2\theta_{\text{HTA}}$ acts on the wheel's vertical acceleration relative to the frame, and the sliding mode carries $m_{u,f}/\sin^2\theta_{\text{HTA}}$.
   - Finite-value guard: assert `Number.isFinite` on all 4 state derivatives at each RK4 stage and on every telemetry sample (throw, never substitute an earlier value); clamp extreme hypothetical velocities to $|v_s| \le 25\text{ m/s}$.
 
 - **Diagnostic KPI Definitions:**
@@ -339,11 +337,11 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 | **Negative Area $A_{\text{neg}}$** | `668.24 mm²` (`10 mm` rod) | `668.24 mm²` (`10 mm` rod) | `845.00 mm²` (EVOL stepped) | N/A | Fox 38 `[VERIFIED OEM]`; X2 `[CALIBRATED ESTIMATE]` (29.6% sag @ 185 PSI) |
 | **Base Volumes $V_{\text{pos,base}} / V_{\text{neg},0}$** | `195.0 cc` / `40.0 cc` | `195.0 cc` / `40.0 cc` | `113.0 cc` / `42.0 cc` | N/A | `[CALIBRATED ESTIMATE]` (`20.0%` & `29.6%` sag @ 75kg; Fox 38 `8.0:1` compression at 5 tokens; X2 `0 → 3` tokens `> 35%` ramp) |
 | **Dimple Port $s_{\text{eq}}$ & $\gamma_{\text{dyn}}$** | `3.0 mm`, $\gamma = 1.30$ | `3.0 mm`, $\gamma = 1.30$ | `2.5 mm`, $\gamma = 1.30$ | N/A | `[CALIBRATED ESTIMATE]` |
-| **Reservoir Gas $P_{\text{res}}$ / Shaft $d_{\text{shaft}}$** | N/A | N/A | N/A | `200 PSI` / `12.7 mm` (`175 N`) | RockShox service manual, as read in the `v2.2.6` audit (`26.3%` sag @ 75kg, `#162`) |
+| **Reservoir Gas $P_{\text{res}}$ / Shaft $d_{\text{shaft}}$** | N/A | N/A | N/A | `200 PSI` / `10 mm` (`108 N`) | Pressure `[VERIFIED OEM]` RockShox service manual; shaft `[CALIBRATED ESTIMATE]` (`27.8%` sag @ 75kg) |
 | **HSC Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `8 clicks` (`5 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `18 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 `18` is the top of the `16–18` range in the RideFox manuals (`DEC-06`, `#164`) |
+| **LSC Clicks (Base @ 75kg)** | **`16 clicks`** (`10 out`) | **`18 clicks`** (`10 out`) | `16 clicks` (`12 out`) | `5 pos / 4 clicks` (`2 out` / `0`) | `[VERIFIED OEM]` Note GRIP2 `16` vs GRIP X2 `18`! Float X2 `16` is reported by reviews; Fox states no total |
 | **HSR Clicks (Base @ 75kg)** | `8 clicks` (`5 out`) | `8 clicks` (`6 out`) | `8 clicks` (`4 out`) | **Hidden / Fixed Factory Shim** | `[VERIFIED OEM]` Fox & RockShox Guides |
-| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`6 out`) | `16 clicks` (`7 out`) | `18 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. Float X2 `18` as for LSC |
+| **LSR Clicks (Base @ 75kg)** | `16 clicks` (`6 out`) | `16 clicks` (`7 out`) | `16 clicks` (`9 out`) | **`20 clicks`** (`10 out`) | `[VERIFIED OEM]` RS Coil Ultimate = `20` clicks. Float X2 `16` is reported by reviews; Fox states no total |
 | **External HBO Dial** | None | None | None | **`5 positions`** (`Pos 3` base, last `20%` stroke) | `[VERIFIED OEM]` RS Super Deluxe Coil RC2T |
 | **Seal Breakaway / Dynamic** | `26 N` / `16 N` (+$\mu_b N_b$) | `26 N` / `16 N` (+$\mu_b N_b$) | `28 N` / `18 N` | `16 N` / `11 N` | `[CALIBRATED ESTIMATE]` SKF/Shockcraft `15–40 N` |
 | **Bottom-Out Bumper ($S_{\text{bo}}, k_{\text{bo}}, c_{\text{bo}}$)** | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `156 mm`, $1.0\times 10^7\text{ N/m}^2$, $2.0\times 10^4\text{ N}\cdot\text{s/m}^2$ | `56 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `54 mm`, $1.3\times 10^8\text{ N/m}^2$, $2.0\times 10^5\text{ N}\cdot\text{s/m}^2$ | `[CALIBRATED ESTIMATE]` MCU durometer curve |
@@ -353,10 +351,10 @@ All 2D frame coordinates are defined in **millimetres relative to the Bottom Bra
 
 | Damper Model | $c_{\text{LSC}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSC}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},c}$ (m/s) | $c_{\text{LSR}}$ `[Open → Base → Closed]` (N·s/m) | $c_{\text{HSR}}$ `[Open → Base → Closed]` (N·s/m) & $v_{\text{knee},r}$ (m/s) | Cross-Talk $\kappa_{\text{ct}}$ |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.48$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `384 → 735 → 1280` ($\zeta=0.85$) | `168 → 280 → 490` ($v_k: 0.21875 \to 0.46875$) | `0.18` (20mm VVC) |
+| **Fox 38 GRIP2** | `220 → 400 → 780` ($\zeta=0.48$) | `140 → 230 → 420` ($v_k: 0.22 \to 0.45$) | `384 → 704 → 1280` ($\zeta=0.85$) | `168 → 280 → 490` ($v_k: 0.21875 \to 0.46875$) | `0.18` (20mm VVC) |
 | **Fox 38 GRIP X2** | `180 → 440 → 920` ($\zeta=0.53$) | `125 → 285 → 540` ($v_k: 0.20 \to 0.52$) | `368 → 736 → 1320` ($\zeta=0.88$) | `161 → 266 → 504` ($v_k: 0.25 \to 0.50$) | `0.05` (24mm 23-shim) |
-| **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.38$ base, $1.21$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.82$) | `700 → 1050 → 1800` ($v_k: 0.075 \to 0.165$) | `0.03` (Twin-Tube) |
-| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.36$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7050 → 13000` ($\zeta=0.75$) | **Fixed:** `1650` ($v_k = 0.105$) | `0.03` (+HBO `2000..3500000` N·s²/m²) |
+| **Fox Float X2** | `1900 → 3100 → 10000` ($\zeta=0.38$ base, $1.21$ closed) | `850 → 1450 → 2800` ($v_k: 0.09 \to 0.20$) | `3800 → 6800 → 12500` ($\zeta=0.82$) | `1030 → 1050 → 1800` ($v_k: 0.075 \to 0.165$) | `0.03` (Twin-Tube) |
+| **RS Super Deluxe RC2T** | `2200 → 3400 → 5400` ($\zeta=0.36$) | `800 → 1250 → 2200` ($v_k: 0.09 \to 0.18$) | `3600 → 7000 → 13000` ($\zeta=0.75$) | **Fixed:** `1650` ($v_k = 0.105$) | `0.03` (+HBO `1000..250000`) |
 
 **Stiffness basis for $\zeta$.** $\zeta = c_{\text{base}} (ds/dz_w)^2 / \big(2\sqrt{k_{\text{eq}} m_s}\big)$, with the low-speed base coefficient (`LSC` or `LSR`), $k_{\text{eq}}$ the **tangent isothermal wheel rate of the spring alone at static sag** and the stock `75 kg`, `29er` setup. $k_{\text{eq}}$ / $m_s$: Fox 38 `8.1 kN/m` / `32.8 kg`, Float X2 `7.0 kN/m` / `52.0 kg`, Super Deluxe `8.9 kN/m` / `52.0 kg`. These ratios are a description of the current coefficients. Earlier revisions quoted `0.31–0.35` compression and `0.68–0.72` rebound without a basis; those figures are not reproduced on this one. The rebound coefficients were lowered to match measured rebound speeds ([#112](https://github.com/Sp1kyB/suspension-simulator/issues/112), [#113](https://github.com/Sp1kyB/suspension-simulator/issues/113)); before that the ratios were `1.06`, `1.11`, `0.83` and `0.75`.
 

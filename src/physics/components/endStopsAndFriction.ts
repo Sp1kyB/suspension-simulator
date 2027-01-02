@@ -15,7 +15,7 @@ import type { EndStopAndFrictionSpec } from '../../types/contracts';
 /** Backstop quadratic stiffness [N/m^2] [CALIBRATED ESTIMATE] */
 export const BACKSTOP_K_N_M2 = 1.0e10;
 /** Backstop compression-only damping [N*s/m^2] [CALIBRATED ESTIMATE] */
-export const BACKSTOP_C_NS_M2 = 1.2e7;
+export const BACKSTOP_C_NS_M2 = 5.0e6;
 /** Stroke at which the top-out backstop engages [m] [CALIBRATED ESTIMATE] */
 export const TOP_OUT_BACKSTOP_START_M = -0.003;
 
@@ -111,9 +111,8 @@ export function evaluateEndStopPotentialEnergy(
 
 /**
  * Regularised Stribeck seal stiction + PTFE stanchion bushing normal-force friction [N] (§2.6C).
- * Zero jump at v_s = 0 via tanh(v_s / v_fric). The width stays at v_fric whatever the bushing load
- * (#158): a loaded fork holds as firmly as Coulomb friction should, and the solvers meet the steep
- * slope at rest with shorter substeps (`boundFrictionSlope`).
+ * Zero jump at v_s = 0 via tanh(v_s / v_reg). v_reg widens from v_fric with bushing drag, so the slope
+ * at rest never exceeds the seal-only slope that the substep tiers are sized for.
  */
 export function evaluateFrictionForce(
   shaftVel_mps: number,
@@ -130,42 +129,6 @@ export function evaluateFrictionForce(
   const bushing_N = spec.bushingMu * Math.abs(normalLoad_N);
   const mag =
     spec.sealDynamic_N + (spec.sealBreakaway_N - spec.sealDynamic_N) * stribeck + bushing_N;
-  const x = shaftVel_mps / spec.vFric_mps;
+  const x = shaftVel_mps / (spec.vFric_mps * (1 + bushing_N / spec.sealBreakaway_N));
   return mag * (x > 20 ? 1 : x < -20 ? -1 : Math.tanh(x));
-}
-
-/**
- * Upper bound of dF_friction/dv [N*s/m] at every shaft speed of at least `minSpeed_mps` in magnitude.
- * Both factors of mag(v) * sech^2(v / v_fric) / v_fric fall with speed, so the slowest speed is worst.
- */
-export function boundFrictionSlope(
-  minSpeed_mps: number,
-  normalLoad_N: number,
-  spec: EndStopAndFrictionSpec,
-): number {
-  const x = minSpeed_mps / spec.vFric_mps;
-  if (x > 20) {
-    return 0;
-  }
-  const ratio = minSpeed_mps / spec.vBreakaway_mps;
-  const mag =
-    spec.sealDynamic_N +
-    (spec.sealBreakaway_N - spec.sealDynamic_N) * Math.exp(-ratio * ratio) +
-    spec.bushingMu * Math.abs(normalLoad_N);
-  const sech = 1 / Math.cosh(x);
-  return (mag * sech * sech) / spec.vFric_mps;
-}
-
-/** Upper bound of the end stops' damping slope dF/dv [N*s/m] for strokes in [lo_m, hi_m]. */
-export function boundEndStopVelocitySlope(
-  lo_m: number,
-  hi_m: number,
-  spec: EndStopAndFrictionSpec,
-  maxStroke_m: number,
-): number {
-  const bottom = spec.cBo_Ns_m2 * Math.max(0, hi_m - spec.bottomOutStart_m);
-  const bottomHard = BACKSTOP_C_NS_M2 * Math.max(0, hi_m - maxStroke_m);
-  const top = spec.cTo_Ns_m2 * Math.max(0, -lo_m);
-  const topHard = BACKSTOP_C_NS_M2 * Math.max(0, TOP_OUT_BACKSTOP_START_M - lo_m);
-  return Math.max(bottom + bottomHard, top + topHard);
 }
