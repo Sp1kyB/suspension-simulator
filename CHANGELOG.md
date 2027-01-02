@@ -80,7 +80,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
-| `(this)` | `test(T-34)` | reset the rebound floor and G-Outs travel floor (owner-approved) | 5 files | 733 unit tests pass. |
+| `670f275` | `test(T-34)` | reset the rebound floor and G-Outs travel floor (owner-approved) | 5 files | 733 unit tests pass. |
 | `3ed58f2` | `feat(T-34)` | remove berms: visuals and cornering load; course renamed G-Outs | 26 files | Six behaviour limits fail, left for the owner. |
 | `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |
 | `8f5f00f` | `feat(T-34)` | bank the ground and lean the bike and rider through berms | 9 files | Display only; replaces the side wall. |
