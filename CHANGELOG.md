@@ -25,6 +25,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Fixed
 
+- **Spun wheels on a stationary bike now settle to zero ([#177](https://github.com/Sp1kyB/suspension-simulator/issues/177), [#190](https://github.com/Sp1kyB/suspension-simulator/pull/190), unversioned until `v2.3.0`):** the solver stopped shortening its step just before a wheel stopped, so wheel speed jittered at about `2e-6 rad/s`. The two test limits loosened in Stage 3 are back to `1e-9 J` and `|hλ| = 1.8`. No simulated result or pinned figure changes.
 - **Rider horizontal braking inertia (`F-04` of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)):** Added braking deceleration pitch onto the sprung rider body (`RIDER_TORSO_CG_HEIGHT_ABOVE_CONTACTS_M = 0.20 m`, `[CALIBRATED ESTIMATE]`) while conserving total tyre weight transfer `X·H/L`. On `brakingBumps`, elastic `F_arm` now loads the bars (`83.4 N` mean, `+7.2 N` min vs. `51.2 N` static) instead of unloading into tension (`46.3 N` mean, `-4.4 N` min in `v2.2.6`).
 - **Stage 2.5: the physics overhaul's stability, structure and OEM fixes ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174), unversioned until `v2.3.0`).** Old and new figures are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#stage-25-sign-off).
   - **Solver step control ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)):** Fork friction keeps its `3 mm/s` width under load, so a loaded fork holds still as it should. Both solvers now shorten the step, to `16 kHz` at most, whenever friction, damping or the bottom-out circuit would push RK4 past `|hλ| = 1.8`, and look ahead with the current acceleration.
@@ -80,6 +81,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `13a8ec9` | `fix(physics)` | keep the wheel-spin step guard on until wheel speed is exactly zero (#177) | 2 files changed | No `src/types/**` changes; two test limits tightened back. |
 | `670f275` | `test(T-34)` | reset the rebound floor and G-Outs travel floor (owner-approved) | 5 files | 733 unit tests pass. |
 | `3ed58f2` | `feat(T-34)` | remove berms: visuals and cornering load; course renamed G-Outs | 26 files | Six behaviour limits fail, left for the owner. |
 | `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |

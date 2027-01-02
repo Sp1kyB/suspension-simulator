@@ -2,7 +2,7 @@
 
 Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in one place, with its working status. `[ ]` open, `[~]` in progress, `[x]` resolved or closed.
 
-125 issues: 7 open, 118 closed as of 2027-01-02. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
+126 issues: 7 open, 119 closed as of 2027-01-02. This tracker is for bugs; features and other work are in the local task lists (`Claudehandoff.md` / `Geminihandoff.md`), and 11 issues were moved there. Release notes are in [CHANGELOG.md](../../CHANGELOG.md). The `v1.0.0` records and the superseded `v1.1.0` physics review are historical: [Claude-issue-tracker.md](../archive/Claude-issue-tracker.md), [antigravity-v1.0.0-audit.md](../archive/antigravity-v1.0.0-audit.md) (each uses its own `ISS` numbering), [v1.0.0-triage-and-strategy.md](../archive/v1.0.0-triage-and-strategy.md), and [physics-review-v1.1.0.md](../archive/physics-review-v1.1.0.md). Current physics audit: [physics-review-v2.2.6.md](./physics-review-v2.2.6.md).
 
 ## Master Summary Table
 
@@ -20,8 +20,9 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 | AUD-167 | [#167](https://github.com/Sp1kyB/suspension-simulator/issues/167) | `P2` | `[x]` | `LiveDyno` leaves `shaftVel_mps` nonzero when stroke is clamped at `[0.001, 0.995] * S_max` | `aaee9bf` (PR #174) |
 | AUD-168 | [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168) | `P2` | `[ ]` | 6-DOF fidelity gaps: missing horizontal step impact (`F-06`), `+24%` fork unsprung KE (`F-07`), fixed HTA (`F-08`). `F-07` fixed in Stage 2.5; `F-06` and `F-08` wait for Stages 4–5 | `aaee9bf` (PR #174, `F-07`) |
 | AUD-169 | [#169](https://github.com/Sp1kyB/suspension-simulator/issues/169) | `P3` | `[x]` | Stale `[VERIFIED]`/`VERIFIED_OEM` tags and contradicted spec/decision tables across docs and constants | PR-0 |
-| AUD-177 | [#177](https://github.com/Sp1kyB/suspension-simulator/issues/177) | `P2` | `[ ]` | Stage 3 test limits were loosened and hide wheel-speed jitter on a stationary bike |  |
+| AUD-177 | [#177](https://github.com/Sp1kyB/suspension-simulator/issues/177) | `P2` | `[x]` | Stage 3 test limits were loosened and hide wheel-speed jitter on a stationary bike | `13a8ec9` (PR #190) |
 | AUD-178 | [#178](https://github.com/Sp1kyB/suspension-simulator/issues/178) | `P3` | `[ ]` | Pedalling does not deliver full torque at every speed and cadence, as the docs claim |  |
+| GH-189 | [#189](https://github.com/Sp1kyB/suspension-simulator/issues/189) | `P3` | `[ ]` | Substep guard runs out of steps when spun wheels land on stationary ground |  |
 | GH-183 | [#183](https://github.com/Sp1kyB/suspension-simulator/issues/183) | `P3` | `[ ]` | 3D camera refit distance varies with the bike's pose |  |
 | GH-155 | [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) | `P3` | `[ ]` | 3D view controls overlap the rig coupling buttons at `1280` and `1440 px` wide |  |
 | GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
@@ -140,7 +141,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 ### AUD-177: Stage 3 test limits were loosened and hide wheel-speed jitter on a stationary bike
 
-**Priority / Status / Target:** `P2` / `[ ]` / [#177](https://github.com/Sp1kyB/suspension-simulator/issues/177)
+**Priority / Status / Target:** `P2` / `[x]` / [#177](https://github.com/Sp1kyB/suspension-simulator/issues/177) · Resolved in `13a8ec9` (PR [#190](https://github.com/Sp1kyB/suspension-simulator/pull/190))
 
 - **Sources / Evidence:** Review of PR #176 at `2951908`. With the old limit restored, the energy check fails at `2.5e-9 J`.
 - **Affected Files:** `tests/physics/stage3ForcesAndWheels.test.tsx`, `src/physics/solvers/fullBikeSolver.ts`, `docs/plan/physics-overhaul.md`
@@ -157,6 +158,16 @@ Open issues carry their full write-up. Closed issues link to theirs.
 - **Problem & Details:** `DECISIONS_AND_RISKS.md` says full torque is delivered across trail speeds and cadences. The default (`7.5 m/s`, `80 rpm`) delivers `100%`, but `7.5 m/s` at `60 rpm` delivers `0%` and `10 m/s` at `100 rpm` delivers `61–92%`.
 - **Effect:** The `0%` cases are realistic (out of gears), but the slider gives no hint. In the partial cases, tyre slip uses up the `1.0 rad/s` margin in the gear choice.
 - **High-Level Approach:** Correct the claim, show a hint when the bike is spun out, and consider allowing for tyre slip when choosing the cog.
+
+### GH-189: Substep guard runs out of steps when spun wheels land on stationary ground
+
+**Priority / Status / Target:** `P3` / `[ ]` / [#189](https://github.com/Sp1kyB/suspension-simulator/issues/189)
+
+- **Sources / Evidence:** Found while fixing `#177`; forcing the guard always on gives the same figures.
+- **Affected Files:** `src/physics/solvers/fullBikeSolver.ts`
+- **Problem & Details:** A `0.5 m` drop with spun wheels on stationary ground reaches `|hλ| = 4.05` on the finest substep, above RK4's `2.785` (rear tyre load about `2.8 kN`).
+- **Effect:** Only tests can set up this state. Wheel speed grows by at most `3.6e-4 rad/s` in one step.
+- **High-Level Approach:** Treat the slip torque implicitly, or raise the low-speed slip floor on stationary ground.
 
 ### GH-183: 3D camera refit distance varies with the bike's pose
 
@@ -834,7 +845,7 @@ All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`)
 | Order | Stage | Open Issues | Focus |
 | :---: | :--- | :--- | :--- |
 | 1 | **Stages 4–5** | `#103`, `#114`, `#168` (`F-06`/`F-08`) | Empirical calibration vs. S1 + permitted S2 fork data after `T-09` new terrain |
-| 2 | **Stage 3 follow-ups** | `#177`, `#178` | Wheel-spin step guard and test limits; pedalling claim and spun-out hint |
+| 2 | **Stage 3 follow-ups** | `#178`, `#189` | Pedalling claim and spun-out hint; substep guard on a spun-wheel landing |
 | 3 | **UI** | `#155` | Isolated view rig-coupling button overlap at `1280/1440 px` (independent of physics) |
 
 ## Change Log
@@ -864,3 +875,4 @@ All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`)
 | 2027-01-02 | Stage 3 (PR #176): fixed `#91` (`F-04` rider braking inertia + pedalling controls), `T-10` wheel spin & slip, `T-11` `27.5"` wheelset (`122` total: `4` open, `118` closed) | Carbon (High) / Neon (Medium) | `90f44e9` |
 | 2027-01-02 | Logged `#177` and `#178` from the review of PR #176 (`124` total: `6` open, `118` closed) | Opus 5.6 | |
 | 2027-01-02 | Logged `#183`, found while building `T-34` (`125` total: `7` open, `118` closed) | Sonnet 5.6 | |
+| 2027-01-02 | Fixed `#177` (wheel-spin step guard, original test limits restored); logged `#189` (`126` total: `7` open, `119` closed) | Opus 5.6 | `13a8ec9` |
