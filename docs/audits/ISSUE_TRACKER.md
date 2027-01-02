@@ -849,7 +849,7 @@ All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`)
 | Order | Stage | Open Issues | Focus |
 | :---: | :--- | :--- | :--- |
 | 1 | **Stage 3 follow-ups** | `#178`, `#189` | Pedalling claim and spun-out hint; substep guard on a spun-wheel landing |
-| 2 | **UI** | `#155` | Isolated view rig-coupling button overlap at `1280/1440 px` (independent of physics) |
+| 2 | **UI** | `#155`, `#183` | Isolated view rig-coupling button overlap at `1280/1440 px` and 3D camera refit distance (both independent of physics) |
 
 ## Change Log
 
