@@ -838,7 +838,7 @@ All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`)
 | Order | Stage | Open Issues | Focus |
 | :---: | :--- | :--- | :--- |
 | 1 | **Stage 3 follow-ups** | `#177`, `#178` | Wheel-spin step guard and test limits; pedalling claim and spun-out hint |
-| 2 | **UI** | `#155` | Isolated view rig-coupling button overlap at `1280/1440 px` (independent of physics) |
+| 2 | **UI** | `#155`, `#183` | Isolated view rig-coupling button overlap at `1280/1440 px` and 3D camera refit distance (both independent of physics) |
 
 ## Change Log
 
