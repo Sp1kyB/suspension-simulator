@@ -277,6 +277,8 @@ describe('Gate 4 #1 — Matches QuarterBikeSolver within 0.1% of travel (rider l
             disableRearDelay: true,
             dynamicIndex: 1.0,
             singleEndBrakingLoad: true, // the single-end model has no contact-patch forces (#91)
+            stepImpactEnabled: false, // nor a wheel that can be pushed back (F-06)
+            dynamicHeadAngleEnabled: false, // nor pitch (F-08)
           });
           const qFront = runTrailSimulation(setup.front, trail);
           const qRear = runTrailSimulation(setup.rear, trail);
@@ -317,6 +319,8 @@ describe('Gate 4 #1 — Matches QuarterBikeSolver within 0.1% of travel (rider l
       disableAdaptiveSubstepping: true,
       disableRearDelay: true,
       dynamicIndex: 1.0,
+      stepImpactEnabled: false,
+      dynamicHeadAngleEnabled: false,
     });
     const qFront = runTrailSimulation(setup.front, trail, {
       baseDt_s: 0.00025,
