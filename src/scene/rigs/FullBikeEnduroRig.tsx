@@ -38,6 +38,8 @@ export interface FullBikeRigHandle {
   applyPose(frame: PlaybackFrameView): void;
   /** The flat ground datum, hidden while the terrain floor stands in for it. */
   setGroundVisible(visible: boolean): void;
+  /** The whole assembly (every bike model and the rider), which the floor rolls onto a berm. */
+  getRoot(): THREE.Group | null;
 }
 
 export interface FullBikeEnduroRigProps {
@@ -188,6 +190,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     },
     ref,
   ) {
+    const sceneRootRef = useRef<THREE.Group | null>(null);
     const bikeRootRef = useRef<THREE.Group | null>(null);
     const groundRef = useRef<THREE.Group | null>(null);
     const riderRef = useRef<RiderFigureHandle | null>(null);
@@ -407,6 +410,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     useImperativeHandle(
       ref,
       () => ({
+        getRoot: () => sceneRootRef.current,
         setGroundVisible(visible: boolean) {
           if (groundRef.current) {
             groundRef.current.visible = visible;
@@ -551,7 +555,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
     );
 
     return (
-      <group name="enduro-scene-root">
+      <group ref={sceneRootRef} name="enduro-scene-root">
         {/* Ground Datum Plane (Y = 0) */}
         <group ref={groundRef} name="ground-datum">
           <mesh

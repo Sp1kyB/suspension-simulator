@@ -140,6 +140,8 @@ Tasks in [implementation_plan.md §5.2](./plan/implementation_plan.md#52-milesto
 
 The pedals (`T-25`) are built in the app (`HorstPedals`), not in the model. Their size (`100 × 100 × 16 mm`) and position are `[CALIBRATED ESTIMATE]`, appearance only.
 
-## Berm bank scenery (T-34)
+## Banked berms (T-34)
 
-`[CALIBRATED ESTIMATE]`, appearance only, never read by the physics: the banked wall drawn over each berm section in `src/scene/TerrainFloor.tsx`. It is `0.7 m` high at mid-section (half a sine over the section), starts `0.5 m` beside the wheel line on the side away from the default camera, curves up to its crest `1.5 m` out and drops back to the ground `2.0 m` out. The section lengths are the physics' own (`getBermSections_m`). The wheels stay on the ground line and the cornering load is unchanged, so no numbers change.
+Display only: physics, telemetry and KPIs are unchanged. Through a berm the ground is banked under the wheels and the bike and rider lean to match (`getBermLean_rad`). The peak angle is not a new number: it is `acos(1 / (1 + peak cornering g))`, the angle at which a banked corner loads the bike by the extra vertical load the solver already applies (about `65°` for `1.35 g`, `63°` for `1.2 g`).
+
+`[CALIBRATED ESTIMATE]`, appearance only: the `sin²` easing of the angle over each section, and the berm's cross-section in `src/scene/TerrainFloor.tsx` (a `0.7 m` face above the wheel line, a `0.1 m` lip, a `0.6 m` back slope, and a `0.7 m` radius down to the flat inside of the corner), and the lighter shade of its face in the grid look (`1.5` per metre of height).

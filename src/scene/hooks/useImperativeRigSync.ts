@@ -59,6 +59,10 @@ export function useImperativeRigSync({
       const context = playbackController.getActiveTrailContext();
       terrainHeight_m = terrain.update(context, frame.playheadTime_s);
       fullBike.setGroundVisible(context === null);
+      const root = fullBike.getRoot();
+      if (root) {
+        terrain.leanOnBank(root, frame.playheadTime_s);
+      }
       if (worldRef?.current) {
         worldRef.current.position.y = -terrainHeight_m;
       }
