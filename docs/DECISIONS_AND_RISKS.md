@@ -145,3 +145,7 @@ The pedals (`T-25`) are built in the app (`HorstPedals`), not in the model. Thei
 Display only: physics, telemetry and KPIs are unchanged. Through a berm the ground is banked under the wheels and the bike and rider lean to match (`getBermLean_rad`). The peak angle is not a new number: it is `acos(1 / (1 + peak cornering g))`, the angle at which a banked corner loads the bike by the extra vertical load the solver already applies (about `65°` for `1.35 g`, `63°` for `1.2 g`).
 
 `[CALIBRATED ESTIMATE]`, appearance only: the `sin²` easing of the angle over each section, and the berm's cross-section in `src/scene/TerrainFloor.tsx` (a `0.7 m` face above the wheel line, a `0.1 m` lip, a `0.6 m` back slope, and a `0.7 m` radius down to the flat inside of the corner), and the lighter shade of its face in the grid look (`1.5` per metre of height).
+
+## Berm camera (T-34)
+
+Display only. Through a berm the camera swings in behind the bike and then returns to the user's own view (`src/scene/bermCamera.ts`). All `[CALIBRATED ESTIMATE]`: the swing runs from `2.5 m` before the berm to `2 m` into it and back from `2 m` before its end to `2.5 m` past it; the view behind looks at `(0.5, 0.45, 0.4) m` from `5.1 m` away, `12°` off dead rear towards the inside of the corner and `7°` above level, and stands further back in viewports narrower than `0.8`. Touching the camera during a berm hands it back at once and leaves it alone until the next one.

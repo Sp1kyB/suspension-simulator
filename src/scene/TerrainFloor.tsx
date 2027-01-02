@@ -18,6 +18,7 @@ import { getFrameGeometry } from '../physics/constants/frameGeometry';
 import { getBermLean_rad, getBermSections_m, sampleTerrainInto } from '../physics/tracks/scenarios';
 import type { ActiveTrailContext } from '../telemetry/playbackController';
 import type { WheelSetupId } from '../types/contracts';
+import { getBermCameraBlend } from './bermCamera';
 import { createGroundTexture, GROUND_TILE_M } from './groundTexture';
 
 const BEHIND_M = 5;
@@ -103,6 +104,8 @@ export interface TerrainFloorHandle {
    * bank at playhead `time_s`. Upright off the berms and without a trail. Call after update().
    */
   leanOnBank(bike: THREE.Object3D, time_s: number): void;
+  /** How far the camera should be swung behind the bike at playhead `time_s`, 0 to 1. */
+  bermCameraBlend(time_s: number): number;
   dispose(): void;
 }
 
@@ -379,6 +382,11 @@ export function createTerrainFloor(): TerrainFloorHandle {
       group.position.x = -d_m;
       drawAround(d_m);
       return averageHeight(d_m);
+    },
+    bermCameraBlend(time_s) {
+      if (!built || !group.visible) return 0;
+      const middle_m = built.riderSpeed_mps * time_s - (axleX_m - rearX_m) / 2;
+      return getBermCameraBlend(built.scenarioId, middle_m);
     },
     leanOnBank(bike, time_s) {
       const d_m = built ? built.riderSpeed_mps * time_s : 0;

@@ -67,6 +67,24 @@ Each physics PR re-runs the Stage 1 comparison script and appends a before/after
 - No test limit or pinned value moves without the old and new figure listed in the pull request and the owner's approval.
 - New constants keep the `[CALIBRATED ESTIMATE]` tag and get an entry in [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md).
 
+## Future Work Packages
+
+Agreed as worth doing, not scheduled. Each needs its own plan and owner approval before any code.
+
+### `T-36`: True 3D Bike Dynamics
+
+Deferred by the owner on 2027-01-02. `T-34` shows berms on screen only: the physics moves in one vertical plane (heave, pitch, forward speed) and gets a berm's push as a timed vertical load.
+
+A rebuild would cover:
+
+- **Motion:** sideways position, roll (lean) and yaw (steering) for bike and rider.
+- **Tyres:** sideways force and grip on a banked surface.
+- **Rider:** a steering and balance controller that follows a line and sets the lean.
+- **Courses:** a 3D surface with a path, corner radius and bank angle, replacing the single height profile and the timed cornering load.
+- **Knock-on work:** telemetry and KPI channels, changes to the locked `src/types/**` contracts, new reference numbers, and validation against ride data.
+
+Start with a plan that says what the extra motion would tell a rider about suspension setup that the flat model cannot.
+
 ## Change Log
 
 | Date | Stage | Constant or contract | Old | New | Comparison result | PR |
