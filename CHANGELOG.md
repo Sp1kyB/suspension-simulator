@@ -25,6 +25,10 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Fixed
 
+- **Stage 4: bumps and head angle act as on a real bike ([#168](https://github.com/Sp1kyB/suspension-simulator/issues/168), [#184](https://github.com/Sp1kyB/suspension-simulator/pull/184), unversioned until `v2.3.0`).** Old and new figures are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#stage-4-sign-off).
+  - **Step impact (`F-06`):** a bump now pushes the wheel back as well as up. The fork works harder on sharp hits: Square-Edge Hits uses `56.7%` of its travel (was `39.8%`).
+  - **Moving head angle and wheelbase (`F-08`):** the fork leans with the frame, and diving shortens the wheelbase.
+  - **Closer to real rides ([#103](https://github.com/Sp1kyB/suspension-simulator/issues/103), [#114](https://github.com/Sp1kyB/suspension-simulator/issues/114)):** fork rebound p95 is `678 mm/s` (was `557`; measured `651–730`), and the shock's fastest compression on the trail courses is `1219 mm/s` (was `1279`; measured `1053–1170`). Fork travel p95 is still low at `30.7%` (measured `57%`), because no course has cornering load now.
 - **Rider horizontal braking inertia (`F-04` of [#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)):** Added braking deceleration pitch onto the sprung rider body (`RIDER_TORSO_CG_HEIGHT_ABOVE_CONTACTS_M = 0.20 m`, `[CALIBRATED ESTIMATE]`) while conserving total tyre weight transfer `X·H/L`. On `brakingBumps`, elastic `F_arm` now loads the bars (`83.4 N` mean, `+7.2 N` min vs. `51.2 N` static) instead of unloading into tension (`46.3 N` mean, `-4.4 N` min in `v2.2.6`).
 - **Stage 2.5: the physics overhaul's stability, structure and OEM fixes ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174), unversioned until `v2.3.0`).** Old and new figures are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#stage-25-sign-off).
   - **Solver step control ([#158](https://github.com/Sp1kyB/suspension-simulator/issues/158)):** Fork friction keeps its `3 mm/s` width under load, so a loaded fork holds still as it should. Both solvers now shorten the step, to `16 kHz` at most, whenever friction, damping or the bottom-out circuit would push RK4 past `|hλ| = 1.8`, and look ahead with the current acceleration.
@@ -41,6 +45,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Changed
 
+- **Rider damping ratio `0.35` to `0.37` `[CALIBRATED ESTIMATE]` (Stage 4, [#184](https://github.com/Sp1kyB/suspension-simulator/pull/184)):** keeps shock rebound inside the measured band. Progressive tyre stiffness (`T-30`), air temperature (`T-29`) and a taller Big Drop were tried and not adopted, because they moved results away from the ride data, hardly moved them, or had no measured value to use.
 - **Berms removed (`T-34`, owner decision):** nothing in the simulator acts as a berm now. It moves into the `T-36` rework, because the physics is flat and the trail never turns.
   - **Cornering load removed:** the two `1.35 g` pulses on Berms / G-Outs and the `1.2 g` pulse on Mixed Enduro are gone. Ground height is unchanged. This also supersedes the berm part of [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161) below.
   - **Course renamed:** Berms / G-Outs is now **G-Outs** (id `bermsGOuts` unchanged). It uses much less travel: on a 29er, peak fork/shock goes `46.5/62.1% → 26.2/45.7%` (Float X2) and `46.6/69.3% → 25.6/43.3%` (coil). Mixed Enduro peaks do not move, but its `p95` travel falls from `38.7/55.3%` to `28.4/41.5%`. The other six courses are unchanged.
@@ -53,6 +58,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Tests
 
+- Added `tests/physics/stage4StepAndHeadAngle.test.ts` for Stage 4 ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184)). Peak-travel pins moved on every course, and the fork rebound p95 band returns from `550–620` to the measured `651–730 mm/s` (owner-approved). No tolerance changed. `half.mjs` has the same physics, written separately, and agrees within `0.03` points of travel.
 - Added `tests/physics/terrainExpansion.test.ts`, `tests/terrainSelection.test.tsx` and a browser test for the three new courses (`T-09`, [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181)): ground shape, rolling-wheel input, flights and landings, stability over speed and rider weight, no energy gain, selection and zero React commits. The existing per-course checks (golden peaks, `|hλ|`, 16 kHz convergence, the `half.mjs` reference, the 3D floor) now cover them too. The rebound speed bands stay on the five courses they were agreed on.
 - Added Stage 3 regression suite `tests/physics/stage3ForcesAndWheels.test.tsx` (`G-3a` rider braking bar-load & weight-transfer conservation, `G-3b` pedalling `TrailRunConfig` + RC2T climb-switch pedal-bob suppression + UI sliders/Baseline A mismatch, `G-3c` wheel spin/slip/airborne flare/skid lock-up + rotational KE & monotonic energy decay + eigenvalue guard, `G-3d` `27.5"` geometry/roll-over/spin/UI), extended golden/kinematics/grounding/CAD tests to cover `'27.5'`, and updated `brakingBumps` golden pins by `0.2–0.4` pts (tolerances unchanged).
 - Added the Stage 2.5 gates `G-2.5a`, `G-2.5b` and `G-2.5c` in `tests/physics/stage25Gates.test.ts` ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174)), extended the `115 kg` static settling check in `tests/physics/fullBikeSolver.test.ts` from `8 s` to `12 s` (matching the unstretched friction creep time constant), and gave the reference model `half.mjs` the same berm-load and fork-inertia fixes. Unit tests now get `20 s` each instead of `5 s`, because full-bike runs take up to `5 s` on GitHub's runners.
@@ -62,6 +68,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 - **Records brought in line with the agent rules:** added the missing commit rows for [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172), [#173](https://github.com/Sp1kyB/suspension-simulator/pull/173), [#174](https://github.com/Sp1kyB/suspension-simulator/pull/174) and [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181), and logged [#187](https://github.com/Sp1kyB/suspension-simulator/issues/187) (Jump Line landing).
 - **No alpha tags for the physics overhaul (owner decision, 2027-01-02):** work on `feat/physics-overhaul-2.3` is not tagged `2.3.0-alpha.N`; it stays unversioned until `v2.3.0`.
+- **Issue tracker:** added `#183` to the UI batch.
 - **Future work package `T-36`, true 3D bike dynamics:** written into [physics-overhaul.md](./docs/plan/physics-overhaul.md#future-work-packages), not scheduled. Logged [#183](https://github.com/Sp1kyB/suspension-simulator/issues/183) (camera refit distance).
 - **Logged two Stage 3 review findings:** loosened test limits that hide wheel-speed jitter on a stationary bike ([#177](https://github.com/Sp1kyB/suspension-simulator/issues/177)), and the overstated pedalling torque claim ([#178](https://github.com/Sp1kyB/suspension-simulator/issues/178)). Documents only.
 - **Stage 1 repeatable telemetry comparison harness (`T-28`, `T-07`, [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172)):** Added `scripts/telemetry-compare.mjs` (reporting per-course, `TRAIL-3`, and `ALL-5` percentiles with `--json` output against S1 `2,556–3,190 mm/s` fork comp `p99.9` and `1,053–1,170 mm/s` shock comp `p99.9` bands) and `docs/audits/telemetry-datasets.md` recording S1 (`sghctoma/sst`, MIT) and author-permitted S2 (`colinpate/magnetic-suspension-telemetry`, fork-only) provenance. Logged the `v2.2.6` baseline row in `docs/plan/physics-overhaul.md`. No physics code or tests changed.
@@ -82,7 +89,9 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
-| `dd0a048` | `docs` | log #187, add missing commit rows, record the no-alpha waiver | 3 files changed, 22 insertions(+), 2 deletions(-) | Documents only. |
+| `dd0a048` | `docs` | log #187, add missing commit rows, record the no-alpha waiver (#188) | 3 files changed, 22 insertions(+), 2 deletions(-) | Documents only. |
+| `3ef04ed` | `merge` | bring the berm removal (#185) into Stage 4 and redo its figures ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184)) | 8 files changed by hand | Only the six G-Outs pins moved. 743 unit tests pass. |
+| `a34b038` | `feat(physics)` | Stage 4 step impact, moving head angle and rider damping (#168, #103, #114) ([#184](https://github.com/Sp1kyB/suspension-simulator/pull/184)) | 13 files changed, 577 insertions(+), 95 deletions(-) | Unversioned until `v2.3.0`; no `src/types/**` changes. |
 | `670f275` | `test(T-34)` | reset the rebound floor and G-Outs travel floor (owner-approved) | 5 files | 733 unit tests pass. |
 | `3ed58f2` | `feat(T-34)` | remove berms: visuals and cornering load; course renamed G-Outs | 26 files | Six behaviour limits fail, left for the owner. |
 | `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |

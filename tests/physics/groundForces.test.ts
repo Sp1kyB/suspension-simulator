@@ -7,7 +7,6 @@ import { FRAME_GEOMETRIES } from '../../src/physics/constants/frameGeometry';
 import {
   BRAKE_FRONT_SHARE,
   BRAKING_DECEL_G,
-  COMBINED_CG_HEIGHT_M,
   GRAVITY_MPS2,
   WHEEL_SETUP_CHASSIS_PROFILES,
   getDefaultTuningForPlatform,
@@ -29,10 +28,12 @@ import {
 import * as scenarios from '../../src/physics/tracks/scenarios';
 import type {
   BikeSetupTuning,
+  ChassisSampleCursor,
   TelemetrySampleCursor,
   TrailScenarioId,
   WheelSetupId,
 } from '../../src/types/contracts';
+import { brakedFrontGain } from '../helpers/brakedFront';
 
 const WHEELS: readonly WheelSetupId[] = ['29er', 'mullet', '27.5'];
 const DT_S = 0.001;
@@ -81,7 +82,13 @@ function settleUnderBraking(decel_g: number, options: FullBikeSolverOptions = {}
   mockGround(0, decel_g);
   const solver = new FullBikeSolver(stock(), { trailConfig: BRAKED, ...options });
   ride(solver, 0, 15);
-  return { front: sample(solver, 'front'), rear: sample(solver, 'rear') };
+  const chassis = {} as ChassisSampleCursor;
+  solver.writeChassisSample(chassis);
+  return {
+    front: sample(solver, 'front'),
+    rear: sample(solver, 'rear'),
+    pitch_rad: chassis.framePitch_rad,
+  };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -109,6 +116,7 @@ describe('Anti-rise and anti-squat come from the linkage (#91)', () => {
         (geom.rearWheelRadius_mm * (seatstayAngle(zw_mm + h) - seatstayAngle(zw_mm - h))) / (2 * h);
       expect(computeBrakePatchSlope(state, geom)).toBeCloseTo(patchSlope, 6);
       expect(lut.evaluateBrakePatchSlope(zw_mm)).toBeCloseTo(patchSlope, 5);
+      expect(lut.evaluateAxleSlope(zw_mm)).toBeCloseTo((axleX(zw_mm + h) - axleX(zw_mm - h)) / (2 * h), 5);
       expect(lut.evaluateDrivePatchSlope(zw_mm)).toBeCloseTo(computeDrivePatchSlope(state, geom), 5);
     }
   });
@@ -122,8 +130,12 @@ describe('Braking reaches both ends of the bike (#91)', () => {
     const rest = settleUnderBraking(0);
     const braked = settleUnderBraking(BRAKING_DECEL_G);
     const brake_N = BRAKING_DECEL_G * total_N;
-    const transfer_N =
-      (brake_N * COMBINED_CG_HEIGHT_M) / WHEEL_SETUP_CHASSIS_PROFILES['29er'].wheelbase_m;
+    const {
+      gain_N: transfer_N,
+      headAngle_rad,
+      shortening_m,
+    } = brakedFrontGain(rest.front, braked.front, braked.pitch_rad, brake_N);
+    expect(shortening_m).toBeGreaterThan(0.01);
 
     // The ground carries exactly the weight transfer: nothing is counted twice
     expect(Math.abs(braked.front.tyreForce_N - rest.front.tyreForce_N - transfer_N)).toBeLessThan(1);
@@ -133,7 +145,9 @@ describe('Braking reaches both ends of the bike (#91)', () => {
     const frontBrake_N = BRAKE_FRONT_SHARE * brake_N;
     const forkGain_N = braked.front.springForce_N - rest.front.springForce_N;
     const expectedForkGain_N =
-      transfer_N * Math.sin(HTA_RAD) + frontBrake_N * Math.cos(HTA_RAD);
+      (rest.front.springForce_N / Math.sin(HTA_RAD) + transfer_N) * Math.sin(headAngle_rad) +
+      frontBrake_N * Math.cos(headAngle_rad) -
+      rest.front.springForce_N;
     expect(Math.abs(forkGain_N - expectedForkGain_N)).toBeLessThan(2);
     expect(braked.front.stroke_m).toBeGreaterThan(rest.front.stroke_m + 0.02);
 

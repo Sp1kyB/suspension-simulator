@@ -87,7 +87,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         hscEnvelope: { open_Ns_m: 140, base_Ns_m: 230, closed_Ns_m: 420, kneeOpen_mps: 0.22, kneeClosed_mps: 0.45 },
         // [CALIBRATED ESTIMATE] split LSR/HSR rebound envelopes (#138, owner Option A):
         // restores low-speed control and eliminates bigDrop post-landing top-out while keeping
-        // stock p95 rebound speed inside [550, 620] mm/s front / [240, 248] mm/s rear.
+        // stock p95 rebound speed inside its test band (reboundShaftSpeed.test.ts).
         // Base LSR was 704 until the bushing drag fell (#160): re-trimmed to keep the fork off top-out.
         lsrEnvelope: { open_Ns_m: 384, base_Ns_m: 735, closed_Ns_m: 1280, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
         // [CALIBRATED ESTIMATE] knee range keeps the stock (5 clicks out) knee at 0.3125 m/s
