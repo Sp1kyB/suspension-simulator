@@ -481,7 +481,7 @@ describe('G-3c — Wheel spin, longitudinal slip, RK4 stability & energy conserv
         const activeBoundLambda = (solver as any).boundEigenvalue(BASE_PHYSICS_DT_S / 16) as number;
         expect(activeBoundLambda).toBeGreaterThan(0);
         expect(activeBoundLambda * (BASE_PHYSICS_DT_S / 16)).toBeLessThanOrEqual(
-          EIGENVALUE_STEP_LIMIT * 2,
+          EIGENVALUE_STEP_LIMIT,
         );
         activeSpinBoundChecked = true;
       }
@@ -493,7 +493,7 @@ describe('G-3c — Wheel spin, longitudinal slip, RK4 stability & energy conserv
       prevWheelKe_J = wheelKe_J;
     }
     expect(activeSpinBoundChecked).toBe(true);
-    expect(maxWheelKeRise_J).toBeLessThan(1e-7);
+    expect(maxWheelKeRise_J).toBeLessThan(1e-9);
     expect(prevWheelKe_J).toBeLessThan(1e-3);
     expect(Math.abs(solver.getState()[12]!)).toBeLessThan(0.05);
     expect(Math.abs(solver.getState()[13]!)).toBeLessThan(0.05);
@@ -547,6 +547,54 @@ describe('G-3c — Wheel spin, longitudinal slip, RK4 stability & energy conserv
     const dropLambdaSpin = (dropSolverWithSpin as any).boundEigenvalue(BASE_PHYSICS_DT_S) as number;
     const dropLambdaNoSpin = (dropSolverNoSpin as any).boundEigenvalue(BASE_PHYSICS_DT_S) as number;
     expect(dropLambdaSpin).toBe(dropLambdaNoSpin);
+  });
+
+  it('keeps the substep guard on down to zero wheel speed, so a spun wheel on a stationary bike settles without jitter (#177)', () => {
+    const setup = setupFor('29er', 'floatX2');
+    const spunSolver = (omegaF_radps: number, omegaR_radps: number): FullBikeSolver => {
+      const solver = new FullBikeSolver(setup, { terrainMode: 'flatZero', groundSpeed_mps: 0 });
+      solver.initializeAtStaticEquilibrium(solveStaticSag(setup.front), solveStaticSag(setup.rear), 0);
+      const state = Float64Array.from(solver.getState());
+      state[12] = omegaF_radps;
+      state[13] = omegaR_radps;
+      solver.setState(state, 0);
+      return solver;
+    };
+    // Each end on its own, under a 1 kN landing load: a barely turning wheel is as stiff as a fast one
+    const loaded = spunSolver(0, 0) as any;
+    loaded.stepRK4(0, BASE_PHYSICS_DT_S);
+    loaded.frontEval.tyreForce_N = 1000;
+    loaded.rearEval.tyreForce_N = 1000;
+    const bound = (omegaF_radps: number, omegaR_radps: number): number => {
+      loaded.state[12] = omegaF_radps;
+      loaded.state[13] = omegaR_radps;
+      return loaded.boundEigenvalue(BASE_PHYSICS_DT_S) as number;
+    };
+    const restBound = bound(0, 0);
+    expect(bound(25, 0)).toBeGreaterThan(restBound);
+    expect(bound(0, 25)).toBeGreaterThan(restBound);
+    expect(bound(1e-7, 0)).toBe(bound(25, 0));
+    expect(bound(0, 1e-7)).toBe(bound(0, 25));
+    loaded.wheelSpinEnabled = false;
+    expect(restBound).toBe(bound(0, 0));
+
+    for (const [omegaF_radps, omegaR_radps] of [[25, 0], [0, 25], [25, 25]] as const) {
+      const solver = spunSolver(omegaF_radps, omegaR_radps);
+      let prevF_radps: number = omegaF_radps;
+      let prevR_radps: number = omegaR_radps;
+      let maxRise_radps = 0;
+      for (let i = 0; i < 100; i++) {
+        solver.stepRK4(i * BASE_PHYSICS_DT_S, BASE_PHYSICS_DT_S);
+        const absF_radps = Math.abs(solver.getState()[12]!);
+        const absR_radps = Math.abs(solver.getState()[13]!);
+        maxRise_radps = Math.max(maxRise_radps, absF_radps - prevF_radps, absR_radps - prevR_radps);
+        prevF_radps = absF_radps;
+        prevR_radps = absR_radps;
+      }
+      expect(maxRise_radps).toBeLessThan(1e-9);
+      expect(prevF_radps).toBeLessThan(1e-9);
+      expect(prevR_radps).toBeLessThan(1e-9);
+    }
   });
 });
 
