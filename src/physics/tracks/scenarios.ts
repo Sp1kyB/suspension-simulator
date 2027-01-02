@@ -73,7 +73,7 @@ const BERMS_CORNERS_M = [
   [9.0, 19.5],
   [33.0, 43.5],
 ] as const;
-const BERMS_CORNER_G = 1.35;
+export const BERMS_CORNER_G = 1.35;
 
 // Mixed Enduro course layout [m], equal to the §2.3 segment times at 7.5 m/s [CALIBRATED ESTIMATE]
 const MIXED_CHATTER_START_M = 7.5; // 1.0 s
@@ -84,11 +84,43 @@ const MIXED_ROOTS_START_M = 47.25; // 6.3 s
 const MIXED_ROOTS_END_M = 63.75; // 8.5 s
 const MIXED_DROP_M = 67.5; // 9.0 s
 const MIXED_DROP_HEIGHT_M = 1.2;
+export const MIXED_BERM_CORNER_G = 1.2;
 
 /** Half-sine envelope over the Mixed Enduro berm, shared by its roller and its cornering load. */
 function mixedBermEnvelope(d_m: number): number {
   if (d_m <= MIXED_BERM_START_M || d_m >= MIXED_BERM_END_M) return 0;
   return Math.sin((Math.PI * (d_m - MIXED_BERM_START_M)) / (MIXED_BERM_END_M - MIXED_BERM_START_M));
+}
+
+const MIXED_BERM_SECTIONS_M = [[MIXED_BERM_START_M, MIXED_BERM_END_M]] as const;
+const NO_BERM_SECTIONS_M = [] as const;
+
+/** Stretches of a course [start_m, end_m] that carry a berm's cornering load, for display. */
+export function getBermSections_m(
+  scenarioId: TrailScenarioId,
+): readonly (readonly [number, number])[] {
+  if (scenarioId === 'bermsGOuts') return BERMS_CORNERS_M;
+  return scenarioId === 'mixedEnduro' ? MIXED_BERM_SECTIONS_M : NO_BERM_SECTIONS_M;
+}
+
+/**
+ * Angle of the berm's bank, and so of the bike leaning on it, at distance d_m [rad]; 0 off the berms.
+ * For display only. The peak is the lean at which a banked corner loads the bike by 1 + the corner's
+ * peak g: the extra vertical load the solver applies. sin² eases it in and out with no step in the
+ * angle or its rate.
+ */
+export function getBermLean_rad(scenarioId: TrailScenarioId, d_m: number): number {
+  const sections = getBermSections_m(scenarioId);
+  for (let i = 0; i < sections.length; i++) {
+    const start_m = sections[i]![0];
+    const end_m = sections[i]![1];
+    if (d_m > start_m && d_m < end_m) {
+      const peakG = scenarioId === 'bermsGOuts' ? BERMS_CORNER_G : MIXED_BERM_CORNER_G;
+      const s = Math.sin((Math.PI * (d_m - start_m)) / (end_m - start_m));
+      return Math.acos(1 / (1 + peakG)) * s * s;
+    }
+  }
+  return 0;
 }
 
 const BIG_DROP_LIP_M = 5.0;
@@ -323,7 +355,7 @@ export function evaluateExternalG(
 
     case 'mixedEnduro': {
       // +1.2 g cornering pulse tied to the berm's position on the course
-      return 1.2 * mixedBermEnvelope(riderSpeed_mps * t_s);
+      return MIXED_BERM_CORNER_G * mixedBermEnvelope(riderSpeed_mps * t_s);
     }
 
     case 'squareEdgeHits':

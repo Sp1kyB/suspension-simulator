@@ -14,6 +14,7 @@
 | 2027-01-01 | Reframe `#114` (`DEC-04`): live probe proved `POOLED TRAIL-3` Float X2 `p99.9` compression is `1,277 mm/s` vs. S1 `1,053–1,170 mm/s`; `2,034 mm/s` tail is exclusively from flat-landing drops. Separate trail-only vs. flat-drop metrics in Stage 1 and address drop landing geometry rather than inflating rear HSC | Stages 1, 5 |
 | 2027-01-01 | Jointly fit rider impedance & course severity for `#103` (`DEC-02`), revisit `#112`/`#138` fork rebound top-out root cause (`DEC-03`), and benchmark `T-29` (1-state air thermal ODE), `T-30` (progressive tyre stiffness), `F-06` (horizontal step impact), and `F-08` (dynamic HTA/WB) against S1 + permitted S2 fork data | Stages 4–5 |
 | 2027-01-01 | Keep `packingDriftPct` signed (`DEC-08`); keep `T-16` dropped with informal `< 100 ms` warm target (`DEC-12`); run PR-0 docs/tag hygiene (`#169`) and leave `git tag v2.2.4` immutable (`DEC-13`) | PR-0 |
+| 2027-01-02 | Show berms as scenery and chart markings (`T-34`). Their cornering load stays as it is: ground height alone would need a dip about `2.6 m` deep to hold `1.35 g` (owner) | After PR-5 |
 
 ## Where Things Stand (`v2.2.6` Audit Baseline)
 
@@ -65,6 +66,24 @@ Each physics PR re-runs the Stage 1 comparison script and appends a before/after
 
 - No test limit or pinned value moves without the old and new figure listed in the pull request and the owner's approval.
 - New constants keep the `[CALIBRATED ESTIMATE]` tag and get an entry in [DECISIONS_AND_RISKS.md](../DECISIONS_AND_RISKS.md).
+
+## Future Work Packages
+
+Agreed as worth doing, not scheduled. Each needs its own plan and owner approval before any code.
+
+### `T-36`: True 3D Bike Dynamics
+
+Deferred by the owner on 2027-01-02. `T-34` shows berms on screen only: the physics moves in one vertical plane (heave, pitch, forward speed) and gets a berm's push as a timed vertical load.
+
+A rebuild would cover:
+
+- **Motion:** sideways position, roll (lean) and yaw (steering) for bike and rider.
+- **Tyres:** sideways force and grip on a banked surface.
+- **Rider:** a steering and balance controller that follows a line and sets the lean.
+- **Courses:** a 3D surface with a path, corner radius and bank angle, replacing the single height profile and the timed cornering load.
+- **Knock-on work:** telemetry and KPI channels, changes to the locked `src/types/**` contracts, new reference numbers, and validation against ride data.
+
+Start with a plan that says what the extra motion would tell a rider about suspension setup that the flat model cannot.
 
 ## Change Log
 

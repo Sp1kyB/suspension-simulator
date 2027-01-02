@@ -12,6 +12,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Added
 
+- **Berms you can see (`T-34`, unversioned until `v2.3.0`):** Berms / G-Outs and Mixed Enduro now show where their cornering load acts. The 3D ground banks under the wheels, bike and rider lean square to it (up to about `65°`, the angle that matches the cornering load), and the travel chart shades each berm, picks out the terrain line and labels it `BERM`. Physics and numbers are unchanged. In the full-bike view the camera eases behind the bike through each berm and then returns to your view; touching the view during a berm keeps yours. The bank shape and camera timing are `[CALIBRATED ESTIMATE]`s, appearance only.
 - **Three new trail courses (`T-09`, [#134](https://github.com/Sp1kyB/suspension-simulator/issues/134), [#181](https://github.com/Sp1kyB/suspension-simulator/pull/181), unversioned until `v2.3.0`):** pick them in the trail list. Pins and telemetry are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#pr-5-terrain-sign-off).
   - **Rock Garden:** 20 rounded rocks, `40–95 mm` high, at uneven spacing.
   - **Sloped Drop:** a `1.0 m` step-down onto a `25%` landing slope, to compare with Big Drop's flat landing.
@@ -54,6 +55,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Documentation
 
+- **Future work package `T-36`, true 3D bike dynamics:** written into [physics-overhaul.md](./docs/plan/physics-overhaul.md#future-work-packages), not scheduled. Logged [#183](https://github.com/Sp1kyB/suspension-simulator/issues/183) (camera refit distance).
 - **Logged two Stage 3 review findings:** loosened test limits that hide wheel-speed jitter on a stationary bike ([#177](https://github.com/Sp1kyB/suspension-simulator/issues/177)), and the overstated pedalling torque claim ([#178](https://github.com/Sp1kyB/suspension-simulator/issues/178)). Documents only.
 - **Stage 1 repeatable telemetry comparison harness (`T-28`, `T-07`, [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172)):** Added `scripts/telemetry-compare.mjs` (reporting per-course, `TRAIL-3`, and `ALL-5` percentiles with `--json` output against S1 `2,556–3,190 mm/s` fork comp `p99.9` and `1,053–1,170 mm/s` shock comp `p99.9` bands) and `docs/audits/telemetry-datasets.md` recording S1 (`sghctoma/sst`, MIT) and author-permitted S2 (`colinpate/magnetic-suspension-telemetry`, fork-only) provenance. Logged the `v2.2.6` baseline row in `docs/plan/physics-overhaul.md`. No physics code or tests changed.
 - **Physics overhaul plan & docs/tag hygiene (`#169`, `T-31`):** Lifted the overhaul hold in `docs/plan/physics-overhaul.md` with `DEC-01`–`DEC-16` locked (all Option A) and added the 7-PR execution plan (Stage 2.5 structural/RK4 fixes ahead of calibration). Fixed stale/contradicted tables in `docs/DECISIONS_AND_RISKS.md`, `docs/plan/Plan.md`, `docs/plan/implementation_plan.md` (including signed `packingDriftPct`, `DEC-08`), `docs/PHYSICS-SYSTEM.md`, `docs/plan/full-bike-rider-terrain.md`, `docs/audits/ISSUE_TRACKER.md` (`Batches`), and `docs/VERSIONING.md` (resolved `main` SHAs; `git tag v2.2.4` left immutable on `76863d6`). Re-tagged stale `[VERIFIED]`/`VERIFIED_OEM` annotations in `src/physics/constants/oemSpecs.ts` and `src/physics/constants/frameGeometry.ts` to `CALIBRATED_ESTIMATE` (zero runtime behaviour change).
@@ -73,6 +75,9 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |
+| `8f5f00f` | `feat(T-34)` | bank the ground and lean the bike and rider through berms | 9 files | Display only; replaces the side wall. |
+| `57bf648` | `feat(T-34)` | show berms in the 3D ground and on the travel chart | 9 files | Display only; no physics or `src/types/**` changes. |
 | `90f44e9` | `feat(physics)` | Stage 3 braking inertia, pedalling, wheel spin & 27.5" wheels (#91, T-10, T-11) ([#176](https://github.com/Sp1kyB/suspension-simulator/pull/176)) | 25 files changed, 1324 insertions(+), 90 deletions(-) | Unversioned until `v2.3.0`; only `'27.5'` added to `WheelSetupId` in `src/types/suspension.ts`. |
 | `c2e6051` | `docs(overhaul)` | lock DEC-01..16 plan and resolve stale docs/tags (#169, T-31) (#171) | 11 files changed | PR-0 hygiene; zero runtime physics change. |
 | `7945695` | `docs(audit)` | add v2.2.6 physics audit and archive superseded v1.1.0 (#158-#169) (#170) | 7 files changed | Docs-only audit PR; no `src/**` or `tests/**` changes. |
