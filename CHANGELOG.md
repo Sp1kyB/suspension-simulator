@@ -12,7 +12,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Added
 
-- **Stage 3: Forces & Wheels (`#91`, `F-04`, `T-10`, `T-11`, unversioned until `v2.3.0`).** Old and new figures are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#stage-3-sign-off).
+- **Stage 3: Forces & Wheels (`#91`, `F-04`, `T-10`, `T-11`, [#176](https://github.com/Sp1kyB/suspension-simulator/pull/176), unversioned until `v2.3.0`).** Old and new figures are in [physics-overhaul.md](./docs/plan/physics-overhaul.md#stage-3-sign-off).
   - **Pedalling controls & anti-squat drive ([#91](https://github.com/Sp1kyB/suspension-simulator/issues/91)):** Wired `TrailRunConfig.pedalling` (`meanCrankTorque_Nm`, `cadence_rpm`) into `FullBikeSolver`, added `Pedal Torque` (`0–160 N·m`, default `Coast`) and conditional `Pedal Cadence` (`40–120 rpm`, default `80 rpm`) sliders in `TransportAndLiveBar`, and flagged `pedalling` mismatches in `KpiTelemetryStrip` Baseline A comparisons.
   - **Wheel rotational inertia & longitudinal slip (`T-10`, [#125](https://github.com/Sp1kyB/suspension-simulator/issues/125)):** Extended `FullBikeSolver` from 12 to 14 states (`omega_f`, `omega_r`), added `tanh` longitudinal slip dynamics bounded by `μ·F_z`, freehub pawl disengagement above `1.35×` geared cadence, modulated trail braking vs. panic lock-up, eigenvalue guard bounds for rotational slip stiffness, rotational KE in energy checks, populated `wheelOmega_radps` and `tyreSlipRatio` across both solvers, and drove imperative 3D wheel spin in `PlaybackController` / `FullBikeEnduroRig` / `CapraBike` with zero React commits.
   - **Full `27.5"` wheelset (`T-11`, [#131](https://github.com/Sp1kyB/suspension-simulator/issues/131)):** Added the owner-approved `'27.5'` union member to `WheelSetupId` in `src/types/suspension.ts` (no other `src/types/**` contracts modified), completed all `Record<WheelSetupId, ...>` chassis/geometry/kinematics/3D rig maps (`R = 0.353 m` F/R, `WB = 1.255 m`, `m_bike = 15.20 kg`, `I_w = 0.125 kg·m²`), and added the `27.5"` button to `TopControlBar` (`[29er | Mullet | 27.5"]`).
@@ -64,6 +64,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `90f44e9` | `feat(physics)` | Stage 3 braking inertia, pedalling, wheel spin & 27.5" wheels (#91, T-10, T-11) ([#176](https://github.com/Sp1kyB/suspension-simulator/pull/176)) | 25 files changed, 1324 insertions(+), 90 deletions(-) | Unversioned until `v2.3.0`; only `'27.5'` added to `WheelSetupId` in `src/types/suspension.ts`. |
 | `c2e6051` | `docs(overhaul)` | lock DEC-01..16 plan and resolve stale docs/tags (#169, T-31) (#171) | 11 files changed | PR-0 hygiene; zero runtime physics change. |
 | `7945695` | `docs(audit)` | add v2.2.6 physics audit and archive superseded v1.1.0 (#158-#169) (#170) | 7 files changed | Docs-only audit PR; no `src/**` or `tests/**` changes. |
 | `7218301` | `test(T-21)` | add a range check on square-edge shaft speeds (#154) | 4 files changed | Tests and documents only; no `src/**` changes. |
