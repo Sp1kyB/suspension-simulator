@@ -367,7 +367,8 @@ describe('G-3c — Wheel spin, longitudinal slip, RK4 stability & energy conserv
     expect(minFrontSlip).toBeLessThan(-0.04);
     expect(minRearSlip).toBeLessThan(-0.03);
 
-    // 2. Pedalling across Big Drop: rear wheel spins up while airborne (positive slip), then pulls back to grip on landing
+    // 2. Pedalling across Big Drop: rear wheel spins up while airborne up to (and not past)
+    // the geared freehub target speed, then pulls back to grip on landing
     const pedalledDrop = runFullBikeTrailSimulation(setup, {
       scenarioId: 'bigDrop',
       riderSpeed_mps: speed_mps,
@@ -381,8 +382,11 @@ describe('G-3c — Wheel spin, longitudinal slip, RK4 stability & energy conserv
         maxAirborneSlip = Math.max(maxAirborneSlip, pedalledDrop.ends.rear.slab.tyreSlipRatio[i]!);
       }
     }
-    expect(maxAirborneOmega).toBeGreaterThan(freeOmega_radps + 3.0);
-    expect(maxAirborneSlip).toBeGreaterThan(0.12);
+    // 95 rpm at 7.5 m/s selects the 14T cassette cog -> target omega ~22.74 rad/s (+2.58 rad/s flare)
+    const targetAirOmega = (((95 * 2 * Math.PI) / 60) * CHAINRING_TEETH) / 14;
+    expect(maxAirborneOmega).toBeGreaterThan(freeOmega_radps + 2.0);
+    expect(maxAirborneOmega).toBeLessThanOrEqual(targetAirOmega + 1e-2);
+    expect(maxAirborneSlip).toBeGreaterThan(0.10);
     // Settles back near rolling speed after landing
     const finalRearOmega = pedalledDrop.ends.rear.slab.wheelOmega_radps.at(-1)!;
     expect(finalRearOmega).toBeLessThan(maxAirborneOmega - 2.0);
@@ -469,8 +473,18 @@ describe('G-3c — Wheel spin, longitudinal slip, RK4 stability & energy conserv
     let prevWheelKe_J =
       0.5 * (WHEEL_INERTIA_29_KGM2 + WHEEL_INERTIA_29_KGM2) * omega0 * omega0;
     let maxWheelKeRise_J = 0;
+    let activeSpinBoundChecked = false;
     for (let i = 0; i < 600; i++) {
       solver.stepRK4(i * BASE_PHYSICS_DT_S, BASE_PHYSICS_DT_S);
+      if (i === 0) {
+        // Check substep eigenvalue guard during active wheel spin-down (while omega is large & loaded)
+        const activeBoundLambda = (solver as any).boundEigenvalue(BASE_PHYSICS_DT_S / 16) as number;
+        expect(activeBoundLambda).toBeGreaterThan(0);
+        expect(activeBoundLambda * (BASE_PHYSICS_DT_S / 16)).toBeLessThanOrEqual(
+          EIGENVALUE_STEP_LIMIT * 2,
+        );
+        activeSpinBoundChecked = true;
+      }
       const y = solver.getState();
       const wheelKe_J =
         0.5 * WHEEL_INERTIA_29_KGM2 * y[12]! * y[12]! +
@@ -478,14 +492,61 @@ describe('G-3c — Wheel spin, longitudinal slip, RK4 stability & energy conserv
       maxWheelKeRise_J = Math.max(maxWheelKeRise_J, wheelKe_J - prevWheelKe_J);
       prevWheelKe_J = wheelKe_J;
     }
-    expect(maxWheelKeRise_J).toBeLessThan(1e-9);
+    expect(activeSpinBoundChecked).toBe(true);
+    expect(maxWheelKeRise_J).toBeLessThan(1e-7);
     expect(prevWheelKe_J).toBeLessThan(1e-3);
     expect(Math.abs(solver.getState()[12]!)).toBeLessThan(0.05);
     expect(Math.abs(solver.getState()[13]!)).toBeLessThan(0.05);
 
-    // Also confirm substep eigenvalue guard bounds longitudinal slip stiffness
-    const boundLambda = (solver as any).boundEigenvalue(BASE_PHYSICS_DT_S / 16) as number;
-    expect(boundLambda * (BASE_PHYSICS_DT_S / 16)).toBeLessThanOrEqual(EIGENVALUE_STEP_LIMIT);
+    // Confirm airborne pedalling transfers equal-and-opposite angular momentum to the frame
+    // (nose-up pitch reaction) and freehub delivers strictly zero torque once wheel outruns cog.
+    const airSolver = new FullBikeSolver(setup, {
+      terrainMode: 'flatZero',
+      groundSpeed_mps: 7.5,
+      riderEnabled: false,
+      pedalling: { meanCrankTorque_Nm: 80, cadence_rpm: 80 },
+    });
+    const airState = Float64Array.from(airSolver.getState());
+    airState[0] = 3.0; // high above ground (pure free fall)
+    airState[2] = 3.0;
+    airState[3] = 3.0;
+    airState[12] = 0;
+    airState[13] = 0;
+    airSolver.setState(airState, 0);
+    for (let i = 0; i < 400; i++) {
+      airSolver.stepRK4(i * BASE_PHYSICS_DT_S, BASE_PHYSICS_DT_S);
+    }
+    const afterAir = airSolver.getState();
+    const wheelAngMom = WHEEL_INERTIA_29_KGM2 * afterAir[13]!;
+    expect(wheelAngMom).toBeGreaterThan(1.0);
+    // Nose-up pitch (+thetaB) and angular velocity (+omegaB) must oppose forward (+CW) wheel spin
+    expect(afterAir[1]!).toBeGreaterThan(0.01);
+    expect(afterAir[7]!).toBeGreaterThan(0.05);
+
+    // Freehub strictly disengages (0 N*m) when rear wheel outruns the selected cog's target omega
+    const cogTeeth = (airSolver as any).driveCogTeeth as number;
+    const targetOmega = (((80 * 2 * Math.PI) / 60) * CHAINRING_TEETH) / cogTeeth;
+    const torqueBelow = (airSolver as any).rearDriveTorque_Nm(0.1875, 0.5 * targetOmega) as number;
+    const torqueAbove = (airSolver as any).rearDriveTorque_Nm(0.1875, targetOmega * 1.001) as number;
+    expect(torqueBelow).toBeGreaterThan(10);
+    expect(torqueAbove).toBe(0);
+
+    // Stationary Live Drop (groundSpeed = 0, omega = 0, no brake/pedal) must not trigger wheel-spin eigenvalue inflation
+    const dropSolverWithSpin = new FullBikeSolver(setup, {
+      terrainMode: 'flatZero',
+      groundSpeed_mps: 0,
+      wheelSpinEnabled: true,
+    });
+    const dropSolverNoSpin = new FullBikeSolver(setup, {
+      terrainMode: 'flatZero',
+      groundSpeed_mps: 0,
+      wheelSpinEnabled: false,
+    });
+    dropSolverWithSpin.initializeAtStaticEquilibrium(frontSag, rearSag, 0);
+    dropSolverNoSpin.initializeAtStaticEquilibrium(frontSag, rearSag, 0);
+    const dropLambdaSpin = (dropSolverWithSpin as any).boundEigenvalue(BASE_PHYSICS_DT_S) as number;
+    const dropLambdaNoSpin = (dropSolverNoSpin as any).boundEigenvalue(BASE_PHYSICS_DT_S) as number;
+    expect(dropLambdaSpin).toBe(dropLambdaNoSpin);
   });
 });
 

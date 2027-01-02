@@ -70,14 +70,14 @@ Each physics PR re-runs the Stage 1 comparison script and appends a before/after
 
 | Date | Stage | Constant or contract | Old | New | Comparison result | PR |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| 2027-01-02 | Stage 3 | Rider braking inertia (`F-04` / `#91`), pedalling controls (`#91`), wheel rotational inertia & longitudinal slip (`T-10` / `#125`), and `27.5"` wheelset (`T-11` / `#131`, `'27.5'` on `WheelSetupId`); details in [Stage 3 Sign-Off](#stage-3-sign-off) | See the sign-off tables | See the sign-off tables | `squareEdgeHits`, `bigDrop`, `bermsGOuts`, `mixedEnduro` bit-identical to Stage 2.5; `brakingBumps` (`GX2 + X2`): Fork `p95/max` `31.3/38.7% → 31.4/38.5%`, reb `606 → 584`; Shock `p95/max` `34.0/39.0% → 34.0/38.6%`, reb `241 → 250 mm/s`; `ALL-5` Fork reb `566 → 556`, Shock reb `241 → 243 mm/s`; `0` bottom-outs | [#176](https://github.com/Sp1kyB/suspension-simulator/pull/176) |
+| 2027-01-02 | Stage 3 | Rider braking inertia (`F-04` / `#91`), pedalling controls (`#91`), wheel rotational inertia & longitudinal slip (`T-10` / `#125`), and `27.5"` wheelset (`T-11` / `#131`, `'27.5'` on `WheelSetupId`); details in [Stage 3 Sign-Off](#stage-3-sign-off) | See the sign-off tables | See the sign-off tables | `squareEdgeHits`, `bigDrop`, `bermsGOuts`, `mixedEnduro` bit-identical to Stage 2.5; `brakingBumps` (`GX2 + X2`): Fork `p95/max` `31.3/38.7% → 31.4/38.4%`, reb `606 → 586`; Shock `p95/max` `34.0/39.0% → 34.0/38.7%`, reb `241 → 244 mm/s`; `ALL-5` Fork reb `566 → 558`, Shock reb `241 → 243 mm/s`; `0` bottom-outs | [#176](https://github.com/Sp1kyB/suspension-simulator/pull/176) |
 | 2027-01-01 | Stage 2.5 | Ten structural, OEM and RK4 fixes (`#158`–`#167`, `F-07`, `T-12`); constants and pins in [Stage 2.5 Sign-Off](#stage-25-sign-off) | See the sign-off tables | See the sign-off tables | X2+GX2: Fork `p95/max` `38.2/66.9% → 38.5/67.6%`, reb `560 → 566`; Shock comp `p99.9`: `TRAIL-3` `1,277 → 1,279`, `ALL-5` `2,034 → 2,051`, reb `242 → 241 mm/s`; `0` bottom-outs | [#174](https://github.com/Sp1kyB/suspension-simulator/pull/174) |
 | 2027-01-01 | Stage 2 | Unified frozen contracts (`src/types/**`, `14 → 16` slab channels) + `tests/liveStreaming.test.tsx:91` 1 s payload budget | `14` channels (`29,400 B` cap), 17 unused branded types, dead `contactPatch_m` | `16` channels (`33,600 B` cap, owner-approved 2027-01-01), `turbulentCoeffsByPosition_Ns2_m2`, `ClimbSwitchMode`, `LinkageArchitectureId`, `PedallingConfig`, `PAUSE_LIVE`/`RESUME_LIVE` | Identical to Stage 1 baseline across all 4 damper pairs and 5 courses (zero behaviour change) | [#173](https://github.com/Sp1kyB/suspension-simulator/pull/173) |
 | 2027-01-01 | Stage 1 | Baseline harness (`scripts/telemetry-compare.mjs`, `docs/audits/telemetry-datasets.md`) | None | Repeatable per-course, `TRAIL-3`, `ALL-5` harness + S1/S2 provenance | `v2.2.6` X2+GX2: Fork `p95=38.2%/66.9%`, reb `560`; Shock comp `p99.9`: `TRAIL-3=1,277`, `ALL-5=2,034`, reb `242 mm/s` | [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172) |
 
 ## Stage 2.5 Sign-Off
 
-Every figure that moved in PR-3 ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174)), old → new, awaiting the owner's approval. No tolerance changed. 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated.
+Every figure that moved in PR-3 ([#174](https://github.com/Sp1kyB/suspension-simulator/pull/174)), old → new (**owner-approved 2027-01-02**). No tolerance changed. 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated.
 
 ### Golden pins: peak travel, fork/shock (%), tolerance ±0.3
 
@@ -156,7 +156,7 @@ Square-edge shaft speeds, tolerance ±0.03 m/s, edges in the order Square-Edge H
 
 ## Stage 3 Sign-Off
 
-Every figure that moved or was added in PR-4 ([#176](https://github.com/Sp1kyB/suspension-simulator/pull/176), `#91`, `F-04`, `T-10`, `T-11`), old → new, awaiting the owner's approval. No tolerance changed (`±0.3` pts on golden peaks, `REBOUND_P95_BAND_MM_S`, `RK4_REAL_LIMIT`). 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated.
+Every figure that moved or was added in PR-4 ([#176](https://github.com/Sp1kyB/suspension-simulator/pull/176), `#91`, `F-04`, `T-10`, `T-11`), old → new (**owner-approved 2027-01-02**). No tolerance changed (`±0.3` pts on golden peaks, `REBOUND_P95_BAND_MM_S`, `RK4_REAL_LIMIT`). 75 kg rider, stock dials, `7.5 m/s`, 29er unless stated.
 
 ### Golden pins: peak travel, fork/shock (%), tolerance ±0.3
 
@@ -181,6 +181,9 @@ New `27.5"` static sag pins: Fox 38 `20.0%`, Float X2 `29.4%`, Super Deluxe Coil
 | `WHEEL_INERTIA_29_KGM2` / `WHEEL_INERTIA_275_KGM2` | none | `0.145` / `0.125 kg·m²` | `T-10` / `#125`: rotational inertia of enduro wheel + tyre + rotor/cassette |
 | `TYRE_LONGITUDINAL_STIFFNESS_FACTOR` | none | `12.0` | `T-10` / `#125`: normalised `tanh` longitudinal slip stiffness `C_κ / F_z` bounded by `μ·F_z` |
 | `WHEEL_SLIP_REG_SPEED_MPS` | none | `0.5 m/s` | `T-10` / `#125`: low-speed denominator regularisation floor for slip ratio `κ` |
+| `BRAKE_LOCKUP_DEMAND_FACTOR` | none | `1.2` | `T-10` / `#125`: ratio of brake demand to `μ·0.5·m_total·g` above which caliper modulation saturates into full skid lock-up |
+| `PEDAL_DRIVE_COG_TEETH` / `CASSETTE_COG_TEETH` | fixed `21T` | `10T` standard top cog (`10–52T` 12-speed cassette) | `#91`: owner-approved `10T` standard cog + speed/cadence gear matching; anti-squat stays on `32/21` until reviewed |
+| `FREEHUB_ENGAGE_BAND_RADPS` / `STANDALONE_PEDAL_SPEED_RATIO` | none | `1.0 rad/s` / `0.80` | `#91` / `T-10`: `C^1` freehub ramp reaching strictly `0` at `ω_r ≥ ω_target`, and standalone pedalling rolling speed fraction |
 | `27.5"` chassis & geometry profile | none | `R_f = R_r = 0.353 m`, `WB = 1.255 m`, `CS = 0.435 m`, `bbDrop = 0.009 m` (`344 mm` BB), `m_bike = 15.20 kg`, `m_uf = 3.70 kg`, `m_ur = 5.20 kg` | `T-11` / `#131`: Size L `27.5"` F/R enduro geometry |
 
 ### Telemetry (`node scripts/telemetry-compare.mjs`, speeds in mm/s)
@@ -189,7 +192,7 @@ New `27.5"` static sag pins: Fox 38 `20.0%`, Float X2 `29.4%`, Super Deluxe Coil
 
 | Course (GX2 + X2) | Fork p95/max % | Fork comp p95/p99.9 | Fork reb p95/p99.9 | Shock p95/max % | Shock comp p95/p99.9 | Shock reb p95/p99.9 | Bottom-outs F/R |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Braking Bumps | `31.3/38.7 → 31.4/38.5` | `944/1279 → 935/1305` | `606/821 → 584/772` | `34.0/39.0 → 34.0/38.6` | `410/509 → 406/502` | `241/331 → 250/332` | `0/0` |
+| Braking Bumps | `31.3/38.7 → 31.4/38.4` | `944/1279 → 935/1280` | `606/821 → 586/757` | `34.0/39.0 → 34.0/38.7` | `410/509 → 404/501` | `241/331 → 244/332` | `0/0` |
 | Square-Edge Hits | `25.8/39.8` (unchanged) | `921/1616` | `587/669` | `38.0/53.4` (unchanged) | `817/1313` | `354/477` | `0/0` |
 | Big Drop | `30.1/67.6` (unchanged) | `1769/2153` | `895/947` | `33.9/76.5` (unchanged) | `839/2238` | `158/273` | `0/0` |
 | Berms / G-Outs | `46.3/46.5` (unchanged) | `92/94` | `196/201` | `60.9/62.1` (unchanged) | `79/82` | `85/88` | `0/0` |
@@ -197,16 +200,16 @@ New `27.5"` static sag pins: Fox 38 `20.0%`, Float X2 `29.4%`, Super Deluxe Coil
 
 | Setup | Window | Fork p95/max % | Fork reb p95 | Shock p95/max % | Shock comp p99.9 | Shock reb p95 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| GX2 + X2 | TRAIL-3 | `38.2/46.5` (unchanged) | `540 → 530` | `52.3/62.1` (unchanged) | `1279` (unchanged) | `221 → 227` |
-| GX2 + X2 | ALL-5 | `38.5/67.6` (unchanged) | `566 → 556` | `53.6/76.5` (unchanged) | `2051` (unchanged) | `241 → 243` |
-| GX2 + coil | TRAIL-3 | `38.2/46.6 → 38.1/46.6` | `534 → 522` | `53.6/69.3` (unchanged) | `1310` (unchanged) | `226 → 230` |
-| GX2 + coil | ALL-5 | `38.4/66.9` (unchanged) | `561 → 551` | `56.0/86.9` (unchanged) | `2083` (unchanged) | `247 → 248` |
-| G2 + X2 | TRAIL-3 | `38.6/46.6` (unchanged) | `560 → 550` | `52.2/62.1` (unchanged) | `1278` (unchanged) | `221 → 228` |
-| G2 + X2 | ALL-5 | `38.6/68.9` (unchanged) | `580 → 571` | `53.6/76.7` (unchanged) | `2050` (unchanged) | `241 → 243` |
-| G2 + coil | TRAIL-3 | `38.6/46.7` (unchanged) | `555 → 544` | `53.6/69.3` (unchanged) | `1309` (unchanged) | `224 → 230` |
-| G2 + coil | ALL-5 | `38.6/68.2` (unchanged) | `576 → 568` | `56.0/87.0` (unchanged) | `2065` (unchanged) | `247 → 248` |
+| GX2 + X2 | TRAIL-3 | `38.2/46.5` (unchanged) | `540 → 531` | `52.3/62.1` (unchanged) | `1279` (unchanged) | `221 → 226` |
+| GX2 + X2 | ALL-5 | `38.5/67.6` (unchanged) | `566 → 558` | `53.6/76.5` (unchanged) | `2051` (unchanged) | `241 → 243` |
+| GX2 + coil | TRAIL-3 | `38.2/46.6 → 38.1/46.6` | `534 → 524` | `53.6/69.3` (unchanged) | `1310` (unchanged) | `226 → 227` |
+| GX2 + coil | ALL-5 | `38.4/66.9` (unchanged) | `561 → 552` | `56.0/86.9` (unchanged) | `2083` (unchanged) | `247 → 247` |
+| G2 + X2 | TRAIL-3 | `38.6/46.6` (unchanged) | `560 → 550` | `52.2/62.1` (unchanged) | `1278` (unchanged) | `221 → 224` |
+| G2 + X2 | ALL-5 | `38.6/68.9` (unchanged) | `580 → 571` | `53.6/76.7` (unchanged) | `2050` (unchanged) | `241 → 242` |
+| G2 + coil | TRAIL-3 | `38.6/46.7 → 38.5/46.7` | `555 → 544` | `53.6/69.3` (unchanged) | `1309` (unchanged) | `224 → 227` |
+| G2 + coil | ALL-5 | `38.6/68.2` (unchanged) | `576 → 569` | `56.0/87.0` (unchanged) | `2065` (unchanged) | `247 → 248` |
 
 ### Findings to Know
 
-- **Rider braking bar-load (`F-04`).** Standing on pedals (`y = 0`) and bracing against bars (`x = 0.50 m`, `y ≈ 0.73 m`), the rider's contact line slopes at `~55.6°`, giving a `0.20 m` effective CG lever above that line. Elastic `F_arm` on `brakingBumps` now loads the bars (`83.4 N` mean, `+7.2 N` min, `156.3 N` peak vs. `51.2 N` static) instead of unloading into tension (`46.3 N` mean, `-4.4 N` min in `v2.2.6`), while keeping all 4 damper pairs inside the locked rebound bands (`front p95: 551–571 mm/s` in `[550, 620]`, `rear p95: 243–248 mm/s` in `[240, 248]`).
+- **Rider braking bar-load (`F-04`).** Standing on pedals (`y = 0`) and bracing against bars (`x = 0.50 m`, `y ≈ 0.73 m`), the rider's contact line slopes at `~55.6°`, giving a `0.20 m` effective CG lever above that line. Elastic `F_arm` on `brakingBumps` now loads the bars (`83.4 N` mean, `+7.2 N` min, `156.3 N` peak vs. `51.2 N` static) instead of unloading into tension (`46.3 N` mean, `-4.4 N` min in `v2.2.6`), while keeping all 4 damper pairs inside the locked rebound bands (`front p95: 552–571 mm/s` in `[550, 620]`, `rear p95: 242–248 mm/s` in `[240, 248]`). Note: `0.20 m` is bounded by the current `550 mm/s` rebound floor (`0.25 m` drops it to `547.8 mm/s`) and should be revisited in Stage 4–5 calibration (`PR-6`).
 - **Modulated trail braking vs. panic lock-up (`T-10`).** Wheels are airborne `~60%` of the time on washboard `brakingBumps`. Releasing caliper torque while airborne and modulating normal trail braking to `μ·F_z` (while applying full lock-up torque when brake demand `> 1.2 · μ · 0.5 · m_total · g`) produces realistic `-6%` to `-8%` slip on bumps, full `-100%` skid lock-up under panic braking (`1.5 g`), and keeps `|hλ| ≤ 1.8` / `< 2.785` across every course.

@@ -258,13 +258,23 @@ describe('Capra CAD fork and shock', () => {
         )
         .getState().scene;
     });
-    const drive = (rearStroke_m: number, frontStroke_m: number, chassisPitch_rad = 0.1) => {
+    const drive = (
+      rearStroke_m: number,
+      frontStroke_m: number,
+      chassisPitch_rad = 0.1,
+      frontWheel_rad = 0,
+      rearWheel_rad = 0,
+    ) => {
       const frame = playbackController.getFrameView();
       Object.assign(frame.bikePose, {
         rearStroke_m,
         frontStroke_m,
         chassisHeave_m: 0.2,
         chassisPitch_rad,
+      });
+      Object.assign(frame.wheelAngles, {
+        front_rad: frontWheel_rad,
+        rear_rad: rearWheel_rad,
       });
       ref.current!.applyPose(frame);
       scene.updateMatrixWorld(true);
@@ -302,6 +312,22 @@ describe('Capra CAD fork and shock', () => {
     // Flat ground at the chassis heave of 0.2 m
     expect(rear.y).toBeCloseTo(0.2, 3);
     expect(bike.at('capra-bike', 'front-contact').y).toBeCloseTo(0.2, 3);
+    await bike.unmount();
+  });
+
+  it('spins Capra front and rear wheels about their axles without displacing either axle (T-10)', async () => {
+    const bike = await mount('floatX2', true, 'mullet');
+    bike.drive(0, 0, 0, 0, 0);
+    const frontHub0 = bike.at('capra-bike', 'hub');
+    const rearAxle0 = bike.at('capra-bike', 'rim-axle');
+
+    bike.drive(0, 0, 0, 1.25, 2.1);
+    const frontWheel = bike.scene.getObjectByName('capra-bike')!.getObjectByName('frontWheel')!;
+    const rearWheel = bike.scene.getObjectByName('capra-bike')!.getObjectByName('rearWheel')!;
+    expect(frontWheel.rotation.z).toBeCloseTo(-1.25, 6);
+    expect(rearWheel.rotation.z).toBeCloseTo(-2.1, 6);
+    expect(bike.at('capra-bike', 'hub').distanceTo(frontHub0)).toBeLessThan(1e-5);
+    expect(bike.at('capra-bike', 'rim-axle').distanceTo(rearAxle0)).toBeLessThan(1e-5);
     await bike.unmount();
   });
 

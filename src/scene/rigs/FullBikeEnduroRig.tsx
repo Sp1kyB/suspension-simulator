@@ -435,7 +435,7 @@ export const FullBikeEnduroRig = forwardRef<FullBikeRigHandle, FullBikeEnduroRig
               (capra ? capraStance.pitch_rad : 0) + bikePose.chassisPitch_rad;
           }
 
-          capra?.applyPose(bikePose, frame.travelMarks);
+          capra?.applyPose(bikePose, frame.travelMarks, frame.wheelAngles);
 
           // 2. Front fork & front wheel (locked onto fork axis at HTA = 63.9 deg)
           const frontStroke = bikePose.frontStroke_m;

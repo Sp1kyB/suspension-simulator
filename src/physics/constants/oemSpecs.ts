@@ -106,9 +106,24 @@ export const BRAKE_FRONT_SHARE = 0.65;
 /** Most a tyre can push along loose ground, as a fraction of its vertical load [-] [CALIBRATED ESTIMATE] */
 export const TYRE_GRIP_COEFFICIENT = 0.7;
 
-/** Chainring and rear cog teeth used for anti-squat [CALIBRATED ESTIMATE] */
+/** Chainring and rear cog teeth used for anti-squat geometry (#91) [CALIBRATED ESTIMATE] */
 export const CHAINRING_TEETH = 32;
 export const REAR_COG_TEETH = 21;
+
+/** Standard 12-speed MTB cassette cogs [teeth] with 10T standard top cog; used to match pedalling cadence to trail speed (#91) [CALIBRATED ESTIMATE] */
+export const CASSETTE_COG_TEETH: readonly number[] = [10, 12, 14, 16, 18, 21, 24, 28, 32, 36, 42, 52];
+
+/** Standard trail/descent top cog teeth (owner-specified 10T) [CALIBRATED ESTIMATE] */
+export const PEDAL_DRIVE_COG_TEETH = 10;
+
+/** Smooth C^1 freehub engagement band below geared target wheel speed; strictly zero drive above 1.0x target [rad/s] [CALIBRATED ESTIMATE] */
+export const FREEHUB_ENGAGE_BAND_RADPS = 1.0;
+
+/** Default rolling speed as a fraction of geared target speed when pedalling is invoked standalone without a trail scenario [-] [CALIBRATED ESTIMATE] */
+export const STANDALONE_PEDAL_SPEED_RATIO = 0.80;
+
+/** Ratio of brake demand to static grip (mu * 0.5 * m_total * g) above which caliper modulation saturates into full skid lock-up [-] (T-10) [CALIBRATED ESTIMATE] */
+export const BRAKE_LOCKUP_DEMAND_FACTOR = 1.2;
 
 /** Bicycle chain pitch, 1/2 inch [mm] */
 export const CHAIN_PITCH_MM = 12.7;

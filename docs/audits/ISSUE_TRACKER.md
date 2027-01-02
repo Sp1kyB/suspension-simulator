@@ -8,17 +8,17 @@ Every [GitHub issue](https://github.com/Sp1kyB/suspension-simulator/issues) in o
 
 | ID | Issue | Priority | Status | Title | Commit |
 | :--- | :---: | :---: | :---: | :--- | :---: |
-| AUD-158 | [#158](https://github.com/Sp1kyB/suspension-simulator/issues/158) | `P0` | `[x]` | Loaded front-fork Stribeck regularization escapes substepping (RK4 unstable) and erases stiction (`N-01`, `F-02`) | `7a89066` (PR #174) |
-| AUD-159 | [#159](https://github.com/Sp1kyB/suspension-simulator/issues/159) | `P0` | `[x]` | Super Deluxe Coil HBO Pos 5 is RK4-unstable at `8 kHz` and uses linear `v` instead of turbulent `v\|v\|` (`N-02`, `F-03`) | `7a89066` (PR #174) |
-| AUD-160 | [#160](https://github.com/Sp1kyB/suspension-simulator/issues/160) | `P1` | `[x]` | Fox 38 bushing overhang (`0.36 - stroke_m`) models an inverted USD fork instead of lower-casting bushings (`F-01`) | `7a89066` (PR #174) |
-| AUD-161 | [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161) | `P1` | `[x]` | Rear-delayed global `externalG` injects spurious `±6.26°` pitch swings on `bermsGOuts` (`F-05`) | `7a89066` (PR #174) |
-| AUD-162 | [#162](https://github.com/Sp1kyB/suspension-simulator/issues/162) | `P1` | `[x]` | Super Deluxe Coil damper shaft diameter is `10.0 mm` vs. OEM `12.7 mm` (`1/2"`), understating gas force `38%` | `7a89066` (PR #174) |
-| AUD-163 | [#163](https://github.com/Sp1kyB/suspension-simulator/issues/163) | `P1` | `[x]` | Float X2 HSR click curve has dead open half (`p = 5.267`, clicks `6–8` out flat at `1030 N·s/m`) (`F-10`) | `7a89066` (PR #174) |
-| AUD-164 | [#164](https://github.com/Sp1kyB/suspension-simulator/issues/164) | `P2` | `[x]` | Float X2 LSC/LSR click range (`16`) conflicts with RideFox 2021–2024 manuals (`16–18` clicks out) | `7a89066` (PR #174) |
-| AUD-165 | [#165](https://github.com/Sp1kyB/suspension-simulator/issues/165) | `P2` | `[x]` | Obsolete `AIR_STROKE_CLAMP_FRACTION` (`0.992`) creates a `1,559 N` bottom-out stiffness cliff on Float X2 (`F-09`) | `7a89066` (PR #174) |
-| AUD-166 | [#166](https://github.com/Sp1kyB/suspension-simulator/issues/166) | `P2` | `[x]` | `500 Hz` slab aliasing in `computeKpis.ts` misses sub-millisecond bottom-out pulses and peaks (`N-05`) | `7a89066` (PR #174) |
-| AUD-167 | [#167](https://github.com/Sp1kyB/suspension-simulator/issues/167) | `P2` | `[x]` | `LiveDyno` leaves `shaftVel_mps` nonzero when stroke is clamped at `[0.001, 0.995] * S_max` | `7a89066` (PR #174) |
-| AUD-168 | [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168) | `P2` | `[ ]` | 6-DOF fidelity gaps: missing horizontal step impact (`F-06`), `+24%` fork unsprung KE (`F-07`), fixed HTA (`F-08`). `F-07` fixed in Stage 2.5; `F-06` and `F-08` wait for Stages 4–5 | `7a89066` (PR #174, `F-07`) |
+| AUD-158 | [#158](https://github.com/Sp1kyB/suspension-simulator/issues/158) | `P0` | `[x]` | Loaded front-fork Stribeck regularization escapes substepping (RK4 unstable) and erases stiction (`N-01`, `F-02`) | `aaee9bf` (PR #174) |
+| AUD-159 | [#159](https://github.com/Sp1kyB/suspension-simulator/issues/159) | `P0` | `[x]` | Super Deluxe Coil HBO Pos 5 is RK4-unstable at `8 kHz` and uses linear `v` instead of turbulent `v\|v\|` (`N-02`, `F-03`) | `aaee9bf` (PR #174) |
+| AUD-160 | [#160](https://github.com/Sp1kyB/suspension-simulator/issues/160) | `P1` | `[x]` | Fox 38 bushing overhang (`0.36 - stroke_m`) models an inverted USD fork instead of lower-casting bushings (`F-01`) | `aaee9bf` (PR #174) |
+| AUD-161 | [#161](https://github.com/Sp1kyB/suspension-simulator/issues/161) | `P1` | `[x]` | Rear-delayed global `externalG` injects spurious `±6.26°` pitch swings on `bermsGOuts` (`F-05`) | `aaee9bf` (PR #174) |
+| AUD-162 | [#162](https://github.com/Sp1kyB/suspension-simulator/issues/162) | `P1` | `[x]` | Super Deluxe Coil damper shaft diameter is `10.0 mm` vs. OEM `12.7 mm` (`1/2"`), understating gas force `38%` | `aaee9bf` (PR #174) |
+| AUD-163 | [#163](https://github.com/Sp1kyB/suspension-simulator/issues/163) | `P1` | `[x]` | Float X2 HSR click curve has dead open half (`p = 5.267`, clicks `6–8` out flat at `1030 N·s/m`) (`F-10`) | `aaee9bf` (PR #174) |
+| AUD-164 | [#164](https://github.com/Sp1kyB/suspension-simulator/issues/164) | `P2` | `[x]` | Float X2 LSC/LSR click range (`16`) conflicts with RideFox 2021–2024 manuals (`16–18` clicks out) | `aaee9bf` (PR #174) |
+| AUD-165 | [#165](https://github.com/Sp1kyB/suspension-simulator/issues/165) | `P2` | `[x]` | Obsolete `AIR_STROKE_CLAMP_FRACTION` (`0.992`) creates a `1,559 N` bottom-out stiffness cliff on Float X2 (`F-09`) | `aaee9bf` (PR #174) |
+| AUD-166 | [#166](https://github.com/Sp1kyB/suspension-simulator/issues/166) | `P2` | `[x]` | `500 Hz` slab aliasing in `computeKpis.ts` misses sub-millisecond bottom-out pulses and peaks (`N-05`) | `aaee9bf` (PR #174) |
+| AUD-167 | [#167](https://github.com/Sp1kyB/suspension-simulator/issues/167) | `P2` | `[x]` | `LiveDyno` leaves `shaftVel_mps` nonzero when stroke is clamped at `[0.001, 0.995] * S_max` | `aaee9bf` (PR #174) |
+| AUD-168 | [#168](https://github.com/Sp1kyB/suspension-simulator/issues/168) | `P2` | `[ ]` | 6-DOF fidelity gaps: missing horizontal step impact (`F-06`), `+24%` fork unsprung KE (`F-07`), fixed HTA (`F-08`). `F-07` fixed in Stage 2.5; `F-06` and `F-08` wait for Stages 4–5 | `aaee9bf` (PR #174, `F-07`) |
 | AUD-169 | [#169](https://github.com/Sp1kyB/suspension-simulator/issues/169) | `P3` | `[x]` | Stale `[VERIFIED]`/`VERIFIED_OEM` tags and contradicted spec/decision tables across docs and constants | PR-0 |
 | GH-155 | [#155](https://github.com/Sp1kyB/suspension-simulator/issues/155) | `P3` | `[ ]` | 3D view controls overlap the rig coupling buttons at `1280` and `1440 px` wide |  |
 | GH-152 | [#152](https://github.com/Sp1kyB/suspension-simulator/issues/152) | `P2` | `[x]` | Full Bike floor grid shimmers at speed | `0a8b00f` |
@@ -797,13 +797,12 @@ Owner-approved Option A: retuned split LSR/HSR rebound envelopes across all 4 da
 
 ## Batches (Active Overhaul Plan, 2027-01-01)
 
-All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`) are closed; `#82`, `#105`, `#125`–`#128`, `#131`–`#134` moved to the local task lists (`T-01`–`T-20`). Stage 2.5 (`#158`–`#167`, `F-07` of `#168`) is fixed in PR #174. Active open bug batches follow [physics-overhaul.md](../plan/physics-overhaul.md) (`DEC-01`–`DEC-16` approved 2027-01-01):
+All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`) are closed; `#82`, `#105`, `#125`–`#128`, `#131`–`#134` moved to the local task lists (`T-01`–`T-20`). Stage 2.5 (`#158`–`#167`, `F-07` of `#168`) is fixed in PR #174, and Stage 3 (`#91`) is fixed in PR #176. Active open bug batches follow [physics-overhaul.md](../plan/physics-overhaul.md) (`DEC-01`–`DEC-16` approved 2027-01-01):
 
 | Order | Stage | Open Issues | Focus |
 | :---: | :--- | :--- | :--- |
-| 1 | **Stage 3** | `#91` | Horizontal braking inertia on sprung rider (`F-04`) + wired pedalling course (`src/types/**` signed off) |
-| 2 | **Stages 4–5** | `#103`, `#114`, `#168` (`F-06`/`F-08`) | Empirical calibration vs. S1 + permitted S2 fork data after `T-09` new terrain |
-| 3 | **UI** | `#155` | Isolated view rig-coupling button overlap at `1280/1440 px` (independent of physics) |
+| 1 | **Stages 4–5** | `#103`, `#114`, `#168` (`F-06`/`F-08`) | Empirical calibration vs. S1 + permitted S2 fork data after `T-09` new terrain |
+| 2 | **UI** | `#155` | Isolated view rig-coupling button overlap at `1280/1440 px` (independent of physics) |
 
 ## Change Log
 
@@ -828,4 +827,5 @@ All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`)
 | 2026-12-31 | Merged `main` into PR #141; reopened #135 (CI e2e still red on the PR and on `main`, 3 of 13 tests) | Haiku 5.5 (Medium) | |
 | 2027-01-01 | `v2.2.6` physics, maths & data provenance audit ([physics-review-v2.2.6.md](./physics-review-v2.2.6.md)); archived superseded `v1.1.0` review; logged `#158`–`#169`, added missing `#155`, updated `#91`/`#103`/`#114` and header counts (`122` total: `16` open, `106` closed). **Code untouched.** | Helium (Medium) | `7945695` |
 | 2027-01-01 | PR-0 docs & tag hygiene (`#169`, `T-31`): updated `physics-overhaul.md` (`DEC-01`–`DEC-16` locked, hold lifted, Stage 2.5 added), cleaned `DECISIONS_AND_RISKS.md` / `Plan.md` / `implementation_plan.md` / `PHYSICS-SYSTEM.md` / `full-bike-rider-terrain.md` / `VERSIONING.md` / `oemSpecs.ts` & `frameGeometry.ts` tags, rebuilt `Batches` table (`122` total: `15` open, `107` closed). | Neon (Medium) | |
-| 2027-01-01 | Stage 2.5 (PR #174): fixed `#158`–`#167` and `F-07` of `#168`; `#168` stays open for `F-06`/`F-08` (`122` total: `5` open, `117` closed) | Opus (Medium) | `7a89066` |
+| 2027-01-01 | Stage 2.5 (PR #174): fixed `#158`–`#167` and `F-07` of `#168`; `#168` stays open for `F-06`/`F-08` (`122` total: `5` open, `117` closed) | Opus (Medium) | `aaee9bf` |
+| 2027-01-02 | Stage 3 (PR #176): fixed `#91` (`F-04` rider braking inertia + pedalling controls), `T-10` wheel spin & slip, `T-11` `27.5"` wheelset (`122` total: `4` open, `118` closed) | Carbon (High) / Neon (Medium) | `90f44e9` |

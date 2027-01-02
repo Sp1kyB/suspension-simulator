@@ -36,14 +36,19 @@ import {
 import { getFrameGeometry } from '../constants/frameGeometry';
 import {
   BRAKE_FRONT_SHARE,
+  BRAKE_LOCKUP_DEMAND_FACTOR,
+  CASSETTE_COG_TEETH,
   CHAINRING_TEETH,
   COMBINED_CG_HEIGHT_M,
+  FREEHUB_ENGAGE_BAND_RADPS,
   GLOBAL_CHASSIS_SPEC,
   GRAVITY_MPS2,
   MAX_SHAFT_SPEED_MPS,
   M_PER_MM,
+  PEDAL_DRIVE_COG_TEETH,
   REAR_COG_TEETH,
   RIDER_TORSO_CG_HEIGHT_ABOVE_CONTACTS_M,
+  STANDALONE_PEDAL_SPEED_RATIO,
   SUSPENSION_MODELS,
   TRAIL_SCENARIOS,
   TYRE_GRIP_COEFFICIENT,
@@ -277,6 +282,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
   private readonly pedalling: PedallingInput | null;
   private readonly wheelSpinEnabled: boolean;
   private groundSpeed_mps = 0;
+  private driveCogTeeth = PEDAL_DRIVE_COG_TEETH;
 
   private totalMass_kg = 0;
   /** Forward travel of the front contact patch per metre of fork-side wheel compression [-] */
@@ -385,13 +391,16 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     } else if (this.terrainMode === 'trail' && this.trailConfig) {
       this.groundSpeed_mps = this.trailConfig.riderSpeed_mps;
     } else if (this.pedalling !== null) {
-      // Standalone pedalling without a trail scenario rolls at the cadence's geared speed (#91)
-      const wheelOmega_radps =
+      // Standalone pedalling without a trail scenario uses the 32/21 review gear and rolls at
+      // STANDALONE_PEDAL_SPEED_RATIO of its target speed so the freehub stays engaged (#91)
+      const targetWheelOmega_radps =
         (((this.pedalling.cadence_rpm * 2 * Math.PI) / 60) * CHAINRING_TEETH) / REAR_COG_TEETH;
-      this.groundSpeed_mps = wheelOmega_radps * this.rearWheelRadius_m;
+      this.groundSpeed_mps =
+        STANDALONE_PEDAL_SPEED_RATIO * targetWheelOmega_radps * this.rearWheelRadius_m;
     } else {
       this.groundSpeed_mps = 0;
     }
+    this.driveCogTeeth = this.selectDriveCogTeeth(options.groundSpeed_mps !== undefined || (this.terrainMode === 'trail' && this.trailConfig !== null));
     this.updateRelativeInertia();
 
     const frontSag = solveStaticSag(setup.front);
@@ -647,22 +656,36 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     let lambda = 0.5 * (trace + Math.sqrt(Math.max(0, trace * trace - 4 * det)));
 
     if (this.wheelSpinEnabled) {
-      const denom_mps = Math.max(Math.abs(this.groundSpeed_mps), WHEEL_SLIP_REG_SPEED_MPS);
-      // Steepest longitudinal slip-traction decay rate d(-R*F_x)/d(omega) / I_w <= k_slip * F_z * R^2 / (I_w * v_denom)
-      // plus smooth brake-lockup regularisation near omega = 0.
-      const slipScale = TYRE_LONGITUDINAL_STIFFNESS_FACTOR / denom_mps;
-      const rF = this.frontWheelRadius_m;
-      const rR = this.rearWheelRadius_m;
-      const lambdaSpinF =
-        (this.frontEval.tyreForce_N * slipScale * rF * rF +
-          (BRAKE_FRONT_SHARE * this.brakeDemand_N * rF * rF) / WHEEL_SLIP_REG_SPEED_MPS) /
-        this.frontWheelInertia_kgm2;
-      const lambdaSpinR =
-        (this.rearEval.tyreForce_N * slipScale * rR * rR +
-          ((1 - BRAKE_FRONT_SHARE) * this.brakeDemand_N * rR * rR) / WHEEL_SLIP_REG_SPEED_MPS) /
-        this.rearWheelInertia_kgm2;
-      if (lambdaSpinF > lambda) lambda = lambdaSpinF;
-      if (lambdaSpinR > lambda) lambda = lambdaSpinR;
+      const hasGroundSpeed = Math.abs(this.groundSpeed_mps) > 1e-6;
+      const frontActive =
+        hasGroundSpeed || Math.abs(this.state[IDX_OMEGA_F]!) > 1e-6 || this.brakeDemand_N > 0;
+      const rearActive =
+        hasGroundSpeed ||
+        Math.abs(this.state[IDX_OMEGA_R]!) > 1e-6 ||
+        this.brakeDemand_N > 0 ||
+        this.pedalling !== null;
+      if (frontActive || rearActive) {
+        const denom_mps = Math.max(Math.abs(this.groundSpeed_mps), WHEEL_SLIP_REG_SPEED_MPS);
+        // Steepest longitudinal slip-traction decay rate d(-R*F_x)/d(omega) / I_w <= k_slip * F_z * R^2 / (I_w * v_denom)
+        // plus smooth brake-lockup regularisation near omega = 0.
+        const slipScale = TYRE_LONGITUDINAL_STIFFNESS_FACTOR / denom_mps;
+        if (frontActive) {
+          const rF = this.frontWheelRadius_m;
+          const lambdaSpinF =
+            (this.frontEval.tyreForce_N * slipScale * rF * rF +
+              (BRAKE_FRONT_SHARE * this.brakeDemand_N * rF * rF) / WHEEL_SLIP_REG_SPEED_MPS) /
+            this.frontWheelInertia_kgm2;
+          if (lambdaSpinF > lambda) lambda = lambdaSpinF;
+        }
+        if (rearActive) {
+          const rR = this.rearWheelRadius_m;
+          const lambdaSpinR =
+            (this.rearEval.tyreForce_N * slipScale * rR * rR +
+              ((1 - BRAKE_FRONT_SHARE) * this.brakeDemand_N * rR * rR) / WHEEL_SLIP_REG_SPEED_MPS) /
+            this.rearWheelInertia_kgm2;
+          if (lambdaSpinR > lambda) lambda = lambdaSpinR;
+        }
+      }
     }
     return lambda;
   }
@@ -730,15 +753,42 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     if (demandForce_N <= 0 || tyreForce_N <= 1e-3) return 0;
     const gripLimit_N = TYRE_GRIP_COEFFICIENT * tyreForce_N;
     // Modulate caliper squeeze to available patch grip during normal modulated trail braking;
-    // if total brake demand exceeds 1.5x static grip on a loaded wheel, allow full lock-up torque.
+    // if brake demand exceeds BRAKE_LOCKUP_DEMAND_FACTOR (1.2x) static grip on a loaded wheel,
+    // allow full lock-up torque.
     const staticEndLoad_N = 0.5 * this.totalMass_kg * GRAVITY_MPS2;
-    const overBraked = demandForce_N > 1.2 * TYRE_GRIP_COEFFICIENT * staticEndLoad_N;
+    const overBraked =
+      demandForce_N > BRAKE_LOCKUP_DEMAND_FACTOR * TYRE_GRIP_COEFFICIENT * staticEndLoad_N;
     const appliedForce_N = overBraked ? demandForce_N : Math.min(demandForce_N, gripLimit_N);
     return (
       -appliedForce_N *
       wheelRadius_m *
       Math.tanh((omega_radps * wheelRadius_m) / WHEEL_SLIP_REG_SPEED_MPS)
     );
+  }
+
+  /**
+   * Choose the rear cassette cog [teeth] that keeps the freehub engaged at the active ground speed
+   * and cadence, defaulting to the owner-specified 10T standard cog at high speed and to the 21T
+   * reference cog when pedalling is invoked standalone without a trail speed (#91).
+   */
+  private selectDriveCogTeeth(hasExplicitGroundSpeed: boolean): number {
+    if (this.pedalling === null) return PEDAL_DRIVE_COG_TEETH;
+    if (!hasExplicitGroundSpeed) return REAR_COG_TEETH;
+    const crankOmega_radps = (this.pedalling.cadence_rpm * 2 * Math.PI) / 60;
+    if (crankOmega_radps <= 0 || this.groundSpeed_mps <= 0) return PEDAL_DRIVE_COG_TEETH;
+    const neededWheelOmega_radps =
+      this.groundSpeed_mps / this.rearWheelRadius_m + FREEHUB_ENGAGE_BAND_RADPS;
+    const maxEngagedCog = (CHAINRING_TEETH * crankOmega_radps) / neededWheelOmega_radps;
+    let chosen = PEDAL_DRIVE_COG_TEETH;
+    for (let i = 0; i < CASSETTE_COG_TEETH.length; i += 1) {
+      const cog = CASSETTE_COG_TEETH[i]!;
+      if (cog <= maxEngagedCog) {
+        chosen = cog;
+      } else {
+        break;
+      }
+    }
+    return chosen;
   }
 
   /** Instantaneous rear axle drive torque from the chain and freehub [N*m] (>= 0). */
@@ -748,13 +798,24 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const crankAngle_rad = crankOmega_radps * t_s;
     const crankTorque_Nm =
       this.pedalling.meanCrankTorque_Nm * (1 - Math.cos(2 * crankAngle_rad));
-    // Freehub disengagement: if the rear wheel spins markedly faster than the target geared cadence, pawls coast
-    const targetWheelOmega_radps = (crankOmega_radps * CHAINRING_TEETH) / REAR_COG_TEETH;
-    const freehubEngagement =
-      this.wheelSpinEnabled && targetWheelOmega_radps > 0
-        ? 0.5 * (1 - Math.tanh((omegaRear_radps - 1.35 * targetWheelOmega_radps) / 4.0))
-        : 1.0;
-    return ((crankTorque_Nm * REAR_COG_TEETH) / CHAINRING_TEETH) * freehubEngagement;
+    // Freehub pawl engagement using the selected rear cog (standard 10T top cog):
+    // Strictly zero drive when the wheel outruns the cog (omegaRear >= targetWheelOmega),
+    // smoothly engaging over FREEHUB_ENGAGE_BAND_RADPS below targetWheelOmega.
+    const cogTeeth = this.driveCogTeeth;
+    const targetWheelOmega_radps = (crankOmega_radps * CHAINRING_TEETH) / cogTeeth;
+    let freehubEngagement = 1.0;
+    if (this.wheelSpinEnabled && targetWheelOmega_radps > 0) {
+      if (omegaRear_radps >= targetWheelOmega_radps) {
+        freehubEngagement = 0;
+      } else {
+        const margin_radps = targetWheelOmega_radps - omegaRear_radps;
+        if (margin_radps < FREEHUB_ENGAGE_BAND_RADPS) {
+          const u = margin_radps / FREEHUB_ENGAGE_BAND_RADPS;
+          freehubEngagement = u * u * (3 - 2 * u);
+        }
+      }
+    }
+    return ((crankTorque_Nm * cogTeeth) / CHAINRING_TEETH) * freehubEngagement;
   }
 
   /**
@@ -1050,6 +1111,16 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     const totalGroundForce_N = front.groundForce_N + rear.groundForce_N;
     const mExtG = this.frontCgLever_m * fGf + this.rearCgLever_m * fGr;
 
+    // Wheel rotational acceleration reaction on the frame (+thetaB is nose-up CCW; +omega is forward CW):
+    // From whole-bike angular momentum balance, accelerating a wheel forward (+alpha_w, e.g. pedalling
+    // in mid-air) pitches the frame nose-up (+I_w * alpha_w), while braking spin-down (-alpha_w)
+    // pitches the frame nose-down. Steady ground traction (alpha_w = 0) already enters via
+    // totalGroundForce_N * COMBINED_CG_HEIGHT_M, so this term avoids double-counting F_ground * R_w.
+    const mWheelSpinReaction_Nm = this.wheelSpinEnabled
+      ? this.frontWheelInertia_kgm2 * front.wheelAlpha_radps2 +
+        this.rearWheelInertia_kgm2 * rear.wheelAlpha_radps2
+      : 0;
+
     let aB: number;
     let alphaB: number;
     let aD = 0;
@@ -1095,7 +1166,12 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
           gTotal * (1 - riderShare)) /
         rp.mB_kg;
       alphaB =
-        (lF * fWheelF + lR * fWheelR - rp.aLeg_m * fLeg - rp.aArm_m * fArm - (mExtG - mFrameGround_Nm)) /
+        (lF * fWheelF +
+          lR * fWheelR -
+          rp.aLeg_m * fLeg -
+          rp.aArm_m * fArm -
+          (mExtG - mFrameGround_Nm) +
+          mWheelSpinReaction_Nm) /
         rp.iB_kgm2;
       aD = (fLeg + fArm - rp.mD_kg * GRAVITY_MPS2 - gTotal * riderShare) / rp.mD_kg;
       alphaD = (rp.bLeg_m * fLeg + rp.bArm_m * fArm + mRiderInertial_Nm) / rp.iD_kgm2;
@@ -1104,7 +1180,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
       const mG = mExtG - totalGroundForce_N * COMBINED_CG_HEIGHT_M;
       aB =
         (fWheelF + fWheelR - this.frameMass_kg * GRAVITY_MPS2 - (fGf + fGr)) / this.frameMass_kg;
-      alphaB = (lF * fWheelF + lR * fWheelR - mG) / this.frameInertia_kgm2;
+      alphaB = (lF * fWheelF + lR * fWheelR - mG + mWheelSpinReaction_Nm) / this.frameInertia_kgm2;
     }
 
     const inertia_kg = this.frontRelativeInertia_kg;
