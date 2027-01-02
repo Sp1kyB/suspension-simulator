@@ -75,6 +75,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 | Short SHA | Type | Summary | Files Touched / Stats | Details |
 | :--- | :--- | :--- | :--- | :--- |
+| `30a4d2f` | `feat(T-34)` | berm camera swing; plan `T-36`; log camera refit bug | 9 files | Display only. |
 | `8f5f00f` | `feat(T-34)` | bank the ground and lean the bike and rider through berms | 9 files | Display only; replaces the side wall. |
 | `57bf648` | `feat(T-34)` | show berms in the 3D ground and on the travel chart | 9 files | Display only; no physics or `src/types/**` changes. |
 | `90f44e9` | `feat(physics)` | Stage 3 braking inertia, pedalling, wheel spin & 27.5" wheels (#91, T-10, T-11) ([#176](https://github.com/Sp1kyB/suspension-simulator/pull/176)) | 25 files changed, 1324 insertions(+), 90 deletions(-) | Unversioned until `v2.3.0`; only `'27.5'` added to `WheelSetupId` in `src/types/suspension.ts`. |
