@@ -14,7 +14,7 @@
 | 2027-01-01 | Reframe `#114` (`DEC-04`): live probe proved `POOLED TRAIL-3` Float X2 `p99.9` compression is `1,277 mm/s` vs. S1 `1,053–1,170 mm/s`; `2,034 mm/s` tail is exclusively from flat-landing drops. Separate trail-only vs. flat-drop metrics in Stage 1 and address drop landing geometry rather than inflating rear HSC | Stages 1, 5 |
 | 2027-01-01 | Jointly fit rider impedance & course severity for `#103` (`DEC-02`), revisit `#112`/`#138` fork rebound top-out root cause (`DEC-03`), and benchmark `T-29` (1-state air thermal ODE), `T-30` (progressive tyre stiffness), `F-06` (horizontal step impact), and `F-08` (dynamic HTA/WB) against S1 + permitted S2 fork data | Stages 4–5 |
 | 2027-01-01 | Keep `packingDriftPct` signed (`DEC-08`); keep `T-16` dropped with informal `< 100 ms` warm target (`DEC-12`); run PR-0 docs/tag hygiene (`#169`) and leave `git tag v2.2.4` immutable (`DEC-13`) | PR-0 |
-| 2027-01-02 | Show berms as scenery and chart markings (`T-34`). Their cornering load stays as it is: ground height alone would need a dip about `2.6 m` deep to hold `1.35 g` (owner) | After PR-5 |
+| 2027-01-02 | Remove berms: the `T-34` visuals and the simulated cornering load on both courses. Berms / G-Outs becomes G-Outs and keeps its ground height. Berms return with `T-36` (owner). This reverses the berm part of `DEC-09` / `#161` | After PR-5 |
 
 ## Where Things Stand (`v2.2.6` Audit Baseline)
 
@@ -73,7 +73,9 @@ Agreed as worth doing, not scheduled. Each needs its own plan and owner approval
 
 ### `T-36`: True 3D Bike Dynamics
 
-Deferred by the owner on 2027-01-02. `T-34` shows berms on screen only: the physics moves in one vertical plane (heave, pitch, forward speed) and gets a berm's push as a timed vertical load.
+Deferred by the owner on 2027-01-02. The physics moves in one vertical plane (heave, pitch, forward speed), so it has no turning, lean or banked ground.
+
+**Berms belong here, both the forces and the picture.** The old timed cornering load, and the banked ground, leaning bike and camera built on the flat model (PR #182), were removed. The visuals did not look like a berm, because the trail never turned and there was no corner to bank. [Figures](#berm-removal-sign-off).
 
 A rebuild would cover:
 
@@ -268,3 +270,73 @@ Figures added in PR-5 ([#181](https://github.com/Sp1kyB/suspension-simulator/pul
 - **Rebound bands are checked on the original five courses.** `reboundShaftSpeed.test.ts` used to pool whatever courses existed. With all eight, p95 rebound leaves the agreed bands at both ends (see the table: fork under `550`, shock over `248 mm/s`), because the mix of courses changed and not the damping. The test now names the five it was agreed on. Which pool to calibrate against is a decision for PR-6.
 - **Jumps are shorter than a rider would make them.** The rider model is passive, so the legs absorb much of the kicker and the bike noses down in the air. The tables are sized for that, and speed is capped at `9 m/s`.
 - **Terrain is one height profile.** Rocks span the full width of the trail, as every bump on the existing courses does.
+
+## Berm Removal Sign-Off
+
+Removed on 2027-01-02: the two `1.35 g` pulses on Berms / G-Outs (now G-Outs) and the `1.2 g` pulse on Mixed Enduro. Ground height is unchanged. Before is `origin/feat/physics-overhaul-2.3` (`e11fa2e`). 75 kg, stock dials, `7.5 m/s`. The other six courses are unchanged.
+
+### Golden pins: peak travel, fork / shock (%)
+
+| Wheels | Rear shock | G-Outs fork | G-Outs shock | Mixed Enduro fork | Mixed Enduro shock |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 29er | Float X2 | `46.5 → 26.2` | `62.1 → 45.7` | `67.18 → 67.17` | `75.80 → 75.80` |
+| 29er | Super Deluxe Coil | `46.6 → 25.6` | `69.3 → 43.3` | `66.19 → 66.18` | `86.55 → 86.55` |
+| mullet | Float X2 | `46.4 → 26.1` | `61.9 → 45.4` | `67.01 → 67.00` | `76.13 → 76.13` |
+| mullet | Super Deluxe Coil | `46.5 → 25.6` | `69.0 → 43.0` | `66.10 → 66.09` | `86.69 → 86.69` |
+| 27.5 | Float X2 | `46.6 → 26.2` | `61.9 → 45.5` | `67.46 → 67.45` | `75.82 → 75.82` |
+| 27.5 | Super Deluxe Coil | `46.7 → 25.7` | `69.0 → 43.1` | `66.46 → 66.46` | `86.55 → 86.54` |
+
+No Mixed Enduro pin moves: the drop sets its peak, and the change is under `0.01` points. Nothing bottoms out, before or after. Packing on G-Outs (29er, Float X2) goes `15.8 → 0.9` % fork and `22.8 → 0.4` % shock; the rear window also starts a wheelbase later now.
+
+### Telemetry (`node scripts/telemetry-compare.mjs`, speeds in mm/s)
+
+| Course | Fork p95/max (%) | Fork comp p95/p99.9 | Fork reb p95/p99.9 | Shock p95/max (%) | Shock comp p95/p99.9 | Shock reb p95/p99.9 | BO F/R |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| G-Outs (`bermsGOuts`) | `46.3% / 46.5% → 26.2% / 26.2%` | `92 / 94 → 92 / 93` | `196 / 201 → 71 / 84` | `60.9% / 62.1% → 44.9% / 45.7%` | `79 / 82 → 77 / 82` | `85 / 88 → 49 / 52` | `0/0` (unchanged) |
+| Mixed Enduro | `38.7% / 67.2% → 28.4% / 67.2%` | `691 / 1930 → 823 / 1930` | `519 / 922 → 571 / 922` | `55.3% / 75.8% → 41.5% / 75.8%` | `439 / 1955 → 458 / 1955` | `258 / 475 → 262 / 475` | `0/0` (unchanged) |
+
+| Setup | Window | Fork p95/max (%) | Fork reb p95 | Shock p95/max (%) | Shock comp p99.9 | Shock reb p95 |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| fox38/gripX2 + floatX2 | TRAIL-3 | `38.2% / 46.5% → 28.1% / 39.8%` | `531 → 516` | `52.3% / 62.1% → 43.9% / 53.4%` | `1279` (unchanged) | `226 → 210` |
+| fox38/gripX2 + floatX2 | ALL-5 | `38.5% / 67.6% → 28.5% / 67.6%` | `558 → 557` | `53.6% / 76.5% → 43.5% / 76.5%` | `2051` (unchanged) | `243 → 240` |
+| fox38/gripX2 + floatX2 | ALL-8 | `36.1% / 67.6% → 30.4% / 67.6%` | `503 → 502` | `53.7% / 76.5% → 45% / 76.5%` | `2026 → 2027` | `259 → 257` |
+| fox38/gripX2 + superDeluxeCoil | TRAIL-3 | `38.1% / 46.6% → 28.1% / 39.4%` | `524 → 509` | `53.6% / 69.3% → 41.4% / 51.7%` | `1310` (unchanged) | `227 → 219` |
+| fox38/gripX2 + superDeluxeCoil | ALL-5 | `38.4% / 66.9% → 28.4% / 66.9%` | `552 → 551` | `56% / 86.9% → 41.2% / 86.9%` | `2083` (unchanged) | `247` (unchanged) |
+| fox38/gripX2 + superDeluxeCoil | ALL-8 | `35.8% / 66.9% → 30.2% / 66.9%` | `497` (unchanged) | `55.8% / 86.9% → 43% / 86.9%` | `2037` (unchanged) | `261` (unchanged) |
+| fox38/grip2 + floatX2 | TRAIL-3 | `38.6% / 46.6% → 28.7% / 41.4%` | `550 → 536` | `52.2% / 62.1% → 43.9% / 53.2%` | `1278` (unchanged) | `224 → 209` |
+| fox38/grip2 + floatX2 | ALL-5 | `38.6% / 68.9% → 29.2% / 68.9%` | `571 → 570` | `53.6% / 76.7% → 43.5% / 76.7%` | `2050` (unchanged) | `242 → 239` |
+| fox38/grip2 + floatX2 | ALL-8 | `36.8% / 68.9% → 31.1% / 68.9%` | `516 → 515` | `53.7% / 76.7% → 45% / 76.7%` | `2032 → 2033` | `258 → 256` |
+| fox38/grip2 + superDeluxeCoil | TRAIL-3 | `38.5% / 46.7% → 28.8% / 41%` | `544 → 533` | `53.6% / 69.3% → 41.5% / 51.4%` | `1309` (unchanged) | `227 → 219` |
+| fox38/grip2 + superDeluxeCoil | ALL-5 | `38.6% / 68.2% → 29.2% / 68.2%` | `569 → 566` | `56% / 87% → 41.2% / 87%` | `2065` (unchanged) | `248` (unchanged) |
+| fox38/grip2 + superDeluxeCoil | ALL-8 | `36.2% / 68.2% → 30.9% / 68.2%` | `508` (unchanged) | `55.8% / 87% → 43% / 87%` | `2040 → 2041` | `260` (unchanged) |
+
+### Rebound p95 in `reboundShaftSpeed.test.ts` (mm/s, same five courses)
+
+| Setup | Fork (band 550–620) | Shock (band 240–248) | Result |
+| :--- | :--- | :--- | :--- |
+| gripX2 + floatX2 | `558.32 → 557.20` | `242.69 → 239.77` | **Fails**, limit unchanged (owner to decide) |
+| gripX2 + superDeluxeCoil | `552.15 → 552.00` | `247.60 → 247.10` | Passes |
+| grip2 + floatX2 | `570.99 → 570.94` | `241.88 → 239.57` | **Fails**, limit unchanged (owner to decide) |
+| grip2 + superDeluxeCoil | `570.29 → 569.03` | `247.88 → 247.73` | Passes |
+
+### G-Outs peak travel above static sag, single-end model (points, limit over 20)
+
+| Setup | Before → after | Result |
+| :--- | :--- | :--- |
+| Fox 38 GRIP2 | `27.9 → 5.8` | **Fails**, limit unchanged (owner to decide) |
+| Fox 38 GRIP X2 | `27.8 → 5.6` | **Fails**, limit unchanged (owner to decide) |
+| Float X2 | `34.6 → 16.2` | **Fails**, limit unchanged (owner to decide) |
+| Super Deluxe Coil | `47.6 → 16.2` | **Fails**, limit unchanged (owner to decide) |
+
+### Low-speed compression on G-Outs: peak travel saved by closing the dial (points)
+
+| Model | Setup | Before → after | Limit |
+| :--- | :--- | :--- | :--- |
+| Single-end | Fox 38 GRIP X2 | `1.47 → 3.48` | over 0.25 |
+| Single-end | Fox 38 GRIP2 | `1.12 → 2.68` | over 0.25 |
+| Single-end | Float X2 | `0.53 → 7.38` | over 0.25 |
+| Single-end | Super Deluxe Coil | `1.43 → 2.76` | over 0.25 |
+| Full bike | Fork beside Float X2 | `1.89 → 2.68` | over 0.5 |
+| Full bike | Float X2 | `1.01 → 5.98` | over 0.5 |
+| Full bike | Fork beside coil | `1.85 → 2.32` | over 0.5 |
+| Full bike | Super Deluxe Coil | `1.52 → 2.76` | over 0.5 |

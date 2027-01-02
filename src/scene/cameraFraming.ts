@@ -49,11 +49,6 @@ function collectRestCorners(root: THREE.Object3D): THREE.Vector3[] {
   const world = root.parent?.parent?.name === 'terrain-world' ? root.parent.parent : null;
   const worldY = world?.position.y ?? 0;
   if (world) world.position.y = 0;
-  // A berm rolls the assembly the bike sits in: fit it upright
-  const assembly = bike?.parent ?? null;
-  const roll = assembly && { position: assembly.position.clone(), turn: assembly.quaternion.clone() };
-  assembly?.position.set(0, 0, 0);
-  assembly?.quaternion.identity();
   root.updateWorldMatrix(true, true);
 
   const corners: THREE.Vector3[] = [];
@@ -79,10 +74,6 @@ function collectRestCorners(root: THREE.Object3D): THREE.Vector3[] {
   }
   if (lowers) lowers.position.y = lowersY;
   if (world) world.position.y = worldY;
-  if (assembly && roll) {
-    assembly.position.copy(roll.position);
-    assembly.quaternion.copy(roll.turn);
-  }
   root.updateWorldMatrix(true, true);
   return corners;
 }

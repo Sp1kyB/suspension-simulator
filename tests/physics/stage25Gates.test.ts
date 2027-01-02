@@ -415,26 +415,35 @@ describe('G-2.5c — structure, OEM data and course fixes', () => {
     for (let k = 1; k <= max; k++) expect(c(k - 1) - c(k)).toBeGreaterThan(0.02 * (c(0) - c(max)));
   });
 
-  it('#161: berm pulses and hit windows sit at fixed distances at any speed', () => {
+  it('no course but Braking Bumps has an external G-load: the berm cornering load is gone', () => {
+    for (const id of COURSES) {
+      if (id === 'brakingBumps') continue;
+      for (const end of ['front', 'rear'] as const) {
+        for (let d = 0; d <= 90; d += 0.25) expect(evaluateExternalG(id, d / 7.5, 7.5, end)).toBe(0);
+      }
+    }
+  });
+
+  it('#161: G-Outs hit windows sit at fixed distances at any speed', () => {
     for (const v of [4, 7.5, 12]) {
-      const g = (d: number) => evaluateExternalG('bermsGOuts', d / v, v, 'rear');
-      expect(g(14.25)).toBeCloseTo(1.35, 9);
-      expect(g(38.25)).toBeCloseTo(1.35, 9);
-      for (const d of [8.9, 19.6, 32.9, 43.6]) expect(g(d)).toBe(0);
       const windows = getScenarioHitWindows('bermsGOuts', v).map((w) => w.map((t) => t * v));
       [9, 19.5, 33, 43.5].forEach((d, i) => expect(windows.flat()[i]).toBeCloseTo(d, 9));
     }
   });
 
-  it('#161: both ends feel the corner at the same instant', () => {
-    const trail = { scenarioId: 'bermsGOuts', riderSpeed_mps: 7.5 } as const;
-    const solver = new FullBikeSolver(bike(coil()), { terrainMode: 'trail', trailConfig: trail });
+  it('#161: the rear takes an external G-load at once, with no wheelbase delay', () => {
+    const trail = { scenarioId: 'brakingBumps', riderSpeed_mps: 7.5 } as const;
+    const solver = new FullBikeSolver(bike(coil()), {
+      terrainMode: 'trail',
+      trailConfig: trail,
+      singleEndBrakingLoad: true,
+    });
     const s = solver as any;
-    for (const t of [1.3, 1.5, 1.9, 2.5]) {
+    // 0.57 and 0.6 s are on the braking ramp, before a delayed load would reach the rear
+    for (const t of [0.57, 0.6, 1.2]) {
       s.evalDerivatives(s.state, t, s.k1);
-      expect(s.rearExternalG, `t=${t}`).toBe(
-        evaluateExternalG('bermsGOuts', t, 7.5, 'rear'),
-      );
+      expect(s.rearExternalG, `t=${t}`).toBeLessThan(0);
+      expect(s.rearExternalG, `t=${t}`).toBe(evaluateExternalG('brakingBumps', t, 7.5, 'rear'));
     }
   });
 
