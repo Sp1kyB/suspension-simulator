@@ -6,19 +6,15 @@
  *
  * Two looks: the plain floor with a mesh grid (cross lines plus longitudinal lines that follow the
  * profile), or, with "Realistic ground", a procedural dirt trail without the grid.
- *
- * Through a berm the ground is banked under the wheels, and the bike and rider lean to match. This
- * is display only: the wheel line keeps its height, and the cornering load is the solver's own.
  */
 
 import { useEffect, useImperativeHandle, useMemo, type Ref } from 'react';
 import * as THREE from 'three';
 import { TRAIL_SCENARIOS } from '../data/models';
 import { getFrameGeometry } from '../physics/constants/frameGeometry';
-import { getBermLean_rad, getBermSections_m, sampleTerrainInto } from '../physics/tracks/scenarios';
+import { sampleTerrainInto } from '../physics/tracks/scenarios';
 import type { ActiveTrailContext } from '../telemetry/playbackController';
 import type { WheelSetupId } from '../types/contracts';
-import { getBermCameraBlend } from './bermCamera';
 import { createGroundTexture, GROUND_TILE_M } from './groundTexture';
 
 const BEHIND_M = 5;
@@ -44,44 +40,6 @@ const CAMERA_AVERAGE_M = 2;
 const DRAWN_BEHIND_M = 5;
 const DRAWN_AHEAD_M = 9;
 
-// Cross-section of a banked berm, appearance only [CALIBRATED ESTIMATE]. The wheels run part way up
-// a concave face: below them it curves down to flat, above them it carries on straight to a lip
-/** Length of the face above the wheel line [m]. */
-const BERM_FACE_M = 0.7;
-const BERM_LIP_M = 0.1;
-/** Plan length of the back of the berm, from the lip down to the ground [m]. */
-const BERM_BACK_M = 0.6;
-/** Radius of the curve from the wheel line down to the flat inside of the corner [m]. */
-const BERM_RADIUS_M = 0.7;
-/** The stretch across the trail that needs closely spaced vertices to follow that shape [m]. */
-const BANK_FROM_M = -1.4;
-const BANK_TO_M = 0.7;
-const BANK_COLUMN_M = 0.05;
-/** How much lighter the plain floor gets per metre it is banked up, so the berm's face stands out. */
-const BANK_SHADE_PER_M = 1.5;
-/** Longest slice of a banked stretch [samples]: the angle changes along it, not only the height. */
-const BANK_SLICE_STEPS = 50;
-
-/**
- * Height of the banked ground at z, relative to the wheel line, for a bank angle under the wheels.
- * The side away from the default camera (-z) is the one that rises.
- */
-export function getBankHeight_m(z_m: number, lean_rad: number): number {
-  if (lean_rad === 0) return 0;
-  const sin = Math.sin(lean_rad);
-  const cos = Math.cos(lean_rad);
-  if (z_m > 0) {
-    const angle = z_m < BERM_RADIUS_M * sin ? Math.asin(sin - z_m / BERM_RADIUS_M) : 0;
-    return -BERM_RADIUS_M * (Math.cos(angle) - cos);
-  }
-  const lipZ = -BERM_FACE_M * cos;
-  const height = BERM_FACE_M * sin;
-  if (z_m >= lipZ) return (-z_m * sin) / cos;
-  const backZ = lipZ - BERM_LIP_M;
-  if (z_m >= backZ) return height;
-  return height * Math.max(0, 1 - (backZ - z_m) / BERM_BACK_M);
-}
-
 export function getFrontAxleX_m(wheelSetup: WheelSetupId): number {
   const geom = getFrameGeometry(wheelSetup);
   return (geom.pAxle0.x + geom.wheelbase_mm) / 1000;
@@ -99,13 +57,6 @@ export interface TerrainFloorHandle {
    * Returns the height the camera should follow [m] (0 when hidden).
    */
   update(context: ActiveTrailContext | null, time_s: number): number;
-  /**
-   * Roll the bike (with its rider) about the line through both tyre contacts, to sit square on the
-   * bank at playhead `time_s`. Upright off the berms and without a trail. Call after update().
-   */
-  leanOnBank(bike: THREE.Object3D, time_s: number): void;
-  /** How far the camera should be swung behind the bike at playhead `time_s`, 0 to 1. */
-  bermCameraBlend(time_s: number): number;
   dispose(): void;
 }
 
@@ -141,7 +92,6 @@ export function createTerrainFloor(): TerrainFloorHandle {
   // Offset backwards so the grid lines do not flicker into the surface at the camera's low angle
   const surfaceMaterial = new THREE.MeshLambertMaterial({
     color: '#22303f',
-    vertexColors: true,
     polygonOffset: true,
     polygonOffsetFactor: 1,
     polygonOffsetUnits: 1,
@@ -165,30 +115,12 @@ export function createTerrainFloor(): TerrainFloorHandle {
   let cell_m = cellSizeFor(0);
   /** Longitudinal grid lines, both edges and the wheel track included. */
   let lanes = 0;
-  /** Vertices across each slice of the surface: just the two edges unless the course has a berm. */
-  let columns = 2;
-  /**
-   * First vertex of each cross line, and the end of the last. A line is drawn lane by lane (software
-   * WebGL drops a whole line that passes behind the camera), and column by column on a bank.
-   */
-  let crossStart: number[] = [0];
+  /** A cross line is drawn lane by lane: software WebGL drops a whole line that passes behind the camera. */
+  let crossVertices = 0;
   /** Distance along the course of each drawn slice. */
   let sliceX = new Float64Array(2);
   /** Running sum of the profile heights, for the camera's moving average. */
   let sums = new Float64Array(1);
-  /** Ground height under the wheel line, every STEP_M from BEHIND_M before the start. */
-  let profile = new Float64Array(2);
-  /** The trail the floor was built for, and where its two axles stand. */
-  let built: ActiveTrailContext['trail'] | null = null;
-  let rearX_m = 0;
-  let axleX_m = 0;
-  const rollAxis = new THREE.Vector3();
-
-  const heightAt = (d_m: number) => {
-    const at = Math.max(0, Math.min(profile.length - 1.001, (d_m + BEHIND_M) / STEP_M));
-    const i = Math.floor(at);
-    return profile[i]! + (profile[i + 1]! - profile[i]!) * (at - i);
-  };
 
   const build = ({ trail, wheelSetup }: ActiveTrailContext) => {
     const { scenarioId, riderSpeed_mps: v } = trail;
@@ -198,6 +130,7 @@ export function createTerrainFloor(): TerrainFloorHandle {
     cell_m = cellSizeFor(v);
     const lineEvery = Math.round(cell_m / STEP_M);
     lanes = (2 * HALF_WIDTH_M) / cell_m + 1;
+    crossVertices = (lanes - 1) * 2;
 
     const heights = new Float64Array(count);
     const sample = { elevation_m: 0, velocity_mps: 0, externalG: 0 };
@@ -209,40 +142,10 @@ export function createTerrainFloor(): TerrainFloorHandle {
       sums[i + 1] = sums[i]! + sample.elevation_m;
     }
 
-    profile = heights;
-    built = trail;
-    rearX_m = getFrameGeometry(wheelSetup).pAxle0.x / 1000;
-    axleX_m = frontX_m;
-
-    const laneZ = Array.from({ length: lanes }, (_, k) => -HALF_WIDTH_M + k * cell_m);
-    const sections = getBermSections_m(scenarioId);
-    const banked = sections.length > 0;
-    let surfaceZ = [-HALF_WIDTH_M, HALF_WIDTH_M];
-    let kept = simplifyProfile(heights);
-    if (banked) {
-      // In whole millimetres, so a lane and a bank column at the same place become one column
-      const across = new Set(laneZ.map((z) => Math.round(z * 1000)));
-      for (let z = BANK_FROM_M; z <= BANK_TO_M + 1e-9; z += BANK_COLUMN_M) {
-        across.add(Math.round(z * 1000));
-      }
-      surfaceZ = [...across].sort((a, b) => a - b).map((mm) => mm / 1000);
-      // Slices where the angle changes, and under every cross line so that line lies on the surface
-      const slices = new Set(kept);
-      for (const [start_m, end_m] of sections) {
-        const from = Math.round((start_m + BEHIND_M) / STEP_M);
-        const to = Math.min(count - 1, Math.round((end_m + BEHIND_M) / STEP_M));
-        for (let i = from; i <= to; i += BANK_SLICE_STEPS) slices.add(i);
-        for (let i = Math.ceil(from / lineEvery) * lineEvery; i <= to; i += lineEvery) slices.add(i);
-        slices.add(to);
-      }
-      kept = [...slices].sort((a, b) => a - b);
-    }
-    columns = surfaceZ.length;
-
-    const positions = new Float32Array(kept.length * columns * 3);
-    const uvs = new Float32Array(kept.length * columns * 2);
-    const shades = new Float32Array(kept.length * columns * 3);
-    const indices = new Uint32Array((kept.length - 1) * (columns - 1) * 6);
+    const kept = simplifyProfile(heights);
+    const positions = new Float32Array(kept.length * 6);
+    const uvs = new Float32Array(kept.length * 4);
+    const indices = new Uint32Array((kept.length - 1) * 6);
     const lanePositions = new Float32Array(kept.length * lanes * 3);
     const laneIndices = new Uint32Array((kept.length - 1) * lanes * 2);
     sliceX = new Float64Array(kept.length);
@@ -250,29 +153,16 @@ export function createTerrainFloor(): TerrainFloorHandle {
       const x = frontX_m - BEHIND_M + i * STEP_M;
       const y = heights[i]!;
       sliceX[j] = x - frontX_m;
-      const lean = getBermLean_rad(scenarioId, x - frontX_m);
+      positions.set([x, y, -HALF_WIDTH_M, x, y, HALF_WIDTH_M], j * 6);
       const u = (i * STEP_M) / GROUND_TILE_M;
-      for (let k = 0; k < columns; k++) {
-        const z = surfaceZ[k]!;
-        const bank_m = getBankHeight_m(z, lean);
-        positions.set([x, y + bank_m, z], (j * columns + k) * 3);
-        const shade = 1 + BANK_SHADE_PER_M * Math.max(0, bank_m);
-        shades.set([shade, shade, shade], (j * columns + k) * 3);
-        uvs.set([u, (z + HALF_WIDTH_M) / (2 * HALF_WIDTH_M)], (j * columns + k) * 2);
-      }
+      uvs.set([u, 0, u, 1], j * 4);
       for (let k = 0; k < lanes; k++) {
-        const z = laneZ[k]!;
-        lanePositions.set([x, y + getBankHeight_m(z, lean) + LINE_LIFT_M, z], (j * lanes + k) * 3);
+        lanePositions.set([x, y + LINE_LIFT_M, -HALF_WIDTH_M + k * cell_m], (j * lanes + k) * 3);
       }
       if (j < kept.length - 1) {
-        for (let k = 0; k < columns - 1; k++) {
-          const a = j * columns + k;
-          // Wound to face up
-          indices.set(
-            [a, a + 1, a + columns, a + columns, a + 1, a + columns + 1],
-            (j * (columns - 1) + k) * 6,
-          );
-        }
+        const a = j * 2;
+        // Wound to face up
+        indices.set([a, a + 1, a + 2, a + 2, a + 1, a + 3], j * 6);
         for (let k = 0; k < lanes; k++) {
           const b = j * lanes + k;
           laneIndices.set([b, b + lanes], (j * lanes + k) * 2);
@@ -280,26 +170,19 @@ export function createTerrainFloor(): TerrainFloorHandle {
       }
     });
     const linePositions: number[] = [];
-    crossStart = [0];
     for (let i = 0; i < count; i += lineEvery) {
       const x = frontX_m - BEHIND_M + i * STEP_M;
       const y = heights[i]! + LINE_LIFT_M;
-      const lean = getBermLean_rad(scenarioId, x - frontX_m);
-      const across = lean === 0 ? laneZ : surfaceZ;
-      for (let k = 0; k < across.length - 1; k++) {
-        const a = across[k]!;
-        const b = across[k + 1]!;
-        linePositions.push(x, y + getBankHeight_m(a, lean), a);
-        linePositions.push(x, y + getBankHeight_m(b, lean), b);
+      for (let k = 0; k < lanes - 1; k++) {
+        const z = -HALF_WIDTH_M + k * cell_m;
+        linePositions.push(x, y, z, x, y, z + cell_m);
       }
-      crossStart.push(linePositions.length / 3);
     }
 
     surface.geometry.dispose();
     surface.geometry = new THREE.BufferGeometry();
     surface.geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     surface.geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
-    surface.geometry.setAttribute('color', new THREE.BufferAttribute(shades, 3));
     surface.geometry.setIndex(new THREE.BufferAttribute(indices, 1));
     surface.geometry.computeVertexNormals();
     crossLines.geometry.dispose();
@@ -340,15 +223,14 @@ export function createTerrainFloor(): TerrainFloorHandle {
   const drawAround = (d_m: number) => {
     const first = sliceAt(d_m - DRAWN_BEHIND_M);
     const last = sliceAt(d_m + DRAWN_AHEAD_M);
-    const perSlice = (columns - 1) * 6;
-    surface.geometry.setDrawRange(first * perSlice, (last - first + 1) * perSlice);
+    surface.geometry.setDrawRange(first * 6, (last - first + 1) * 6);
     const lineAt = (d: number) =>
-      Math.max(0, Math.min(crossStart.length - 1, Math.round((d + BEHIND_M) / cell_m)));
+      Math.max(0, Math.round((d + BEHIND_M) / cell_m));
     const firstLine = lineAt(d_m - DRAWN_BEHIND_M);
     laneLines.geometry.setDrawRange(first * lanes * 2, (last - first + 1) * lanes * 2);
     crossLines.geometry.setDrawRange(
-      crossStart[firstLine]!,
-      crossStart[lineAt(d_m + DRAWN_AHEAD_M)]! - crossStart[firstLine]!,
+      firstLine * crossVertices,
+      (lineAt(d_m + DRAWN_AHEAD_M) - firstLine) * crossVertices,
     );
   };
 
@@ -382,29 +264,6 @@ export function createTerrainFloor(): TerrainFloorHandle {
       group.position.x = -d_m;
       drawAround(d_m);
       return averageHeight(d_m);
-    },
-    bermCameraBlend(time_s) {
-      if (!built || !group.visible) return 0;
-      const middle_m = built.riderSpeed_mps * time_s - (axleX_m - rearX_m) / 2;
-      return getBermCameraBlend(built.scenarioId, middle_m);
-    },
-    leanOnBank(bike, time_s) {
-      const d_m = built ? built.riderSpeed_mps * time_s : 0;
-      const wheelbase_m = axleX_m - rearX_m;
-      // The angle under the middle of the bike; the floor's own angle changes little over a wheelbase
-      const lean =
-        built && group.visible ? getBermLean_rad(built.scenarioId, d_m - wheelbase_m / 2) : 0;
-      if (lean === 0) {
-        bike.position.set(0, 0, 0);
-        bike.quaternion.identity();
-        return;
-      }
-      const rearY_m = heightAt(d_m - wheelbase_m);
-      rollAxis.set(wheelbase_m, heightAt(d_m) - rearY_m, 0).normalize();
-      bike.quaternion.setFromAxisAngle(rollAxis, lean);
-      // Turn about the rear contact, which leaves both contacts where they were
-      bike.position.set(rearX_m, rearY_m, 0).applyQuaternion(bike.quaternion);
-      bike.position.set(rearX_m - bike.position.x, rearY_m - bike.position.y, -bike.position.z);
     },
     dispose() {
       surface.geometry.dispose();

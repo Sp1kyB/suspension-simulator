@@ -184,12 +184,12 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
       expect(open).toBeGreaterThan(1.5 * closed);
     });
 
-    it(`${label}: separates HSC (square-edge spike) from LSC (berm support)`, () => {
+    it(`${label}: separates HSC (square-edge spike) from LSC (G-Out support)`, () => {
       const openHsc = { hscClicksOut: damper.hsc.maxClicksOut };
       const closedHsc = { hscClicksOut: 0 };
       const hscDelta = (scenarioId: TrailScenarioId, peak: (slab: TelemetrySlab) => number) =>
         peak(ride(closedHsc, scenarioId).slab) - peak(ride(openHsc, scenarioId).slab);
-      // Whole-stroke peak, and the compression side alone: berm peaks are rebound forces, so the
+      // Whole-stroke peak, and the compression side alone: G-Out peaks are rebound forces, so the
       // whole-stroke peak cannot see HSC leaking into low-speed compression
       for (const peak of [findPeakAbsDampingForce, findPeakCompressionDamping]) {
         expect(hscDelta('squareEdgeHits', peak)).toBeGreaterThan(
@@ -197,14 +197,11 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
         );
       }
 
-      // Closing LSC reduces peak mid-stroke dive on Berms/G-Outs by a visible amount at 75 kg. The
-      // sign is not general: the 1.4 s load overlaps the 1.07 s rollers, so the peak depends on
-      // their phase (ISS-038). The short-compression test below isolates the dial itself.
-      const bermLscOpen = ride({ lscClicksOut: damper.lsc.maxClicksOut }, 'bermsGOuts');
-      const bermLscClosed = ride({ lscClicksOut: 0 }, 'bermsGOuts');
-      expect(bermLscOpen.kpis.peakTravelPct - bermLscClosed.kpis.peakTravelPct).toBeGreaterThan(
-        0.25,
-      );
+      // Closing LSC reduces peak mid-stroke dive on the G-Outs by a visible amount at 75 kg.
+      // The short-compression test below isolates the dial itself (ISS-038).
+      const lscOpen = ride({ lscClicksOut: damper.lsc.maxClicksOut }, 'bermsGOuts');
+      const lscClosed = ride({ lscClicksOut: 0 }, 'bermsGOuts');
+      expect(lscOpen.kpis.peakTravelPct - lscClosed.kpis.peakTravelPct).toBeGreaterThan(0.25);
     });
 
     it.each([75, 95, 115])(`${label}: closing LSC reduces dive in a 0.2-0.4 s compression at %i kg`, (mass_kg) => {
@@ -218,7 +215,7 @@ describe('Gate 1 — Golden Physics Feel Assertions', () => {
         // 0.8 g stays short of a hard bottom-out, so the damper and not the end stop sets the peak
         // GRIP2 limit lowered from 5 with the owner's approval: fork bushing drag mutes the dial (#96)
         expect(diveCut(0.8, duration_s)).toBeGreaterThan(variantId === 'grip2' ? 4.4 : 5);
-        // The berm's own 1.35 g drives the coil shock into its HBO and bumper at 95-115 kg, which
+        // 1.35 g drives the coil shock into its HBO and bumper at 95-115 kg, which
         // hides most of the dial; the original 0.25-point bar still has to hold
         expect(diveCut(1.35, duration_s)).toBeGreaterThan(0.25);
       }

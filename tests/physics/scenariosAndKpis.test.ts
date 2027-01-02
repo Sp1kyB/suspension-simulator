@@ -79,14 +79,11 @@ describe('M2-05: Trail Scenarios & Terrain Input', () => {
     }
   });
 
-  it('matches bigDrop platform (1.35 m -> 0 m) and bermsGOuts peak (+1.35 g)', () => {
+  it('matches bigDrop platform (1.35 m -> 0 m) and the single-end braking load', () => {
     const startDrop = sampleTerrain('bigDrop', 0.0, 7.5, 'front', '29er');
     const afterDrop = sampleTerrain('bigDrop', 1.0, 7.5, 'front', '29er');
     expect(startDrop.elevation_m).toBeCloseTo(1.35, 3);
     expect(afterDrop.elevation_m).toBeCloseTo(0.0, 3);
-
-    const bermPeak = sampleTerrain('bermsGOuts', 1.9, 7.5, 'front', '29er');
-    expect(bermPeak.externalG).toBeCloseTo(1.35, 3);
 
     // Braking bumps apply opposite weight transfer front (+0.25 g) vs rear (-0.15 g)
     const brakeFront = sampleTerrain('brakingBumps', 1.2, 7.5, 'front', '29er');
@@ -239,13 +236,12 @@ describe('ISS-010 — peak and RMS g come from every integration step', () => {
 });
 
 describe('ISS-011 / ISS-037 — mixedEnduro is a fixed course in distance', () => {
-  it('has the same elevation and berm load at a given distance for every rider speed', () => {
+  it('has the same elevation at a given distance for every rider speed', () => {
     for (let d = 0; d <= 90; d += 0.05) {
       const ref = sampleTerrain('mixedEnduro', d / 7.5, 7.5, 'front');
       for (const v of [2, 15]) {
         const s = sampleTerrain('mixedEnduro', d / v, v, 'front');
         expect(s.elevation_m).toBeCloseTo(ref.elevation_m, 9);
-        expect(s.externalG).toBeCloseTo(ref.externalG, 9);
         expect(s.velocity_mps / v).toBeCloseTo(ref.velocity_mps / 7.5, 9);
       }
     }
@@ -384,12 +380,13 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
       expect(kpis.peakTravelPct).toBeGreaterThan(90);
     });
 
-    it(`${variant.join('/')}: Berms / G-Outs load the shaft below 0.18 m/s without leaving the ground`, () => {
+    it(`${variant.join('/')}: G-Outs load the shaft below 0.18 m/s without leaving the ground`, () => {
       const { slab, kpis, staticSag } = run(variant, 'bermsGOuts');
       expect(Math.max(...slab.shaftVel_mps)).toBeLessThan(0.18);
       expect(kpis.airborneTime_s).toBe(0);
-      // Sustained mid-stroke support, not a bottom-out
-      expect(kpis.peakTravelPct - staticSag.staticSagPct).toBeGreaterThan(20);
+      // Sustained mid-stroke support, not a bottom-out. Lowered from 20 points with the owner's
+      // approval: without the berm cornering load only the rollers load the bike (2027-01-02)
+      expect(kpis.peakTravelPct - staticSag.staticSagPct).toBeGreaterThan(4);
       expect(kpis.peakTravelPct).toBeLessThan(85);
     });
 
@@ -433,11 +430,7 @@ describe('ISS-036 / ISS-052 — scenarios reproduce the §2.3 characteristics', 
     }
 
     expect(maxOver(0, 60, 'bermsGOuts')).toBeCloseTo(0.25, 6);
-    for (const mid_s of [1.9, 5.1]) {
-      const g = (t_s: number) => sampleTerrain('bermsGOuts', t_s, 7.5, 'front').externalG;
-      expect(g(mid_s)).toBeCloseTo(1.35, 9);
-      expect(g(mid_s - 0.7)).toBeCloseTo(0, 9);
-      expect(g(mid_s + 0.7)).toBeCloseTo(0, 9);
-    }
+    // Mixed Enduro's 0.18 m roller, on its 1.2 m deck
+    expect(maxOver(30, 43.5, 'mixedEnduro')).toBeCloseTo(1.38, 6);
   });
 });

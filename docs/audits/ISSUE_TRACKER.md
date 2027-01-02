@@ -238,7 +238,7 @@ Open issues carry their full write-up. Closed issues link to theirs.
 
 **Priority / Status / Target:** `P1` / `[~]` / [#103](https://github.com/Sp1kyB/suspension-simulator/issues/103)
 
-**2027-01-02, Stage 4 (PR #184):** the measured rides (S1) never bottom out either. Fork peak is `70.0%` against S1's `86%`, and travel p95 `38.6%` against `57%`. Only cornering load moves p95, and the owner locked it. See [Stage 4 Sign-Off](../plan/physics-overhaul.md#stage-4-sign-off). Recommended: close.
+**2027-01-02, Stage 4 (PR #184):** the measured rides (S1) never bottom out either. Fork peak is `70.0%` against S1's `86%`, and travel p95 `30.7%` against `57%`. Cornering load moves p95, but it was removed with the berms (`T-34`) until `T-36`. See [Stage 4 Sign-Off](../plan/physics-overhaul.md#stage-4-sign-off). Recommended: close.
 
 Found while finishing Milestone 6 (v2.0.0, #101).
 

@@ -1226,7 +1226,7 @@ export class FullBikeSolver implements ChassisDynamicsSolver {
     let aUf = (front.tyreForce_N - fWheelF) / this.frontUnsprungMass_kg - GRAVITY_MPS2;
     const aUr = (rear.tyreForce_N - fWheelR) / this.rearUnsprungMass_kg - GRAVITY_MPS2;
 
-    // External braking / cornering G-loads per end (plan §3)
+    // External braking G-loads per end (plan §3)
     const fGf = this.frontSprungMass_kg * GRAVITY_MPS2 * this.frontTerrainScratch.externalG;
     const fGr = this.rearSprungMass_kg * GRAVITY_MPS2 * this.rearExternalG;
     const totalGroundForce_N = front.groundForce_N + rear.groundForce_N;
@@ -1810,8 +1810,8 @@ export function runFullBikeTrailSimulation(
     trailConfig.scenarioId,
     trailConfig.riderSpeed_mps,
   );
-  // The rear wheel meets each obstacle a wheelbase later, but a berm loads both ends at once (#161)
-  const rearDelay_s = trailConfig.scenarioId === 'bermsGOuts' ? 0 : solver.getRearDelay_s();
+  // The rear wheel meets each obstacle a wheelbase later
+  const rearDelay_s = solver.getRearDelay_s();
   const rearHitWindows =
     rearDelay_s > 0
       ? frontHitWindows.map(([w0, w1]) => [w0 + rearDelay_s, w1 + rearDelay_s] as const)

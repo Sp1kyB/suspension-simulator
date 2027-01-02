@@ -200,7 +200,7 @@ With tyre compression $\delta_t \triangleq z_r(t) - z_u(t)$, rate $\dot{\delta}_
 $$\delta_{\text{eff}}(\delta_t) = \epsilon_t \ln\!\left(1 + \exp\!\left(\frac{\delta_t}{\epsilon_t}\right)\right)$$
 $$F_{\text{tyre}}(\delta_t, \dot{\delta}_t) = \begin{cases} 0 & \text{if } \delta_t \le -4\epsilon_t \\ \max\!\Big(0,\; k_t \,\delta_{\text{eff}}(\delta_t) + c_t \,\sigma\!\left(\frac{\delta_t}{\epsilon_t}\right) \dot{\delta}_t \Big) & \text{otherwise} \end{cases}$$
 
-This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ drives centrifugal cornering loads. In the single-end model it also stands in for braking; the full bike brakes at the contact patches instead (below). A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
+This guarantees true zero-force airborne flight ($F_{\text{tyre}} = 0$ for $\delta_t \le -4\epsilon_t$), zero downward adhesive suction on rebound liftoff, and $C^1$-smooth contact onset. Alongside terrain elevation $z_r(d)$, an auxiliary vertical G-load channel $g_{\text{ext}}(t)$ stands in for braking in the single-end model. The full bike brakes at the contact patches instead (below). A `smoothstep` fade over $-4\epsilon_t < \delta_t < -2\epsilon_t$ `[CALIBRATED ESTIMATE]` removes any force step at the cutoff.
 
 ### Step Impact & Leaning Fork (Full Bike)
 
@@ -254,8 +254,8 @@ Terrain profiles $z_r(d)$ run at rider forward speed $v_{\text{rider}} \in [2.0,
 | **Braking Bumps / Stutter Chatter** | LSR packing & small-bump traction | 18 rectified half-sine bumps ($\lambda = 0.55\text{ m}$, $H = 0.042\text{ m}$; the wheel's path is `31 mm` high), braking at the contact patches (`0.3 g` asked for, §8); the single-end model uses $g_{\text{ext}}$ `+0.25 g` F / `-0.15 g` R |
 | **Square-Edge Rock / Root Hits** | HSC spike absorption vs. harshness | 3 vertical steps (`0.055`, `0.085`, `0.115 m`) with a `0.8 m` ramp down; the wheel starts to climb $\sqrt{2 R_w h - h^2}$ before each (`0.195–0.269 m`) |
 | **Big Drop / Flat Landing** | Tokens, bottom-out, HBO & pogo | `1.35 m` takeoff shelf dropping to `z_r = 0` (airborne top-out + `~5.15 m/s` landing) |
-| **Berms / G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) + two `+1.35 g` cornering bell pulses over `9.0–19.5 m` and `33.0–43.5 m` (`1.4 s` each at `7.5 m/s`) |
-| **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `1.2 g` Berm (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
+| **G-Outs** | Mid-stroke support & LSC platform | Smooth rollers ($\lambda = 8.0\text{ m}$, $H = 0.25\text{ m}$) |
+| **Mixed Enduro Trail Run (`12 s`)** | Full-spectrum benchmark | Chatter (`1–3.5 s`) → `0.18 m` Roller (`4–5.8 s`) → Square-Edge Roots (`6.3–8.5 s`) → `1.2 m` Drop (`9–12 s`), laid out in distance (times at `7.5 m/s`) on a flat `1.2 m` deck |
 | **Rock Garden** | HSC & rebound recovery on uneven hits | 20 half-ellipse rocks, `40–95 mm` high, `0.45–0.95 m` apart, over `4.3–18 m` |
 | **Sloped Drop / Downhill Landing** | Landing on a slope, against Big Drop | `1.0 m` step onto a shelf, a `25%` slope over `7–10 m` and a `2 m` run-out; `2.0 m` in all |
 | **Jump Line / Tabletops** | LSC support, pop & landing control | Three tabletops, `0.61 / 0.68 / 0.75 m` high, with curved `3.4 m` kickers and easing down slopes; `9 m/s` at most |

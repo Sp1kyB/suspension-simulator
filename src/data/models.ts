@@ -87,7 +87,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         hscEnvelope: { open_Ns_m: 140, base_Ns_m: 230, closed_Ns_m: 420, kneeOpen_mps: 0.22, kneeClosed_mps: 0.45 },
         // [CALIBRATED ESTIMATE] split LSR/HSR rebound envelopes (#138, owner Option A):
         // restores low-speed control and eliminates bigDrop post-landing top-out while keeping
-        // stock p95 rebound speed inside [550, 620] mm/s front / [240, 248] mm/s rear.
+        // stock p95 rebound speed inside its test band (reboundShaftSpeed.test.ts).
         // Base LSR was 704 until the bushing drag fell (#160): re-trimmed to keep the fork off top-out.
         lsrEnvelope: { open_Ns_m: 384, base_Ns_m: 735, closed_Ns_m: 1280, kneeOpen_mps: 0.25, kneeClosed_mps: 0.50 },
         // [CALIBRATED ESTIMATE] knee range keeps the stock (5 clicks out) knee at 0.3125 m/s
@@ -169,7 +169,7 @@ export const SUSPENSION_MODELS: Readonly<Record<SuspensionPlatformId, Suspension
         lsr: { minClicksOut: 0, maxClicksOut: 18, defaultClicksOut: 9, label: 'LSR' },
         hsr: { minClicksOut: 0, maxClicksOut: 8, defaultClicksOut: 4, label: 'HSR' },
         hbo: null,
-        // [CALIBRATED ESTIMATE] closed LSC = 10000 (critical damping) so closing it reduces berm dive
+        // [CALIBRATED ESTIMATE] closed LSC = 10000 (critical damping) so closing it reduces G-Out dive
         lscEnvelope: { open_Ns_m: 1900, base_Ns_m: 3100, closed_Ns_m: 10_000, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
         hscEnvelope: { open_Ns_m: 850, base_Ns_m: 1450, closed_Ns_m: 2800, kneeOpen_mps: 0.09, kneeClosed_mps: 0.20 },
         // [CALIBRATED ESTIMATE] split LSR/HSR rebound with lower knee (#138):
@@ -316,9 +316,9 @@ export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta
   },
   bermsGOuts: {
     id: 'bermsGOuts',
-    name: 'Berms / G-Outs',
-    shortLabel: 'Berms / G-Outs',
-    description: 'Long-wavelength rollers coupled with twin +1.35 g sustained cornering pulses. Tests mid-stroke support & LSC platform.',
+    name: 'G-Outs',
+    shortLabel: 'G-Outs',
+    description: 'Smooth rollers, 0.25 m high and 8 m apart, that load the bike in each dip. Tests mid-stroke support & LSC platform.',
     duration_s: 8.0,
     defaultSpeed_mps: 7.5,
     minSpeed_mps: 2.0,
@@ -328,7 +328,7 @@ export const TRAIL_SCENARIOS: Readonly<Record<TrailScenarioId, TrailScenarioMeta
     id: 'mixedEnduro',
     name: 'Mixed Enduro Trail Run',
     shortLabel: 'Mixed Enduro',
-    description: 'Full-spectrum 12 s benchmark: chatter -> 1.2 g berm -> square-edge root garden -> 1.2 m drop-to-flat.',
+    description: 'Full-spectrum 12 s benchmark: chatter -> 0.18 m roller -> square-edge root garden -> 1.2 m drop-to-flat.',
     duration_s: 12.0,
     defaultSpeed_mps: 7.5,
     minSpeed_mps: 2.0,

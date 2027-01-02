@@ -8,7 +8,7 @@
 
 ## Overview
 
-Mountain bike suspension tuning is deeply non-linear and coupled: adding volume tokens ramps up end-stroke progression without ruining small-bump compliance; closing low-speed rebound (LSR) causes **packing down** across stutter bumps; opening rebound too far causes **pogoing** after drops; and low- vs. high-speed compression (LSC vs. HSC) govern completely different shaft velocity regimes (berm G-outs vs. square-edge root hits).
+Mountain bike suspension tuning is deeply non-linear and coupled: adding volume tokens ramps up end-stroke progression without ruining small-bump compliance; closing low-speed rebound (LSR) causes **packing down** across stutter bumps; opening rebound too far causes **pogoing** after drops; and low- vs. high-speed compression (LSC vs. HSC) govern completely different shaft velocity regimes (G-outs vs. square-edge root hits).
 
 This simulator models those physical interdependencies from first principles—pairing an adaptive **1,000–8,000 Hz deterministic RK4 physics engine** running in a Web Worker with **real-time shock-dyno telemetry**, **A/B ghost comparison**, and a **procedural 3D component & articulated 4-bar bike viewport** designed to render at `60 fps` with no React commits during playback.
 
@@ -39,7 +39,7 @@ The Float X2's `18`-click LSC and LSR ranges are the top of the `16–18` clicks
 - **Adaptive Substepped RK4:** Integrates at `1,000 Hz` base resolution and automatically subdivides to `4,000 Hz` across tyre contact transitions, stiction bands, and top-out/bottom-out regions, and up to `16,000 Hz` when a hard hit or loaded friction would otherwise make the step unstable.
 - **Realistic Air & Coil Springs:** Dual-chamber EVOL air springs solve static sag isothermally and cycle dynamically using polytropic compression across a transfer-port dimple with volume-token progression. Coil shocks combine linear Hooke's law, preload and a constant reservoir gas force with a velocity- and position-sensitive 5-position Hydraulic Bottom Out (HBO) circuit.
 - **Smooth Dual-Slope Damping & Friction:** Separates low- and high-speed compression/rebound with damper-specific bleed cross-talk, Stribeck seal stiction, fork stanchion bushing drag under braking/impact shear, and polyurethane top-out/bottom-out bumpers.
-- **Closed-Loop 4-Bar Rear Kinematics & Unilateral Tyre Contact:** Drives rear shocks through an exact analytical Horst-link linkage (`230 → 165 mm` eye-to-eye, progressive `2.805 → 2.217:1` leverage ratio) with non-adhesive tyre contact and an external vertical G-load channel for sustained berms and G-outs.
+- **Closed-Loop 4-Bar Rear Kinematics & Unilateral Tyre Contact:** Drives rear shocks through an exact analytical Horst-link linkage (`230 → 165 mm` eye-to-eye, progressive `2.805 → 2.217:1` leverage ratio) with non-adhesive tyre contact.
 
 For full governing equations, numerical tolerances, kinematic tables, and OEM/calibrated parameters, see [docs/PHYSICS-SYSTEM.md](./docs/PHYSICS-SYSTEM.md).
 
