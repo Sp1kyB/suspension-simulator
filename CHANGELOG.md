@@ -60,6 +60,7 @@ Version numbers were split into smaller steps on 2026-12-31. Each version states
 
 ### Documentation
 
+- **Issue tracker:** noted that `#168` is closed on GitHub while `F-06` and `F-08` wait in PR #184, and added `#183` to the UI batch.
 - **Future work package `T-36`, true 3D bike dynamics:** written into [physics-overhaul.md](./docs/plan/physics-overhaul.md#future-work-packages), not scheduled. Logged [#183](https://github.com/Sp1kyB/suspension-simulator/issues/183) (camera refit distance).
 - **Logged two Stage 3 review findings:** loosened test limits that hide wheel-speed jitter on a stationary bike ([#177](https://github.com/Sp1kyB/suspension-simulator/issues/177)), and the overstated pedalling torque claim ([#178](https://github.com/Sp1kyB/suspension-simulator/issues/178)). Documents only.
 - **Stage 1 repeatable telemetry comparison harness (`T-28`, `T-07`, [#172](https://github.com/Sp1kyB/suspension-simulator/pull/172)):** Added `scripts/telemetry-compare.mjs` (reporting per-course, `TRAIL-3`, and `ALL-5` percentiles with `--json` output against S1 `2,556–3,190 mm/s` fork comp `p99.9` and `1,053–1,170 mm/s` shock comp `p99.9` bands) and `docs/audits/telemetry-datasets.md` recording S1 (`sghctoma/sst`, MIT) and author-permitted S2 (`colinpate/magnetic-suspension-telemetry`, fork-only) provenance. Logged the `v2.2.6` baseline row in `docs/plan/physics-overhaul.md`. No physics code or tests changed.

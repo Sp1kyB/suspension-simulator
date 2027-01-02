@@ -829,13 +829,13 @@ Owner-approved Option A: retuned split LSR/HSR rebound envelopes across all 4 da
 
 ## Batches (Active Overhaul Plan, 2027-01-01)
 
-All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`) are closed; `#82`, `#105`, `#125`–`#128`, `#131`–`#134` moved to the local task lists (`T-01`–`T-20`). Stage 2.5 (`#158`–`#167`, `F-07` of `#168`) is fixed in PR #174, and Stage 3 (`#91`) is fixed in PR #176. Active open bug batches follow [physics-overhaul.md](../plan/physics-overhaul.md) (`DEC-01`–`DEC-16` approved 2027-01-01):
+All pre-`v2.2.6` batches (`#138`, `#104`, `#90`, `#135`, `#124`, `#130`, `#136`) are closed; `#82`, `#105`, `#125`–`#128`, `#131`–`#134` moved to the local task lists (`T-01`–`T-20`). Stage 2.5 (`#158`–`#167`, `F-07` of `#168`) is fixed in PR #174, and Stage 3 (`#91`) is fixed in PR #176. `#168` was closed on GitHub on 2027-01-02, but its `F-06` and `F-08` fixes are only in PR #184, so it stays open here until that merges. Active open bug batches follow [physics-overhaul.md](../plan/physics-overhaul.md) (`DEC-01`–`DEC-16` approved 2027-01-01):
 
 | Order | Stage | Open Issues | Focus |
 | :---: | :--- | :--- | :--- |
 | 1 | **Stages 4–5** | `#103`, `#114`, `#168` (`F-06`/`F-08`) | Empirical calibration vs. S1 + permitted S2 fork data after `T-09` new terrain |
 | 2 | **Stage 3 follow-ups** | `#177`, `#178` | Wheel-spin step guard and test limits; pedalling claim and spun-out hint |
-| 3 | **UI** | `#155` | Isolated view rig-coupling button overlap at `1280/1440 px` (independent of physics) |
+| 3 | **UI** | `#155`, `#183` | Isolated view rig-coupling button overlap at `1280/1440 px`; 3D camera refit distance (both independent of physics) |
 
 ## Change Log
 
